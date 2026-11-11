@@ -125,6 +125,7 @@ const ClientListPage: React.FC = () => {
     clients: nonExtensibleClients,
     totalCount: totalItems,
     isLoading: clientLoading,
+    isError: clientLoadFailed,
     refetch,
   } = useClients<ClientRow>(haveScopeINUMParam ? undefined : clientQueryParams)
 
@@ -535,6 +536,8 @@ const ClientListPage: React.FC = () => {
                 actions={actions}
                 getRowKey={getRowKey}
                 emptyMessage={t('messages.no_data')}
+                loadFailed={!haveScopeINUMParam && clientLoadFailed}
+                onRetry={refetch}
               />
             )}
           </div>
