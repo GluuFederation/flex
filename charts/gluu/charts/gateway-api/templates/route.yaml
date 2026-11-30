@@ -34,9 +34,9 @@
 {{- $authServerProtectedToken := or .Values.routes.authServerProtectedToken (index .Values.global "auth-server" "ingress" "authServerProtectedToken") -}}
 {{- $authServerProtectedRegister := or .Values.routes.authServerProtectedRegister (index .Values.global "auth-server" "ingress" "authServerProtectedRegister") -}}
 {{- $lockConfigEnabled := or .Values.routes.lockConfigEnabled (index .Values.global "auth-server" "ingress" "lockConfigEnabled") -}}
-{{- $lockAuditEnabled := or .Values.routes.lockAuditEnabled (index .Values.global "auth-server" "ingress" "lockAuditEnabled") -}}
-{{- $lockTraceEnabled := or .Values.routes.lockTraceEnabled (index .Values.global "auth-server" "ingress" "lockTraceEnabled") -}}
-{{- $lockTraceAdminEnabled := or .Values.routes.lockTraceAdminEnabled (index .Values.global "auth-server" "ingress" "lockTraceAdminEnabled") -}}
+{{- $lockAuditEnabled := .Values.routes.lockAuditEnabled -}}
+{{- $lockTraceEnabled := .Values.routes.lockTraceEnabled -}}
+{{- $lockTraceAdminEnabled := .Values.routes.lockTraceAdminEnabled -}}
 {{- $casaEnabled := or .Values.routes.casaEnabled .Values.global.casa.ingress.casaEnabled -}}
 {{- $configApiEnabled := or .Values.routes.configApiEnabled (index .Values.global "config-api" "ingress" "configApiEnabled") -}}
 {{- $fido2Enabled := or .Values.routes.fido2Enabled .Values.global.fido2.ingress.fido2Enabled -}}
