@@ -137,11 +137,13 @@ const ClientListPage: React.FC = () => {
     [allScopesResponse],
   )
 
-  const { data: scopeByInumData, isLoading: scopeByInumLoading } = useGetOauthScopesByInum(
-    scopeInumParam ?? '',
-    SCOPE_WITH_CLIENTS_PARAMS,
-    { query: { enabled: haveScopeINUMParam && !!scopeInumParam } },
-  )
+  const {
+    data: scopeByInumData,
+    isLoading: scopeByInumLoading,
+    refetch: refetchScope,
+  } = useGetOauthScopesByInum(scopeInumParam ?? '', SCOPE_WITH_CLIENTS_PARAMS, {
+    query: { enabled: haveScopeINUMParam && !!scopeInumParam },
+  })
   const scopeItem = useMemo<ScopeItem | undefined>(
     () => (scopeByInumData ? (scopeByInumData as ScopeItem) : undefined),
     [scopeByInumData],
@@ -162,7 +164,7 @@ const ClientListPage: React.FC = () => {
 
   const isLoading = useMemo(
     () =>
-      clientLoading ||
+      (!haveScopeINUMParam && clientLoading) ||
       isDeleting ||
       (haveScopeINUMParam && scopeLoading && scopeClients.length === 0),
     [clientLoading, isDeleting, haveScopeINUMParam, scopeLoading, scopeClients.length],
@@ -269,8 +271,12 @@ const ClientListPage: React.FC = () => {
     setPattern('')
     setSortBy(DEFAULT_CLIENT_SORT_BY)
     setPageNumber(0)
+    if (haveScopeINUMParam) {
+      refetchScope()
+      return
+    }
     refetch()
-  }, [setPageNumber, refetch])
+  }, [setPageNumber, refetch, refetchScope, haveScopeINUMParam])
 
   const handlePageChange = useCallback(
     (page: number) => {
