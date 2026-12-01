@@ -481,10 +481,6 @@
                                     "description": "Enable endpoint /.well-known/lock-server-configuration",
                                     "type": "boolean"
                                 },
-                                "lockAuditEnabled": {
-                                    "description": "Enable endpoint /io.jans.lock.audit.AuditService",
-                                    "type": "boolean"
-                                },
                                 "authServerProtectedToken": {
                                     "description": "Enable mTLS on Auth server endpoint /jans-auth/restv1/token. Currently not working in Istio.",
                                     "type": "boolean"

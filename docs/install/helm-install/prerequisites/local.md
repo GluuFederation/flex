@@ -36,6 +36,6 @@ If you prefer manual setup:
 
 ## Next Steps
 
-1. [Ingress Setup](../ingress-setup.md) — configure traffic routing.
+1. [External Access](../external-access.md) — configure traffic routing.
 2. [Database Setup](../database-setup.md) — provision persistence.
 3. [Install Flex](../install-flex.md) — deploy the Flex Helm chart.
