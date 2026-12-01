@@ -22,7 +22,7 @@ EXPOSE 8080
 
 RUN mkdir -p /app/static/rdbm /app/schema /app/templates/admin-ui
 
-ENV JANS_SOURCE_VERSION=877e0d5cad0f4483e6b1171562fddd81bd267169
+ENV JANS_SOURCE_VERSION=85adc28b63c2a8c087fa65b8edc6a8f6458dda96
 ARG JANS_SETUP_DIR=jans-linux-setup/jans_setup
 
 # note that as we're pulling from a monorepo (with multiple project in it)
@@ -44,7 +44,7 @@ RUN git clone --depth ${GIT_CLONE_DEPTH} --filter blob:none --no-checkout https:
 
 WORKDIR /tmp/flex
 
-ENV FLEX_SOURCE_VERSION=52d3163d42570e3febfc99a97be2fa8b5d9f1bfb
+ENV FLEX_SOURCE_VERSION=ac12139ebb00fd504aa62c4d35f8dfff5f87c9b7
 ARG FLEX_SETUP_DIR=flex-linux-setup/flex_linux_setup
 
 RUN git clone --depth ${GIT_CLONE_DEPTH} --filter blob:none --no-checkout https://github.com/GluuFederation/flex . \
