@@ -106,3 +106,32 @@ deprecated.
 ********************************************************************************
 {{- end }}
 {{- end }}
+
+{{- $authIngressRemoved := index .Values.global "auth-server" "ingress" }}
+{{- $removedGrpcFlags := dict "lockAuditEnabled" $authIngressRemoved.lockAuditEnabled "lockTraceEnabled" $authIngressRemoved.lockTraceEnabled "lockTraceAdminEnabled" $authIngressRemoved.lockTraceAdminEnabled }}
+{{- $removedGrpcSet := list }}
+{{- range $flag, $val := $removedGrpcFlags }}
+{{- if $val }}
+{{- $removedGrpcSet = append $removedGrpcSet $flag }}
+{{- end }}
+{{- end }}
+{{- if $removedGrpcSet }}
+********************************************************************************
+***     NOTICE: LOCK GRPC INGRESS FLAGS REMOVED / NO LONGER RENDER ROUTES    ***
+********************************************************************************
+
+The following `global.auth-server.ingress.*` flags have been removed and no
+longer render any Ingress or Gateway API route:
+{{ range $removedGrpcSet }}
+  - {{ . }}
+{{- end }}
+
+Lock gRPC routes are supported on Gateway API only. To enable them, set the
+corresponding flags under `gateway-api.routes`:
+
+  gateway-api:
+    routes:
+      {{ first $removedGrpcSet }}: true
+
+********************************************************************************
+{{- end }}
