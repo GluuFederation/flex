@@ -5,6 +5,7 @@ import { Close } from '@/components/icons'
 import { GluuBadge } from '@/components/GluuBadge'
 import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
+import GluuLoadError from 'Routes/Apps/Gluu/GluuLoadError'
 import { useStyles as useCommitDialogStyles } from 'Routes/Apps/Gluu/styles/GluuCommitDialog.style'
 import { useStyles } from './styles/ClientShowScopes.style'
 import { useTheme } from '@/context/theme/themeContext'
@@ -50,6 +51,8 @@ const ClientShowScopes = ({
     data: fetchedScopes = [],
     isLoading,
     isFetching,
+    isError,
+    refetch,
   } = useQuery<Scope[]>({
     queryKey: [...getGetOauthScopesQueryKey(scopesQueryParams), 'all-pages'],
     queryFn: async ({ signal }) => {
@@ -74,6 +77,11 @@ const ClientShowScopes = ({
   })
 
   const loading = isLoading || isFetching
+  const showLoadError = !loading && isError && fetchedScopes.length === 0
+
+  const handleRetry = useCallback(() => {
+    void refetch()
+  }, [refetch])
 
   const handleModalKeyDown = useCallback((e: React.KeyboardEvent) => {
     e.stopPropagation()
@@ -149,7 +157,13 @@ const ClientShowScopes = ({
                       ))}
                     </div>
                   )}
-                  {!loading && fetchedScopes.length === 0 && (
+                  {showLoadError && (
+                    <GluuLoadError
+                      message={t('messages.client_scopes_load_failed')}
+                      onRetry={handleRetry}
+                    />
+                  )}
+                  {!loading && !isError && fetchedScopes.length === 0 && (
                     <GluuText variant="p">{t('messages.no_scope_in_client')}</GluuText>
                   )}
                 </div>

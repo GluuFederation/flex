@@ -196,6 +196,26 @@ it('lists the clients of a scope that is not among the first 100 scopes', () => 
   expect(screen.getByText('Password Flow Client')).toBeInTheDocument()
 })
 
+it('shows a load error with retry instead of an empty list when the scope lookup fails', () => {
+  mockSearch = '?scopeInum=F0C4'
+  const refetchScope = jest.fn()
+  useGetOauthScopesByInum.mockImplementation(() => ({
+    data: undefined,
+    isLoading: false,
+    isError: true,
+    refetch: refetchScope,
+  }))
+
+  render(<ClientListPage />, { wrapper: Wrapper })
+
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'The clients of this scope could not be loaded.',
+  )
+  expect(screen.queryByText('No data found')).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+  expect(refetchScope).toHaveBeenCalled()
+})
+
 it('does not fill the scope view from the first page of clients when the scope has no clients', () => {
   mockSearch = '?scopeInum=F0C4'
   useGetOauthScopes.mockImplementation(() => ({

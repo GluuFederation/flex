@@ -12,6 +12,7 @@ import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import GluuViewWrapper from 'Routes/Apps/Gluu/GluuViewWrapper'
 import GluuCommitDialog from 'Routes/Apps/Gluu/GluuCommitDialog'
+import GluuLoadError from 'Routes/Apps/Gluu/GluuLoadError'
 import { useAppNavigation, ROUTES } from '@/helpers/navigation'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from 'Context/theme/config'
@@ -140,6 +141,7 @@ const ClientListPage: React.FC = () => {
   const {
     data: scopeByInumData,
     isLoading: scopeByInumLoading,
+    isError: isScopeByInumError,
     refetch: refetchScope,
   } = useGetOauthScopesByInum(scopeInumParam ?? '', SCOPE_WITH_CLIENTS_PARAMS, {
     query: { enabled: haveScopeINUMParam && !!scopeInumParam },
@@ -156,6 +158,9 @@ const ClientListPage: React.FC = () => {
     if (!haveScopeINUMParam || !scopeInumParam || scopeItem?.inum !== scopeInumParam) return []
     return (scopeItem.clients ?? []).map(addOrg)
   }, [haveScopeINUMParam, scopeInumParam, scopeItem])
+
+  const showScopeLoadError =
+    haveScopeINUMParam && isScopeByInumError && scopeItem?.inum !== scopeInumParam
 
   const tableData = useMemo(
     () => (haveScopeINUMParam ? scopeClients : clients),
@@ -277,6 +282,10 @@ const ClientListPage: React.FC = () => {
     }
     refetch()
   }, [setPageNumber, refetch, refetchScope, haveScopeINUMParam])
+
+  const handleRetryScope = useCallback(() => {
+    void refetchScope()
+  }, [refetchScope])
 
   const handlePageChange = useCallback(
     (page: number) => {
@@ -509,18 +518,25 @@ const ClientListPage: React.FC = () => {
           </div>
 
           <div className={classes.tableCard}>
-            <GluuTable<ClientRow>
-              columns={columns}
-              data={tableData}
-              loading={false}
-              expandable
-              renderExpandedRow={renderExpandedRow}
-              pagination={haveScopeINUMParam ? undefined : pagination}
-              onPagingSizeSync={onPagingSizeSync}
-              actions={actions}
-              getRowKey={getRowKey}
-              emptyMessage={t('messages.no_data')}
-            />
+            {showScopeLoadError ? (
+              <GluuLoadError
+                message={t('messages.scope_clients_load_failed')}
+                onRetry={handleRetryScope}
+              />
+            ) : (
+              <GluuTable<ClientRow>
+                columns={columns}
+                data={tableData}
+                loading={false}
+                expandable
+                renderExpandedRow={renderExpandedRow}
+                pagination={haveScopeINUMParam ? undefined : pagination}
+                onPagingSizeSync={onPagingSizeSync}
+                actions={actions}
+                getRowKey={getRowKey}
+                emptyMessage={t('messages.no_data')}
+              />
+            )}
           </div>
         </GluuViewWrapper>
 

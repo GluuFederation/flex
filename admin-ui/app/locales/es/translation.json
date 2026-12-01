@@ -1341,6 +1341,8 @@
     "no_mau_data": "No hay datos disponibles para el período seleccionado.",
     "error_loading_data": "Ocurrió un error al cargar los datos. Por favor, inténtelo de nuevo.",
     "client_load_failed": "No se pudo cargar este cliente. Verifique que el servidor esté disponible e inténtelo de nuevo.",
+    "scope_clients_load_failed": "No se pudieron cargar los clientes de este ámbito. Verifique que el servidor esté disponible e inténtelo de nuevo.",
+    "client_scopes_load_failed": "No se pudieron cargar los ámbitos de este cliente. Verifique que el servidor esté disponible e inténtelo de nuevo.",
     "auth_error_policy_store": "Error al cargar el almacén de políticas",
     "auth_error_authorization_config": "Error en la configuración de autorización",
     "auth_error_token_fetch": "Error al obtener el token o la información del usuario",

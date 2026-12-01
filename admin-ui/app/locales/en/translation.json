@@ -1346,6 +1346,8 @@
     "aggregation_coming_soon": "Aggregation view coming soon.",
     "error_loading_data": "An error occurred while loading data. Please try again.",
     "client_load_failed": "This client could not be loaded. Check that the server is reachable and try again.",
+    "scope_clients_load_failed": "The clients of this scope could not be loaded. Check that the server is reachable and try again.",
+    "client_scopes_load_failed": "The scopes of this client could not be loaded. Check that the server is reachable and try again.",
     "auth_error_policy_store": "Failed to load policy store",
     "auth_error_authorization_config": "Authorization configuration failed",
     "auth_error_token_fetch": "Token or user info fetch failed",

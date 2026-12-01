@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import ClientShowScopes from 'Plugins/auth-server/components/OidcClients/components/ClientShowScopes'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -88,6 +88,28 @@ it('fetches every page so a client with more than 200 scopes shows them all', as
     undefined,
     expect.anything(),
   )
+})
+
+it('shows a load error with retry instead of the empty message when a later page fails', async () => {
+  const firstPage = Array.from({ length: 200 }, (_, i) => ({ inum: `A${i}`, id: `scope-a${i}` }))
+  getOauthScopes
+    .mockResolvedValueOnce({ entries: firstPage, totalEntriesCount: 201 })
+    .mockRejectedValueOnce(new Error('Network Error'))
+
+  render(
+    <ClientShowScopes handler={jest.fn()} data={['inum=F0C4,ou=scopes,o=jans']} isOpen={true} />,
+    { wrapper: Wrapper },
+  )
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'The scopes of this client could not be loaded.',
+  )
+  expect(screen.queryByText('No Scope data for this Client')).not.toBeInTheDocument()
+
+  getOauthScopes.mockClear()
+  fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+  expect(await screen.findByText('OpenID Connect')).toBeInTheDocument()
+  expect(getOauthScopes).toHaveBeenCalledTimes(1)
 })
 
 it('Should render empty scopes gracefully when isOpen is true', () => {
