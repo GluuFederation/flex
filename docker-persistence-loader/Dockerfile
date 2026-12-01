@@ -4,7 +4,7 @@ FROM ghcr.io/janssenproject/jans/persistence-loader:0.0.0-nightly
 # Assets sync
 # ===========
 
-ENV FLEX_SOURCE_VERSION=bf613b218d35a722e2dc4c3c6250f60c4077ba05
+ENV FLEX_SOURCE_VERSION=ac12139ebb00fd504aa62c4d35f8dfff5f87c9b7
 
 USER 0
 
