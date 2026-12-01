@@ -1287,6 +1287,8 @@
     "aggregation_coming_soon": "Vue d'agrégation à venir.",
     "error_loading_data": "Une erreur s'est produite lors du chargement des données. Veuillez réessayer.",
     "client_load_failed": "Impossible de charger ce client. Vérifiez que le serveur est accessible, puis réessayez.",
+    "scope_clients_load_failed": "Impossible de charger les clients de cette portée. Vérifiez que le serveur est accessible, puis réessayez.",
+    "client_scopes_load_failed": "Impossible de charger les portées de ce client. Vérifiez que le serveur est accessible, puis réessayez.",
     "auth_error_policy_store": "Échec du chargement du magasin de stratégies",
     "auth_error_authorization_config": "Échec de la configuration d'autorisation",
     "auth_error_token_fetch": "Échec de la récupération du jeton ou des informations utilisateur",
