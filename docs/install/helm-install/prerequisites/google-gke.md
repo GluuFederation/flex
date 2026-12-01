@@ -47,4 +47,4 @@ kubectl create namespace gluu
 
 ## Next Steps
 
-Proceed to [Ingress Setup](../ingress-setup.md) to configure traffic routing.
+Proceed to [External Access](../external-access.md) to configure traffic routing.

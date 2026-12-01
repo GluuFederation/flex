@@ -127,7 +127,8 @@ longer render any Ingress or Gateway API route:
 {{- end }}
 
 Lock gRPC routes are supported on Gateway API only. To enable them, set the
-corresponding flags under `gateway-api.routes`:
+corresponding flags under `gateway-api.routes`, and make sure
+`global.gateway-api.enabled` and `global.auth-server.lockEnabled` are true:
 
   gateway-api:
     routes:
