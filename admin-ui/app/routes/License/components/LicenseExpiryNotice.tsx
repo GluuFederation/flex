@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import { useGetAdminuiLicense } from 'JansConfigApi'
@@ -7,6 +7,7 @@ import { useAppSelector } from '@/redux/hooks'
 import { usePermission } from '@/cedarling/hooks/usePermission'
 import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
 import { useAppNavigation, ROUTES } from '@/helpers/navigation'
+import { GLUU_CONTACT } from '@/constants'
 import { formatDate } from 'Utils/Util'
 import { getDaysUntilLicenseExpiry, shouldWarnLicenseExpiry } from '../helper/licenseExpiry'
 import { useStyles } from './LicenseExpiryNotice.style'
@@ -55,7 +56,12 @@ const LicenseExpiryNotice = () => {
         </Button>
       }
     >
-      {t('messages.license_expiry_warning', { count: notice.days, date: notice.date })}
+      <Trans
+        i18nKey="messages.license_expiry_warning"
+        count={notice.days}
+        values={{ date: notice.date, email: GLUU_CONTACT.SALES_EMAIL }}
+        components={[<strong key="sales" />]}
+      />
     </Alert>
   )
 }

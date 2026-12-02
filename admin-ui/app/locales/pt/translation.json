@@ -1374,8 +1374,8 @@
     "lock_no_policy_sources": "Nenhuma fonte de políticas configurada",
     "lock_no_client_bindings": "Nenhum vínculo de cliente configurado",
     "no_associated_clients": "Nenhum cliente está associado a este escopo",
-    "license_expiry_warning_one": "Sua licença do Admin UI expira em {{date}} (resta {{count}} dia). Entre em contato com a equipe de vendas da Gluu para renovar sua assinatura.",
-    "license_expiry_warning_other": "Sua licença do Admin UI expira em {{date}} (restam {{count}} dias). Entre em contato com a equipe de vendas da Gluu para renovar sua assinatura."
+    "license_expiry_warning_one": "Sua licença do Admin UI expira em {{date}} (resta {{count}} dia). Entre em contato com a equipe de vendas da Gluu em <0>{{email}}</0> para renovar sua assinatura.",
+    "license_expiry_warning_other": "Sua licença do Admin UI expira em {{date}} (restam {{count}} dias). Entre em contato com a equipe de vendas da Gluu em <0>{{email}}</0> para renovar sua assinatura."
   },
   "errors": {
     "attribute_create_failed": "Erro ao criar atributo",

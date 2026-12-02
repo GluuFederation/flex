@@ -1376,8 +1376,8 @@
     "lock_no_policy_sources": "No policy sources configured",
     "lock_no_client_bindings": "No client bindings configured",
     "no_associated_clients": "No clients are associated with this scope",
-    "license_expiry_warning_one": "Your Admin UI license expires on {{date}} ({{count}} day left). Please contact the Gluu sales team to renew your license subscription.",
-    "license_expiry_warning_other": "Your Admin UI license expires on {{date}} ({{count}} days left). Please contact the Gluu sales team to renew your license subscription."
+    "license_expiry_warning_one": "Your Admin UI license expires on {{date}} ({{count}} day left). Please contact the Gluu sales team at <0>{{email}}</0> to renew your license subscription.",
+    "license_expiry_warning_other": "Your Admin UI license expires on {{date}} ({{count}} days left). Please contact the Gluu sales team at <0>{{email}}</0> to renew your license subscription."
   },
   "errors": {
     "attribute_create_failed": "Error creating attribute",
