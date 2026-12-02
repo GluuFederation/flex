@@ -79,6 +79,10 @@ const licenseSlice = createSlice({
     setLicenseError: (state, action) => {
       state.error = action.payload
     },
+    resetLicenseForNewSsa: (state) => {
+      state.isLoading = true
+      state.error = ''
+    },
   },
 })
 
@@ -98,6 +102,7 @@ export const {
   setLicenseUnusable,
   setValidatingFlow,
   setLicenseError,
+  resetLicenseForNewSsa,
 } = licenseSlice.actions
 
 export default licenseSlice.reducer

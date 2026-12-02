@@ -243,7 +243,8 @@
     "add_folder": "Ajouter un dossier",
     "rename": "Renommer",
     "lock_add_policy_source": "Ajouter une source de politiques",
-    "lock_add_client_binding": "Ajouter une liaison client"
+    "lock_add_client_binding": "Ajouter une liaison client",
+    "view_license": "Voir la licence"
   },
   "roleNotFoundMessage": "Session fermée",
   "roleNotFoundDescription": "Votre compte ne dispose d'aucun rôle Admin UI, la session a donc été fermée. Cliquez sur Réessayer pour vous connecter avec un autre compte, ou contactez votre administrateur pour qu'un rôle vous soit attribué.",
@@ -258,7 +259,8 @@
   "mauCheckFailedTitle": "Impossible de vérifier les utilisateurs actifs mensuels",
   "mauCheckFailedDescription": "Admin UI n'a pas pu charger le nombre d'utilisateurs actifs mensuels, la connexion est donc bloquée. Veuillez réessayer plus tard ou contacter votre administrateur.",
   "licenseNotUsableTitle": "Licence inutilisable",
-  "licenseNotUsableDescription": "Votre licence Admin UI ne peut pas être utilisée pour le moment, la connexion est donc bloquée. Vérifiez votre licence sur Agama Lab ou contactez votre administrateur.",
+  "licenseNotUsableDescription": "Votre licence Admin UI a expiré ou n’est plus active, la connexion est donc bloquée. Pour continuer, réinitialisez la licence et chargez un nouveau SSA pour une licence commerciale, ou contactez l’équipe commerciale de Gluu.",
+  "licenseNotUsableAction": "Réinitialiser la licence et charger un nouveau SSA",
   "licenseCard": {
     "freeTrial": "Essai gratuit",
     "description": "Démarrez votre essai gratuit pour gérer et configurer votre serveur d'authentification avec une interface web simplifiée.",
@@ -1375,7 +1377,9 @@
     "lock_trace_domain_id_invalid": "Utilisez de 1 à 64 lettres, chiffres, points, tirets bas, deux-points ou tirets",
     "lock_no_policy_sources": "Aucune source de politiques configurée",
     "lock_no_client_bindings": "Aucune liaison client configurée",
-    "no_associated_clients": "Aucun client n'est associé à ce scope"
+    "no_associated_clients": "Aucun client n'est associé à ce scope",
+    "license_expiry_warning_one": "Votre licence Admin UI expire le {{date}} ({{count}} jour restant). Contactez l’équipe commerciale de Gluu à <0>{{email}}</0> pour renouveler votre abonnement.",
+    "license_expiry_warning_other": "Votre licence Admin UI expire le {{date}} ({{count}} jours restants). Contactez l’équipe commerciale de Gluu à <0>{{email}}</0> pour renouveler votre abonnement."
   },
   "errors": {
     "attribute_create_failed": "Erreur lors de la création de l'attribut",

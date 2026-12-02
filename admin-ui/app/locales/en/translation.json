@@ -88,7 +88,8 @@
     "add_folder": "Add folder",
     "rename": "Rename",
     "lock_add_policy_source": "Add Policy Source",
-    "lock_add_client_binding": "Add Client Binding"
+    "lock_add_client_binding": "Add Client Binding",
+    "view_license": "View License"
   },
   "password": {
     "show": "Show password",
@@ -107,7 +108,8 @@
   "mauCheckFailedTitle": "Unable to Verify Monthly Active Users",
   "mauCheckFailedDescription": "Admin UI could not load the monthly active users count, so sign-in is blocked. Please try again later or contact your administrator.",
   "licenseNotUsableTitle": "License Not Usable",
-  "licenseNotUsableDescription": "Your Admin UI license cannot be used right now, so sign-in is blocked. Please check your license on Agama Lab or contact your administrator.",
+  "licenseNotUsableDescription": "Your Admin UI license has expired or is no longer active, so sign-in is blocked. To continue, reset the license and upload a new SSA for a commercial license, or contact the Gluu sales team.",
+  "licenseNotUsableAction": "Reset License and Upload New SSA",
   "licenseCard": {
     "freeTrial": "Free Trial",
     "description": "Start your free trial to manage and configure your Auth Server using simplified web interface.",
@@ -1373,7 +1375,9 @@
     "lock_trace_domain_id_invalid": "Use 1–64 letters, digits, dots, underscores, colons or hyphens",
     "lock_no_policy_sources": "No policy sources configured",
     "lock_no_client_bindings": "No client bindings configured",
-    "no_associated_clients": "No clients are associated with this scope"
+    "no_associated_clients": "No clients are associated with this scope",
+    "license_expiry_warning_one": "Your Admin UI license expires on {{date}} ({{count}} day left). Please contact the Gluu sales team at <0>{{email}}</0> to renew your license subscription.",
+    "license_expiry_warning_other": "Your Admin UI license expires on {{date}} ({{count}} days left). Please contact the Gluu sales team at <0>{{email}}</0> to renew your license subscription."
   },
   "errors": {
     "attribute_create_failed": "Error creating attribute",

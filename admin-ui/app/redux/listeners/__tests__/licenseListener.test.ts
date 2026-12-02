@@ -6,6 +6,8 @@ import licenseReducer, {
   checkLicenseConfigValid,
   uploadNewSsaToken,
   generateTrialLicense,
+  resetLicenseForNewSsa,
+  setLicenseUnusable,
 } from '../../features/licenseSlice'
 import authReducer from '../../features/authSlice'
 import { reducer as initReducer } from '../../features/initSlice'
@@ -16,6 +18,7 @@ import {
   checkAdminuiLicenseConfig,
   adminuiPostSsa,
   getStat,
+  licenseConfigDelete,
 } from 'JansConfigApi'
 import { setApiToken } from 'Orval'
 import { fetchApiTokenWithDefaultScopes } from '../../api/backend-api'
@@ -38,6 +41,9 @@ const mockedCheckConfig = checkAdminuiLicenseConfig as jest.MockedFunction<
 >
 const mockedPostSsa = adminuiPostSsa as jest.MockedFunction<typeof adminuiPostSsa>
 const mockedGetStat = getStat as jest.MockedFunction<typeof getStat>
+const mockedLicenseConfigDelete = licenseConfigDelete as jest.MockedFunction<
+  typeof licenseConfigDelete
+>
 
 const buildStore = () =>
   configureStore({
@@ -611,6 +617,55 @@ describe('licenseListener', () => {
       await waitFor(() => expect(license().error).toBe('trial boom'))
       expect(license().isLicenseValid).toBe(false)
       expect(license().generatingTrialKey).toBe(false)
+    })
+  })
+
+  describe('resetLicenseForNewSsa (DELETE /deleteConfig)', () => {
+    it('clears the unusable license and asks for a new SSA when the reset succeeds', async () => {
+      mockedLicenseConfigDelete.mockResolvedValue({ success: true } as never)
+      store.dispatch(setLicenseUnusable(true))
+
+      store.dispatch(resetLicenseForNewSsa())
+
+      await waitFor(() => expect(license().isConfigValid).toBe(false))
+      expect(license().isLicenseUnusable).toBe(false)
+      expect(mockedLicenseConfigDelete).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps the unusable license screen with the reason when the reset fails', async () => {
+      mockedLicenseConfigDelete.mockResolvedValue({
+        success: false,
+        responseMessage: 'reset failed',
+      } as never)
+      store.dispatch(setLicenseUnusable(true))
+
+      store.dispatch(resetLicenseForNewSsa())
+
+      await waitFor(() => expect(license().error).toBe('reset failed'))
+      expect(license().isLicenseUnusable).toBe(true)
+      expect(license().isConfigValid).toBeNull()
+    })
+
+    it('keeps the unusable license screen when the reset request throws', async () => {
+      mockedLicenseConfigDelete.mockRejectedValue(new Error('network down'))
+      store.dispatch(setLicenseUnusable(true))
+
+      store.dispatch(resetLicenseForNewSsa())
+
+      await waitFor(() => expect(license().error).toBe('network down'))
+      expect(license().isLicenseUnusable).toBe(true)
+    })
+
+    it('sends one reset when the button is clicked again while a reset is running', async () => {
+      mockedLicenseConfigDelete.mockResolvedValue({ success: true } as never)
+      store.dispatch(setLicenseUnusable(true))
+
+      store.dispatch(resetLicenseForNewSsa())
+      store.dispatch(resetLicenseForNewSsa())
+
+      await waitFor(() => expect(license().isConfigValid).toBe(false))
+      expect(license().isLicenseUnusable).toBe(false)
+      expect(mockedLicenseConfigDelete).toHaveBeenCalledTimes(1)
     })
   })
 })

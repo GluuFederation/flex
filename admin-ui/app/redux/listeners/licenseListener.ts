@@ -2,6 +2,7 @@ import {
   isLicenseActive,
   retrieveLicense,
   getTrialLicense,
+  licenseConfigDelete,
   checkAdminuiLicenseConfig as checkAdminuiLicenseConfigApi,
   adminuiPostSsa,
   getStat,
@@ -25,6 +26,7 @@ import {
   checkLicenseConfigValid,
   uploadNewSsaToken,
   generateTrialLicense,
+  resetLicenseForNewSsa,
 } from '../features/licenseSlice'
 import type { SSARequestPayload } from 'Redux/api/types/LicenseApi'
 import { ensureApiToken } from '../api/apiToken'
@@ -219,6 +221,24 @@ const uploadNewSsaTokenWorker = async (
   }
 }
 
+const resetLicenseForNewSsaWorker = async (dispatch: AppDispatch): Promise<void> => {
+  try {
+    await ensureApiToken(dispatch)
+    const response = (await licenseConfigDelete()) as GenericResponse | null
+    if (!response?.success) {
+      dispatch(setLicenseError(response?.responseMessage ?? ''))
+      dispatch(setLicenseUnusable(true))
+      return
+    }
+    dispatch(setLicenseUnusable(false))
+    dispatch(checkLicenseConfigValidResponse(false))
+  } catch (err) {
+    logger.error('Error resetting the license.', err instanceof Error ? err : String(err))
+    dispatch(setLicenseError(getLicenseErrorMessage(err as Error | ApiErrorLike)))
+    dispatch(setLicenseUnusable(true))
+  }
+}
+
 const checkAdminuiLicenseConfigWorker = async (dispatch: AppDispatch): Promise<void> => {
   try {
     const token = await ensureApiToken(dispatch)
@@ -281,6 +301,18 @@ startAppListening({
   actionCreator: uploadNewSsaToken,
   effect: async (action, { dispatch }) => {
     await uploadNewSsaTokenWorker(dispatch, action.payload as SSARequestPayload)
+  },
+})
+
+startAppListening({
+  actionCreator: resetLicenseForNewSsa,
+  effect: async (_action, { dispatch, unsubscribe, subscribe }) => {
+    unsubscribe()
+    try {
+      await resetLicenseForNewSsaWorker(dispatch)
+    } finally {
+      subscribe()
+    }
   },
 })
 

@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, act, waitFor } from '@testing-library/react'
+import { render, act, waitFor, fireEvent } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import { AuthorizationServiceConfiguration } from '@openid/appauth'
@@ -11,6 +11,7 @@ import licenseReducer, {
   setLicenseError,
   setMauCheckFailed,
   setLicenseUnusable,
+  resetLicenseForNewSsa,
 } from '@/redux/features/licenseSlice'
 import { reducer as initReducer } from '@/redux/features/initSlice'
 import cedarPermissionsReducer from '@/redux/features/cedarPermissionsSlice'
@@ -111,6 +112,20 @@ describe('AppAuthProvider', () => {
     expect(queryByText(/free trial/i)).not.toBeInTheDocument()
     expect(container.querySelector('[aria-busy="true"]')).not.toBeInTheDocument()
     expect(queryByTestId('admin-content')).not.toBeInTheDocument()
+  })
+
+  it('offers to reset the license and upload a new SSA from the license-not-usable screen', () => {
+    const store = buildStore({ isConfigValid: true })
+    const { getByRole } = renderProvider(store)
+    const dispatchSpy = jest.spyOn(store, 'dispatch')
+
+    act(() => {
+      store.dispatch(setLicenseUnusable(true))
+      store.dispatch(checkLicensePresentResponse({ isLicenseValid: false }))
+    })
+    fireEvent.click(getByRole('button', { name: i18n.t('licenseNotUsableAction') }))
+
+    expect(dispatchSpy).toHaveBeenCalledWith(resetLicenseForNewSsa())
   })
 
   describe('a user without a valid Admin UI role', () => {
