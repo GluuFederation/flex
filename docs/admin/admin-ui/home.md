@@ -71,7 +71,7 @@ Admin UI uses [LicenseSpring](https://licensespring.com/) platform for customer 
 - **Is License Expired:** Whether the license has expired.
 - **Reset License:** Removes the whole stored license configuration, including the SSA and the OIDC client used for the License APIs, and signs the user out. On the next load, the Admin UI asks for an SSA again and then runs the [license verification](./auth-server-interaction.md#license-verification). This button needs **Write** access to License.
 
-When the license expires within 7 days, the Admin UI shows a notice at the top of every page with the expiry date and a request to contact the Gluu sales team. The notice needs **Read** access to License and can be dismissed for the rest of the browser session.
+When the license expires within 7 days, the Admin UI shows a notice at the top of every page with the expiry date and a request to contact the Gluu sales team. The notice needs **Read** access to License and stays visible until the license is renewed.
 
 ![image](../../assets/admin-ui/license-details.png)
 

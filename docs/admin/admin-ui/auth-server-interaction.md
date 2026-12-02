@@ -23,7 +23,7 @@ When accessing the Gluu Flex Admin UI through a web browser, the following steps
     - The monthly active users (MAU) of the current month reach 115% of the license's `mauThreshold`. The Admin UI shows a **MAU Limit Exceeded** page.
     - The MAU count of the current month cannot be loaded. The Admin UI shows an **Unable to Verify Monthly Active Users** page.
 8. After verification of valid license the frontend initiates the Authorization Code Flow by redirecting the user to the login page.
-9. After sign-in, the Admin UI loads the license details (`/v1/license/details`). If the license expires within 7 days, a notice at the top of every page shows the expiry date and asks the user to contact the Gluu sales team to renew the subscription. The notice can be dismissed for the rest of the browser session. The expiry date comes from the license configuration, which the backend refreshes from Agama Lab at the interval above (default 30 days), so the notice may be inaccurate if the license validity changes in Agama Lab between refreshes.
+9. After sign-in, the Admin UI loads the license details (`/v1/license/details`). If the license expires within 7 days, a notice at the top of every page shows the expiry date and asks the user to contact the Gluu sales team to renew the subscription. The notice stays visible until the license is renewed. The expiry date comes from the license configuration, which the backend refreshes from Agama Lab at the interval above (default 30 days), so the notice may be inaccurate if the license validity changes in Agama Lab between refreshes.
 
 ```mermaid
 

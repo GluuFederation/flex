@@ -67,7 +67,7 @@ The license check reports that the Admin UI license cannot be used (`isLicenseUs
 
 ## Why does the Gluu Flex Admin UI show a license expiry notice?
 
-The license expires within 7 days. The notice shows the expiry date and asks you to contact the Gluu sales team to renew the subscription. Click **View License** to open the [License Details](./home.md#license-details) page, or **Dismiss** to hide the notice until the next browser session.
+The license expires within 7 days. The notice shows the expiry date and asks you to contact the Gluu sales team to renew the subscription. Click **View License** to open the [License Details](./home.md#license-details) page. The notice stays visible until the license is renewed.
 
 ## Why is the Gluu Flex Admin UI showing a MAU Limit Exceeded page?
 
