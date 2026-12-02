@@ -35,6 +35,11 @@ jest.mock('@/components/MobileBottomNav/MobileBottomNav', () => ({
   default: () => <div data-testid="mobile-bottom-nav" />,
 }))
 
+jest.mock('@/routes/License/components/LicenseExpiryNotice', () => ({
+  __esModule: true,
+  default: () => <div data-testid="license-expiry-notice" />,
+}))
+
 // SCSS + favicon asset imports are handled by jest asset mocks, but stub the
 // stylesheet side-effects and the .ico favicon (not covered by the asset mapper)
 // explicitly to keep the module graph small.

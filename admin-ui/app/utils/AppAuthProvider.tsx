@@ -5,7 +5,7 @@ import { NoHashQueryStringUtils, saveIssuer, getIssuer } from './TokenController
 import { useAppSelector, useAppDispatch } from '@/redux/hooks'
 import SessionTimeout from 'Routes/Apps/Gluu/GluuSessionTimeout'
 import { checkLicenseConfigValid, getUserInfoResponse } from '../redux/actions'
-import { getAPIAccessToken, checkLicensePresent } from 'Redux/actions'
+import { getAPIAccessToken, checkLicensePresent, resetLicenseForNewSsa } from 'Redux/actions'
 import GluuTimeoutModal from 'Routes/Apps/Gluu/GluuTimeoutModal'
 import GluuErrorModal from 'Routes/Apps/Gluu/GluuErrorModal'
 import SignedOut from '@/components/SignedOut/SignedOut'
@@ -144,6 +144,10 @@ const AppAuthProvider = ({ children }: Readonly<AppAuthProviderProps>) => {
 
     return () => clearTimeout(timer)
   }, [roleNotFound, dispatch])
+
+  const handleResetLicenseForNewSsa = useCallback(() => {
+    dispatch(resetLicenseForNewSsa())
+  }, [dispatch])
 
   const handleRetrySignIn = useCallback(() => {
     clearAppStorage()
@@ -401,7 +405,13 @@ const AppAuthProvider = ({ children }: Readonly<AppAuthProviderProps>) => {
       {isLicenseUnusable && (
         <GluuErrorModal
           message={t('licenseNotUsableTitle')}
-          description={t('licenseNotUsableDescription')}
+          description={
+            licenseError
+              ? `${t('licenseNotUsableDescription')} (${licenseError})`
+              : t('licenseNotUsableDescription')
+          }
+          retryLabel={t('licenseNotUsableAction')}
+          onRetry={handleResetLicenseForNewSsa}
         />
       )}
       {showAdminUI && children}

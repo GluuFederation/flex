@@ -1,6 +1,7 @@
 import React, { ReactNode } from 'react'
 import { Layout, ThemeProvider } from 'Components'
 import MobileBottomNav from '@/components/MobileBottomNav/MobileBottomNav'
+import LicenseExpiryNotice from '@/routes/License/components/LicenseExpiryNotice'
 import { DEFAULT_THEME, isValidTheme } from '@/context/theme/constants'
 import { logger } from '@/utils/logger'
 import { storage } from '@/utils/storage'
@@ -85,7 +86,10 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         <Layout.Sidebar>
           <RoutedSidebars />
         </Layout.Sidebar>
-        <Layout.Content>{children}</Layout.Content>
+        <Layout.Content>
+          <LicenseExpiryNotice />
+          {children}
+        </Layout.Content>
         {/* Not a Navbar/Sidebar/Content slot — Layout renders it via otherChildren
             at the root, where it self-positions fixed at the viewport bottom on
             mobile only. */}

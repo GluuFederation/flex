@@ -13,6 +13,7 @@ import { makeStyles } from 'tss-react/mui'
 import type { Theme } from '@mui/material/styles'
 import { fontFamily, fontWeights, fontSizes, lineHeights } from '@/styles/fonts'
 import { BORDER_RADIUS, USER_INFO_CHART_BREAKPOINT } from './constants'
+import { CHART_CONSTANTS } from './Chart/DashboardChart.style'
 import { getCardBorderStyle } from '@/styles/cardBorderStyles'
 import { createTextWrapStyles, createShrinkableGridStyles } from '@/styles/textWrapStyles'
 
@@ -202,6 +203,7 @@ const useStyles = makeStyles<{ themeColors: DashboardThemeColors; isDark: boolea
     dashboardCard: {
       background: 'transparent',
       marginTop: 0,
+      height: '100%',
     },
     dashboardCardCentered: {
       display: 'flex',
@@ -265,7 +267,7 @@ const useStyles = makeStyles<{ themeColors: DashboardThemeColors; isDark: boolea
       padding: '30px',
       display: 'flex',
       flexDirection: 'column',
-      minHeight: 462,
+      height: '100%',
       boxSizing: 'border-box',
       [theme.breakpoints.down('md')]: {
         padding: '20px',
@@ -284,7 +286,7 @@ const useStyles = makeStyles<{ themeColors: DashboardThemeColors; isDark: boolea
       fontSize: fontSizes.xl,
       lineHeight: lineHeights.tight,
       margin: 0,
-      marginBottom: '24px',
+      marginBottom: '48px',
       color: themeColors.text,
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
         fontSize: fontSizes.lg,
@@ -298,7 +300,7 @@ const useStyles = makeStyles<{ themeColors: DashboardThemeColors; isDark: boolea
       display: 'grid',
       ...createShrinkableGridStyles(2),
       columnGap: '120px',
-      rowGap: '30px',
+      rowGap: '48px',
       width: '100%',
       maxWidth: '100%',
       [`@media ${WIDE_MAX_MEDIA_QUERY}`]: {
@@ -542,7 +544,7 @@ const useStyles = makeStyles<{ themeColors: DashboardThemeColors; isDark: boolea
       padding: '30px',
       color: themeColors.text,
       borderRadius: BORDER_RADIUS.DEFAULT,
-      height: 462,
+      height: '100%',
       position: 'relative',
       overflow: 'visible',
       display: 'flex',
@@ -614,17 +616,17 @@ const useStyles = makeStyles<{ themeColors: DashboardThemeColors; isDark: boolea
       marginLeft: 0,
     },
     chartLegend: {
-      display: 'flex',
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      justifyContent: 'center',
+      display: 'grid',
+      gridAutoFlow: 'column',
+      justifyContent: 'space-between',
       alignItems: 'center',
       gap: '12px',
       width: '100%',
       marginTop: '8px',
-      padding: '0 8px',
+      padding: `0 ${CHART_CONSTANTS.MARGIN.right}px 0 ${CHART_CONSTANTS.Y_AXIS_WIDTH + CHART_CONSTANTS.MARGIN.left}px`,
       boxSizing: 'border-box',
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        display: 'flex',
         flexDirection: 'column',
         flexWrap: 'nowrap',
         alignItems: 'flex-start',
@@ -684,7 +686,6 @@ const useStyles = makeStyles<{ themeColors: DashboardThemeColors; isDark: boolea
       fontFamily,
       fontSize: fontSizes.sm,
       color: themeColors.text,
-      whiteSpace: 'nowrap',
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
         flex: 1,
         minWidth: 0,

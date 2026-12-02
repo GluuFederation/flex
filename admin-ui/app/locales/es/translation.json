@@ -88,7 +88,9 @@
     "add_folder": "Añadir carpeta",
     "rename": "Renombrar",
     "lock_add_policy_source": "Agregar fuente de políticas",
-    "lock_add_client_binding": "Agregar vínculo de cliente"
+    "lock_add_client_binding": "Agregar vínculo de cliente",
+    "view_license": "Ver licencia",
+    "dismiss": "Descartar"
   },
   "password": {
     "show": "Mostrar contraseña",
@@ -107,7 +109,8 @@
   "mauCheckFailedTitle": "No se pueden verificar los usuarios activos mensuales",
   "mauCheckFailedDescription": "Admin UI no pudo cargar el número de usuarios activos mensuales, por lo que el inicio de sesión está bloqueado. Inténtelo de nuevo más tarde o contacte con su administrador.",
   "licenseNotUsableTitle": "Licencia no utilizable",
-  "licenseNotUsableDescription": "Su licencia de Admin UI no se puede usar en este momento, por lo que el inicio de sesión está bloqueado. Revise su licencia en Agama Lab o contacte a su administrador.",
+  "licenseNotUsableDescription": "Su licencia de Admin UI ha vencido o ya no está activa, por lo que el inicio de sesión está bloqueado. Para continuar, restablezca la licencia y cargue un nuevo SSA para una licencia comercial, o contacte al equipo de ventas de Gluu.",
+  "licenseNotUsableAction": "Restablecer licencia y cargar nuevo SSA",
   "licenseCard": {
     "freeTrial": "Prueba gratuita",
     "description": "Comience su prueba gratuita para gestionar y configurar su servidor de autenticación con una interfaz web simplificada.",
@@ -1373,7 +1376,9 @@
     "lock_trace_domain_id_invalid": "Use de 1 a 64 letras, dígitos, puntos, guiones bajos, dos puntos o guiones",
     "lock_no_policy_sources": "No hay fuentes de políticas configuradas",
     "lock_no_client_bindings": "No hay vínculos de cliente configurados",
-    "no_associated_clients": "No hay clientes asociados a este scope"
+    "no_associated_clients": "No hay clientes asociados a este scope",
+    "license_expiry_warning_one": "Su licencia de Admin UI vence el {{date}} (queda {{count}} día). Contacte al equipo de ventas de Gluu para renovar su suscripción.",
+    "license_expiry_warning_other": "Su licencia de Admin UI vence el {{date}} (quedan {{count}} días). Contacte al equipo de ventas de Gluu para renovar su suscripción."
   },
   "errors": {
     "attribute_create_failed": "Error al crear el atributo",

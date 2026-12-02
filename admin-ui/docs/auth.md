@@ -195,8 +195,12 @@ The `licenseSlice` exposes several booleans that the app shell uses to decide wh
 - `isConfigValid`: the result of the config-check half. Tracked separately from `isLicenseValid` because the config check can fail on its own and produces the SSA-upload screen.
 - `isUnderThresholdLimit`: when `false`, shows the full-screen "MAU over the limit" error modal.
 - `isMauCheckFailed`: when `true`, shows the full-screen "Unable to Verify Monthly Active Users" modal. Reset each time `checkLicensePresent` runs.
-- `isLicenseUnusable`: when `true`, shows the full-screen "License Not Usable" modal. Reset each time `checkLicensePresent` runs.
+- `isLicenseUnusable`: when `true`, shows the full-screen "License Not Usable" modal. Reset each time `checkLicensePresent` runs. The modal's **Reset License and Upload New SSA** button dispatches `resetLicenseForNewSsa`: the listener calls `licenseConfigDelete` (`DELETE /admin-ui/license/deleteConfig`), and on success clears `isLicenseUnusable` and sets `isConfigValid` to `false`, so `ApiKeyRedirect` shows the SSA upload page. A new SSA then sets `isConfigValid` back to `true`, which re-runs `checkLicensePresent`. If the reset fails, the modal stays and shows the reason from `error`.
 - `isValidatingFlow`, `generatingTrialKey`, `isLoading`: UI spinner state on the license screens.
+
+### License expiry notice
+
+After sign-in, `LicenseExpiryNotice` (rendered at the top of `Layout.Content` in `app/layout/default.tsx`) reads `GET /admin-ui/license/details` through `useGetAdminuiLicense`, the same query the License page and dashboard use. It needs Read access to License. When `shouldWarnLicenseExpiry` (`app/routes/License/helper/licenseExpiry.ts`) finds the license is not expired and `validityPeriod` is at most 7 days away, it shows a warning with the expiry date, a **View License** link and **Dismiss**. Dismissing stores the `validityPeriod` in `sessionStorage` (`gluu.licenseExpiryNoticeDismissed`), so the notice comes back in a new browser session or when the expiry date changes.
 
 ## Tokens
 
