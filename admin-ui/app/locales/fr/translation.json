@@ -244,8 +244,7 @@
     "rename": "Renommer",
     "lock_add_policy_source": "Ajouter une source de politiques",
     "lock_add_client_binding": "Ajouter une liaison client",
-    "view_license": "Voir la licence",
-    "dismiss": "Ignorer"
+    "view_license": "Voir la licence"
   },
   "roleNotFoundMessage": "Session fermée",
   "roleNotFoundDescription": "Votre compte ne dispose d'aucun rôle Admin UI, la session a donc été fermée. Cliquez sur Réessayer pour vous connecter avec un autre compte, ou contactez votre administrateur pour qu'un rôle vous soit attribué.",

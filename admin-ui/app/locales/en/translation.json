@@ -89,8 +89,7 @@
     "rename": "Rename",
     "lock_add_policy_source": "Add Policy Source",
     "lock_add_client_binding": "Add Client Binding",
-    "view_license": "View License",
-    "dismiss": "Dismiss"
+    "view_license": "View License"
   },
   "password": {
     "show": "Show password",

@@ -242,8 +242,7 @@
     "rename": "Renomear",
     "lock_add_policy_source": "Adicionar fonte de políticas",
     "lock_add_client_binding": "Adicionar vínculo de cliente",
-    "view_license": "Ver licença",
-    "dismiss": "Dispensar"
+    "view_license": "Ver licença"
   },
   "roleNotFoundMessage": "Sessão encerrada",
   "roleNotFoundDescription": "Sua conta não possui uma função do Admin UI, por isso a sessão foi encerrada. Clique em Tentar novamente para entrar com outra conta, ou contate seu administrador para que atribua uma função.",

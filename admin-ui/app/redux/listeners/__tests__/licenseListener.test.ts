@@ -655,5 +655,17 @@ describe('licenseListener', () => {
       await waitFor(() => expect(license().error).toBe('network down'))
       expect(license().isLicenseUnusable).toBe(true)
     })
+
+    it('sends one reset when the button is clicked again while a reset is running', async () => {
+      mockedLicenseConfigDelete.mockResolvedValue({ success: true } as never)
+      store.dispatch(setLicenseUnusable(true))
+
+      store.dispatch(resetLicenseForNewSsa())
+      store.dispatch(resetLicenseForNewSsa())
+
+      await waitFor(() => expect(license().isConfigValid).toBe(false))
+      expect(license().isLicenseUnusable).toBe(false)
+      expect(mockedLicenseConfigDelete).toHaveBeenCalledTimes(1)
+    })
   })
 })

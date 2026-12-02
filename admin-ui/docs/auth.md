@@ -200,7 +200,7 @@ The `licenseSlice` exposes several booleans that the app shell uses to decide wh
 
 ### License expiry notice
 
-After sign-in, `LicenseExpiryNotice` (rendered at the top of `Layout.Content` in `app/layout/default.tsx`) reads `GET /admin-ui/license/details` through `useGetAdminuiLicense`, the same query the License page and dashboard use. It needs Read access to License. When `shouldWarnLicenseExpiry` (`app/routes/License/helper/licenseExpiry.ts`) finds the license is not expired and `validityPeriod` is at most 7 days away, it shows a warning with the expiry date, a **View License** link and **Dismiss**. Dismissing stores the `validityPeriod` in `sessionStorage` (`gluu.licenseExpiryNoticeDismissed`), so the notice comes back in a new browser session or when the expiry date changes.
+After sign-in, `LicenseExpiryNotice` (rendered at the top of `Layout.Content` in `app/layout/default.tsx`) reads `GET /admin-ui/license/details` through `useGetAdminuiLicense`, the same query the License page and dashboard use. It needs Read access to License. When `shouldWarnLicenseExpiry` (`app/routes/License/helper/licenseExpiry.ts`) finds the license is not expired and `validityPeriod` is at most 7 days away, it shows a warning with the expiry date and a **View License** link. It cannot be dismissed, and the day count is rechecked every hour while the page stays open.
 
 ## Tokens
 

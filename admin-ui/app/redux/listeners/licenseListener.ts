@@ -306,8 +306,13 @@ startAppListening({
 
 startAppListening({
   actionCreator: resetLicenseForNewSsa,
-  effect: async (_action, { dispatch }) => {
-    await resetLicenseForNewSsaWorker(dispatch)
+  effect: async (_action, { dispatch, unsubscribe, subscribe }) => {
+    unsubscribe()
+    try {
+      await resetLicenseForNewSsaWorker(dispatch)
+    } finally {
+      subscribe()
+    }
   },
 })
 

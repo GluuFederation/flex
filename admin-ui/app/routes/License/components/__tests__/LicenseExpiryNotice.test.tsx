@@ -1,10 +1,9 @@
 import { type ReactNode } from 'react'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { act, render, screen, fireEvent } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { configureStore } from '@reduxjs/toolkit'
 import { useGetAdminuiLicense } from 'JansConfigApi'
 import { usePermission } from '@/cedarling/hooks/usePermission'
-import { STORAGE_KEYS } from '@/constants'
 import AppTestWrapper from '../../../Apps/Gluu/Tests/Components/AppTestWrapper'
 import LicenseExpiryNotice from '../LicenseExpiryNotice'
 
@@ -40,7 +39,6 @@ describe('LicenseExpiryNotice', () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: new Date('2027-01-01T10:00:00') })
     jest.clearAllMocks()
-    window.sessionStorage.clear()
     mockedUsePermission.mockReturnValue({ canRead: true, canWrite: true } as ReturnType<
       typeof usePermission
     >)
@@ -90,29 +88,22 @@ describe('LicenseExpiryNotice', () => {
     expect(mockNavigateToRoute).toHaveBeenCalledWith('/home/licenseDetails')
   })
 
-  it('stays hidden for the rest of the session once dismissed', () => {
+  it('has no dismiss action', () => {
     withLicense({ validityPeriod: '2027-01-05T00:00:00' })
-    const { unmount } = renderNotice()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
-
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(window.sessionStorage.getItem(STORAGE_KEYS.LICENSE_EXPIRY_NOTICE_DISMISSED)).toBe(
-      '2027-01-05T00:00:00',
-    )
-    unmount()
     renderNotice()
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    expect(screen.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument()
   })
 
-  it('shows again when the expiry date changes after a dismissal', () => {
-    window.sessionStorage.setItem(
-      STORAGE_KEYS.LICENSE_EXPIRY_NOTICE_DISMISSED,
-      '2026-12-30T00:00:00',
-    )
+  it('updates the day count while the page stays open', () => {
     withLicense({ validityPeriod: '2027-01-05T00:00:00' })
     renderNotice()
+    expect(screen.getByRole('alert')).toHaveTextContent('4 days left')
 
-    expect(screen.getByRole('alert')).toBeInTheDocument()
+    act(() => {
+      jest.advanceTimersByTime(24 * 60 * 60 * 1000)
+    })
+
+    expect(screen.getByRole('alert')).toHaveTextContent('3 days left')
   })
 })

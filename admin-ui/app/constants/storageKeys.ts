@@ -8,5 +8,4 @@ export const STORAGE_KEYS = {
   SIGNED_OUT_AT: 'gluu.signedOutAt',
   LAST_ACTIVITY: 'gluu.lastActivity',
   SIGN_IN_RESTARTED: 'gluu.signInRestarted',
-  LICENSE_EXPIRY_NOTICE_DISMISSED: 'gluu.licenseExpiryNoticeDismissed',
 } as const

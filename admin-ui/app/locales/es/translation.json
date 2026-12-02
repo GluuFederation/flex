@@ -89,8 +89,7 @@
     "rename": "Renombrar",
     "lock_add_policy_source": "Agregar fuente de políticas",
     "lock_add_client_binding": "Agregar vínculo de cliente",
-    "view_license": "Ver licencia",
-    "dismiss": "Descartar"
+    "view_license": "Ver licencia"
   },
   "password": {
     "show": "Mostrar contraseña",
