@@ -39,6 +39,7 @@ const GluuLoadError = ({ message, onRetry }: GluuLoadErrorProps) => {
         </div>
         <GluuButton
           onClick={onRetry}
+          useOpacityOnHover
           className={classes.retryButton}
           backgroundColor={themeColors.formFooter.back.backgroundColor}
           textColor={themeColors.formFooter.back.textColor}

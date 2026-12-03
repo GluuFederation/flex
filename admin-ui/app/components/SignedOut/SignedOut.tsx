@@ -32,6 +32,7 @@ const SignedOut = ({ onSignIn }: SignedOutProps) => {
         <GluuButton
           size="lg"
           onClick={onSignIn}
+          useOpacityOnHover
           backgroundColor={themeColors.formFooter.back.backgroundColor}
           textColor={themeColors.formFooter.back.textColor}
           borderColor={themeColors.formFooter.back.borderColor}

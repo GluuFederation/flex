@@ -135,10 +135,11 @@ const SessionListPage: React.FC = () => {
   )
 
   const sessions = useMemo(() => {
+    if (searchParams && isSearchError) return []
     const rawSessions =
       searchParams && searchData ? (searchData.entries ?? []) : (sessionsData?.entries ?? [])
     return rawSessions.map(adaptSessionIdToSession)
-  }, [sessionsData, searchData, searchParams, adaptSessionIdToSession])
+  }, [sessionsData, searchData, searchParams, isSearchError, adaptSessionIdToSession])
 
   const authenticatedSessions = useMemo(
     () => sessions.filter((session) => session.state === AUTHENTICATED_SESSION_STATE),
