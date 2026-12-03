@@ -263,6 +263,8 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
 
   const { classes, cx } = useStyles({ isDark, themeColors, stickyHeader })
 
+  const showLoadError = loadFailed && !!onRetry && sortedData.length === 0
+
   const tableRef = useRef<HTMLTableElement>(null)
 
   useLayoutEffect(() => {
@@ -291,7 +293,7 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
       active = false
       observer.disconnect()
     }
-  }, [columns])
+  }, [columns, showLoadError])
   const headerCellRefs = useRef<Map<string, HTMLTableCellElement>>(new Map())
 
   const setHeaderCellRef = useCallback((colKey: string, el: HTMLTableCellElement | null) => {
@@ -511,7 +513,7 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
     </div>
   )
 
-  if (loadFailed && onRetry && sortedData.length === 0) {
+  if (showLoadError && onRetry) {
     return (
       <div className={classes.root}>
         {loadingOverlay}
