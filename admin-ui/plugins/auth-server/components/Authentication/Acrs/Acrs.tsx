@@ -126,10 +126,11 @@ const Acrs = ({ isBuiltIn = false }: AcrsProps): ReactElement => {
   }, [canLoadAcrList, refetchAcrs, refetchLdap, refetchScripts, refetchAgama])
 
   const rowSourcesFailed =
-    canLoadAcrList &&
-    ((ldapLoadFailed && !ldapConfigurations) ||
-      (scriptsLoadFailed && !scriptsResponse) ||
-      (agamaLoadFailed && !agamaProjects))
+    (acrsLoadFailed && !acrs) ||
+    (canLoadAcrList &&
+      ((ldapLoadFailed && !ldapConfigurations) ||
+        (scriptsLoadFailed && !scriptsResponse) ||
+        (agamaLoadFailed && !agamaProjects)))
 
   const tableData = useMemo<AuthNItem[]>(() => {
     if (isLoading || rowSourcesFailed) {

@@ -92,7 +92,12 @@ const SessionListPage: React.FC = () => {
   const { limit, setLimit, pageNumber, setPageNumber, onPagingSizeSync } = usePaginationState()
 
   const [searchParams, setSearchParams] = useState<SearchSessionParams | undefined>(undefined)
-  const { data: searchData, isLoading: searchLoading } = useSearchSession(searchParams, {
+  const {
+    data: searchData,
+    isLoading: searchLoading,
+    isError: isSearchError,
+    refetch: refetchSearch,
+  } = useSearchSession(searchParams, {
     query: { enabled: !!searchParams },
   })
 
@@ -639,8 +644,8 @@ const SessionListPage: React.FC = () => {
               actions={actions}
               getRowKey={getRowKey}
               emptyMessage={t('messages.no_sessions_found')}
-              loadFailed={isSessionsError}
-              onRetry={refetchSessions}
+              loadFailed={searchParams ? isSearchError : isSessionsError}
+              onRetry={searchParams ? refetchSearch : refetchSessions}
             />
           </div>
         </GluuViewWrapper>
