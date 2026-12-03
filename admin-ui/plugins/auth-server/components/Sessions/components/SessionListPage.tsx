@@ -58,7 +58,12 @@ const SessionListPage: React.FC = () => {
   const { canDelete } = usePermission(sessionResourceId)
   const { t } = useTranslation()
 
-  const { data: sessionsData, isLoading: sessionsLoading } = useGetSessions()
+  const {
+    data: sessionsData,
+    isLoading: sessionsLoading,
+    isError: isSessionsError,
+    refetch: refetchSessions,
+  } = useGetSessions()
 
   const userinfo = useAppSelector((state) => state.authReducer?.userinfo)
   const client_id = useAppSelector((state) => state.authReducer?.config?.clientId)
@@ -87,7 +92,12 @@ const SessionListPage: React.FC = () => {
   const { limit, setLimit, pageNumber, setPageNumber, onPagingSizeSync } = usePaginationState()
 
   const [searchParams, setSearchParams] = useState<SearchSessionParams | undefined>(undefined)
-  const { data: searchData, isLoading: searchLoading } = useSearchSession(searchParams, {
+  const {
+    data: searchData,
+    isLoading: searchLoading,
+    isError: isSearchError,
+    refetch: refetchSearch,
+  } = useSearchSession(searchParams, {
     query: { enabled: !!searchParams },
   })
 
@@ -125,10 +135,11 @@ const SessionListPage: React.FC = () => {
   )
 
   const sessions = useMemo(() => {
+    if (searchParams && isSearchError) return []
     const rawSessions =
       searchParams && searchData ? (searchData.entries ?? []) : (sessionsData?.entries ?? [])
     return rawSessions.map(adaptSessionIdToSession)
-  }, [sessionsData, searchData, searchParams, adaptSessionIdToSession])
+  }, [sessionsData, searchData, searchParams, isSearchError, adaptSessionIdToSession])
 
   const authenticatedSessions = useMemo(
     () => sessions.filter((session) => session.state === AUTHENTICATED_SESSION_STATE),
@@ -153,6 +164,7 @@ const SessionListPage: React.FC = () => {
   }, [visibleSessions, pageNumber, limit])
 
   const loading = sessionsLoading || searchLoading || isDeleting || isRevoking
+  const loadFailed = searchParams ? isSearchError : isSessionsError
 
   const usernameSelectOptions: FilterOption[] = useMemo(() => {
     const usernames = [
@@ -598,6 +610,7 @@ const SessionListPage: React.FC = () => {
                       size="md"
                       className={classes.toolbarButton}
                       onClick={downloadCSV}
+                      disabled={loadFailed}
                       backgroundColor={exportButtonColors.backgroundColor}
                       textColor={exportButtonColors.textColor}
                       borderColor={exportButtonColors.backgroundColor}
@@ -634,6 +647,8 @@ const SessionListPage: React.FC = () => {
               actions={actions}
               getRowKey={getRowKey}
               emptyMessage={t('messages.no_sessions_found')}
+              loadFailed={loadFailed}
+              onRetry={searchParams ? refetchSearch : refetchSessions}
             />
           </div>
         </GluuViewWrapper>
