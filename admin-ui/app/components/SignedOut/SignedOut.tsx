@@ -1,9 +1,11 @@
-import { use, useId, useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import logo from 'Images/logos/logo192.png'
-import { ThemeContext } from '@/context/theme/themeContext'
-import { DEFAULT_THEME, THEME_DARK } from '@/context/theme/constants'
+import { useTheme } from '@/context/theme/themeContext'
+import { THEME_DARK } from '@/context/theme/constants'
 import getThemeColor from '@/context/theme/config'
+import { GluuButton } from '@/components/GluuButton'
+import { LogoThemed } from 'Routes/components/LogoThemed/LogoThemed'
+import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { useStyles } from './SignedOut.style'
 
 type SignedOutProps = {
@@ -12,23 +14,30 @@ type SignedOutProps = {
 
 const SignedOut = ({ onSignIn }: SignedOutProps) => {
   const { t } = useTranslation()
-  const themeContext = use(ThemeContext)
-  const theme = themeContext?.state.theme ?? DEFAULT_THEME
-  const themeColors = useMemo(() => getThemeColor(theme), [theme])
-  const { classes } = useStyles({ isDark: theme === THEME_DARK, themeColors })
+  const { state } = useTheme()
+  const themeColors = useMemo(() => getThemeColor(state.theme), [state.theme])
+  const { classes } = useStyles({ isDark: state.theme === THEME_DARK, themeColors })
   const titleId = useId()
 
   return (
     <main className={classes.page} aria-labelledby={titleId}>
-      <img src={logo} alt="Gluu" className={classes.logo} />
+      <LogoThemed width={140} height="auto" />
       <section className={classes.card}>
-        <h1 id={titleId} className={classes.title}>
+        <GluuText variant="h1" id={titleId} disableThemeColor className={classes.title}>
           {t('sessionEndedMessage')}
-        </h1>
-        <p className={classes.description}>{t('sessionEndedDescription')}</p>
-        <button type="button" className={classes.button} onClick={onSignIn}>
+        </GluuText>
+        <GluuText variant="p" disableThemeColor className={classes.description}>
+          {t('sessionEndedDescription')}
+        </GluuText>
+        <GluuButton
+          size="lg"
+          onClick={onSignIn}
+          backgroundColor={themeColors.formFooter.back.backgroundColor}
+          textColor={themeColors.formFooter.back.textColor}
+          borderColor={themeColors.formFooter.back.borderColor}
+        >
           {t('signInAgain')}
-        </button>
+        </GluuButton>
       </section>
     </main>
   )
