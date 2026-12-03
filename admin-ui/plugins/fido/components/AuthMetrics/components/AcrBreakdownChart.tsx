@@ -10,12 +10,12 @@ import {
 } from 'recharts'
 import { useTranslation } from 'react-i18next'
 import { useChartTheme } from '@/hooks/useChartTheme'
-import { RECHARTS_INITIAL_DIMENSION } from '../../Metrics/constants'
+import { RECHARTS_INITIAL_DIMENSION, getFullscreenCanvasStyle } from 'Plugins/fido/shared/charts'
 import { buildCountAxis } from '../../SecurityMonitor/utils'
 import SecurityChartCard from '../../SecurityMonitor/components/SecurityChartCard'
 import { AXIS_KEYS, SPARSE_SERIES_MAX_POINTS } from '../constants'
 import { acrColorAt } from '../utils'
-import { useAuthMetricsStyles } from '../AuthMetricsPage.style'
+import { useSecurityStyles } from '../../SecurityMonitor/SecurityMonitorPage.style'
 import type { MetricChartRow, NamedSeries } from '../types'
 
 const AREA_FILL_OPACITY = 0.35
@@ -28,7 +28,7 @@ type AcrBreakdownChartProps = {
 const AcrBreakdownChart: React.FC<AcrBreakdownChartProps> = ({ rows, series }) => {
   const { t } = useTranslation()
   const { themeColors, isDark, gridProps, axisTick, renderTooltip } = useChartTheme()
-  const { classes } = useAuthMetricsStyles({ isDark, themeColors })
+  const { classes } = useSecurityStyles({ isDark, themeColors })
 
   const legend = useMemo(
     () =>
@@ -66,47 +66,54 @@ const AcrBreakdownChart: React.FC<AcrBreakdownChartProps> = ({ rows, series }) =
       isEmpty={isEmpty}
       emptyLabel={t('fields.no_data')}
     >
-      <div className={classes.chartCanvas}>
-        <ResponsiveContainer
-          width="100%"
-          height="100%"
-          initialDimension={RECHARTS_INITIAL_DIMENSION}
+      {(isFullscreen, zoom) => (
+        <div
+          className={isFullscreen ? classes.chartFullscreenFrame : undefined}
+          data-chart-frame={isFullscreen ? true : undefined}
         >
-          <AreaChart data={rows} margin={{ top: 12, right: 16, bottom: 8, left: 0 }}>
-            <CartesianGrid {...gridProps} />
-            <XAxis
-              dataKey={AXIS_KEYS.LABEL}
-              tick={axisTick}
-              interval="preserveStartEnd"
-              minTickGap={24}
-            />
-            <YAxis
-              tick={axisTick}
-              allowDecimals={false}
-              domain={countAxis.domain}
-              ticks={countAxis.ticks}
-            />
-            {isEmpty ? null : <Tooltip content={renderTooltip} />}
-            {series.map((entry, index) => {
-              const color = acrColorAt(themeColors, index)
-              return (
-                <Area
-                  key={entry.key}
-                  type="monotone"
-                  dataKey={entry.key}
-                  name={entry.label ?? entry.key}
-                  stackId="acr"
-                  stroke={color}
-                  fill={color}
-                  fillOpacity={AREA_FILL_OPACITY}
-                  dot={dot}
-                  isAnimationActive={false}
+          <div className={classes.chartCanvas} style={getFullscreenCanvasStyle(isFullscreen, zoom)}>
+            <ResponsiveContainer
+              width="100%"
+              height="100%"
+              initialDimension={RECHARTS_INITIAL_DIMENSION}
+            >
+              <AreaChart data={rows} margin={{ top: 12, right: 16, bottom: 8, left: 0 }}>
+                <CartesianGrid {...gridProps} />
+                <XAxis
+                  dataKey={AXIS_KEYS.LABEL}
+                  tick={axisTick}
+                  interval="preserveStartEnd"
+                  minTickGap={24}
                 />
-              )
-            })}
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
+                <YAxis
+                  tick={axisTick}
+                  allowDecimals={false}
+                  domain={countAxis.domain}
+                  ticks={countAxis.ticks}
+                />
+                {isEmpty ? null : <Tooltip content={renderTooltip} />}
+                {series.map((entry, index) => {
+                  const color = acrColorAt(themeColors, index)
+                  return (
+                    <Area
+                      key={entry.key}
+                      type="monotone"
+                      dataKey={entry.key}
+                      name={entry.label ?? entry.key}
+                      stackId="acr"
+                      stroke={color}
+                      fill={color}
+                      fillOpacity={AREA_FILL_OPACITY}
+                      dot={dot}
+                      isAnimationActive={false}
+                    />
+                  )
+                })}
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
     </SecurityChartCard>
   )
 }

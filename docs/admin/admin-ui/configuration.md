@@ -15,7 +15,9 @@ This document outlines the configuration process for Gluu Flex Admin UI, with a 
 
 Gluu Flex Admin UI uses [Cedarling](https://docs.jans.io/stable/cedarling/) for GUI access control. The role of the user is mapped with specific permissions (scopes) to ensure that the user can only access and modify functionalities relevant to their roles.
 
-The Cedarling Policy Store configuration screen helps to upload the Policy Store archive file used for the Admin UI access control. The Gluu Flex Admin UI uses a default Policy Store after installation for GUI access control. You can upload a new Cedarling Policy Store and Admin UI backend will automatically synchronize roles and role-to-scope mapping as per the schema and policies defined in the Policy Store.
+The Cedarling Policy Store configuration screen helps to upload the Policy Store archive file used for the Admin UI access control. The Gluu Flex Admin UI uses a default Policy Store after installation for GUI access control.
+
+An uploaded Policy Store is stored as a backup and does not affect access control until it is activated. Activating it makes the Admin UI backend synchronize roles and role-to-scope mapping as per the schema and policies defined in that Policy Store. Uploaded stores are listed on the [Admin UI Policy Management](./policy-store-menu.md) screen, where they are activated, downloaded, inspected and deleted.
 
 ![image](../../assets/admin-ui/cedarling-config.png)
 
@@ -29,6 +31,7 @@ The Cedarling Policy Store configuration screen helps to upload the Policy Store
  5. Download the released Policy Store archive file (with .cjar extension) from the releases section GitHub policy-store repository.
  ![image](../../assets/admin-ui/policy-store-release-2.png)
  6. Open Cedarling Policy Store configuration screen on Admin UI and upload the Policy Store archive file.
+ 7. Open the [Admin UI Policy Management](./policy-store-menu.md) screen and activate the uploaded Policy Store.
 
 
 ### OIDC Client Details for Auth Server
@@ -105,13 +108,12 @@ The information is stored in json format with following attributes.
 |scanLicenseApiHostname| SCAN License server hostname |
 |licenseKey|License-key to access Admin UI|
 |licenseHardwareKey| Hardware key (org_id) to access license APIs |
-|intervalForSyncLicenseDetailsInDays| The Admin UI backend syncs license details into the configuration (persistence) after the set interval (default: 30 days). |
-|licenseValidUpto|Expiry date to the subscribed flex license|
-|licenseDetailsLastUpdatedOn|The date on which the license details were synced from Agama Lab to the Admin UI's License Configuration|
-|productCode|The product code of the issued license at [LicenseSpring](https://licensespring.com/)|
+|intervalForSyncLicenseDetailsInDays| The Admin UI backend syncs license details from Agama Lab into the configuration (persistence) after the set interval (default: 30 days). It also syncs on the first license check after the Jans Config API starts, and when the license has expired. |
+|productName|The product name of the issued license|
 |licenseType|The license type of the issued license at [LicenseSpring](https://licensespring.com/)
 |licenseActive|Is the license configured currently active?|
 |licenseExpired|Is the license configured expired?|
+|licenseUsable|Whether Agama Lab reported the license as usable at the last sync. The Admin UI does not read this stored value: it blocks sign-in when the license check itself reports the license as not usable.|
 |licenseMAUThreshold|The allowed monthly active users for issued license|
 |oidcClient|Object with details of OIDC client to access license API|
 
@@ -167,17 +169,11 @@ The information is stored in json format with following attributes.
     "scanLicenseApiHostname": "https://license-server-hostname.gluu.org",
     "licenseKey": "xxxx.xxxxxxx-xxxx-xxxx-xxxx-xxxxxx",
     "licenseHardwareKey": "xxxx.xxxxxxx-xxxx-xxxx-xxxx-xxxxxx",
-    "licenseValidUpto": "2026-07-07",
-    "licenseDetailsLastUpdatedOn": "2026-06-18",
-    "productCode": "adminui001",
     "productName": "Gluu Admin UI",
     "licenseType": "time-limited",
-    "customerFirstName": "",
-    "customerLastName": "",
-    "customerEmail": "trial_request",
-    "companyName": "",
     "licenseActive": true,
     "licenseExpired": false,
+    "licenseUsable": true,
     "licenseMAUThreshold": 1000,
     "intervalForSyncLicenseDetailsInDays": 30,
     "oidcClient": {

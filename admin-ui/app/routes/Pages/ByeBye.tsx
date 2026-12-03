@@ -12,10 +12,14 @@ import { DEFAULT_THEME } from '@/context/theme/constants'
 import getThemeColor from '@/context/theme/config'
 import { logger } from '@/utils/logger'
 import { buildSafeLogoutUrl, buildSafeNavigationUrl } from '@/utils/urlSecurity'
+import { markForceLogin } from '@/utils/forceLogin'
+import { markSessionEnded } from '@/utils/sessionEnded'
+import { APP_BASE_URL } from '@/helpers/navigation'
 
 const ByeBye = () => {
   const config = useAppSelector((state) => state.authReducer.config) as AuthConfig
   const hasSession = useAppSelector((state) => state.authReducer.hasSession)
+  const idToken = useAppSelector((state) => state.authReducer.idToken)
 
   const dispatch = useAppDispatch()
   const { t } = useTranslation()
@@ -39,6 +43,8 @@ const ByeBye = () => {
       }
 
       dispatch(logoutUser())
+      markForceLogin()
+      markSessionEnded()
 
       if (config && Object.keys(config).length > 0 && config.endSessionEndpoint) {
         const state = uuidv4()
@@ -46,6 +52,8 @@ const ByeBye = () => {
           config.endSessionEndpoint,
           config.postLogoutRedirectUri,
           state,
+          idToken,
+          config.clientId,
         )
 
         if (sessionEndpoint) {
@@ -53,17 +61,19 @@ const ByeBye = () => {
           return
         }
       } else {
-        const fallbackUri = buildSafeNavigationUrl(config.postLogoutRedirectUri) || '/'
+        const fallbackUri = buildSafeNavigationUrl(config.postLogoutRedirectUri) || APP_BASE_URL
         window.location.href = fallbackUri
         return
       }
 
-      window.location.href = '/'
+      window.location.href = APP_BASE_URL
     }
 
     performLogout().catch((error) => {
       logger.error('Logout failed:', error instanceof Error ? error : String(error))
-      window.location.href = '/'
+      markForceLogin()
+      markSessionEnded()
+      window.location.href = APP_BASE_URL
     })
   }, [])
 

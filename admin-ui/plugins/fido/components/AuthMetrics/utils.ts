@@ -189,7 +189,6 @@ const groupBySubType = (points: readonly MetricPoint[]): NamedSeries[] => {
 export {
   acrColorAt,
   buildChartRows,
-  countOf,
   endOfDay,
   formatDateForApi,
   getSeriesColors,

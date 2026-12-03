@@ -16,7 +16,6 @@ import {
   fromBooleanSelectValue,
   mapDynamicListValues,
   appendDynamicListItem,
-  extractDnInum,
 } from 'Plugins/auth-server/utils/clientUtils'
 import type { GluuDynamicListItem } from '@/components/GluuDynamicList'
 
@@ -78,9 +77,14 @@ describe('buildGrantTypeOptions', () => {
     expect(result.map((o) => o.value)).toEqual(['a', 'b', 'c'])
   })
 
-  it('falls back when supported is empty', () => {
-    const result = buildGrantTypeOptions([], undefined, ['fb'])
+  it('falls back when the server config is not loaded', () => {
+    const result = buildGrantTypeOptions(undefined, undefined, ['fb'])
     expect(result).toEqual([{ value: 'fb', label: 'fb' }])
+  })
+
+  it('offers only the selected values when the server supports none', () => {
+    const result = buildGrantTypeOptions([], ['a'], ['fb'])
+    expect(result.map((o) => o.value)).toEqual(['a'])
   })
 
   it('labels urn grant types', () => {
@@ -187,16 +191,5 @@ describe('dynamic list value helpers', () => {
     const result = appendDynamicListItem(current)
     expect(result).toHaveLength(2)
     expect(result[1].value).toBe('')
-  })
-})
-
-describe('extractDnInum', () => {
-  it('extracts the inum from a DN string', () => {
-    expect(extractDnInum('inum=abc-123,ou=clients,o=jans')).toBe('abc-123')
-  })
-
-  it('returns null for nullish input', () => {
-    expect(extractDnInum(null)).toBeNull()
-    expect(extractDnInum(undefined)).toBeNull()
   })
 })

@@ -1,5 +1,4 @@
 import type { ClientFormInitialData, ClientScriptField } from './types'
-import type { AutocompleteOption } from 'Routes/Apps/Gluu/types/GluuAutocomplete.types'
 import { createClientFieldSection } from 'Plugins/auth-server/utils'
 import { SCOPE_TYPES } from 'Plugins/auth-server/common/Constants'
 import { SCRIPT_TYPES } from '@/constants'
@@ -16,13 +15,10 @@ export const CLIENT_SECRET_MASK = '••••••••'
 export const TWO_DASH_PLACEHOLDER = '--'
 
 export const SCOPE_INUM_PARAM = 'scopeInum'
-export const CLIENT_VIEW_QUERY_PARAM = 'view'
-export const CLIENT_VIEW_QUERY_VALUE = '1'
 
 export const FETCH_LIMITS = {
   CLIENT_LIST: 100,
   SCOPES: 200,
-  SCRIPTS: 200,
 } as const
 
 export const TOKEN_DEFAULT_PAGE_SIZE = 10
@@ -213,21 +209,6 @@ export const CIBA_DELIVERY_MODES = ['poll', 'push', 'ping']
 export const APPLICATION_TYPE_OPTIONS = ['web', 'native']
 export const SUBJECT_TYPE_OPTIONS = ['pairwise', 'public']
 
-export const GRANT_TYPE_OPTIONS: AutocompleteOption[] = [
-  { value: 'authorization_code', label: 'authorization_code' },
-  { value: 'implicit', label: 'implicit' },
-  { value: 'refresh_token', label: 'refresh_token' },
-  { value: 'client_credentials', label: 'client_credentials' },
-  { value: 'password', label: 'password' },
-  { value: 'urn:ietf:params:oauth:grant-type:uma-ticket', label: 'uma-ticket' },
-]
-
-export const RESPONSE_TYPE_OPTIONS: AutocompleteOption[] = [
-  { value: 'code', label: 'code' },
-  { value: 'token', label: 'token' },
-  { value: 'id_token', label: 'id_token' },
-]
-
 export const INITIAL_NEW_CLIENT: ClientFormInitialData = {
   frontChannelLogoutSessionRequired: false,
   includeClaimsInIdToken: false,
@@ -351,36 +332,42 @@ export const CLIENT_ADVANCED_SECTION_GROUPS = [
 export const CLIENT_SCRIPT_FIELDS: ClientScriptField[] = [
   {
     name: 'attributes.spontaneousScopeScriptDns',
+    docEntry: 'spontaneousScopeScriptDns',
     labelKey: 'fields.spontaneous_scopes',
     scriptType: CLIENT_SCRIPT_TYPES.SPONTANEOUS_SCOPE,
     modifiedField: 'Spontaneous Scope Script Dns',
   },
   {
     name: 'attributes.updateTokenScriptDns',
+    docEntry: 'updateTokenScriptDns',
     labelKey: 'fields.updateTokenScriptDns',
     scriptType: CLIENT_SCRIPT_TYPES.UPDATE_TOKEN,
     modifiedField: 'Update Token Script Dns',
   },
   {
     name: 'attributes.postAuthnScripts',
+    docEntry: 'postAuthnScripts',
     labelKey: 'fields.post_authn_scripts',
     scriptType: CLIENT_SCRIPT_TYPES.POST_AUTHN,
     modifiedField: 'Post Authn Script',
   },
   {
     name: 'attributes.introspectionScripts',
+    docEntry: 'introspectionScripts',
     labelKey: 'fields.introspection_scripts',
     scriptType: CLIENT_SCRIPT_TYPES.INTROSPECTION,
     modifiedField: 'Introspection Scripts',
   },
   {
     name: 'attributes.ropcScripts',
+    docEntry: 'ropcScripts',
     labelKey: 'fields.ropcScripts',
     scriptType: CLIENT_SCRIPT_TYPES.ROPC,
     modifiedField: 'ROPC Scripts',
   },
   {
     name: 'attributes.consentGatheringScripts',
+    docEntry: 'consentGatheringScripts',
     labelKey: 'fields.consent_gathering_scripts',
     scriptType: CLIENT_SCRIPT_TYPES.CONSENT_GATHERING,
     modifiedField: 'Consent Gathering Scripts',

@@ -1,5 +1,4 @@
 import React, { useMemo } from 'react'
-import { Card, CardBody } from 'Components'
 import {
   BarChart,
   Bar,
@@ -7,59 +6,41 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
   ResponsiveContainer,
   LabelList,
 } from 'recharts'
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { THEME_DARK } from '@/context/theme/constants'
-import GluuText from 'Routes/Apps/Gluu/GluuText'
 import TooltipDesign from '@/routes/Dashboards/Chart/TooltipDesign'
 import type { TooltipPayloadItem } from '@/routes/Dashboards/types'
-import { useMetricsStyles } from '../MetricsPage.style'
-import { AGGREGATION_SERIES_COLORS, RECHARTS_INITIAL_DIMENSION } from '../constants'
-import { formatNonZeroChartValue } from '../utils'
+import { getScrollCanvasStyle, useMetricsStyles } from '../MetricsPage.style'
+import { AGGREGATION_SERIES_COLORS } from '../constants'
+import { formatCompactNumber, formatNonZeroChartValue } from '../utils'
 import type { ActivityBarChartProps, ActivityDataPoint } from '../types'
+import {
+  CHART_HEIGHT,
+  ChartCard,
+  ChartLegend,
+  MultiLineTick,
+  RECHARTS_INITIAL_DIMENSION,
+} from 'Plugins/fido/shared/charts'
+import type { ChartTickProps } from 'Plugins/fido/shared/charts'
+import { useActivityChartGeometry } from '../hooks'
 
-type TickProps = {
-  x?: number | string
-  y?: number | string
-  payload?: { value: string }
-}
-
-const MultiLineTick = ({
-  x = 0,
-  y = 0,
-  payload,
-  fill,
-}: TickProps & { fill: string }): ReactNode => {
-  const lines = (payload?.value ?? '').split('\n')
-  return (
-    <g transform={`translate(${x},${y})`}>
-      {lines.map((line, i) => (
-        <text
-          key={i}
-          x={0}
-          y={0}
-          dy={i === 0 ? 12 : 12 + i * 14}
-          textAnchor="middle"
-          fill={fill}
-          fontSize={12}
-        >
-          {line}
-        </text>
-      ))}
-    </g>
-  )
-}
+const BAR_SERIES = [
+  { key: 'regAttempts', labelKey: 'fields.agg_reg_attempts' },
+  { key: 'regSuccess', labelKey: 'fields.agg_reg_success' },
+  { key: 'authAttempts', labelKey: 'fields.agg_auth_attempts' },
+  { key: 'authSuccess', labelKey: 'fields.agg_auth_success' },
+] as const
 
 const ActivityBarChart: React.FC<ActivityBarChartProps> = ({
   title,
+  caption,
   data,
-  height = 360,
+  height = CHART_HEIGHT.DESKTOP,
   barSize = 28,
   barCategoryGap = '25%',
 }) => {
@@ -75,38 +56,71 @@ const ActivityBarChart: React.FC<ActivityBarChartProps> = ({
 
   const hasMultiLineLabel = useMemo(() => data.some((d) => d.label.includes('\n')), [data])
 
-  return (
-    <Card className={classes.chartCard}>
-      <CardBody>
-        <GluuText variant="div" className={classes.chartTitle}>
-          {title}
-        </GluuText>
+  const {
+    isMobile,
+    isCompact,
+    chartGeometry,
+    isDense,
+    cardTickInterval,
+    tickFontSize,
+    axisTick,
+    scrollWidth,
+  } = useActivityChartGeometry(data.length, axisColor)
+
+  const legendItems = useMemo(
+    () =>
+      BAR_SERIES.map((series) => ({
+        key: series.key,
+        color: AGGREGATION_SERIES_COLORS[series.key],
+        label: t(series.labelKey),
+      })),
+    [t],
+  )
+
+  const chartLegend = <ChartLegend items={legendItems} />
+
+  const renderChart = (isFullscreen: boolean, zoom: number) => (
+    <div
+      className={isFullscreen ? classes.chartFullscreenFrame : classes.chartScrollArea}
+      data-chart-frame={isFullscreen ? true : undefined}
+    >
+      <div style={getScrollCanvasStyle(isFullscreen, zoom, scrollWidth)}>
         <ResponsiveContainer
+          key={`${isMobile}-${isCompact}-${isDense}-${isFullscreen}`}
           width="100%"
-          height={height}
+          height={
+            isFullscreen
+              ? CHART_HEIGHT.FULLSCREEN * zoom
+              : isCompact && !isMobile
+                ? CHART_HEIGHT.COMPACT
+                : height
+          }
           initialDimension={RECHARTS_INITIAL_DIMENSION}
         >
           <BarChart
             data={data as ActivityDataPoint[]}
-            barSize={barSize}
+            barSize={isMobile ? chartGeometry.BAR_SIZE : barSize}
             barCategoryGap={barCategoryGap}
             barGap={2}
-            margin={{ top: 20, left: 10 }}
+            margin={chartGeometry.BAR_MARGIN}
           >
             <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
             <XAxis
               dataKey="label"
               axisLine={false}
               tickLine={false}
-              interval={0}
+              interval={cardTickInterval}
               height={hasMultiLineLabel ? 50 : 30}
-              tick={(props: TickProps) => <MultiLineTick {...props} fill={axisColor} />}
+              tick={(props: ChartTickProps) => (
+                <MultiLineTick {...props} fill={axisColor} fontSize={tickFontSize} />
+              )}
             />
             <YAxis
-              tick={{ fill: axisColor, fontSize: 12 }}
+              tick={axisTick}
               axisLine={false}
               tickLine={false}
-              width={45}
+              width={chartGeometry.AXIS_WIDTH}
+              tickFormatter={isCompact ? formatCompactNumber : undefined}
             />
             <Tooltip
               cursor={false}
@@ -120,68 +134,85 @@ const ActivityBarChart: React.FC<ActivityBarChartProps> = ({
                 />
               )}
             />
-            <Legend
-              wrapperStyle={{ color: themeColors.fontColor, fontSize: 12 }}
-              formatter={(v) => <span style={{ color: themeColors.fontColor }}>{v}</span>}
-              iconType="circle"
-              iconSize={8}
-            />
             <Bar
               dataKey="regAttempts"
               name={t('fields.agg_reg_attempts')}
               fill={AGGREGATION_SERIES_COLORS.regAttempts}
               radius={[3, 3, 0, 0]}
+              isAnimationActive={!isDense}
             >
-              <LabelList
-                dataKey="regAttempts"
-                position="top"
-                className={classes.chartLabelSm}
-                formatter={formatNonZeroChartValue}
-              />
+              {!isDense && (
+                <LabelList
+                  dataKey="regAttempts"
+                  position="top"
+                  className={classes.chartLabelSm}
+                  formatter={formatNonZeroChartValue}
+                />
+              )}
             </Bar>
             <Bar
               dataKey="regSuccess"
               name={t('fields.agg_reg_success')}
               fill={AGGREGATION_SERIES_COLORS.regSuccess}
               radius={[3, 3, 0, 0]}
+              isAnimationActive={!isDense}
             >
-              <LabelList
-                dataKey="regSuccess"
-                position="top"
-                className={classes.chartLabelSm}
-                formatter={formatNonZeroChartValue}
-              />
+              {!isDense && (
+                <LabelList
+                  dataKey="regSuccess"
+                  position="top"
+                  className={classes.chartLabelSm}
+                  formatter={formatNonZeroChartValue}
+                />
+              )}
             </Bar>
             <Bar
               dataKey="authAttempts"
               name={t('fields.agg_auth_attempts')}
               fill={AGGREGATION_SERIES_COLORS.authAttempts}
               radius={[3, 3, 0, 0]}
+              isAnimationActive={!isDense}
             >
-              <LabelList
-                dataKey="authAttempts"
-                position="top"
-                className={classes.chartLabelSm}
-                formatter={formatNonZeroChartValue}
-              />
+              {!isDense && (
+                <LabelList
+                  dataKey="authAttempts"
+                  position="top"
+                  className={classes.chartLabelSm}
+                  formatter={formatNonZeroChartValue}
+                />
+              )}
             </Bar>
             <Bar
               dataKey="authSuccess"
               name={t('fields.agg_auth_success')}
               fill={AGGREGATION_SERIES_COLORS.authSuccess}
               radius={[3, 3, 0, 0]}
+              isAnimationActive={!isDense}
             >
-              <LabelList
-                dataKey="authSuccess"
-                position="top"
-                className={classes.chartLabelSm}
-                formatter={formatNonZeroChartValue}
-              />
+              {!isDense && (
+                <LabelList
+                  dataKey="authSuccess"
+                  position="top"
+                  className={classes.chartLabelSm}
+                  formatter={formatNonZeroChartValue}
+                />
+              )}
             </Bar>
           </BarChart>
         </ResponsiveContainer>
-      </CardBody>
-    </Card>
+      </div>
+    </div>
+  )
+
+  return (
+    <ChartCard title={title} caption={caption} zoomable isEmpty={data.length === 0}>
+      {(isFullscreen, zoom) => (
+        <>
+          {renderChart(isFullscreen, zoom)}
+          {chartLegend}
+        </>
+      )}
+    </ChartCard>
   )
 }
 

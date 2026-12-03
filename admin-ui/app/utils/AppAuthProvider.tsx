@@ -1,15 +1,17 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useCallback, useState, useEffect, useRef } from 'react'
 import ApiKeyRedirect from './ApiKeyRedirect'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { NoHashQueryStringUtils, saveIssuer, getIssuer } from './TokenController'
-import { uuidv4 } from './Util'
 import { useAppSelector, useAppDispatch } from '@/redux/hooks'
 import SessionTimeout from 'Routes/Apps/Gluu/GluuSessionTimeout'
 import { checkLicenseConfigValid, getUserInfoResponse } from '../redux/actions'
-import { getAPIAccessToken, checkLicensePresent } from 'Redux/actions'
+import { getAPIAccessToken, checkLicensePresent, resetLicenseForNewSsa } from 'Redux/actions'
 import GluuTimeoutModal from 'Routes/Apps/Gluu/GluuTimeoutModal'
 import GluuErrorModal from 'Routes/Apps/Gluu/GluuErrorModal'
+import SignedOut from '@/components/SignedOut/SignedOut'
 import { updateToast } from 'Redux/features/toastSlice'
+import { auditLogoutLogs } from 'Redux/features/sessionSlice'
+import { NO_VALID_ROLE } from '@/audit/messages'
 import {
   setPolicyStoreBytes,
   setCedarFailedStatusAfterMaxTries,
@@ -32,27 +34,46 @@ import type { AuthorizationResponse } from '@openid/appauth'
 
 setFlag('IS_LOG', false)
 import {
-  fetchPolicyStore,
+  fetchActivePolicyStoreBytes,
   fetchUserInformation,
   type FetchUserInfoResult,
 } from 'Redux/api/backend-api'
 import { useTranslation } from 'react-i18next'
 import decodeJwt from '@/utils/jwtDecode'
-import type { UserInfo } from '@/redux/features/types/authTypes'
+import type { UserInfo, UserInfoValue } from '@/redux/features/types/authTypes'
 import type { OAuthConfig, AppAuthProviderProps } from '@/utils/types'
-import { buildSafeLogoutUrl } from '@/utils/urlSecurity'
-import { rememberIntendedRoute, consumeIntendedRoute } from '@/utils/intendedRoute'
+import { markNoRoleSignOut, isNoRoleSignOut, clearNoRoleSignOut } from '@/utils/noRoleSignOut'
+import { isSessionEnded, clearSessionEnded } from '@/utils/sessionEnded'
+import { markForceLogin, isForceLogin, clearForceLogin } from '@/utils/forceLogin'
+import {
+  leaveAfterSignOut,
+  markSignedIn,
+  restartSignInOnce,
+  watchSignOutInOtherTabs,
+} from '@/utils/authSync'
+import clearAppStorage from '@/utils/clearAppStorage'
 import { logger } from '@/utils/logger'
 import { resolveApiErrorMessage } from '@/utils/apiErrorMessage'
+import { APP_BASE_URL } from '@/helpers/navigation'
 
-const LOGOUT_DELAY_SECONDS = 10
+const LOGOUT_DELAY_SECONDS = 3
+
+const createRedirectHandler = () =>
+  new RedirectRequestHandler(
+    new LocalStorageBackend(window.sessionStorage),
+    new NoHashQueryStringUtils(),
+    window.location,
+    new DefaultCrypto(),
+  )
 
 const AppAuthProvider = ({ children }: Readonly<AppAuthProviderProps>) => {
   const dispatch = useAppDispatch()
   const location = useLocation()
-  const navigate = useNavigate()
   const { t } = useTranslation()
   const [roleNotFound, setRoleNotFound] = useState(false)
+  const [signedOutForNoRole] = useState(isNoRoleSignOut)
+  const [signedOutForSessionEnd] = useState(() => !isNoRoleSignOut() && isSessionEnded())
+  const [userInfoUnavailable, setUserInfoUnavailable] = useState(false)
   const [showAdminUI, setShowAdminUI] = useState(false)
   const {
     config: rawConfig,
@@ -62,25 +83,78 @@ const AppAuthProvider = ({ children }: Readonly<AppAuthProviderProps>) => {
     hasSession,
   } = useAppSelector((state) => state.authReducer)
   const config = rawConfig as OAuthConfig
-  const configRef = useRef(config)
-  configRef.current = config
 
-  const { islicenseCheckResultLoaded, isLicenseValid, isConfigValid, isUnderThresholdLimit } =
-    useAppSelector((state) => state.licenseReducer)
+  const {
+    islicenseCheckResultLoaded,
+    isLicenseValid,
+    isConfigValid,
+    isUnderThresholdLimit,
+    isMauCheckFailed,
+    isLicenseUnusable,
+    error: licenseError,
+  } = useAppSelector((state) => state.licenseReducer)
 
   useEffect(() => {
     if (!userinfo) return
 
     const roles = userinfo.jansAdminUIRole
-    const hasValidRole = Array.isArray(roles) ? roles.length > 0 : Boolean(roles)
-    if (!hasValidRole) return
+    const isNonEmptyRole = (role: UserInfoValue): boolean =>
+      typeof role === 'string' && role.trim().length > 0
+    const hasValidRole = Array.isArray(roles) ? roles.some(isNonEmptyRole) : isNonEmptyRole(roles)
+
+    if (!hasValidRole) {
+      setShowAdminUI(false)
+      setRoleNotFound(true)
+      dispatch(
+        updateToast(
+          true,
+          'error',
+          t('messages.no_valid_role_logout', { seconds: LOGOUT_DELAY_SECONDS }),
+        ),
+      )
+      return
+    }
 
     setShowAdminUI(true)
 
     if (!hasSession && userinfo_jwt) {
       dispatch(getAPIAccessToken(userinfo_jwt))
     }
-  }, [dispatch, hasSession, userinfo, userinfo_jwt])
+  }, [dispatch, hasSession, userinfo, userinfo_jwt, t])
+
+  useEffect(() => {
+    if (signedOutForNoRole) {
+      clearNoRoleSignOut()
+    }
+    clearSessionEnded()
+  }, [signedOutForNoRole])
+
+  useEffect(() => {
+    if (!userinfo_jwt) return undefined
+    return watchSignOutInOtherTabs(leaveAfterSignOut)
+  }, [userinfo_jwt])
+
+  useEffect(() => {
+    if (!roleNotFound) return undefined
+
+    const timer = setTimeout(() => {
+      markNoRoleSignOut()
+      dispatch(auditLogoutLogs({ message: NO_VALID_ROLE }))
+    }, LOGOUT_DELAY_SECONDS * 1000)
+
+    return () => clearTimeout(timer)
+  }, [roleNotFound, dispatch])
+
+  const handleResetLicenseForNewSsa = useCallback(() => {
+    dispatch(resetLicenseForNewSsa())
+  }, [dispatch])
+
+  const handleRetrySignIn = useCallback(() => {
+    clearAppStorage()
+    clearNoRoleSignOut()
+    markForceLogin()
+    window.location.href = APP_BASE_URL
+  }, [])
 
   const hasDispatchedConfigCheck = useRef(false)
   useEffect(() => {
@@ -113,14 +187,10 @@ const AppAuthProvider = ({ children }: Readonly<AppAuthProviderProps>) => {
     let isMounted = true
 
     if (hasSession) {
-      fetchPolicyStore()
-        .then((policyStoreResponse) => {
+      fetchActivePolicyStoreBytes()
+        .then((policyStoreBytes) => {
           if (!isMounted) return
-          const policyStoreBytes =
-            policyStoreResponse.data && 'responseBytes' in policyStoreResponse.data
-              ? policyStoreResponse.data.responseBytes
-              : undefined
-          if (policyStoreBytes && policyStoreBytes.trim().length > 0) {
+          if (policyStoreBytes) {
             dispatch(setPolicyStoreBytes(policyStoreBytes))
           } else {
             dispatch(setCedarFailedStatusAfterMaxTries())
@@ -141,16 +211,14 @@ const AppAuthProvider = ({ children }: Readonly<AppAuthProviderProps>) => {
   }, [hasSession, dispatch])
 
   useEffect(() => {
-    const authorizationHandler = new RedirectRequestHandler(
-      new LocalStorageBackend(),
-      new NoHashQueryStringUtils(),
-      window.location,
-      new DefaultCrypto(),
-    )
+    const authorizationHandler = createRedirectHandler()
 
     if (!isLicenseValid) return
     if (!issuer) return
-    if (userinfo_jwt || hasSession) return
+    if (userInfoUnavailable) return
+    if (signedOutForNoRole) return
+    if (signedOutForSessionEnd) return
+    if (userinfo_jwt) return
     const callbackParams = new URLSearchParams(location.search)
     if (callbackParams.get('code')) return
 
@@ -171,7 +239,9 @@ const AppAuthProvider = ({ children }: Readonly<AppAuthProviderProps>) => {
         const extras: Record<string, string> = {
           ...(config.acrValues ? { acr_values: config.acrValues } : {}),
           ...additionalParameters,
+          ...(isForceLogin() ? { prompt: 'login' } : {}),
         }
+        clearForceLogin()
         const authRequest = new AuthorizationRequest({
           client_id: config.clientId ?? '',
           redirect_uri: config.redirectUrl ?? '',
@@ -181,7 +251,6 @@ const AppAuthProvider = ({ children }: Readonly<AppAuthProviderProps>) => {
           extras,
         })
         saveIssuer(issuer)
-        rememberIntendedRoute(`${location.pathname}${location.search}${location.hash}`)
         authorizationHandler.performAuthorizationRequest(response, authRequest)
       })
       .catch((fetchError: Error) => {
@@ -199,31 +268,32 @@ const AppAuthProvider = ({ children }: Readonly<AppAuthProviderProps>) => {
     isLicenseValid,
     issuer,
     userinfo_jwt,
-    hasSession,
-    location.pathname,
     location.search,
-    location.hash,
     config,
+    userInfoUnavailable,
+    signedOutForNoRole,
+    signedOutForSessionEnd,
   ])
   const [code, setCode] = useState<string | null>(null)
 
   useEffect(() => {
     const tokenHandler = new BaseTokenRequestHandler(new FetchRequestor())
-    const authorizationHandler = new RedirectRequestHandler(
-      new LocalStorageBackend(),
-      new NoHashQueryStringUtils(),
-      window.location,
-      new DefaultCrypto(),
-    )
+    const authorizationHandler = createRedirectHandler()
     const notifier = new AuthorizationNotifier()
     const savedIssuer = getIssuer()
+    let notified = false
 
     notifier.setAuthorizationListener(
       (
         request: AuthorizationRequest,
         response: AuthorizationResponse | null,
-        _error: AuthorizationError | null,
+        authError: AuthorizationError | null,
       ) => {
+        notified = true
+        if (authError) {
+          setError(authError.errorDescription || authError.error)
+          return
+        }
         if (response && savedIssuer) {
           const tokenRequest = new TokenRequest({
             client_id: request.clientId,
@@ -256,10 +326,15 @@ const AppAuthProvider = ({ children }: Readonly<AppAuthProviderProps>) => {
               })
             })
             .then((value: FetchUserInfoResult) => {
-              if (value === -1) return
+              if (value === -1) {
+                setUserInfoUnavailable(true)
+                dispatch(updateToast(true, 'error', t('messages.user_info_fetch_failed')))
+                return
+              }
               const ujwt = value
 
               const decoded = decodeJwt<UserInfo>(ujwt)
+              markSignedIn()
               dispatch(
                 getUserInfoResponse({
                   userinfo: decoded,
@@ -269,35 +344,6 @@ const AppAuthProvider = ({ children }: Readonly<AppAuthProviderProps>) => {
                   isUserInfoFetched: true,
                 }),
               )
-
-              const roles = decoded.jansAdminUIRole
-              const hasValidRole = Array.isArray(roles) ? roles.length > 0 : Boolean(roles)
-
-              if (!hasValidRole) {
-                setShowAdminUI(false)
-                setRoleNotFound(true)
-                const state = uuidv4()
-                const sessionEndpoint = buildSafeLogoutUrl(
-                  authConfigs?.endSessionEndpoint || null,
-                  configRef.current.postLogoutRedirectUri,
-                  state,
-                )
-                dispatch(
-                  updateToast(
-                    true,
-                    'error',
-                    t('messages.no_valid_role_logout', { seconds: LOGOUT_DELAY_SECONDS }),
-                    sessionEndpoint || '',
-                  ),
-                )
-                return
-              }
-
-              setShowAdminUI(true)
-              const intendedRoute = consumeIntendedRoute()
-              if (intendedRoute) {
-                navigate(intendedRoute, { replace: true })
-              }
             })
             .catch((oError: Error) => {
               logger.error(
@@ -317,8 +363,19 @@ const AppAuthProvider = ({ children }: Readonly<AppAuthProviderProps>) => {
       return
     }
 
+    const handleUnfinishedSignIn = () => {
+      if (!notified && !restartSignInOnce()) {
+        setError(t('messages.sign_in_incomplete'))
+      }
+    }
+
     authorizationHandler.setAuthorizationNotifier(notifier)
-    authorizationHandler.completeAuthorizationRequestIfPossible()
+    authorizationHandler
+      .completeAuthorizationRequestIfPossible()
+      .then(handleUnfinishedSignIn, (completionError: Error) => {
+        logger.error('Failed to complete sign-in: ' + resolveApiErrorMessage(completionError))
+        handleUnfinishedSignIn()
+      })
   }, [code])
 
   useEffect(() => {
@@ -333,22 +390,51 @@ const AppAuthProvider = ({ children }: Readonly<AppAuthProviderProps>) => {
       <SessionTimeout isAuthenticated={showAdminUI} />
       <GluuTimeoutModal />
       {!isUnderThresholdLimit && (
+        <GluuErrorModal message={t('mauLimitTitle')} description={t('mauLimitDescription')} />
+      )}
+      {isMauCheckFailed && (
         <GluuErrorModal
-          message={'Alert'}
+          message={t('mauCheckFailedTitle')}
           description={
-            '<p style="text-align: center">The monthly active users exceed the allowed threshold of your license subscription plan. <br /> Please upgrade the plan on Agama Lab to enjoy the uninterrupted service of your digital destination.</p>'
+            licenseError
+              ? `${t('mauCheckFailedDescription')} (${licenseError})`
+              : t('mauCheckFailedDescription')
           }
         />
       )}
-      {showAdminUI && children}
-      {!showAdminUI && (
-        <ApiKeyRedirect
-          isLicenseValid={isLicenseValid}
-          isConfigValid={isConfigValid}
-          islicenseCheckResultLoaded={islicenseCheckResultLoaded}
-          roleNotFound={roleNotFound}
+      {isLicenseUnusable && (
+        <GluuErrorModal
+          message={t('licenseNotUsableTitle')}
+          description={
+            licenseError
+              ? `${t('licenseNotUsableDescription')} (${licenseError})`
+              : t('licenseNotUsableDescription')
+          }
+          retryLabel={t('licenseNotUsableAction')}
+          onRetry={handleResetLicenseForNewSsa}
         />
       )}
+      {showAdminUI && children}
+      {!showAdminUI && signedOutForNoRole && (
+        <GluuErrorModal
+          message={t('roleNotFoundMessage')}
+          description={t('roleNotFoundDescription')}
+          retryLabel={t('tryAgain')}
+          onRetry={handleRetrySignIn}
+        />
+      )}
+      {!showAdminUI && signedOutForSessionEnd && <SignedOut onSignIn={handleRetrySignIn} />}
+      {!showAdminUI &&
+        !signedOutForNoRole &&
+        !signedOutForSessionEnd &&
+        !isMauCheckFailed &&
+        !isLicenseUnusable && (
+          <ApiKeyRedirect
+            isLicenseValid={isLicenseValid}
+            isConfigValid={isConfigValid}
+            islicenseCheckResultLoaded={islicenseCheckResultLoaded}
+          />
+        )}
     </React.Fragment>
   )
 }

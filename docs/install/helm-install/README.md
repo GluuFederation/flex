@@ -46,7 +46,7 @@ Select your Kubernetes platform to get started:
 
 After your cluster is ready, configure how traffic reaches Flex:
 
-[Ingress Setup Guide](ingress-setup.md) - Gateway API or Nginx Ingress
+[External Access Guide](external-access.md) - Gateway API or Nginx Ingress
 
 ## Step 3: Set Up Database
 
@@ -72,7 +72,7 @@ Verify and configure your deployment:
 
 ## Helm Chart Reference
 
-For all configuration options, see the [Helm Chart Reference](../../reference/kubernetes/README.md#helm-chart-references).
+For all configuration options, see the [Helm values reference](../../reference/helm-values.md), or browse them on [Artifact Hub](https://artifacthub.io/packages/helm/gluu-flex/gluu).
 
 ## Looking for Older Charts?
 

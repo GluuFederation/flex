@@ -138,6 +138,7 @@ const DashboardChart = memo(
               style={getXAxisLabelStyle(textColor || customColors.primaryDark)}
             />
             <YAxis
+              width={CHART_CONSTANTS.Y_AXIS_WIDTH}
               tick={axisTickStyle}
               style={Y_AXIS_LABEL_STYLE}
               domain={[0, maxValue]}

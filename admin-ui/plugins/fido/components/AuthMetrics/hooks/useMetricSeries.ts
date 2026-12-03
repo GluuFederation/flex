@@ -116,4 +116,3 @@ const useAllMetricEntries = (
 }
 
 export { fetchAllMetricEntries, useAllMetricEntries }
-export type { AllEntriesResult, EntriesFetcher }

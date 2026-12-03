@@ -11,9 +11,18 @@ const createTestStore = (userinfo: UserInfo | null): Store =>
   configureStore({
     reducer: combineReducers({
       authReducer: (state = { userinfo }) => state,
-      logoutAuditReducer: (state = { logoutAuditSucceeded: null }) => state,
+      sessionReducer: (state = { logoutAuditSucceeded: null }) => state,
     }),
   })
+
+jest.mock('@/utils/hooks/useCedarlingLogToggle', () => ({
+  useCedarlingLogToggle: () => ({
+    enabled: false,
+    toggle: jest.fn(),
+    isSaving: false,
+    isConfigReady: true,
+  }),
+}))
 
 const renderNavBar = (userinfo: UserInfo | null) => {
   const store = createTestStore(userinfo)

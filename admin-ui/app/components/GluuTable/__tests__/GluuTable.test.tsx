@@ -82,4 +82,48 @@ describe('GluuTable', () => {
     const resizeHandles = screen.getAllByRole('separator', { name: /Resize column/i })
     expect(resizeHandles).toHaveLength(columns.length)
   })
+
+  it('renders an action disabled per row rather than removing it', () => {
+    const onClick = jest.fn()
+    const actions = [
+      { icon: 'icon', tooltip: 'Edit', onClick, disabled: (row: Row) => row.id === 'a' },
+    ]
+    render(<GluuTable columns={columns} data={data} actions={actions} />, { wrapper: Wrapper })
+
+    const buttons = screen.getAllByRole('button', { name: 'Edit' })
+    expect(buttons).toHaveLength(data.length)
+    expect(buttons[0]).toBeDisabled()
+    expect(buttons[1]).toBeEnabled()
+
+    fireEvent.click(buttons[0])
+    expect(onClick).not.toHaveBeenCalled()
+  })
+  it('widens numeric and pixel-string fixed columns to fit their rendered header labels', () => {
+    const labelWidths: Record<string, number> = {
+      'Name': 30,
+      'Supress authorization': 170,
+      'Serial': 60,
+    }
+    const rectSpy = jest
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        const width =
+          this.dataset.headerLabel != null ? (labelWidths[this.textContent ?? ''] ?? 0) : 0
+        return { width } as DOMRect
+      })
+    const fixedColumns: ColumnDef<Row>[] = [
+      { key: 'name', label: 'Name', width: 140 },
+      { key: 'count', label: 'Supress authorization', width: '140px', sortable: false },
+      { key: 'id', label: 'Serial', width: '9ch' },
+    ]
+    const { container } = render(<GluuTable columns={fixedColumns} data={data} />, {
+      wrapper: Wrapper,
+    })
+    const table = container.querySelector('table')!
+
+    expect(table.style.getPropertyValue('--gluu-col-min-0')).toBe('84px')
+    expect(table.style.getPropertyValue('--gluu-col-min-1')).toBe('204px')
+    expect(table.style.getPropertyValue('--gluu-col-min-2')).toBe('')
+    rectSpy.mockRestore()
+  })
 })

@@ -1,6 +1,17 @@
 import { useNavigate, NavigateOptions } from 'react-router-dom'
 import { useCallback, useMemo } from 'react'
 
+const configuredBasePath = process.env.BASE_PATH ?? '/admin/'
+
+const APP_BASE_URL: string = configuredBasePath.endsWith('/')
+  ? configuredBasePath
+  : `${configuredBasePath}/`
+
+const buildAppRootUrl = (origin: string = window.location.origin): string =>
+  `${origin}${APP_BASE_URL}`
+
+const LOGOUT_PATH = '/logout'
+
 const PLUGIN_BASE_PATHS = {
   SAML: '/saml',
   HOME: '/home',
@@ -27,6 +38,9 @@ const ROUTES = {
   USER_EDIT: (id: string) =>
     `${PLUGIN_BASE_PATHS.USER_MANAGEMENT}/usermanagement/edit/${encodeURIComponent(id)}`,
   USER_EDIT_TEMPLATE: `${PLUGIN_BASE_PATHS.USER_MANAGEMENT}/usermanagement/edit/:id`,
+  USER_VIEW: (id: string) =>
+    `${PLUGIN_BASE_PATHS.USER_MANAGEMENT}/usermanagement/view/${encodeURIComponent(id)}`,
+  USER_VIEW_TEMPLATE: `${PLUGIN_BASE_PATHS.USER_MANAGEMENT}/usermanagement/view/:id`,
 
   // ========== Admin Console Plugin ==========
   // Dashboard
@@ -36,7 +50,14 @@ const ROUTES = {
   ADMIN_MAU_GRAPH: `${PLUGIN_BASE_PATHS.HOME}/maugraph`,
   ADMIN_SETTINGS: `${PLUGIN_BASE_PATHS.HOME}/settings`,
   ADMIN_MAPPING: `${PLUGIN_BASE_PATHS.HOME}/mapping`,
-  ADMIN_CEDARLING_CONFIG: `${PLUGIN_BASE_PATHS.HOME}/cedarlingconfig`,
+  ADMIN_POLICIES_LIST: `${PLUGIN_BASE_PATHS.HOME}/policies`,
+  ADMIN_POLICIES_CREATE: `${PLUGIN_BASE_PATHS.HOME}/policies/create`,
+  ADMIN_POLICIES_VIEW: (inum: string) =>
+    `${PLUGIN_BASE_PATHS.HOME}/policies/${encodeURIComponent(inum)}`,
+  ADMIN_POLICIES_VIEW_TEMPLATE: `${PLUGIN_BASE_PATHS.HOME}/policies/:inum`,
+  ADMIN_POLICIES_EDIT: (inum: string) =>
+    `${PLUGIN_BASE_PATHS.HOME}/policies/${encodeURIComponent(inum)}/edit`,
+  ADMIN_POLICIES_EDIT_TEMPLATE: `${PLUGIN_BASE_PATHS.HOME}/policies/:inum/edit`,
   ADMIN_AUDIT_LOGS: `${PLUGIN_BASE_PATHS.HOME}/audit-logs`,
 
   // Assets
@@ -84,6 +105,9 @@ const ROUTES = {
   AUTH_SERVER_CLIENT_EDIT: (inum: string) =>
     `${PLUGIN_BASE_PATHS.AUTH_SERVER}/client/edit/${encodeURIComponent(inum)}`,
   AUTH_SERVER_CLIENT_EDIT_TEMPLATE: `${PLUGIN_BASE_PATHS.AUTH_SERVER}/client/edit/:id`,
+  AUTH_SERVER_CLIENT_VIEW: (inum: string) =>
+    `${PLUGIN_BASE_PATHS.AUTH_SERVER}/client/view/${encodeURIComponent(inum)}`,
+  AUTH_SERVER_CLIENT_VIEW_TEMPLATE: `${PLUGIN_BASE_PATHS.AUTH_SERVER}/client/view/:id`,
 
   // Scopes
   AUTH_SERVER_SCOPES_LIST: `${PLUGIN_BASE_PATHS.AUTH_SERVER}/scopes`,
@@ -115,7 +139,6 @@ const ROUTES = {
   AUTH_SERVER_SESSIONS: `${PLUGIN_BASE_PATHS.AUTH_SERVER}/sessions`,
 
   // Agama
-  AUTH_SERVER_AGAMA: `${PLUGIN_BASE_PATHS.AUTH_SERVER}/agama`,
 
   // ========== Services Plugin ==========
   SERVICES_CACHE: `${PLUGIN_BASE_PATHS.SERVICES}/cache`,
@@ -149,7 +172,7 @@ const ROUTES = {
   // ========== Core app pages ==========
 
   PROFILE: '/profile',
-  LOGOUT: '/admin/logout',
+  LOGOUT: LOGOUT_PATH,
 
   // ========== Wildcard routes ==========
   WILDCARD: '/*',
@@ -187,4 +210,4 @@ export const useAppNavigation = () => {
   )
 }
 
-export { ROUTES }
+export { ROUTES, APP_BASE_URL, buildAppRootUrl }

@@ -105,13 +105,6 @@ jest.mock('Plugins/auth-server/redux/features/scopeSlice', () => ({
   })),
 }))
 
-jest.mock('Plugins/admin/helper/utils', () => ({
-  adminUiFeatures: {
-    oidc_clients_write: 'https://jans.io/oauth/config/openid/clients.write',
-    oidc_clients_read: 'https://jans.io/oauth/config/openid/clients.readonly',
-  },
-}))
-
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
   useNavigate: () => jest.fn(),
@@ -231,6 +224,28 @@ it('Should render in viewOnly mode without crashing', () => {
     { wrapper: Wrapper },
   )
   expect(container).toBeTruthy()
+})
+
+it('Should hide Cancel in viewOnly mode and show it in edit mode', () => {
+  const renderForm = (viewOnly: boolean) =>
+    render(
+      <ClientWizardForm
+        client_data={mockClientData}
+        viewOnly={viewOnly}
+        scripts={[]}
+        oidcConfiguration={undefined}
+        isEdit={true}
+        modifiedFields={{}}
+        setModifiedFields={mockSetModifiedFields}
+        customOnSubmit={jest.fn()}
+      />,
+      { wrapper: Wrapper },
+    )
+  const viewRender = renderForm(true)
+  expect(viewRender.queryByRole('button', { name: /cancel/i })).toBeNull()
+  viewRender.unmount()
+  const editRender = renderForm(false)
+  expect(editRender.getByRole('button', { name: /cancel/i })).toBeInTheDocument()
 })
 
 it('Should render for a new client (no inum)', () => {

@@ -15,8 +15,6 @@ export const REGEX_LEADING_SLASH = /^\//
 export const REGEX_FORWARD_SLASH = /\//g
 /** Leading colon only (e.g. strip leading colon from IDs). */
 export const REGEX_LEADING_COLON = /^:/
-/** Leading or trailing double-quote only; used to strip surrounding quotes from strings (e.g. license fields). */
-export const REGEX_SURROUNDING_QUOTES = /^"|"$/g
 /** Matches any character that is not alphanumeric, underscore, or hyphen — i.e. not valid in a slug or HTML id. */
 export const REGEX_NON_SLUG_CHARS = /[^a-zA-Z0-9_-]/g
 /** Matches one or more consecutive hyphens; use with replace('-') to collapse runs into a single hyphen. */
@@ -67,6 +65,8 @@ export const REGEX_HAS_SPECIAL_CHAR = /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/
 export const REGEX_DATE_YYYY_MM_DD = /^\d{4}-\d{2}-\d{2}$/
 /** Validates a hex color string (with or without leading #); capture groups [1][2][3] are R, G, B as hex pairs. */
 export const REGEX_HEX_COLOR = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i
+/** A positive pixel length like 140px or 12.5px, capturing the number; used to read fixed table column widths. */
+export const REGEX_PX_LENGTH = /^(\d+(?:\.\d+)?)px$/
 /** UUID template placeholder characters (x and y); used in the uuidv4 fallback to substitute random hex digits. */
 export const REGEX_UUID_PLACEHOLDER_CHARS = /[xy]/g
 /** CSV formula injection: cell starts with =, +, -, or @ — prefix with a single quote to neutralize. */
@@ -176,5 +176,7 @@ export const regexForOrvalHookDecl = (hookName: string): RegExp => {
 export const REGEX_BASE64URL_MINUS = /-/g
 /** Matches base64url '_' characters; replace with '/' to convert base64url → standard base64 before atob (JWT decode). */
 export const REGEX_BASE64URL_UNDERSCORE = /_/g
-/** Matches a same-origin route (path, optional query and hash) with no scheme or authority, used to reject open-redirect values before restoring the route a user asked for prior to the OIDC round-trip. */
-export const REGEX_INTERNAL_ROUTE = /^\/[^\s/\\][^\s\\]*$|^\/$/
+export const REGEX_APPAUTH_STORAGE_KEY = /(^|_)appauth_/
+export const REGEX_ARCHIVE_FILE_EXTENSION = /^(.*?)(\.[^./\\]+)?$/
+export const REGEX_NON_RECOVERABLE_401 =
+  /insufficient[ _]scope|issuer is invalid|denied by external script|does not correspond to user token/i

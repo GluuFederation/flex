@@ -1,4 +1,4 @@
-import type { MetricAggregationEntry, MetricDataEntry } from 'JansConfigApi'
+import type { JsonNode, MetricAggregationEntry, MetricDataEntry } from 'JansConfigApi'
 import { AXIS_KEYS } from 'Plugins/fido/components/AuthMetrics/constants'
 import { createDate } from '@/utils/dayjsUtils'
 import {
@@ -227,7 +227,7 @@ describe('parseMetricData', () => {
 })
 
 describe('toMetricPoints', () => {
-  const entry = (startDate: string, data: string): MetricAggregationEntry => ({
+  const entry = (startDate: string, data: JsonNode): MetricAggregationEntry => ({
     startDate,
     applicationType: 'jans_auth',
     metricType: 'user_authentication_success',
@@ -237,7 +237,7 @@ describe('toMetricPoints', () => {
 
   it('sorts chronologically regardless of response order', () => {
     const points = toMetricPoints(
-      [entry('2026-08-03T00:00:00Z', '{"n":3}'), entry('2026-08-01T00:00:00Z', '{"n":1}')],
+      [entry('2026-08-03T00:00:00Z', { n: 3 }), entry('2026-08-01T00:00:00Z', { n: 1 })],
       'MMM-DD',
     )
 
@@ -245,23 +245,23 @@ describe('toMetricPoints', () => {
   })
 
   it('carries the identifying fields and retains the raw payload', () => {
-    const [point] = toMetricPoints([entry('2026-08-01T00:00:00Z', '{"n":1}')], 'MMM-DD')
+    const [point] = toMetricPoints([entry('2026-08-01T00:00:00Z', { n: 1 })], 'MMM-DD')
 
     expect(point).toMatchObject({
       appType: 'jans_auth',
       metricType: 'user_authentication_success',
       subType: 'basic',
       values: { n: 1 },
-      raw: '{"n":1}',
+      raw: { n: 1 },
     })
   })
 
-  it('keeps an unparseable entry rather than dropping it silently', () => {
-    const points = toMetricPoints([entry('2026-08-01T00:00:00Z', 'not-json')], 'MMM-DD')
+  it('keeps an entry with no numeric values rather than dropping it silently', () => {
+    const points = toMetricPoints([entry('2026-08-01T00:00:00Z', { label: 'basic' })], 'MMM-DD')
 
     expect(points).toHaveLength(1)
     expect(points[0]!.values).toEqual({})
-    expect(points[0]!.raw).toBe('not-json')
+    expect(points[0]!.raw).toEqual({ label: 'basic' })
   })
 
   it('returns nothing for a missing entry list', () => {

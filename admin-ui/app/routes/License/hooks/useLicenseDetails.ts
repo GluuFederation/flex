@@ -10,38 +10,14 @@ import {
 } from 'JansConfigApi'
 import { isFourZeroThreeError } from '@/utils/TokenController'
 import { postUserAction } from '@/redux/api/backend-api'
-import { auditLogoutLogs } from '@/redux/features/sessionSlice'
 import { updateToast } from '@/redux/features/toastSlice'
-import { REGEX_SURROUNDING_QUOTES } from '@/utils/regex'
 import { logger } from '@/utils/logger'
-import {
-  API_LICENSE,
-  createSuccessAuditInit,
-  selectAuditContext,
-  DELETION,
-  SESSION_EXPIRED,
-} from '@/audit'
+import { API_LICENSE, createSuccessAuditInit, selectAuditContext, DELETION } from '@/audit'
 import type { RootState } from '@/redux/types'
 import type { UserActionPayload } from '@/redux/api/types/BackendApi'
 
 interface UseLicenseDetailsOptions {
   onResetSuccess?: () => void
-}
-
-const stripSurroundingQuotes = (s: string | undefined): string =>
-  s?.replace(REGEX_SURROUNDING_QUOTES, '') ?? ''
-
-const transformLicenseResponse = (
-  data: LicenseResponse | undefined,
-): LicenseResponse | undefined => {
-  if (!data) return undefined
-  return {
-    ...data,
-    companyName: stripSurroundingQuotes(data.companyName),
-    customerFirstName: stripSurroundingQuotes(data.customerFirstName),
-    customerLastName: stripSurroundingQuotes(data.customerLastName),
-    customerEmail: stripSurroundingQuotes(data.customerEmail),
-  }
 }
 
 const EMPTY_ITEM: LicenseResponse = {}
@@ -64,7 +40,6 @@ export const useLicenseDetails = (options: UseLicenseDetailsOptions = {}) => {
   const query = useGetAdminuiLicense({
     query: {
       enabled: hasSession === true,
-      select: transformLicenseResponse,
     },
   })
 
@@ -92,7 +67,6 @@ export const useLicenseDetails = (options: UseLicenseDetailsOptions = {}) => {
       },
       onError: (error: Error) => {
         if (isFourZeroThreeError(error as Parameters<typeof isFourZeroThreeError>[0])) {
-          dispatch(auditLogoutLogs({ message: SESSION_EXPIRED }))
           return
         }
         const message =
@@ -120,11 +94,12 @@ export const useLicenseDetails = (options: UseLicenseDetailsOptions = {}) => {
     () => ({
       item,
       loading,
+      error: query.error,
       refetch: query.refetch,
       queryKey: getGetAdminuiLicenseQueryKey(),
       resetLicense,
       isResetting: mutation.isPending,
     }),
-    [item, loading, query.refetch, resetLicense, mutation.isPending],
+    [item, loading, query.error, query.refetch, resetLicense, mutation.isPending],
   )
 }

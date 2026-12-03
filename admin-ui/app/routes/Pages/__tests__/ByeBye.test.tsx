@@ -4,8 +4,9 @@ import ByeBye from '../ByeBye'
 
 type ByeByeState = {
   authReducer: {
-    config: { endSessionEndpoint: string; postLogoutRedirectUri: string }
+    config: { endSessionEndpoint: string; postLogoutRedirectUri: string; clientId: string }
     hasSession: boolean
+    idToken: string
   }
 }
 type AuthStatePayload = { state: boolean }
@@ -17,8 +18,10 @@ const mockState: ByeByeState = {
     config: {
       endSessionEndpoint: 'https://idp.example.com/end',
       postLogoutRedirectUri: 'https://app.example.com/',
+      clientId: 'admin-ui-client',
     },
     hasSession: true,
+    idToken: 'the-id-token',
   },
 }
 jest.mock('@/redux/hooks', () => ({
@@ -38,8 +41,13 @@ jest.mock('@/utils/logger', () => ({ logger: { error: jest.fn(), info: jest.fn()
 const mockBuildSafeLogoutUrl = jest.fn()
 const mockBuildSafeNavigationUrl = jest.fn()
 jest.mock('@/utils/urlSecurity', () => ({
-  buildSafeLogoutUrl: (endpoint: string, redirectUri: string, state: string) =>
-    mockBuildSafeLogoutUrl(endpoint, redirectUri, state),
+  buildSafeLogoutUrl: (
+    endpoint: string,
+    redirectUri: string,
+    state: string,
+    idToken: string,
+    clientId: string,
+  ) => mockBuildSafeLogoutUrl(endpoint, redirectUri, state, idToken, clientId),
   buildSafeNavigationUrl: (rawUrl: string) => mockBuildSafeNavigationUrl(rawUrl),
 }))
 
@@ -62,6 +70,7 @@ jest.mock('@/context/theme/config', () => ({
 
 describe('ByeBye', () => {
   beforeEach(() => {
+    window.sessionStorage.clear()
     mockDispatch.mockClear()
     mockDeleteSession.mockReset().mockResolvedValue(undefined)
     mockBuildSafeLogoutUrl.mockReset()
@@ -70,8 +79,10 @@ describe('ByeBye', () => {
       config: {
         endSessionEndpoint: 'https://idp.example.com/end',
         postLogoutRedirectUri: 'https://app.example.com/',
+        clientId: 'admin-ui-client',
       },
       hasSession: true,
+      idToken: 'the-id-token',
     }
   })
 
@@ -117,6 +128,8 @@ describe('ByeBye', () => {
         'https://idp.example.com/end',
         'https://app.example.com/',
         'fixed-state',
+        'the-id-token',
+        'admin-ui-client',
       ),
     )
     expect(mockBuildSafeNavigationUrl).not.toHaveBeenCalled()
@@ -133,6 +146,51 @@ describe('ByeBye', () => {
       expect(mockBuildSafeNavigationUrl).toHaveBeenCalledWith('https://app.example.com/'),
     )
     expect(mockBuildSafeLogoutUrl).not.toHaveBeenCalled()
+  })
+
+  it('asks for the password on the next sign-in even when the end-session call goes out', async () => {
+    mockBuildSafeLogoutUrl.mockReturnValue('https://idp.example.com/end?state=fixed-state')
+    render(<ByeBye />)
+    await waitFor(() => expect(mockBuildSafeLogoutUrl).toHaveBeenCalled())
+    expect(window.sessionStorage.getItem('forceLogin')).toBe('true')
+  })
+
+  it.each([
+    ['the end-session call goes out', 'https://idp.example.com/end?state=fixed-state'],
+    ['the end-session URL cannot be built', null],
+  ])(
+    'shows the Signed out screen instead of the login page after the sign-out when %s',
+    async (_label, logoutUrl) => {
+      mockBuildSafeLogoutUrl.mockReturnValue(logoutUrl)
+      render(<ByeBye />)
+      await waitFor(() => expect(window.sessionStorage.getItem('sessionEnded')).toBe('true'))
+    },
+  )
+
+  it('shows the Signed out screen after the sign-out when no end-session endpoint is configured', async () => {
+    mockState.authReducer.config = {
+      endSessionEndpoint: '',
+      postLogoutRedirectUri: 'https://app.example.com/',
+    } as never
+    mockBuildSafeNavigationUrl.mockReturnValue('https://app.example.com/')
+    render(<ByeBye />)
+    await waitFor(() => expect(window.sessionStorage.getItem('sessionEnded')).toBe('true'))
+  })
+
+  it('asks for the password on the next sign-in when no end-session endpoint is configured', async () => {
+    mockState.authReducer.config = {
+      endSessionEndpoint: '',
+      postLogoutRedirectUri: 'https://app.example.com/',
+    } as never
+    mockBuildSafeNavigationUrl.mockReturnValue('https://app.example.com/')
+    render(<ByeBye />)
+    await waitFor(() => expect(window.sessionStorage.getItem('forceLogin')).toBe('true'))
+  })
+
+  it('asks for the password on the next sign-in when the end-session URL cannot be built', async () => {
+    mockBuildSafeLogoutUrl.mockReturnValue(null)
+    render(<ByeBye />)
+    await waitFor(() => expect(window.sessionStorage.getItem('forceLogin')).toBe('true'))
   })
 
   it('still resolves the navigation fallback when the redirect URI is unsafe', async () => {

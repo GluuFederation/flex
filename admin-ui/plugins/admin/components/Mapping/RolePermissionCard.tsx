@@ -23,7 +23,6 @@ const ARIA_NOT_ASSIGNED = 'not assigned'
 
 interface ExtendedRolePermissionCardProps extends RolePermissionCardProps {
   allPermissions: string[]
-  totalPermissions: number
   itemIndex?: number
 }
 
@@ -54,7 +53,7 @@ const PermissionCheckbox: React.FC<{
 PermissionCheckbox.displayName = 'PermissionCheckbox'
 
 const RolePermissionCard: React.FC<ExtendedRolePermissionCardProps> = React.memo(
-  ({ candidate, allPermissions, totalPermissions, itemIndex = 0 }) => {
+  ({ candidate, allPermissions, itemIndex = 0 }) => {
     const { t } = useTranslation()
     const [isExpanded, setIsExpanded] = useState(false)
 
@@ -68,10 +67,12 @@ const RolePermissionCard: React.FC<ExtendedRolePermissionCardProps> = React.memo
       [candidate?.permissions],
     )
 
-    const assignedCount = useMemo(
-      () => allPermissions.reduce((count, p) => (rolePermissions.has(p) ? count + 1 : count), 0),
+    const assignedPermissions = useMemo(
+      () => allPermissions.filter((permission) => rolePermissions.has(permission)),
       [allPermissions, rolePermissions],
     )
+
+    const assignedCount = assignedPermissions.length
 
     const handleToggle = useCallback(() => {
       setIsExpanded((prev) => !prev)
@@ -98,15 +99,10 @@ const RolePermissionCard: React.FC<ExtendedRolePermissionCardProps> = React.memo
 
     const permissionCheckboxes = useMemo(() => {
       if (!isExpanded) return null
-      return allPermissions.map((permission) => (
-        <PermissionCheckbox
-          key={permission}
-          permission={permission}
-          checked={rolePermissions.has(permission)}
-          classes={classes}
-        />
+      return assignedPermissions.map((permission) => (
+        <PermissionCheckbox key={permission} permission={permission} checked classes={classes} />
       ))
-    }, [isExpanded, allPermissions, rolePermissions, classes])
+    }, [isExpanded, assignedPermissions, classes])
 
     return (
       <Box className={classes.roleCard}>
@@ -125,7 +121,7 @@ const RolePermissionCard: React.FC<ExtendedRolePermissionCardProps> = React.memo
           <Box className={classes.roleHeaderRight}>
             <GluuText variant="span" className={classes.permissionCount} disableThemeColor>
               <span className={classes.permissionCountHighlight}>{assignedCount}</span>{' '}
-              {t('messages.out_of')} {totalPermissions} {t('messages.permission_label')}
+              {t('messages.permissions_mapped_to_role', { count: assignedCount })}
             </GluuText>
             <ExpandMore
               className={`${classes.chevronIcon} ${isExpanded ? classes.chevronIconOpen : ''}`}
@@ -134,7 +130,7 @@ const RolePermissionCard: React.FC<ExtendedRolePermissionCardProps> = React.memo
         </Box>
         <Collapse in={isExpanded}>
           <Box id={contentId} className={classes.roleCardContent}>
-            {allPermissions.length === 0 ? (
+            {assignedCount === 0 ? (
               <GluuText variant="p" className={classes.noPermissions} disableThemeColor>
                 {t('messages.no_permissions_assigned')}
               </GluuText>

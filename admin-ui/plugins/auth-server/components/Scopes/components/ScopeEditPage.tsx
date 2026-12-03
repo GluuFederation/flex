@@ -9,10 +9,11 @@ import ScopeForm from './ScopeForm'
 import GluuAlert from 'Routes/Apps/Gluu/GluuAlert'
 import { useTranslation } from 'react-i18next'
 import { useGetOauthScopesByInum } from 'JansConfigApi'
+import type { GetOauthScopesByInumParams } from 'JansConfigApi'
 import type { ExtendedScope, ScopeClient, ModifiedFields } from '../types'
 import { EMPTY_SCOPE } from '../types'
 import { useScopeAttributes, useScopeScripts, useUpdateScope } from '../hooks'
-import { DEFAULT_SCOPE_ATTRIBUTES } from '../constants'
+import { DEFAULT_SCOPE_ATTRIBUTES, SCOPE_CACHE_CONFIG } from '../constants'
 import { GluuPageContent } from '@/components'
 import { useTheme } from 'Context/theme/themeContext'
 import getThemeColor from 'Context/theme/config'
@@ -21,6 +22,8 @@ import { useStyles } from './styles/ScopeFormPage.style'
 import { logger } from '@/utils/logger'
 import { REGEX_LEADING_COLON } from '@/utils/regex'
 import SetTitle from 'Utils/SetTitle'
+
+const SCOPE_PARAMS: GetOauthScopesByInumParams = { withAssociatedClients: true }
 
 const ScopeEditPage: React.FC = () => {
   const { t } = useTranslation()
@@ -57,11 +60,9 @@ const ScopeEditPage: React.FC = () => {
     () => ({
       query: {
         enabled: !!inum,
-        refetchOnMount: 'always' as const,
-        refetchOnWindowFocus: true,
-        refetchOnReconnect: true,
-        staleTime: 0,
-        gcTime: 0,
+        staleTime: SCOPE_CACHE_CONFIG.staleTime,
+        gcTime: SCOPE_CACHE_CONFIG.gcTime,
+        refetchOnWindowFocus: false,
       },
     }),
     [inum],
@@ -69,7 +70,7 @@ const ScopeEditPage: React.FC = () => {
 
   const { data: scopeData, isLoading: scopeLoading } = useGetOauthScopesByInum(
     inum,
-    undefined,
+    SCOPE_PARAMS,
     scopeQueryOptions,
   )
 

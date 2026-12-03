@@ -34,10 +34,6 @@ const SsaListPage = createLazyRoute(() => import('./components/Ssa/components/Ss
 const SsaAddPage = createLazyRoute(() => import('./components/Ssa/components/SsaAddPage'))
 const ConfigApiPage = createLazyRoute(() => import('./components/ConfigApiProperties'))
 
-const AgamaListPageWrapper = createLazyRoute(
-  () => import('./components/Authentication/AgamaFlows/AgamaFlows'),
-)
-
 const pluginMetadata = {
   menus: [
     {
@@ -127,6 +123,12 @@ const pluginMetadata = {
       resourceKey: ADMIN_UI_RESOURCES.Clients,
     },
     {
+      component: ClientEditPage,
+      path: ROUTES.AUTH_SERVER_CLIENT_VIEW_TEMPLATE,
+      action: CEDAR_ACTIONS.READ,
+      resourceKey: ADMIN_UI_RESOURCES.Clients,
+    },
+    {
       component: ScopeListPage,
       path: ROUTES.AUTH_SERVER_SCOPES_LIST,
       action: CEDAR_ACTIONS.READ,
@@ -179,12 +181,6 @@ const pluginMetadata = {
       path: ROUTES.AUTH_SERVER_CONFIG_LOGGING,
       action: CEDAR_ACTIONS.READ,
       resourceKey: ADMIN_UI_RESOURCES.Logging,
-    },
-    {
-      component: AgamaListPageWrapper,
-      path: ROUTES.AUTH_SERVER_AGAMA,
-      action: CEDAR_ACTIONS.READ,
-      resourceKey: ADMIN_UI_RESOURCES.Authentication,
     },
     {
       component: SsaListPage,

@@ -8,7 +8,7 @@ import GluuToggleRow from 'Routes/Apps/Gluu/GluuToggleRow'
 import GluuAutocomplete from 'Routes/Apps/Gluu/GluuAutocomplete'
 import { useTranslation } from 'react-i18next'
 import { getFieldPlaceholder } from '@/utils/placeholderUtils'
-import { getClientScopeByInum } from '../../../../../app/utils/Util'
+import { extractDnInum } from '@/utils/Util'
 import { useDebounce } from '@/utils/hooks/useDebounce'
 import { useGetOauthScopes } from 'JansConfigApi'
 import {
@@ -16,8 +16,6 @@ import {
   CLIENT_DYNAMIC_LIST_I18N,
   DOC_CATEGORY,
   FETCH_LIMITS,
-  GRANT_TYPE_OPTIONS,
-  RESPONSE_TYPE_OPTIONS,
   APPLICATION_TYPE_OPTIONS,
   SUBJECT_TYPE_OPTIONS,
   CLIENT_BASIC_SECTION_GROUPS,
@@ -32,6 +30,7 @@ import {
   mapDynamicListValues,
   uriValidator,
 } from 'Plugins/auth-server/utils'
+import { GRANT_TYPES, RESPONSE_TYPES } from 'Plugins/auth-server/common/Constants'
 import { useStyles } from './styles/ClientBasicPanel.style'
 import type { GluuDynamicListItem } from '@/components/GluuDynamicList'
 import type { ClientBasicPanelProps } from '../types'
@@ -56,7 +55,7 @@ const ClientBasicPanel = ({
 
   const clientScopeInums = useMemo(() => {
     if (!client.inum || !client.scopes?.length) return ''
-    return client.scopes.map((scope) => getClientScopeByInum(scope)).join(',')
+    return client.scopes.map((scope) => extractDnInum(scope)).join(',')
   }, [client.inum, client.scopes])
 
   const { data: clientScopesData, isLoading: isClientScopesLoading } = useGetOauthScopes(
@@ -130,10 +129,18 @@ const ClientBasicPanel = ({
       buildGrantTypeOptions(
         oidcConfiguration?.grantTypesSupported,
         formik.values.grantTypes as string[] | undefined,
-        GRANT_TYPE_OPTIONS.map((option) => option.value),
+        Object.values(GRANT_TYPES),
       ),
     [oidcConfiguration?.grantTypesSupported, formik.values.grantTypes],
   )
+
+  const responseTypeOptions = useMemo(() => {
+    const supported = oidcConfiguration?.responseTypesSupported?.flat()
+    const selected = (formik.values.responseTypes as string[] | undefined) ?? []
+    return Object.values(RESPONSE_TYPES).filter(
+      (value) => !supported || supported.includes(value) || selected.includes(value),
+    )
+  }, [oidcConfiguration?.responseTypesSupported, formik.values.responseTypes])
 
   const [redirectUriItems, setRedirectUriItems] = useState<GluuDynamicListItem[]>([])
   const isRedirectUriSyncingRef = useRef(false)
@@ -210,6 +217,7 @@ const ClientBasicPanel = ({
       const nextRedirectUris = items.map((item) => item.value ?? '')
       isRedirectUriSyncingRef.current = true
       formik.setFieldValue('redirectUris', nextRedirectUris, true)
+      formik.setFieldTouched('redirectUris', true, false)
       setModifiedFields((prev) => ({
         ...prev,
         [CLIENT_BASIC_MODIFIED_FIELDS.REDIRECT_URIS]: nextRedirectUris.filter(Boolean),
@@ -422,10 +430,11 @@ const ClientBasicPanel = ({
             name="responseTypes"
             label={t('fields.response_types')}
             value={(formik.values.responseTypes as string[] | undefined) ?? []}
-            options={RESPONSE_TYPE_OPTIONS.map((option) => option.value)}
+            options={responseTypeOptions}
             onChange={(vals) => formik.setFieldValue('responseTypes', vals)}
             onBlur={() => formik.setFieldTouched?.('responseTypes', true, false)}
             disabled={viewOnly}
+            viewOnly={viewOnly}
             placeholder={getFieldPlaceholder(t, 'fields.response_types')}
             showError={isFieldTouched('responseTypes') && Boolean(getFieldError('responseTypes'))}
             errorMessage={getFieldError('responseTypes')}
@@ -449,7 +458,9 @@ const ClientBasicPanel = ({
             onChange={(vals) => formik.setFieldValue('grantTypes', vals)}
             onBlur={() => formik.setFieldTouched?.('grantTypes', true, false)}
             disabled={viewOnly}
+            viewOnly={viewOnly}
             placeholder={getFieldPlaceholder(t, 'fields.grant_types')}
+            helperText={t('messages.grant_types_from_server')}
             showError={isFieldTouched('grantTypes') && Boolean(getFieldError('grantTypes'))}
             errorMessage={getFieldError('grantTypes')}
             doc_category={DOC_CATEGORY}
@@ -507,6 +518,7 @@ const ClientBasicPanel = ({
         <GluuInputRow
           label="fields.redirectUrisRegex"
           name="attributes.redirectUrisRegex"
+          doc_entry="redirectUrisRegex"
           formik={formik}
           value={redirectUrisRegexStr}
           doc_category={DOC_CATEGORY}
@@ -546,6 +558,7 @@ const ClientBasicPanel = ({
             onSearch={setScopeSearchQuery}
             isLoading={scopeLoading}
             disabled={viewOnly}
+            viewOnly={viewOnly}
             placeholder={t('placeholders.search_scope')}
             doc_category={DOC_CATEGORY}
             surfaceColor={themeColors.settings?.formInputBackground ?? themeColors.inputBackground}
@@ -578,6 +591,15 @@ const ClientBasicPanel = ({
                 }
           }
           disabled={viewOnly}
+          showError={
+            !viewOnly &&
+            (isEdit || isFieldTouched('redirectUris')) &&
+            redirectUriItems.length === 0 &&
+            typeof formik.errors.redirectUris === 'string'
+          }
+          errorMessage={
+            typeof formik.errors.redirectUris === 'string' ? formik.errors.redirectUris : undefined
+          }
           onAdd={handleAddRedirectUri}
           onChange={handleChangeRedirectUri}
           onRemove={handleRemoveRedirectUri}

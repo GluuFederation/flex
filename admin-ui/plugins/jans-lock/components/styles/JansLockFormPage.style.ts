@@ -4,11 +4,15 @@ import {
   SPACING,
   BORDER_RADIUS,
   OPACITY,
+  ICON_SIZE,
   MOBILE_MEDIA_QUERY,
   createMobilePageTitleStyle,
 } from '@/constants'
+import { fontSizes } from '@/styles/fonts'
+import { getDynamicListStyles } from '@/styles/dynamicListStyles'
+import { getAccordionStyles } from '@/styles/accordionStyles'
 import type { ThemeConfig } from '@/context/theme/config'
-import { getCardBorderStyle } from '@/styles/cardBorderStyles'
+import { createFormCardStyles } from '@/styles/formStyles'
 import { createDisabledInputStyles } from '@/styles/disabledFieldStyles'
 import {
   createFormGroupOverrides,
@@ -28,11 +32,28 @@ const ERROR_SPACE = 20
 
 const formGroupBase = createFormGroupOverrides()
 
+const fieldItemBase = {
+  'width': '100%',
+  'boxSizing': 'border-box' as const,
+  ...formGroupBase,
+  '& .form-group [class*="col"]': {
+    ...formGroupBase['& .form-group [class*="col"]'],
+    position: 'relative' as const,
+    paddingBottom: ERROR_SPACE,
+  },
+  [`@media ${MOBILE_MEDIA_QUERY}`]: {
+    '& .form-group [class*="col"]': {
+      paddingBottom: 0,
+    },
+  },
+}
+
 export const useStyles = makeStyles<JansLockFormPageStylesParams>()((
   theme: Theme,
   { isDark, themeColors },
 ) => {
   const cardBg = themeColors.settings?.cardBackground ?? themeColors.card.background
+  const formCardStyles = createFormCardStyles({ isDark, cardBg })
   const formInputBg = themeColors.settings?.formInputBackground ?? themeColors.inputBackground
   const inputBorderColor = themeColors.settings?.inputBorder ?? themeColors.borderColor
   const inputColors = {
@@ -41,42 +62,45 @@ export const useStyles = makeStyles<JansLockFormPageStylesParams>()((
     fontColor: themeColors.fontColor,
     textMuted: themeColors.textMuted,
   }
+  const dl = getDynamicListStyles({
+    boxBg: cardBg,
+    inputBg: formInputBg,
+    borderColor: inputBorderColor,
+    fontColor: themeColors.fontColor,
+    textMuted: themeColors.textMuted,
+    errorColor: themeColors.errorColor,
+  })
 
   return {
     mobilePageTitle: createMobilePageTitleStyle(themeColors.fontColor),
     formCard: {
+      ...formCardStyles.formCard,
       'backgroundColor': `${cardBg} !important`,
-      ...getCardBorderStyle({ isDark }),
-      'borderRadius': BORDER_RADIUS.DEFAULT,
-      'width': '100%',
-      'position': 'relative',
-      'overflow': 'visible',
-      'display': 'flex',
-      'flexDirection': 'column',
-      'boxSizing': 'border-box',
       '& .card-body': {
         backgroundColor: `${cardBg} !important`,
         borderRadius: BORDER_RADIUS.DEFAULT,
       },
     },
     content: {
-      padding: SPACING.CONTENT_PADDING,
-      width: '100%',
-      boxSizing: 'border-box',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: 0,
+      ...formCardStyles.content,
+      ...getAccordionStyles(
+        isDark,
+        themeColors,
+        themeColors.fontColor,
+        formInputBg,
+        inputBorderColor,
+      ),
     },
-    formSection: {
-      display: 'flex',
-      flexDirection: 'column',
-      gap: 0,
+    section: {
       width: '100%',
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
         '& input, & select, & textarea, & .custom-select, & .form-control, & .react-toggle': {
           pointerEvents: 'none' as const,
         },
       },
+    },
+    accordionSpacing: {
+      marginBottom: SPACING.CARD_CONTENT_GAP,
     },
     fieldsGrid: {
       display: 'grid',
@@ -94,36 +118,12 @@ export const useStyles = makeStyles<JansLockFormPageStylesParams>()((
       },
     },
     fieldItem: {
-      'width': '100%',
-      'minWidth': 0,
-      'boxSizing': 'border-box',
-      ...formGroupBase,
-      '& .form-group [class*="col"]': {
-        ...formGroupBase['& .form-group [class*="col"]'],
-        position: 'relative',
-        paddingBottom: ERROR_SPACE,
-      },
-      [`@media ${MOBILE_MEDIA_QUERY}`]: {
-        '& .form-group [class*="col"]': {
-          paddingBottom: 0,
-        },
-      },
+      ...fieldItemBase,
+      minWidth: 0,
     },
     fieldItemFullWidth: {
-      'width': '100%',
-      'gridColumn': '1 / -1',
-      'boxSizing': 'border-box',
-      ...formGroupBase,
-      '& .form-group [class*="col"]': {
-        ...formGroupBase['& .form-group [class*="col"]'],
-        position: 'relative',
-        paddingBottom: ERROR_SPACE,
-      },
-      [`@media ${MOBILE_MEDIA_QUERY}`]: {
-        '& .form-group [class*="col"]': {
-          paddingBottom: 0,
-        },
-      },
+      ...fieldItemBase,
+      gridColumn: '1 / -1',
     },
     formLabels: createFormLabelStyles(themeColors.fontColor),
     formWithInputs: {
@@ -153,6 +153,49 @@ export const useStyles = makeStyles<JansLockFormPageStylesParams>()((
         ...createFormInputAutofillStyles(inputColors),
         backgroundColor: `${formInputBg} !important`,
       },
+    },
+    listBox: {
+      ...dl.listBox,
+      marginTop: SPACING.CARD_CONTENT_GAP,
+    },
+    listBoxEmpty: dl.listBoxEmpty,
+    listHeader: dl.listHeader,
+    listTitle: dl.listTitle,
+    listBody: dl.listBody,
+    listRow: {
+      'display': 'flex',
+      'alignItems': 'flex-start',
+      'gap': SPACING.SECTION_GAP,
+      'paddingBottom': SPACING.CARD_CONTENT_GAP,
+      'borderBottom': `1px solid ${inputBorderColor}`,
+      '&:last-child': {
+        paddingBottom: 0,
+        borderBottom: 'none',
+      },
+      [theme.breakpoints.down('md')]: {
+        flexDirection: 'column',
+      },
+    },
+    listRowFields: {
+      display: 'grid',
+      gridTemplateColumns: '1fr 1fr',
+      columnGap: SPACING.SECTION_GAP,
+      flex: 1,
+      minWidth: 0,
+      width: '100%',
+      [theme.breakpoints.down('md')]: {
+        gridTemplateColumns: '1fr',
+      },
+    },
+    listEmpty: {
+      color: themeColors.textMuted,
+      fontSize: fontSizes.base,
+    },
+    listActionBtn: dl.listActionBtn,
+    listActionIcon: {
+      fontSize: ICON_SIZE.SM,
+      marginRight: theme.spacing(0.5),
+      flexShrink: 0,
     },
   }
 })

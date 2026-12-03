@@ -10,20 +10,17 @@ import {
   createAdminUiSession,
   createAdminUiSessionResponse,
 } from '../features/authSlice'
-import { auditLogoutLogs } from '../features/sessionSlice'
 import { updateToast } from '../features/toastSlice'
 import {
   fetchServerConfiguration,
-  fetchApiTokenWithDefaultScopes,
   putServerConfiguration,
   createAdminUiSession as createAdminUiSessionApi,
-  deleteAdminUiSession,
 } from '../api/backend-api'
+import { clearApiToken, ensureApiToken } from '../api/apiToken'
 import { isFourZeroThreeError } from 'Utils/TokenController'
 import { logger } from '@/utils/logger'
 import { resolveApiErrorMessage } from '@/utils/apiErrorMessage'
-import { setApiToken } from 'Orval'
-import { SESSION_EXPIRED } from '@/audit/messages'
+import auditSessionExpired from '@/utils/auditSessionExpired'
 import type { Config } from '../features/types/authTypes'
 import type { PutConfigMeta } from '../features/types/authSliceTypes'
 import type { ApiErrorLike } from '../types/audit'
@@ -31,7 +28,6 @@ import type { AppDispatch } from '../hooks'
 import { startAppListening } from './index'
 
 type Throwable = Error | ApiErrorLike | string | number | boolean | object | null | undefined
-type ApiTokenResult = { access_token?: string; scopes?: string[]; issuer?: string }
 
 const asApiError = (error: Throwable): ApiErrorLike => {
   if (error === null || error === undefined) return { message: String(error), response: undefined }
@@ -45,37 +41,11 @@ const asApiError = (error: Throwable): ApiErrorLike => {
   return { message, response: obj.response }
 }
 
-const redirectToLogout = async (
-  dispatch: AppDispatch,
-  message = SESSION_EXPIRED,
-): Promise<void> => {
-  dispatch(auditLogoutLogs({ message }))
-  try {
-    const response = await fetchApiTokenWithDefaultScopes()
-    await deleteAdminUiSession(response.access_token)
-  } catch (e) {
-    logger.error('Error during logout cleanup:', e instanceof Error ? e : String(e))
-  } finally {
-    window.location.href = '/admin/logout'
-  }
-}
-
 const getApiTokenWithDefaultScopes = async (dispatch: AppDispatch): Promise<string | null> => {
   try {
-    const response = (await fetchApiTokenWithDefaultScopes()) as ApiTokenResult
-    if (response?.access_token) {
-      return response.access_token
-    }
-    return null
-  } catch (error) {
-    const err = asApiError(error as Throwable)
-    dispatch(
-      setBackendStatus({
-        active: false,
-        errorMessage: err?.response?.data?.responseMessage ?? null,
-        statusCode: err?.response?.status ?? null,
-      }),
-    )
+    const response = await ensureApiToken(dispatch, { required: true })
+    return response?.access_token ?? null
+  } catch {
     return null
   }
 }
@@ -99,7 +69,7 @@ export const putConfigEffect = async (
   } catch (error) {
     dispatch(updateToast(true, 'error'))
     if (isFourZeroThreeError(asApiError(error as Throwable))) {
-      await redirectToLogout(dispatch)
+      auditSessionExpired(dispatch)
       return
     }
     return
@@ -135,7 +105,7 @@ startAppListening({
       const err = asApiError(error as Throwable)
       logger.error('Problems getting OAuth2 configuration:', resolveApiErrorMessage(err))
       if (isFourZeroThreeError(err)) {
-        await redirectToLogout(dispatch)
+        auditSessionExpired(dispatch)
         return
       }
     }
@@ -148,7 +118,7 @@ startAppListening({
   effect: async (action, { dispatch }) => {
     try {
       if (action.payload) {
-        const response = (await fetchApiTokenWithDefaultScopes()) as ApiTokenResult
+        const response = await ensureApiToken(dispatch, { required: true })
         if (response) {
           dispatch(
             getAPIAccessTokenResponse({
@@ -158,16 +128,14 @@ startAppListening({
           )
 
           if (response.access_token) {
-            setApiToken(response.access_token)
             dispatch(
               createAdminUiSession({
                 ujwt: action.payload,
                 apiProtectionToken: response.access_token,
               }),
             )
-            dispatch(getOAuth2Config({ access_token: response.access_token }))
           } else {
-            setApiToken(null)
+            clearApiToken()
             logger.error('Failed to obtain API token for session creation')
             dispatch(
               createAdminUiSessionResponse({ success: false, error: 'Failed to obtain API token' }),
@@ -176,7 +144,7 @@ startAppListening({
         }
       }
     } catch (error) {
-      setApiToken(null)
+      clearApiToken()
       const err = asApiError(error as Throwable)
       logger.error('Problems getting API Access Token:', resolveApiErrorMessage(err))
       dispatch(
@@ -187,7 +155,7 @@ startAppListening({
         }),
       )
       if (isFourZeroThreeError(err)) {
-        await redirectToLogout(dispatch)
+        auditSessionExpired(dispatch)
         return
       }
     }
@@ -201,25 +169,33 @@ startAppListening({
   },
 })
 
+export const createSessionEffect = async (
+  payload: { ujwt: string; apiProtectionToken: string },
+  dispatch: AppDispatch,
+): Promise<void> => {
+  try {
+    const { ujwt, apiProtectionToken } = payload
+    await createAdminUiSessionApi(ujwt, apiProtectionToken)
+    dispatch(createAdminUiSessionResponse({ success: true }))
+    dispatch(getOAuth2Config({}))
+  } catch (error) {
+    const err = asApiError(error as Throwable)
+    const errorMessage =
+      err?.response?.data?.message ?? err?.response?.data?.responseMessage ?? err?.message ?? ''
+    logger.error('Problems creating Admin UI session:', resolveApiErrorMessage(err))
+    if (isFourZeroThreeError(err)) {
+      auditSessionExpired(dispatch)
+      return
+    }
+    dispatch(createAdminUiSessionResponse({ success: false, error: errorMessage }))
+    dispatch(getOAuth2Config({ access_token: payload.apiProtectionToken }))
+  }
+}
+
 startAppListening({
   actionCreator: createAdminUiSession,
   effect: async (action, listenerApi) => {
     listenerApi.cancelActiveListeners()
-    const { dispatch } = listenerApi
-    try {
-      const { ujwt, apiProtectionToken } = action.payload
-      await createAdminUiSessionApi(ujwt, apiProtectionToken)
-      dispatch(createAdminUiSessionResponse({ success: true }))
-    } catch (error) {
-      const err = asApiError(error as Throwable)
-      const errorMessage =
-        err?.response?.data?.message ?? err?.response?.data?.responseMessage ?? err?.message ?? ''
-      logger.error('Problems creating Admin UI session:', resolveApiErrorMessage(err))
-      if (isFourZeroThreeError(err)) {
-        await redirectToLogout(dispatch)
-        return
-      }
-      dispatch(createAdminUiSessionResponse({ success: false, error: errorMessage }))
-    }
+    await createSessionEffect(action.payload, listenerApi.dispatch)
   },
 })

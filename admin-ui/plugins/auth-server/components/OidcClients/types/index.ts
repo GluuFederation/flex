@@ -105,10 +105,6 @@ export type ClientFormInitialData = Omit<Client, 'attributes'> & {
   attributes?: Record<string, JsonValue>
 }
 
-export type FilterClientsByScope = (scopeInum: string, scopeDn: string) => ClientRow[]
-
-export type AddOrgFn = (client: ClientRow) => ClientRow
-
 export type ClientShowSpontaneousScopesStyleParams = {
   isDark: boolean
   themeColors: ThemeConfig
@@ -141,6 +137,7 @@ export type ClientActiveTokensProps = {
   onHasDataChange?: (hasData: boolean) => void
   activePattern?: TokenSearchPattern
   filterField?: TokenSearchFilterField
+  viewOnly?: boolean
 }
 
 export type TokenSearchFilterField = 'expirationDate' | 'creationDate'
@@ -190,6 +187,7 @@ export type ClientBasicPanelProps = {
 
 export type ClientScriptField = {
   name: string
+  docEntry: string
   labelKey: string
   scriptType: string
   modifiedField: string

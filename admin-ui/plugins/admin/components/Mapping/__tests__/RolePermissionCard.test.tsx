@@ -11,7 +11,6 @@ const renderCard = (props: Partial<React.ComponentProps<typeof RolePermissionCar
     <RolePermissionCard
       candidate={candidate as never}
       allPermissions={allPermissions}
-      totalPermissions={allPermissions.length}
       {...props}
     />,
     { wrapper: AppTestWrapper },
@@ -25,28 +24,42 @@ describe('RolePermissionCard', () => {
     expect(header).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('expands to reveal the full permission catalog on click', () => {
+  it('expands to reveal only the assigned permissions on click', () => {
     renderCard()
     const header = screen.getByRole('button', { name: /admin/i })
     fireEvent.click(header)
     expect(header).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('checkbox', { name: /users-read/i })).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: /users-write/i })).toBeInTheDocument()
-    // Unassigned permissions from the catalog are still rendered
-    expect(screen.getByRole('checkbox', { name: /clients-read/i })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: /clients-read/i })).not.toBeInTheDocument()
   })
 
-  it('marks assigned permissions checked and unassigned ones unchecked', () => {
+  it('marks every rendered permission as assigned', () => {
     renderCard()
     fireEvent.click(screen.getByRole('button', { name: /admin/i }))
-    expect(screen.getByRole('checkbox', { name: /users-read/i })).toHaveAttribute(
-      'aria-checked',
-      'true',
+    screen
+      .getAllByRole('checkbox')
+      .forEach((box) => expect(box).toHaveAttribute('aria-checked', 'true'))
+  })
+
+  it('shows how many permissions are mapped to the role', () => {
+    renderCard()
+    const header = screen.getByRole('button', { name: /admin/i })
+    expect(header).toHaveTextContent('2 permissions mapped to the role')
+    expect(header).not.toHaveTextContent(/out of/i)
+  })
+
+  it('uses the singular for a single mapped permission', () => {
+    renderCard({ candidate: { role: 'viewer', permissions: ['users-read'] } as never })
+    expect(screen.getByRole('button', { name: /viewer/i })).toHaveTextContent(
+      '1 permission mapped to the role',
     )
-    expect(screen.getByRole('checkbox', { name: /clients-read/i })).toHaveAttribute(
-      'aria-checked',
-      'false',
-    )
+  })
+
+  it('shows the empty state when the role has no assigned permissions', () => {
+    renderCard({ candidate: { role: 'viewer', permissions: [] } as never })
+    fireEvent.click(screen.getByRole('button', { name: /viewer/i }))
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
   })
 
   it('toggles on keyboard activation', () => {

@@ -7,6 +7,8 @@ jansScope: jans_stat
 jansScope: https://jans.io/oauth/config/data.readonly
 jansScope: https://jans.io/oauth/jans-auth-server/config/adminui/logging.write
 jansScope: https://jans.io/oauth/jans-auth-server/config/adminui/license.readonly
+jansScope: https://jans.io/oauth/config/openid/clients.readonly
+jansScope:  https://jans.io/oauth/lock/read-all
 objectClass: top
 objectClass: adminUIResourceScopesMapping
 
@@ -531,6 +533,7 @@ jansScope: https://jans.io/oauth/lock/read-all
 jansScope: jans_stat
 jansScope: https://jans.io/oauth/lock/telemetry.readonly
 jansScope: https://jans.io/oauth/config/data.readonly
+jansScope: https://jans.io/oauth/lock/stat.readonly
 objectClass: top
 objectClass: adminUIResourceScopesMapping
 
@@ -542,6 +545,7 @@ jansScope: https://jans.io/oauth/lock-config.write
 jansScope: https://jans.io/oauth/lock/telemetry.write
 jansScope: https://jans.io/oauth/lock/log.write
 jansScope: https://jans.io/oauth/lock/health.write
+jansScope: https://jans.io/oauth/config/lock.admin
 objectClass: top
 objectClass: adminUIResourceScopesMapping
 
@@ -576,6 +580,7 @@ dn: inum=adbbcf8f-6c5f-4d1b-90f6-985dd694d20a,ou=adminUIResourceScopesMapping,ou
 inum: adbbcf8f-6c5f-4d1b-90f6-985dd694d20a
 jansAccessType: DELETE
 jansResource: security
+jansScope: https://jans.io/oauth/jans-auth-server/config/adminui/security.delete
 jansScope: https://jans.io/oauth/jans-auth-server/config/adminui/user/role.delete
 jansScope: https://jans.io/oauth/jans-auth-server/config/adminui/user/permission.delete
 jansScope: https://jans.io/oauth/jans-auth-server/config/adminui/user/rolePermissionMapping.delete
@@ -636,5 +641,27 @@ inum: c954f8d8-6c5f-4d1b-90f6-985dd694d20a
 jansAccessType: DELETE
 jansResource: adminUISession
 jansScope: https://jans.io/oauth/jans-auth-server/config/adminui/user/session.delete
+objectClass: top
+objectClass: adminUIResourceScopesMapping
+
+dn: inum=ce01fe2a-a183-bb71-ac4b-ddfef88d1cd0,ou=adminUIResourceScopesMapping,ou=admin-ui,o=jans
+inum: ce01fe2a-a183-bb71-ac4b-ddfef88d1cd0
+jansAccessType: READ
+jansResource: adminUIEssential
+jansScope: https://jans.io/oauth/jans-auth-server/config/adminui/properties.readonly
+jansScope: https://jans.io/oauth/config/data.readonly
+jansScope: https://jans.io/oauth/config/logging.readonly
+jansScope: https://jans.io/oauth/jans-auth-server/config/adminui/security.readonly
+jansScope: https://jans.io/oauth/jans-auth-server/config/adminui/license.readonly
+jansScope: https://jans.io/oauth/config/fido2-metrics.readonly
+objectClass: top
+objectClass: adminUIResourceScopesMapping
+
+dn: inum=ca01fe2a-b183-bc71-ad4b-defef88d1cd0,ou=adminUIResourceScopesMapping,ou=admin-ui,o=jans
+inum: ca01fe2a-b183-bc71-ad4b-defef88d1cd0
+jansAccessType: WRITE
+jansResource: adminUIEssential
+jansScope: https://jans.io/oauth/jans-auth-server/config/adminui/logging.write
+jansScope: https://jans.io/oauth/jans-auth-server/config/adminui/properties.write
 objectClass: top
 objectClass: adminUIResourceScopesMapping

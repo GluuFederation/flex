@@ -1,19 +1,15 @@
-# Project information
 site_name: Gluu Flex Documentation
 site_description: Gluu Flex Project Deployment and Operation References
 site_author: Gluu, Inc.
 site_url: https://docs.gluu.org
 
-# Copyright
 copyright: Copyright &copy; 2026, Gluu Flex
 
-# Repository
 docs_dir: ./docs
 repo_name: GitHub
 repo_url: https://github.com/GluuFederation/flex
 edit_uri: edit/main/docs/
 
-# Plugins
 plugins:
    - include-markdown
    - tags
@@ -23,10 +19,8 @@ plugins:
        enable_creation_date: true
    - git-committers:
        repository: GluuFederation/flex
-# Configuration
 theme:
     name: material
-    custom_dir: docs/overrides
     highlightjs: true
     hljs_languages:
         - yaml
@@ -43,14 +37,12 @@ theme:
         text: Roboto
         code: Roboto Mono
     palette:
-        # Palette toggle for automatic mode
         - media: "(prefers-color-scheme)"
           primary: green
           accent: green
           toggle:
             icon: material/brightness-auto
             name: Switch to light mode
-        # Palette toggle for light mode
         - media: "(prefers-color-scheme: light)"
           primary: green
           accent: green
@@ -58,7 +50,6 @@ theme:
           toggle:
             icon: material/brightness-7
             name: Switch to dark mode
-        # Palette toggle for dark mode
         - media: "(prefers-color-scheme: dark)"
           primary: green
           accent: green
@@ -80,7 +71,6 @@ extra_css:
   - css/tabs.css
   - stylesheets/mermaid-extra.css
 
-# Extensions
 markdown_extensions:
 - admonition
 - attr_list
@@ -99,9 +89,26 @@ markdown_extensions:
     emoji_index: !!python/name:material.extensions.emoji.twemoji
 
 extra:
-  enable_scarf_pixel: false
-  enable_reo_flag: false
+  enable_scarf_pixel: true
+  enable_reo_flag: true
   generator: false
+  consent:
+    title: Cookie consent
+    description: >-
+      This site uses Scarf and Reo.dev to measure documentation traffic and to
+      understand which content is most useful, so we can improve the docs. These
+      analytics cookies are only set with your consent. Essential cookies needed
+      for the site to function are always active. For details on how your data is
+      handled, see the
+      <a href="https://gluu.org/gluu-privacy-policy/" target="_blank" rel="noopener noreferrer">Gluu Privacy Policy</a>.
+    actions:
+      - accept
+      - reject
+      - manage
+    cookies:
+      analytics:
+        name: Scarf &amp; Reo.dev analytics
+        checked: false
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/GluuFederation/flex
@@ -112,13 +119,16 @@ extra:
   version:
     provider: mike
     default: stable
-# Navigation
 nav:
 - 'Flex':
   - 'README.md'
   - 'Installation':
       - 'install/README.md'
       - 'Prerequisites': 'install/flex/prerequisites.md'
+      - 'Quick Start':
+          - 'MicroK8s (All-in-One)': 'install/quick-start/microk8s-aio.md'
+          - 'Docker (All-in-One)': 'install/quick-start/docker.md'
+          - 'Local Kubernetes (Minikube/MicroK8s)': 'install/quick-start/local-k8s.md'
       - 'Helm Deployments':
           - 'install/helm-install/README.md'
           - 'Platform Setup':
@@ -127,16 +137,14 @@ nav:
             - 'Microsoft AKS': 'install/helm-install/prerequisites/microsoft-aks.md'
             - 'Local (Minikube/MicroK8s)': 'install/helm-install/prerequisites/local.md'
             - 'Rancher Marketplace': 'install/helm-install/prerequisites/rancher.md'
-          - 'Ingress Setup': 'install/helm-install/ingress-setup.md'
+          - 'External Access': 'install/helm-install/external-access.md'
           - 'Database Setup': 'install/helm-install/database-setup.md'
           - 'Install Flex': 'install/helm-install/install-flex.md'
           - 'Post-Installation': 'install/helm-install/post-install.md'
-      - 'Docker':
-        - 'Quick Start': 'install/docker-install/quick-start.md'
-
       - 'VM Installation':
           - 'install/vm-install/vm-requirements.md'
           - 'Ubuntu': 'install/vm-install/ubuntu.md'
+          - 'Debian': 'install/vm-install/Debian.md'
           - 'RHEL': 'install/vm-install/rhel.md'
           - 'SUSE': 'install/vm-install/suse.md'
       - 'Version Support Policy': 'install/eol.md'
@@ -146,11 +154,14 @@ nav:
       - 'K8s Operations Guide': 
         - 'admin/kubernetes-ops/README.md'
         - 'Upgrade': 'admin/kubernetes-ops/upgrade.md'
+        - 'Backup and Restore': 'admin/kubernetes-ops/backup-restore.md'
         - 'Admin-UI Private': 'admin/kubernetes-ops/admin-ui-private.md'
       - 'Admin UI':
           - 'Introduction': 'admin/admin-ui/introduction.md'
           - 'Design & Implementation':
             - 'Auth Server Interaction': 'admin/admin-ui/auth-server-interaction.md'
+          - 'Access Control':
+            - 'Policy Store Management': 'admin/admin-ui/policy-store-menu.md'
             - 'Access Control': 'admin/admin-ui/access-control.md'
           - 'Configuration': 'admin/admin-ui/configuration.md'
           - 'Logs': 'admin/admin-ui/logs.md'
@@ -165,7 +176,9 @@ nav:
             - 'SMTP': 'admin/admin-ui/smtp-menu.md'
             - 'SCIM': 'admin/admin-ui/scim-menu.md'
             - 'FIDO': 'admin/admin-ui/fido-menu.md'
+            - 'SAML': 'admin/admin-ui/saml-menu.md'
             - 'Jans Lock': 'admin/admin-ui/jans-lock-menu.md'
+            - 'Webhooks': 'admin/admin-ui/webhooks.md'
           - 'FAQ & Troubleshooting': 'admin/admin-ui/faq.md'
       - 'Flex Recipes':
           - 'admin/recipes/README.md'
@@ -174,9 +187,9 @@ nav:
       - 'Migrating from Gluu4': 'admin/gluu-migration.md'
 
   - 'Reference':
+      - 'reference/README.md'
+      - 'Helm Values': 'reference/helm-values.md'
       - 'reference/kubernetes/README.md'
-      - 'Flex Helm Chart': 'reference/kubernetes/helm-chart.md'
-      - 'Admin UI Docker Image': 'reference/kubernetes/docker-admin-ui.md'
 
 - 'Open Banking':
   - Overview: openbanking/index.md

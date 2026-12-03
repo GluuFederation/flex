@@ -26,11 +26,16 @@ install_py_path = os.path.join(cur_dir, 'jans_install.py')
 installed_components = {'admin_ui': False, 'casa': False}
 jans_config_properties = '/etc/jans/conf/jans.properties'
 
+ADMIN_UI_POLICY_STORE_INUM = '86007dee-fc3f-4668-8323-c4d2836748da'
+
 app_versions = {
     "JANS_APP_VERSION": "0.0.0",
     "JANS_BUILD": "-nightly",
-    "NODE_VERSION": "v18.16.0"
+    "FLEX_RELEASE_TAG": "",
+    "GLUU_FLEX_POLICY_STORE": 'v2.0.0',
 }
+
+AGAMA_PW_DEPLOYMENT_ID = 'ab7aec3d-43f5-3c3f-81de-93a24dfd3f84'
 
 os.environ["FLEX_PRE_JANS"] = "True"
 
@@ -57,14 +62,14 @@ if '--remove-flex' in sys.argv and '--flex-non-interactive' not in sys.argv:
 def get_flex_setup_parser():
     parser = argparse.ArgumentParser(description="This script downloads Gluu Admin UI components and installs")
     parser.add_argument('--jans-setup-branch', help="Jannsen setup github branch", default='main')
-    parser.add_argument('--flex-branch', help="Gluu flex setup github branch", default='main')
+    parser.add_argument('--flex-branch', help="Gluu flex setup github branch or tag", default=app_versions['FLEX_RELEASE_TAG'] or 'main')
     parser.add_argument('--jans-branch', help="Jannsen github branch", default='main')
     parser.add_argument('--node-modules-branch', help="Node modules branch. Default to flex setup github branch")
     parser.add_argument('--flex-non-interactive', help="Non interactive setup mode", action='store_true')
     parser.add_argument('--install-admin-ui', help="Installs Gluu Flex Admin UI", action='store_true')
     parser.add_argument('--update-admin-ui', help="Updates Gluu Flex Admin UI", action='store_true')
-    parser.add_argument('--adminui_authentication_mode', help="Set authserver.acrValues", default='basic',
-                        choices=['basic', 'agama_io.jans.casa.authn.main'])
+    parser.add_argument('--adminui_authentication_mode', help="Set authserver.acrValues", default='agama_org.gluu.agama.pw.main',
+                        choices=['basic', 'agama_io.jans.casa.authn.main', 'agama_org.gluu.agama.pw.main'])
     parser.add_argument('--install-casa', help="Installs casa", action='store_true')
     parser.add_argument('--remove-flex', help="Removes flex components", action='store_true')
     parser.add_argument('--no-restart-services',
@@ -75,7 +80,8 @@ def get_flex_setup_parser():
     parser.add_argument('--jans-app-verison', help="Jannsen applications version",
                         default=app_versions['JANS_APP_VERSION'])
     parser.add_argument('--jans-app-build', help="Jannsen build", default=app_versions['JANS_BUILD'])
-    parser.add_argument('--node-version', help="Node version", default=app_versions['NODE_VERSION'])
+    parser.add_argument('--node-version', help=argparse.SUPPRESS)
+
 
     return parser
 
@@ -138,11 +144,10 @@ def set_app_versions_from_arguments(brgsp):
 
     app_versions['JANS_APP_VERSION'] = brgsp.jans_app_verison
     app_versions['JANS_BUILD'] = brgsp.jans_app_build
-    app_versions['NODE_VERSION'] = brgsp.node_version
     app_versions['SETUP_BRANCH'] = brgsp.jans_setup_branch
     app_versions['FLEX_BRANCH'] = brgsp.flex_branch
     app_versions['JANS_BRANCH'] = brgsp.jans_branch
-    app_versions['NODE_MODULES_BRANCH'] = brgsp.node_modules_branch or brgsp.flex_branch
+    app_versions['NODE_MODULES_BRANCH'] = brgsp.node_modules_branch or app_versions['FLEX_RELEASE_TAG'] or brgsp.flex_branch
     app_versions['jans_version'] = app_versions['JANS_APP_VERSION'] + app_versions['JANS_BUILD']
 
 
@@ -260,7 +265,6 @@ from setup_app.pylib.ldif4.ldif import LDIFWriter
 from setup_app.utils.package_utils import packageUtils
 from setup_app.config import Config
 from setup_app.utils.collect_properties import CollectProperties
-from setup_app.installers.node import NodeInstaller
 from setup_app.installers.httpd import HttpdInstaller
 from setup_app.installers.config_api import ConfigApiInstaller
 from setup_app.installers.jetty import JettyInstaller
@@ -292,7 +296,6 @@ if not installed:
         base.argsp = arg_parser.get_parser()
         set_app_versions_from_arguments(base.argsp)
 
-node_installer = NodeInstaller()
 httpd_installer = HttpdInstaller()
 jans_installer = JansInstaller()
 config_api_installer = ConfigApiInstaller()
@@ -347,7 +350,7 @@ class flex_installer(JettyInstaller):
         self.admin_ui_config_properties_path = os.path.join(self.templates_dir, 'auiConfiguration.json')
         # resolved lazily (network request) only when Admin UI assets are needed
         self.adimin_ui_bin_url = ''
-        self.policy_store_cjar_url = 'https://github.com/GluuFederation/GluuFlexAdminUIPolicyStore/releases/download/v0.0.0/admin_ui_2_0.cjar'
+        self.policy_store_cjar_url = 'https://github.com/GluuFederation/GluuFlexAdminUIPolicyStore/releases/download/{}/admin_ui_2_0.cjar'.format(app_versions['GLUU_FLEX_POLICY_STORE'])
         self.policy_store_cjar_path = os.path.join(self.templates_dir, 'policy-store.cjar')
         self.schema_file = os.path.join(self.flex_setup_dir, 'flex_schema.json')
         self.java_security_fn = os.path.join(self.templates_dir, 'java.security')
@@ -364,9 +367,13 @@ class flex_installer(JettyInstaller):
                                                  os.path.basename(self.admin_ui_plugin_source_path))
         self.admin_ui_web_hook_ldif_fn = os.path.join(self.templates_dir, 'aui_webhook.ldif')
 
+        self.admin_ui_policy_store_ldif_fn = os.path.join(self.source_dir, 'adminUIPolicyStore.ldif')
+
         if not flex_installer_downloaded and os.path.exists(self.source_dir):
             os.rename(self.source_dir, self.source_dir + '-' + time.ctime().replace(' ', '_'))
 
+        self.agama_pw_deployment_ldif_fn = os.path.join(self.templates_dir, 'agama_pw_deployment.ldif')
+        self.agama_pw_fn = os.path.join(Config.dist_jans_dir, 'agama-pw.gama')
         self.source_files = []
 
     def resolve_admin_ui_bin_url(self):
@@ -378,7 +385,7 @@ class flex_installer(JettyInstaller):
         print("Downloading Gluu Flex components")
 
         download_url, target = (
-        'https://github.com/GluuFederation/flex/archive/refs/heads/{}.zip'.format(app_versions['FLEX_BRANCH']),
+        'https://github.com/GluuFederation/flex/archive/{}.zip'.format(app_versions['FLEX_BRANCH']),
         self.flex_path)
 
         if not flex_installer_downloaded:
@@ -389,8 +396,6 @@ class flex_installer(JettyInstaller):
 
         if install_components['admin_ui'] or argsp.download_exit or argsp.update_admin_ui:
             self.source_files += [
-                ('https://nodejs.org/dist/{0}/node-{0}-linux-x64.tar.xz'.format(app_versions['NODE_VERSION']),
-                 os.path.join(Config.dist_app_dir, 'node-{0}-linux-x64.tar.xz'.format(app_versions['NODE_VERSION']))),
                 (base.determine_jans_artifact_url(
                          'maven/io/jans/jans-config-api/plugins/admin-ui-plugin/{0}/admin-ui-plugin-{0}-distribution.jar'.format(
                              base.current_app.app_info['jans_version'])),
@@ -403,10 +408,11 @@ class flex_installer(JettyInstaller):
                     app_versions['JANS_BRANCH']), self.log4j2_adminui_path),
                 (self.resolve_admin_ui_bin_url(), os.path.join(Config.dist_jans_dir, os.path.basename(self.resolve_admin_ui_bin_url()))),
                 (self.policy_store_cjar_url, self.policy_store_cjar_path),
+                (base.determine_jans_artifact_url(
+                         'maven/io/jans/jans-config-api/plugins/admin-ui-plugin/{0}/admin-ui-plugin-{0}-agama-pw.gama'.format(
+                             base.current_app.app_info['jans_version'])), self.agama_pw_fn)
             ]
 
-            if argsp.update_admin_ui:
-                self.source_files.pop(0)
 
         for download_url, target in self.source_files:
             if force or not os.path.exists(target):
@@ -583,7 +589,7 @@ class flex_installer(JettyInstaller):
                 authorization_methods=['client_secret_basic'],
                 trusted_client='FALSE',
                 other_props={
-                    'jansAttrs': ['{"tlsClientAuthSubjectDn":"","runIntrospectionScriptBeforeJwtCreation":false,"keepClientAuthorizationAfterExpiration":false,"allowSpontaneousScopes":false,"spontaneousScopes":[],"spontaneousScopeScriptDns":[],"updateTokenScriptDns":["inum=2D3E.5A04,ou=scripts,o=jans"],"backchannelLogoutUri":[],"backchannelLogoutSessionRequired":false,"additionalAudience":[],"postAuthnScripts":[],"consentGatheringScripts":[],"introspectionScripts":[],"rptClaimsScripts":[],"parLifetime":600,"requirePar":false,"jansAuthSignedRespAlg":null,"jansAuthEncRespAlg":null,"jansAuthEncRespEnc":null}'],
+                    'jansAttrs': ['{"tlsClientAuthSubjectDn":"","runIntrospectionScriptBeforeJwtCreation":false,"keepClientAuthorizationAfterExpiration":false,"allowSpontaneousScopes":false,"spontaneousScopes":[],"spontaneousScopeScriptDns":[],"updateTokenScriptDns":["inum=2D3E.5A04,ou=scripts,o=jans"],"backchannelLogoutUri":[],"backchannelLogoutSessionRequired":false,"additionalAudience":[],"postAuthnScripts":[],"consentGatheringScripts":[],"introspectionScripts":["inum=1DAF-1A90,ou=scripts,o=jans"],"rptClaimsScripts":[],"parLifetime":600,"requirePar":false,"jansAuthSignedRespAlg":null,"jansAuthEncRespAlg":null,"jansAuthEncRespEnc":null}'],
                     'jansAccessTknLife':['3600'],
                     },
                 unset_props=('jansLogoutURI', 'jansPostLogoutRedirectURI', 'jansRedirectURI', 'jansSignedRespAlg')
@@ -636,9 +642,13 @@ class flex_installer(JettyInstaller):
                         zout.writestr(item, data)  # preserves ZipInfo metadata + data
 
             shutil.move(tmp_cjar, self.policy_store_cjar_path)
-            config_api_installer.copyFile(self.policy_store_cjar_path, admin_ui_config_dir, backup=False)
 
-        config_api_installer.chown(admin_ui_config_dir, Config.jetty_user, Config.jetty_group, recursive=True)
+        Config.templateRenderingDict['admin_ui_policy_store_inum'] = ADMIN_UI_POLICY_STORE_INUM
+        Config.templateRenderingDict['admin_ui_policy_store_base64'] = self.generate_base64_file(self.policy_store_cjar_path, 1)
+        Config.templateRenderingDict['admin_ui_policy_store_creation_date'] = self.get_ldap_time()
+
+        config_api_installer.renderTemplateInOut(self.admin_ui_policy_store_ldif_fn, self.templates_dir, self.source_dir)
+        self.dbUtils.import_ldif([self.admin_ui_policy_store_ldif_fn])
 
         resource_scopes_mapping_lidf_fn = os.path.join(self.templates_dir, 'adminUIResourceScopesMapping.ldif')
 
@@ -658,6 +668,8 @@ class flex_installer(JettyInstaller):
         config_api_installer.run([base.paths.cmd_chmod, '+x', os.path.join(Config.jansOptBinFolder, 'admin-ui')])
 
         self.tls13_settings()
+
+        self.deploy_agama_pw()
 
 
     def install_config_api_plugin(self):
@@ -850,6 +862,23 @@ class flex_installer(JettyInstaller):
         jansAuthInstaller.run([base.paths.cmd_chmod, '640', keystore_pw_fn])
 
 
+    def deploy_agama_pw(self):
+        print("Deploying Agama-PW Project")
+        Config.templateRenderingDict['agama_pw_deployment_id'] = AGAMA_PW_DEPLOYMENT_ID
+        Config.templateRenderingDict['agama_pw_deployment_start_date'] = self.get_ldap_time()
+        Config.templateRenderingDict['agama_pw_assets_base64'] = config_api_installer.generate_base64_file(self.agama_pw_fn, 1)
+        config_api_installer.renderTemplateInOut(
+            self.agama_pw_deployment_ldif_fn,
+            self.templates_dir,
+            self.source_dir
+        )
+
+        agama_pw_deployment_ldif_rendered_fn = os.path.join(self.source_dir, os.path.basename(self.agama_pw_deployment_ldif_fn))
+        self.dbUtils.import_ldif([agama_pw_deployment_ldif_rendered_fn])
+        print("Enabling Agama Script")
+        self.dbUtils.enable_script('BADA-BADA')
+
+
 def prompt_for_installation():
     if not os.path.exists(os.path.join(httpd_installer.server_root, 'admin')):
         prompt_admin_ui_install = input("Install Admin UI [Y/n]: ")
@@ -950,9 +979,6 @@ def main(uninstall):
         installer_obj.dbUtils.enable_script(installer_obj.simple_auth_scr_inum)
 
         if install_components['admin_ui']:
-            if not node_installer.installed():
-                print("Installing node")
-                node_installer.install()
             installer_obj.install_gluu_admin_ui()
         if install_components['casa']:
             installer_obj.install_casa()

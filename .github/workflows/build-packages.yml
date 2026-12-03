@@ -1,4 +1,4 @@
-name: Publish packages
+name: "Build: Packages"
 
 on:
   push:
@@ -154,6 +154,10 @@ jobs:
         # bad/negative branch is ever used.
         derive_jans_branch() {
           if [[ "${TAG_NAME}" == "nightly" ]]; then echo "nightly"; return 0; fi
+          local pinned
+          pinned=$(grep -oE '"JANS_APP_VERSION":[[:space:]]*"[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?"' \
+            temp-flex/flex-linux-setup/flex_linux_setup/flex_setup.py | grep -oE '[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?' || true)
+          if [[ -n "${pinned}" && "${pinned}" != "0.0.0" ]]; then echo "v${pinned}"; return 0; fi
           local ver="${TAG_NAME#v}"
           if [[ ! "${ver}" =~ ^([0-9]+)\.([0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?)$ ]]; then
             echo "::error::tag '${TAG_NAME}' is not vX.Y.Z; cannot derive a jans branch" >&2
@@ -196,8 +200,8 @@ jobs:
       run: |
         cd flex/
         sudo python${{ matrix.python_version }} flex_setup.py --jans-branch="${{ env.JANS_BRANCH }}" --jans-setup-branch="${{ env.JANS_SETUP_BRANCH }}" -download-exit -yes --keep-downloads --keep-setup -force-download
-        cp -r /opt/dist flex-src/opt/
-        cp -r /opt/jans flex-src/opt/
+        sudo cp -r /opt/dist /opt/jans flex-src/opt/
+        sudo chown -R "$(id -u):$(id -g)" flex-src/opt
         touch flex-src/opt/jans/jans-setup/package
         rm -rf install.py install jans-cli
         rm -rf flex-src/opt/jans/jans-setup/logs/setup.log

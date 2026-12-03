@@ -10,7 +10,6 @@ import {
 } from '@/constants'
 import { fontFamily, fontWeights, fontSizes, lineHeights } from '@/styles/fonts'
 import { getCardBorderStyle } from '@/styles/cardBorderStyles'
-import { SECURITY_CHART_HEIGHT } from '../SecurityMonitor/constants'
 
 interface StylesParams {
   isDark: boolean
@@ -88,10 +87,6 @@ export const useAuthMetricsStyles = makeStyles<StylesParams>()((
     fullWidthRow: {
       width: '100%',
       marginBottom: SPACING.CARD_GAP,
-    },
-    chartCanvas: {
-      width: '100%',
-      height: SECURITY_CHART_HEIGHT,
     },
   }
 })

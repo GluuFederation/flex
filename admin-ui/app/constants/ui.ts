@@ -55,6 +55,18 @@ export const MOBILE_BOTTOM_NAV_HEIGHT = 64
 
 export const MOBILE_MEDIA_QUERY = '(max-width:767px)'
 
+export const NON_MOBILE_MIN_MEDIA_QUERY = '(min-width:768px)'
+
+export const STACKED_CHART_MAX_MEDIA_QUERY = '(max-width:1499.98px)'
+
+export const TOOLBAR_DENSE_BAND_MEDIA_QUERY = '(min-width:768px) and (max-width:1200px)'
+
+export const SIDEBAR_OVERLAY_MAX_MEDIA_QUERY = '(max-width:1023.98px)'
+
+export const SIDEBAR_TOGGLE_BAND_MEDIA_QUERY = '(min-width:768px) and (max-width:1023.98px)'
+
+export const MEDIA_QUERY_OPTIONS = { noSsr: true } as const
+
 export const SMALL_MAX_MEDIA_QUERY = '(max-width:575.98px)'
 
 export const EXTRA_SMALL_MAX_MEDIA_QUERY = '(max-width:480px)'
@@ -76,6 +88,14 @@ export const TABLET_COLLAPSE_BAND_MEDIA_QUERY = '(min-width:768px) and (max-widt
 export const DESKTOP_NARROW_MEDIA_QUERY = '(min-width:1025px) and (max-width:1140px)'
 
 export const STATUS_GRID_MEDIA_QUERY = '(min-width:1025px) and (max-width:1199.98px)'
+
+export const MOBILE_QUERY = `@media ${MOBILE_MEDIA_QUERY}`
+
+export const TABLET_MAX_QUERY = `@media ${TABLET_MAX_MEDIA_QUERY}`
+
+export const WIDE_MAX_QUERY = `@media ${WIDE_MAX_MEDIA_QUERY}`
+
+export const STACKED_CHART_QUERY = `@media ${STACKED_CHART_MAX_MEDIA_QUERY}`
 
 export const MOBILE_PAGE_PADDING_X = {
   MD: 20,
@@ -148,8 +168,8 @@ export const ELLIPSE_SIZE = '200% 160%'
 export const INPUT = {
   HEIGHT: 52,
   PADDING_HORIZONTAL: 20,
-  PADDING_LEFT_WITH_ICON: 40,
-  CHEVRON_RIGHT: 14,
+  PADDING_WITH_ICON: 40,
+  ICON_INSET: 17,
 } as const
 
 export const ICON_SIZE = {
@@ -159,6 +179,12 @@ export const ICON_SIZE = {
 } as const
 
 export const ICON_BUTTON_SIZE = 32
+
+export const NAVBAR_TABLET = {
+  HEIGHT: 88,
+  CONTROL_SIZE: 40,
+  GAP: 14,
+} as const
 
 export const TOGGLE = {
   TRACK_WIDTH: 50,

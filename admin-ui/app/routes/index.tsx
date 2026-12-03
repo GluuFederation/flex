@@ -11,11 +11,10 @@ import GluuViewWrapper from 'Routes/Apps/Gluu/GluuViewWrapper'
 import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 import { processRoutes, processRoutesSync } from 'Plugins/PluginMenuResolver'
 import type { PluginRoute } from 'Plugins/internal'
-import { uuidv4 } from 'Utils/Util'
 import ProtectedRoute from './Pages/ProtectRoutes'
+import RouteGuard from './Pages/RouteGuard'
 import { LazyRoutes } from 'Utils/RouteLoader'
-import { buildSafeLogoutUrl } from '@/utils/urlSecurity'
-import { useFirstAuthorizedPath } from '@/utils/hooks'
+import useFilteredMenus from '@/hooks/useFilteredMenus'
 
 const ALWAYS_MOUNTED_LAZY_ROUTES: ReadonlySet<keyof typeof LazyRoutes> = new Set([
   'GluuToast',
@@ -56,25 +55,23 @@ const schedulePreload = (pluginRoutes: PluginRoute[]) => {
 }
 
 const LandingRedirect = () => {
-  const { path, loading } = useFirstAuthorizedPath()
+  const { firstPath, isReady } = useFilteredMenus()
   const dispatch = useAppDispatch()
 
   useEffect(() => {
-    if (path) {
-      dispatch(setLandingPath(path))
+    if (firstPath) {
+      dispatch(setLandingPath(firstPath))
     }
-  }, [path, dispatch])
+  }, [firstPath, dispatch])
 
-  if (loading) {
+  if (!isReady) {
     return <GluuLoader blocking />
   }
-  return <Navigate to={path ?? ROUTES.LOGOUT} replace />
+  return <Navigate to={firstPath ?? ROUTES.LOGOUT} replace />
 }
 
 export const RoutedContent = () => {
-  const [pluginMenus, setPluginMenus] = useState<
-    Array<{ path: string; component: React.ComponentType }>
-  >([])
+  const [pluginMenus, setPluginMenus] = useState<PluginRoute[]>([])
 
   useEffect(() => {
     const loadPlugins = async () => {
@@ -94,25 +91,9 @@ export const RoutedContent = () => {
   }, [])
 
   const location = useLocation()
-  const { userinfo, config } = useAppSelector((state) => state.authReducer)
   const { initialized, cedarFailedStatusAfterMaxTries } = useAppSelector(
     (state) => state.cedarPermissions,
   )
-
-  useEffect(() => {
-    if (!userinfo) return
-    const roles = userinfo.jansAdminUIRole
-    if (!roles || (Array.isArray(roles) && roles.length === 0)) {
-      const state = uuidv4()
-      const sessionEndpoint = buildSafeLogoutUrl(
-        typeof config.endSessionEndpoint === 'string' ? config.endSessionEndpoint : null,
-        typeof config.postLogoutRedirectUri === 'string' ? config.postLogoutRedirectUri : null,
-        state,
-      )
-
-      window.location.href = sessionEndpoint || '/admin/logout'
-    }
-  }, [userinfo])
 
   if (cedarFailedStatusAfterMaxTries && !initialized) {
     return <GluuViewWrapper canShow={false}>{null}</GluuViewWrapper>
@@ -140,7 +121,15 @@ export const RoutedContent = () => {
 
           {/* -------- Plugins ---------*/}
           {pluginMenus.map((item, key) => (
-            <Route key={key} path={item.path} element={<item.component />} />
+            <Route
+              key={key}
+              path={item.path}
+              element={
+                <RouteGuard resourceKey={item.resourceKey} action={item.action}>
+                  <item.component />
+                </RouteGuard>
+              }
+            />
           ))}
 
           {/*    Pages Routes    */}

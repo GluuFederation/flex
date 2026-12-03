@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react'
+import omit from 'lodash/omit'
 import { useAppSelector } from '@/redux/hooks'
 import {
   Col,
@@ -11,6 +12,8 @@ import {
   Badge,
 } from 'Components'
 import GluuLabel from 'Routes/Apps/Gluu/GluuLabel'
+import GluuText from 'Routes/Apps/Gluu/GluuText'
+import { GluuBadge } from '@/components/GluuBadge'
 import GluuInumInput from 'Routes/Apps/Gluu/GluuInumInput'
 import GluuInputRow from 'Routes/Apps/Gluu/GluuInputRow'
 import GluuSelectRow from 'Routes/Apps/Gluu/GluuSelectRow'
@@ -40,9 +43,11 @@ import { getScopeValidationSchema } from '../helper/validations'
 import { SCOPE_TYPES } from 'Plugins/auth-server/common/Constants'
 import { Link } from 'react-router-dom'
 import { useAppNavigation, ROUTES } from '@/helpers/navigation'
+import { usePermission } from '@/cedarling/hooks/usePermission'
+import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
 import { getFieldPlaceholder } from '@/utils/placeholderUtils'
 import { DEFAULT_THEME, THEME_DARK } from '@/context/theme/constants'
-import { useStyles, errorTextStyle } from './styles/ScopeFormPage.style'
+import { useStyles } from './styles/ScopeFormPage.style'
 import { Formik, FormikHelpers } from 'formik'
 
 const ScopeForm: React.FC<ScopeFormProps> = ({
@@ -74,6 +79,9 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
     [themeColors.background],
   )
   const { navigateBack, navigateToRoute } = useAppNavigation()
+  const { canWrite: canWriteClients } = usePermission(ADMIN_UI_RESOURCES.Clients)
+  const clientPath = (inum: string) =>
+    canWriteClients ? ROUTES.AUTH_SERVER_CLIENT_EDIT(inum) : ROUTES.AUTH_SERVER_CLIENT_VIEW(inum)
   const client = scope.clients || []
 
   const authReducer = useAppSelector((state) => state.authReducer)
@@ -166,7 +174,7 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
 
   const goToClientViewPage = (clientId: string, clientData?: ScopeClient) => {
     if (!clientData) return
-    return navigateToRoute(ROUTES.AUTH_SERVER_CLIENT_EDIT(clientId))
+    return navigateToRoute(clientPath(clientId))
   }
 
   return (
@@ -182,7 +190,7 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
         setCommitOperations(operations)
 
         const result = {
-          ...scope,
+          ...omit(scope, 'clients'),
           ...values,
           attributes: {
             ...scope.attributes,
@@ -452,7 +460,9 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
                       viewOnly={viewOnly}
                     />
                     {formikProps.errors.claims && formikProps.touched.claims && (
-                      <div style={errorTextStyle}>{t(formikProps.errors.claims as string)}</div>
+                      <div className={classes.errorText}>
+                        {t(formikProps.errors.claims as string)}
+                      </div>
                     )}
                   </div>
                 )}
@@ -478,7 +488,7 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
                     />
                     {formikProps.errors.dynamicScopeScripts &&
                       formikProps.touched.dynamicScopeScripts && (
-                        <div style={errorTextStyle}>
+                        <div className={classes.errorText}>
                           {t(formikProps.errors.dynamicScopeScripts as string)}
                         </div>
                       )}
@@ -503,7 +513,9 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
                       viewOnly={viewOnly}
                     />
                     {formikProps.errors.claims && formikProps.touched.claims && (
-                      <div style={errorTextStyle}>{t(formikProps.errors.claims as string)}</div>
+                      <div className={classes.errorText}>
+                        {t(formikProps.errors.claims as string)}
+                      </div>
                     )}
                   </div>
                 )}
@@ -560,7 +572,7 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
                       />
                       {formikProps.errors.umaAuthorizationPolicies &&
                         formikProps.touched.umaAuthorizationPolicies && (
-                          <div style={errorTextStyle}>
+                          <div className={classes.errorText}>
                             {t(formikProps.errors.umaAuthorizationPolicies as string)}
                           </div>
                         )}
@@ -568,24 +580,6 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
                   </div>
                   {scope.inum && (
                     <>
-                      <FormGroup row>
-                        <GluuLabel label="fields.associatedClients" size={4} />
-                        <Col sm={8}>
-                          {client.map((item, key) => (
-                            <div key={'uma-client' + key}>
-                              <Link
-                                to={ROUTES.AUTH_SERVER_CLIENT_EDIT(item.inum)}
-                                onClick={(e) => {
-                                  e.preventDefault()
-                                  goToClientViewPage(item.inum, item)
-                                }}
-                              >
-                                {item.displayName ? item.displayName : item.inum}
-                              </Link>
-                            </div>
-                          ))}
-                        </Col>
-                      </FormGroup>
                       <div className={classes.formGrid}>
                         <div className={classes.fieldItem}>
                           <GluuInputRow
@@ -637,7 +631,7 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
                           {client.map((item, key) => (
                             <div key={'spontaneous-client' + key}>
                               <Link
-                                to={ROUTES.AUTH_SERVER_CLIENT_EDIT(item.inum)}
+                                to={clientPath(item.inum)}
                                 onClick={(e) => {
                                   e.preventDefault()
                                   goToClientViewPage(item.inum, item)
@@ -678,6 +672,57 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
                     </FormGroup>
                   </AccordionBody>
                 </Accordion>
+              )}
+
+              {scope.inum && (
+                <div className={classes.formGrid}>
+                  <div className={classes.fieldItem}>
+                    <FormGroup row>
+                      <GluuLabel
+                        label="fields.associatedClients"
+                        size={12}
+                        doc_category={SCOPE}
+                        doc_entry="associatedClients"
+                      />
+                      <Col sm={12}>
+                        <div className={classes.associatedClients}>
+                          {client.length === 0 ? (
+                            <GluuText
+                              variant="span"
+                              className={classes.associatedClientsEmpty}
+                              disableThemeColor
+                            >
+                              {t('messages.no_associated_clients')}
+                            </GluuText>
+                          ) : (
+                            client.map((item, key) => (
+                              <Link
+                                key={'associated-client' + key}
+                                className={classes.clientPill}
+                                to={clientPath(item.inum)}
+                                onClick={(e) => {
+                                  e.preventDefault()
+                                  goToClientViewPage(item.inum, item)
+                                }}
+                              >
+                                <GluuBadge
+                                  size="md"
+                                  pill
+                                  backgroundColor={themeColors.badges.filledBadgeBg}
+                                  textColor={themeColors.badges.filledBadgeText}
+                                  borderColor="transparent"
+                                  className={classes.clientPillBadge}
+                                >
+                                  {item.displayName ? item.displayName : item.inum}
+                                </GluuBadge>
+                              </Link>
+                            ))
+                          )}
+                        </div>
+                      </Col>
+                    </FormGroup>
+                  </div>
+                </div>
               )}
 
               <GluuThemeFormFooter

@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode, HTMLAttributes, Ref } from 'react'
 import type { AlertProps } from '@mui/material/Alert'
 import type { FormikProps } from 'formik'
-import type { Accept } from '@/hooks/useFileDrop'
+import type { Accept, FileRejection } from '@/hooks/useFileDrop'
 import type { JsonPatch } from 'JansConfigApi'
 import type { JsonValue } from './common'
 
@@ -45,6 +45,7 @@ export type GluuFormDetailRowProps = {
   doc_entry?: string
   isDirect?: boolean
   labelStyle?: CSSProperties
+  labelClassName?: string
   valueStyle?: CSSProperties
   rowClassName?: string
   layout?: 'row' | 'column'
@@ -107,6 +108,7 @@ export type GluuRemovableSelectRowProps = {
   doc_category?: string
   isDirect?: boolean
   hideRemoveButton?: boolean
+  disabled?: boolean
   modifiedFields?: Record<string, RemovableModifiedFieldValue>
   setModifiedFields?: React.Dispatch<
     React.SetStateAction<Record<string, RemovableModifiedFieldValue>>
@@ -196,6 +198,7 @@ type GluuThemeFormFooterBaseProps = {
   showApply?: boolean
   disableApply?: boolean
   applyButtonLabel?: string
+  applyButtonIcon?: ReactNode
   isLoading?: boolean
   className?: string
   hideDivider?: boolean
@@ -236,6 +239,7 @@ export type GluuTooltipProps = {
 export type GluuUploadFileProps = {
   accept?: Accept
   onDrop: (files: File[]) => void
+  onDropRejected?: (rejections: FileRejection[]) => void
   placeholder: string
   onClearFiles: () => void
   disabled?: boolean

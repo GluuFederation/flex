@@ -10,14 +10,17 @@ import { useTranslation } from 'react-i18next'
 import Box from '@mui/material/Box'
 import { GluuDropdown, type GluuDropdownOption, ChevronIcon, ArrowRightIcon } from 'Components'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
-import { useAppDispatch, useAppSelector } from '@/redux/hooks'
+import { useAppDispatch } from '@/redux/hooks'
 import { useAppNavigation, ROUTES } from '@/helpers/navigation'
 import { auditLogoutLogs } from 'Redux/features/sessionSlice'
+import { MANUAL_LOGOUT } from '@/audit/messages'
 import { useTheme } from '@/context/theme/themeContext'
 import { THEME_LIGHT, THEME_DARK } from '@/context/theme/constants'
 import { useThemePersistence } from '@/hooks/useThemePersistence'
 import { useLangPersistence } from '@/hooks/useLangPersistence'
 import { LANG_CODES, DEFAULT_LANG } from '@/constants'
+import Switch from '@mui/material/Switch'
+import { useCedarlingLogToggle } from '@/utils/hooks/useCedarlingLogToggle'
 import { useStyles } from './styles/MobileProfileDropdown.style'
 import type { MobileProfileDropdownProps } from './types'
 
@@ -25,7 +28,6 @@ const MobileProfileDropdown = ({ userInfo, renderTrigger }: MobileProfileDropdow
   const { t } = useTranslation()
   const dispatch = useAppDispatch()
   const { navigateToRoute } = useAppNavigation()
-  const { logoutAuditSucceeded } = useAppSelector((state) => state.logoutAuditReducer)
 
   const { state: themeState } = useTheme()
   const currentTheme = themeState.theme
@@ -64,12 +66,6 @@ const MobileProfileDropdown = ({ userInfo, renderTrigger }: MobileProfileDropdow
   )
 
   useEffect(() => {
-    if (logoutAuditSucceeded === true) {
-      navigateToRoute(ROUTES.LOGOUT)
-    }
-  }, [logoutAuditSucceeded, navigateToRoute])
-
-  useEffect(() => {
     if (!isOpen) return
 
     const handleClickOutside = (event: MouseEvent) => {
@@ -95,6 +91,12 @@ const MobileProfileDropdown = ({ userInfo, renderTrigger }: MobileProfileDropdow
 
   const onChangeTheme = useThemePersistence(userInfo)
 
+  const {
+    enabled: cedarLogsEnabled,
+    toggle: toggleCedarLogs,
+    isConfigReady: cedarLogsReady,
+  } = useCedarlingLogToggle()
+
   const handleProfile = useCallback(() => {
     setIsOpen(false)
     navigateToRoute(ROUTES.PROFILE)
@@ -102,7 +104,7 @@ const MobileProfileDropdown = ({ userInfo, renderTrigger }: MobileProfileDropdow
 
   const handleLogout = useCallback(() => {
     setIsOpen(false)
-    dispatch(auditLogoutLogs({ message: 'User logged out manually' }))
+    dispatch(auditLogoutLogs({ message: MANUAL_LOGOUT }))
   }, [dispatch])
 
   const themeOptions: GluuDropdownOption<string>[] = useMemo(
@@ -222,6 +224,21 @@ const MobileProfileDropdown = ({ userInfo, renderTrigger }: MobileProfileDropdow
                   </span>
                 </span>
               )}
+            />
+          </div>
+
+          <hr className={classes.divider} />
+
+          <div className={classes.row}>
+            <GluuText variant="span" className={classes.rowLabel}>
+              {t('fields.cedarlingLogs?')}
+            </GluuText>
+            <Switch
+              size="small"
+              checked={cedarLogsEnabled}
+              onChange={toggleCedarLogs}
+              disabled={!cedarLogsReady}
+              slotProps={{ input: { 'aria-label': t('fields.cedarlingLogs?') } }}
             />
           </div>
 

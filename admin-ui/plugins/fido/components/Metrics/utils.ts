@@ -3,7 +3,8 @@ import { REGEX_HOURLY_AGGREGATION_PERIOD, REGEX_ISO_WEEK_PERIOD } from '@/utils/
 import { createDate, type Dayjs } from '@/utils/dayjsUtils'
 import { HEATMAP_COLOR_STOPS, HOURS_OF_DAY } from './constants'
 import type { AggregationType } from './constants'
-import type { ActivityDataPoint, AggregationEntry, HeatmapData, MetricsDateRange } from './types'
+import type { ActivityDataPoint, HeatmapData } from './types'
+import type { AggregationEntry, MetricsDateRange } from 'Plugins/fido/shared/api'
 
 const hexToRgb = (hex: string): [number, number, number] => {
   const r = parseInt(hex.slice(1, 3), 16)
@@ -47,6 +48,15 @@ export const getNiceStep = (min: number, max: number, targetTicks = 6): number =
   else if (norm < 7) nice = 5
   else nice = 10
   return Math.max(1, nice * pow10)
+}
+
+export const formatCompactNumber = (value: number): string => {
+  const abs = Math.abs(value)
+  if (abs >= 1000) {
+    const scaled = value / 1000
+    return `${Number(scaled.toFixed(scaled >= 10 ? 0 : 1))}k`
+  }
+  return String(value)
 }
 
 export const toNumber = (value: number | string | boolean | null | undefined): number => {

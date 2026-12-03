@@ -50,7 +50,7 @@ export const buildGrantTypeOptions = (
   selected: string[] | undefined,
   fallback: string[],
 ): AutocompleteOption[] => {
-  const base = supported?.length ? supported : fallback
+  const base = supported ?? fallback
   const values = [...new Set([...base, ...(selected ?? [])].filter(Boolean))]
   return values.map((value) => ({ value, label: getGrantTypeLabel(value) }))
 }
@@ -120,6 +120,3 @@ export const appendDynamicListItem = (
   current: GluuDynamicListItem[],
   value = '',
 ): GluuDynamicListItem[] => [...current, { id: uuidv4(), value }]
-
-export const extractDnInum = (dn: string | null | undefined): string | null =>
-  dn?.split(',')[0]?.split('=')[1] ?? null

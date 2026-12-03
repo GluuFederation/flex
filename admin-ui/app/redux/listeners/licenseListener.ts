@@ -1,15 +1,14 @@
 import {
   isLicenseActive,
   retrieveLicense,
-  activateAdminuiLicense,
   getTrialLicense,
+  licenseConfigDelete,
   checkAdminuiLicenseConfig as checkAdminuiLicenseConfigApi,
   adminuiPostSsa,
   getStat,
 } from 'JansConfigApi'
 import type { GenericResponse, GetStatParams } from 'JansConfigApi'
-import { setApiToken } from 'Orval'
-import { getOAuth2Config, setApiDefaultToken, setBackendStatus } from '../features/authSlice'
+import { getOAuth2Config } from '../features/authSlice'
 import { handleSessionExpired } from '../features/initSlice'
 import {
   checkLicenseConfigValidResponse,
@@ -19,16 +18,18 @@ import {
   checkUserLicenseKeyResponse,
   retrieveLicenseKeyResponse,
   checkThresholdLimit,
+  setMauCheckFailed,
+  setLicenseUnusable,
   setValidatingFlow,
   setLicenseError,
   checkLicensePresent,
   checkLicenseConfigValid,
   uploadNewSsaToken,
   generateTrialLicense,
+  resetLicenseForNewSsa,
 } from '../features/licenseSlice'
 import type { SSARequestPayload } from 'Redux/api/types/LicenseApi'
-import type { ApiTokenResponse } from '../api/types/BackendApi'
-import { fetchApiTokenWithDefaultScopes } from '../api/backend-api'
+import { ensureApiToken } from '../api/apiToken'
 import type { MauEntry } from '../types'
 import { getYearMonth } from '../../utils/Util'
 import { logger } from '@/utils/logger'
@@ -36,16 +37,6 @@ import { resolveApiErrorMessage } from '@/utils/apiErrorMessage'
 import type { ApiErrorLike } from '../types/audit'
 import type { AppDispatch } from '../hooks'
 import { startAppListening } from './index'
-
-const getBackendStatusFromError = (error: Error | ApiErrorLike) => {
-  const err = error as ApiErrorLike
-  const statusCode = typeof err?.response?.status === 'number' ? err.response.status : null
-  const errorMessage =
-    err?.response?.data?.responseMessage ??
-    err?.response?.data?.message ??
-    (err instanceof Error ? err.message : error != null ? String(error) : 'Network error')
-  return { active: false as const, errorMessage, statusCode }
-}
 
 // An expired session fails these calls with an auth status. That is a sign-in problem, not a
 // broken SSA config, so it must not fall through to the branch that renders the SSA upload screen.
@@ -61,33 +52,65 @@ const getLicenseErrorMessage = (error: Error | ApiErrorLike): string => {
   if (typeof asApiError?.response?.data?.responseMessage === 'string') {
     return asApiError.response!.data!.responseMessage!
   }
+  if (typeof asApiError?.response?.data?.message === 'string') {
+    return asApiError.response!.data!.message!
+  }
   return error instanceof Error ? error.message : String(error)
 }
 
-const getAccessToken = async (dispatch: AppDispatch): Promise<ApiTokenResponse> => {
-  try {
-    const token = (await fetchApiTokenWithDefaultScopes()) as ApiTokenResponse
-    dispatch(setApiDefaultToken(token))
-    dispatch(setBackendStatus({ active: true, errorMessage: null, statusCode: null }))
-    return token
-  } catch (error) {
-    logger.error(
-      'Failed to fetch API token with default scopes',
-      error instanceof Error ? error : String(error),
-    )
-    dispatch(setBackendStatus(getBackendStatusFromError(error as Error | ApiErrorLike)))
-    throw error
+const getMauThreshold = (response: GenericResponse): number | null => {
+  const data = response.responseObject
+  const value = Array.isArray(data)
+    ? (data as Array<{ name?: string; value?: string }>).find(
+        (item) => item?.name === 'mau_threshold',
+      )?.value
+    : data?.mauThreshold
+  const threshold = parseInt(String(value ?? ''), 10)
+  return Number.isFinite(threshold) ? threshold : null
+}
+
+const isLicenseUnusable = (response: GenericResponse): boolean => {
+  const data = response.responseObject
+  return !Array.isArray(data) && data?.isLicenseUsable === false
+}
+
+const resolveActivatedMauThreshold = async (
+  response: GenericResponse,
+): Promise<{ mauThreshold: number | null; isUnusable: boolean }> => {
+  if (isLicenseUnusable(response)) {
+    return { mauThreshold: null, isUnusable: true }
+  }
+  const threshold = getMauThreshold(response)
+  if (threshold !== null) {
+    return { mauThreshold: threshold, isUnusable: false }
+  }
+  const activeLicense = (await isLicenseActive()) as GenericResponse | null
+  if (!activeLicense?.success) {
+    return { mauThreshold: null, isUnusable: false }
+  }
+  return {
+    mauThreshold: getMauThreshold(activeLicense),
+    isUnusable: isLicenseUnusable(activeLicense),
   }
 }
 
-const setupApiToken = async (dispatch: AppDispatch): Promise<ApiTokenResponse> => {
-  const token = await getAccessToken(dispatch)
-  setApiToken(token.access_token)
-  return token
+const showNoValidLicense = (dispatch: AppDispatch): void => {
+  dispatch(retrieveLicenseKeyResponse({ isNoValidLicenseKeyFound: true }))
+  dispatch(checkLicensePresentResponse({ isLicenseValid: false }))
+  dispatch(generateTrialLicenseResponse(null))
 }
 
-const checkMauThreshold = async (dispatch: AppDispatch, mau_threshold: number): Promise<void> => {
-  await setupApiToken(dispatch)
+const blockUnusableLicense = (dispatch: AppDispatch): void => {
+  logger.error('The license is not usable, so sign-in is blocked.')
+  dispatch(setLicenseUnusable(true))
+  dispatch(checkLicensePresentResponse({ isLicenseValid: false }))
+}
+
+const checkMauThreshold = async (
+  dispatch: AppDispatch,
+  mau_threshold: number,
+): Promise<boolean> => {
+  await ensureApiToken(dispatch)
   try {
     const data = (await getStat({
       month: getYearMonth(new Date()),
@@ -98,97 +121,78 @@ const checkMauThreshold = async (dispatch: AppDispatch, mau_threshold: number): 
     if (limit > (firstMau ?? 0) || !data?.length) {
       dispatch(checkLicensePresentResponse({ isLicenseValid: true }))
       dispatch(checkThresholdLimit({ isUnderThresholdLimit: true }))
-    } else {
-      dispatch(checkThresholdLimit({ isUnderThresholdLimit: false }))
-      dispatch(checkLicensePresentResponse({ isLicenseValid: false }))
+      return true
     }
+    dispatch(checkThresholdLimit({ isUnderThresholdLimit: false }))
+    dispatch(checkLicensePresentResponse({ isLicenseValid: false }))
+    return false
   } catch (err) {
     logger.error('Error checking MAU threshold:', resolveApiErrorMessage(err as Error))
     dispatch(setLicenseError(getLicenseErrorMessage(err as Error | ApiErrorLike)))
-    dispatch(retrieveLicenseKeyResponse({ isNoValidLicenseKeyFound: true }))
+    dispatch(setMauCheckFailed(true))
     dispatch(checkLicensePresentResponse({ isLicenseValid: false }))
+    return false
   } finally {
     dispatch(setValidatingFlow({ isValidatingFlow: false }))
   }
 }
 
-const retrieveLicenseKey = async (dispatch: AppDispatch): Promise<void> => {
+const retrieveAndActivateLicense = async (dispatch: AppDispatch): Promise<void> => {
   try {
-    await setupApiToken(dispatch)
+    await ensureApiToken(dispatch)
     const response = (await retrieveLicense()) as GenericResponse | null
-    const responseObj = response?.responseObject
-    const licenseKey =
-      typeof responseObj === 'object' && responseObj !== null && !Array.isArray(responseObj)
-        ? responseObj['licenseKey']
-        : undefined
-
-    if (licenseKey) {
-      try {
-        const activateLicense = (await activateAdminuiLicense({
-          licenseKey: String(licenseKey),
-        })) as GenericResponse | null
-
-        dispatch(generateTrialLicenseResponse(activateLicense))
-        dispatch(setValidatingFlow({ isValidatingFlow: true }))
-
-        const arr =
-          activateLicense?.responseObject && Array.isArray(activateLicense.responseObject)
-            ? (activateLicense.responseObject as Array<{ name?: string; value?: string }>)
-            : []
-        const mauThreshold = arr.find((item) => item?.name === 'mau_threshold')
-        await checkMauThreshold(dispatch, parseInt(mauThreshold?.value ?? '', 10))
-      } catch (err) {
-        dispatch(setLicenseError(getLicenseErrorMessage(err as Error | ApiErrorLike)))
-        dispatch(retrieveLicenseKeyResponse({ isNoValidLicenseKeyFound: true }))
-        dispatch(checkLicensePresentResponse({ isLicenseValid: false }))
-        dispatch(generateTrialLicenseResponse(null))
-      }
-    } else {
-      dispatch(retrieveLicenseKeyResponse({ isNoValidLicenseKeyFound: true }))
-      dispatch(checkLicensePresentResponse({ isLicenseValid: false }))
-      dispatch(generateTrialLicenseResponse(null))
+    if (!response?.success) {
+      showNoValidLicense(dispatch)
+      return
     }
+    const { mauThreshold, isUnusable } = await resolveActivatedMauThreshold(response)
+    if (isUnusable) {
+      blockUnusableLicense(dispatch)
+      return
+    }
+    if (mauThreshold === null) {
+      logger.error('Could not confirm an active license with a valid mau_threshold.')
+      showNoValidLicense(dispatch)
+      return
+    }
+    dispatch(generateTrialLicenseResponse(response))
+    dispatch(setValidatingFlow({ isValidatingFlow: true }))
+    await checkMauThreshold(dispatch, mauThreshold)
   } catch (err) {
     dispatch(setLicenseError(getLicenseErrorMessage(err as Error | ApiErrorLike)))
-    logger.error('Error in generating key.', err instanceof Error ? err : String(err))
-    dispatch(retrieveLicenseKeyResponse({ isNoValidLicenseKeyFound: true }))
-    dispatch(checkLicensePresentResponse({ isLicenseValid: false }))
-    dispatch(generateTrialLicenseResponse(null))
+    logger.error('Error in retrieving license.', err instanceof Error ? err : String(err))
+    showNoValidLicense(dispatch)
   }
 }
 
-const generateTrialLicenseKey = async (dispatch: AppDispatch): Promise<void> => {
+const startTrialLicense = async (dispatch: AppDispatch): Promise<void> => {
   try {
-    await setupApiToken(dispatch)
+    await ensureApiToken(dispatch)
     const response = (await getTrialLicense()) as GenericResponse | null
-
-    const responseObj = response?.responseObject
-    const licenseKeyVal =
-      typeof responseObj === 'object' && responseObj !== null && !Array.isArray(responseObj)
-        ? responseObj['license-key']
-        : undefined
-
-    if (licenseKeyVal) {
-      try {
-        const activateLicense = (await activateAdminuiLicense({
-          licenseKey: String(licenseKeyVal),
-        })) as GenericResponse | null
-        dispatch(generateTrialLicenseResponse(activateLicense))
-        dispatch(
-          checkLicensePresentResponse({
-            isLicenseValid: activateLicense?.success ?? false,
-          }),
-        )
-        dispatch(checkUserLicenseKeyResponse(activateLicense))
-      } catch (err) {
-        dispatch(checkLicensePresentResponse({ isLicenseValid: false }))
-        dispatch(generateTrialLicenseResponse(null))
-        dispatch(setLicenseError(getLicenseErrorMessage(err as Error | ApiErrorLike)))
+    dispatch(generateTrialLicenseResponse(response))
+    if (!response?.success) {
+      dispatch(checkLicensePresentResponse({ isLicenseValid: false }))
+      if (response) {
+        dispatch(checkUserLicenseKeyResponse(response))
       }
+      return
+    }
+    const { mauThreshold, isUnusable } = await resolveActivatedMauThreshold(response)
+    if (isUnusable) {
+      blockUnusableLicense(dispatch)
+      return
+    }
+    if (mauThreshold === null) {
+      logger.error('Could not confirm the trial license with a valid mau_threshold.')
+      showNoValidLicense(dispatch)
+      return
+    }
+    if (await checkMauThreshold(dispatch, mauThreshold)) {
+      dispatch(checkUserLicenseKeyResponse(response))
     }
   } catch (err) {
     dispatch(setLicenseError(getLicenseErrorMessage(err as Error | ApiErrorLike)))
-    logger.error('Error in generating key.', err instanceof Error ? err : String(err))
+    logger.error('Error in starting trial license.', err instanceof Error ? err : String(err))
     dispatch(checkLicensePresentResponse({ isLicenseValid: false }))
     dispatch(generateTrialLicenseResponse(null))
   }
@@ -199,7 +203,7 @@ const uploadNewSsaTokenWorker = async (
   payload: SSARequestPayload,
 ): Promise<void> => {
   try {
-    const token = await setupApiToken(dispatch)
+    const token = await ensureApiToken(dispatch)
     const response = (await adminuiPostSsa(payload.payload)) as GenericResponse | null
     if (!response?.success) {
       dispatch(
@@ -209,7 +213,7 @@ const uploadNewSsaTokenWorker = async (
       )
     }
     dispatch(checkLicenseConfigValidResponse(response?.success ?? false))
-    dispatch(getOAuth2Config(token))
+    dispatch(getOAuth2Config(token ?? undefined))
   } catch (err) {
     dispatch(checkLicenseConfigValidResponse(false))
     logger.error('Error uploading SSA token:', err instanceof Error ? err : String(err))
@@ -217,10 +221,28 @@ const uploadNewSsaTokenWorker = async (
   }
 }
 
+const resetLicenseForNewSsaWorker = async (dispatch: AppDispatch): Promise<void> => {
+  try {
+    await ensureApiToken(dispatch)
+    const response = (await licenseConfigDelete()) as GenericResponse | null
+    if (!response?.success) {
+      dispatch(setLicenseError(response?.responseMessage ?? ''))
+      dispatch(setLicenseUnusable(true))
+      return
+    }
+    dispatch(setLicenseUnusable(false))
+    dispatch(checkLicenseConfigValidResponse(false))
+  } catch (err) {
+    logger.error('Error resetting the license.', err instanceof Error ? err : String(err))
+    dispatch(setLicenseError(getLicenseErrorMessage(err as Error | ApiErrorLike)))
+    dispatch(setLicenseUnusable(true))
+  }
+}
+
 const checkAdminuiLicenseConfigWorker = async (dispatch: AppDispatch): Promise<void> => {
   try {
-    const token = await setupApiToken(dispatch)
-    dispatch(getOAuth2Config(token))
+    const token = await ensureApiToken(dispatch)
+    dispatch(getOAuth2Config(token ?? undefined))
     const response = (await checkAdminuiLicenseConfigApi()) as GenericResponse | null
     dispatch(checkLicenseConfigValidResponse(response?.success ?? false))
   } catch (error) {
@@ -235,23 +257,29 @@ const checkAdminuiLicenseConfigWorker = async (dispatch: AppDispatch): Promise<v
 
 const checkLicensePresentWorker = async (dispatch: AppDispatch): Promise<void> => {
   try {
-    await setupApiToken(dispatch)
+    await ensureApiToken(dispatch)
     const response = (await isLicenseActive()) as GenericResponse | null
     if (!response?.success) {
-      await retrieveLicenseKey(dispatch)
-    } else {
-      const arr = Array.isArray(response.responseObject)
-        ? (response.responseObject as Array<{ name?: string; value?: string }>)
-        : []
-      const mauThreshold = arr.find((item) => item?.name === 'mau_threshold')
-      await checkMauThreshold(dispatch, parseInt(mauThreshold?.value ?? '', 10))
+      await retrieveAndActivateLicense(dispatch)
+      return
     }
+    if (isLicenseUnusable(response)) {
+      blockUnusableLicense(dispatch)
+      return
+    }
+    const mauThreshold = getMauThreshold(response)
+    if (mauThreshold === null) {
+      logger.error('Active license response has no valid mau_threshold.')
+      showNoValidLicense(dispatch)
+      return
+    }
+    await checkMauThreshold(dispatch, mauThreshold)
   } catch (error) {
     logger.error(
       'Error in checking License present.',
       error instanceof Error ? error : String(error),
     )
-    await retrieveLicenseKey(dispatch)
+    await retrieveAndActivateLicense(dispatch)
   }
 }
 
@@ -277,8 +305,20 @@ startAppListening({
 })
 
 startAppListening({
+  actionCreator: resetLicenseForNewSsa,
+  effect: async (_action, { dispatch, unsubscribe, subscribe }) => {
+    unsubscribe()
+    try {
+      await resetLicenseForNewSsaWorker(dispatch)
+    } finally {
+      subscribe()
+    }
+  },
+})
+
+startAppListening({
   actionCreator: generateTrialLicense,
   effect: async (_action, { dispatch }) => {
-    await generateTrialLicenseKey(dispatch)
+    await startTrialLicense(dispatch)
   },
 })

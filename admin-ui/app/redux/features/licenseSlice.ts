@@ -11,6 +11,8 @@ const initialState = {
   generatingTrialKey: false,
   isNoValidLicenseKeyFound: false,
   isUnderThresholdLimit: true,
+  isMauCheckFailed: false,
+  isLicenseUnusable: false,
   isValidatingFlow: false,
 }
 
@@ -20,6 +22,8 @@ const licenseSlice = createSlice({
   reducers: {
     checkLicensePresent: (state, _action) => {
       state.islicenseCheckResultLoaded = false
+      state.isMauCheckFailed = false
+      state.isLicenseUnusable = false
     },
     checkUserLicenseKeyResponse: (state, action) => {
       if (action.payload?.success) {
@@ -30,12 +34,10 @@ const licenseSlice = createSlice({
       }
     },
     checkLicensePresentResponse: (state, action) => {
-      if (action.payload?.isLicenseValid) {
+      if (typeof action.payload?.isLicenseValid === 'boolean') {
         state.isLicenseValid = action.payload.isLicenseValid
-        state.islicenseCheckResultLoaded = true
-      } else {
-        state.islicenseCheckResultLoaded = true
       }
+      state.islicenseCheckResultLoaded = true
     },
     checkLicenseConfigValid: (_state, _action) => {},
     checkLicenseConfigValidResponse: (state, action) => {
@@ -63,11 +65,23 @@ const licenseSlice = createSlice({
       state.isUnderThresholdLimit = action.payload.isUnderThresholdLimit
       state.isLoading = false
     },
+    setMauCheckFailed: (state, action) => {
+      state.isMauCheckFailed = action.payload
+      state.isLoading = false
+    },
+    setLicenseUnusable: (state, action) => {
+      state.isLicenseUnusable = action.payload
+      state.isLoading = false
+    },
     setValidatingFlow: (state, action) => {
       state.isValidatingFlow = action.payload.isValidatingFlow
     },
     setLicenseError: (state, action) => {
       state.error = action.payload
+    },
+    resetLicenseForNewSsa: (state) => {
+      state.isLoading = true
+      state.error = ''
     },
   },
 })
@@ -84,8 +98,11 @@ export const {
   generateTrialLicenseResponse,
   retrieveLicenseKeyResponse,
   checkThresholdLimit,
+  setMauCheckFailed,
+  setLicenseUnusable,
   setValidatingFlow,
   setLicenseError,
+  resetLicenseForNewSsa,
 } = licenseSlice.actions
 
 export default licenseSlice.reducer

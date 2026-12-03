@@ -35,6 +35,7 @@ After successful authentication, the administrator is taken to the dashboard. Th
 - **Token Issued Count:** This figure is the sum of the access-tokens with grant-type `client credentials` and `authorization code` and id-token.
 - **Server statuses:** The health status of the `Auth Server` `CASA` `SCIM` `Config API` `FIDO` `Keycloak` `Jans Lock` . For e.g. `Running` or `Down`.
 - **Database status:** The health status of the persistence (e.g. PostgreSQL, MySQL etc).
+- **User Info:** The product name, license type, license validity date and license status of the Admin UI license.
 
 ### Access Token Graph
 
@@ -48,7 +49,7 @@ Admin UI supports localization. The default language is English. The other suppo
 
 ![image](../../assets/admin-ui/localization.png)
 
-The administrator can also select from four website themes in Admin UI.
+The administrator can also switch Admin UI between a light and a dark theme.
 
 ![image](../../assets/admin-ui/theme-selection.png)
 
@@ -64,9 +65,13 @@ Admin UI uses [LicenseSpring](https://licensespring.com/) platform for customer 
 
 - **Product Name:** The name of the product created on the LicenseSpring platform. The license issued for Admin UI activation is created under this product. Check LicenseSpring [docs](https://docs.licensespring.com/docs/getting-started#configureyourproductwithinthelicensespringplatform) for more details.
 - **License Type:** The type of license issued. For e.g. Perpetual, Time Limited, Subscription and Consumption.
-- **Customer Email:** To issue a license, we need to enter customer details like first name, last name, company, email and phone number in the LicenseSpring platform. This field displays the email of the customer of the license.
-- **Company Name:** The company name of the registered product.
-- **License Status:** The status of the license (e.g. active or inactive).
+- **License Key:** The license key used to activate Admin UI.
+- **License Valid Upto:** The date on which the license expires.
+- **Is License Active:** Whether the license is active.
+- **Is License Expired:** Whether the license has expired.
+- **Reset License:** Removes the whole stored license configuration, including the SSA and the OIDC client used for the License APIs, and signs the user out. On the next load, the Admin UI asks for an SSA again and then runs the [license verification](./auth-server-interaction.md#license-verification). This button needs **Write** access to License.
+
+When the license expires within 7 days, the Admin UI shows a notice at the top of every page with the expiry date and a request to contact the Gluu sales team. The notice needs **Read** access to License and stays visible until the license is renewed.
 
 ![image](../../assets/admin-ui/license-details.png)
 
@@ -82,7 +87,8 @@ The Gluu Flex Admin UI provides a user-friendly interface for managing various U
 
 - **List paging size:** This field allows to define the default paging size for all search pages within the Admin UI.
 - **Config API URL:** The read-only URL of the Jans Config API is used by the Admin UI for interaction.
-- **Admin UI Session Timeout (In Minutes):** This field determines the maximum idle time allowed before a user is automatically logged out of the Admin UI.
+- **Gluu Flex Version:** The read-only version of the running Gluu Flex installation.
+- **Admin UI Session Timeout (In Minutes):** This field determines the maximum idle time allowed before a user is automatically logged out of the Admin UI. After a sign-out, including a session timeout, the Admin UI shows a **Signed out** page with a **Sign in again** button instead of opening the login page. A sign-out because the user has no Admin UI role shows a **Signed Out** message with a **Try Again** button instead.
 - **Cedarling Log enabled?:** This switch enables or disables Cedarling logs in the browser console.
 - **Admin UI Logging Level:** This field is used to set frontend log level on browser console.
 - **Admin UI authentication method (ACR):** This dropdown enables user to select the default authentication method to be used in the Admin UI.
@@ -92,15 +98,15 @@ The Gluu Flex Admin UI provides a user-friendly interface for managing various U
 
 ## Security
 
-Features such as uploading a new policy store to manage access control and checking role-to-scope mappings in the Admin UI are covered under the Security menu.
+Features such as uploading a new policy store to manage access control and checking role-to-scope mappings in the Admin UI are covered under the Security menu. Uploaded policy stores are managed on the [Admin UI Policy Management](./policy-store-menu.md) screen.
 
 ### GUI Access Control
 
-This topic is covered in detail [here](./access-control.md). New Admin UI roles can be added by introducing the corresponding policies in the policy store. These roles can then be assigned to users through the [User Management](./user-management-menu.md) feature of the Admin UI. After installation, the Admin UI uses a default policy store generated by the installer for access control. This policy store includes the `admin` role, and the default user (admin) is assigned that role.
+This topic is covered in detail in [Access Control in Admin UI](./access-control.md). New Admin UI roles can be added by introducing the corresponding policies in the policy store. These roles can then be assigned to users through the [User Management](./user-management-menu.md) feature of the Admin UI. After installation, the Admin UI uses a default policy store generated by the installer for access control. This policy store includes the `admin` role, and the default user (admin) is assigned that role.
 
 ### Capabilities
 
-In Cedarling, a capability represents an action (such as view, edit, or delete) that a principal is authorized to perform on a resource. In the context of Admin UI, the resource is an Admin UI feature. We can introduce Cedarling policies in the policy store to manage capabilities of Admin UI role. The policy store can be uploaded through the [Cedarling Configuration](./configuration.md#cedarling-configuration) page to control access to Admin UI features. After the Policy Store file is uploaded, the backend parses the Policy Store to determine the roles and the role-to-scope mappings. The Role-Permission Mappings can be viewed under the Security menu. 
+In Cedarling, a capability represents an action (such as view, edit, or delete) that a principal is authorized to perform on a resource. In the context of Admin UI, the resource is an Admin UI feature. We can introduce Cedarling policies in the policy store to manage capabilities of Admin UI role. The policy store can be uploaded through the [Cedarling Configuration](./configuration.md#cedarling-configuration) page to control access to Admin UI features. Once the uploaded Policy Store is activated on the [Admin UI Policy Management](./policy-store-menu.md) screen, the backend parses it to determine the roles and the role-to-scope mappings. The Role-Permission Mappings can be viewed under the Security menu.
 
 ![image](../../assets/admin-ui/role-permission.png)
 
@@ -114,9 +120,9 @@ Follow this [tutorial](./webhooks.md) for setup instructions.
 
 ## Assets
 
-The Custom Asset Upload feature enables users to upload various types of assets directly to the Janssen Auth Server and its associated components through the graphical user interface (Admin UI) — without the need to manually access or modify the backend file system. It reduces dependency on system-level access or DevOps intervention and the file uploads are handled within the scope of user permissions defined in the Admin UI.
+The Custom Asset Upload feature enables users to upload various types of assets directly to the Janssen Auth Server and its associated components through the graphical user interface (Admin UI), without the need to manually access or modify the backend file system. It reduces dependency on system-level access or DevOps intervention and the file uploads are handled within the scope of user permissions defined in the Admin UI.
 
-### Key Use Cases:
+### Key Use Cases
 
 - **Web UI Customization:** Users can upload assets such as .js, .css, or .png files to modify the look and feel of authentication-related web pages (e.g., login or error pages) to meet branding or accessibility requirements.
 
@@ -128,8 +134,8 @@ The Custom Asset Upload feature enables users to upload various types of assets 
 
 ## Audit Logs
 
-Audit logs are records of write requests initiated from the Admin UI to the Jans Config API. In simpler terms, whenever an administrator makes a change — such as updating a client, modifying a script, or changing a configuration property — that action is recorded.
+Audit logs are records of write requests initiated from the Admin UI to the Jans Config API. In simpler terms, whenever an administrator makes a change, such as updating a client, modifying a script, or changing a configuration property, that action is recorded.
 
-The Audit Log Search page allows administrators to search and analyze recorded administrative activities. It provides date range and pattern-matching filters to help you quickly locate specific log entries which includes details like the timestamp, user, action, and affected resources, making it useful for security monitoring, compliance, and troubleshooting.
+The Audit Log Search page allows administrators to search and analyze recorded administrative activities. It provides date range and pattern-matching filters to help you quickly locate specific log entries which include details like the timestamp, user, action, and affected resources, making it useful for security monitoring, compliance, and troubleshooting.
 
 ![image](../../assets/admin-ui/audit-log.png)

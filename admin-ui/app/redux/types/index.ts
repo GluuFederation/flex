@@ -55,7 +55,6 @@ export type GenericItem = {
 }
 
 type InitState = {
-  isTimeout: boolean
   isSessionExpired: boolean
 }
 
@@ -73,6 +72,8 @@ type LicenseState = {
   generatingTrialKey: boolean
   isNoValidLicenseKeyFound: boolean
   isUnderThresholdLimit: boolean
+  isMauCheckFailed: boolean
+  isLicenseUnusable: boolean
   isValidatingFlow: boolean
 }
 
@@ -127,8 +128,8 @@ type ProfileDetailsState = {
 
 // Session State (logout audit)
 type SessionState = {
-  logoutAuditSucceeded: boolean | null
   landingPath: string | null
+  logoutRequested: boolean
 }
 
 // Auth server plugin state types
@@ -187,7 +188,7 @@ type CoreAppState = {
   toastReducer: ToastState
   profileDetailsReducer: ProfileDetailsState
   cedarPermissions: CedarPermissionsState
-  logoutAuditReducer: SessionState
+  sessionReducer: SessionState
 }
 
 // Admin plugin reducers

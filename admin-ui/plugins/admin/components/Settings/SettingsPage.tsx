@@ -11,16 +11,18 @@ import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import GluuThemeFormFooter from '@/routes/Apps/Gluu/GluuThemeFormFooter'
 import GluuViewWrapper from 'Routes/Apps/Gluu/GluuViewWrapper'
+import { usePermission } from '@/cedarling/hooks/usePermission'
+import { ADMIN_UI_RESOURCES, buildCedarPermissionKey } from '@/cedarling/utility'
+import { CEDAR_ACTIONS } from '@/cedarling/constants'
 import { SETTINGS } from 'Utils/ApiResources'
 import { getFieldPlaceholder } from '@/utils/placeholderUtils'
+import { resolveConfigApiBaseUrl } from '@/utils/configApiBaseUrl'
 import SetTitle from 'Utils/SetTitle'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { SCRIPT_TYPES, SIMPLE_PASSWORD_AUTH, MOBILE_MEDIA_QUERY } from '@/constants'
-import { usePermission } from '@/cedarling/hooks/usePermission'
 import { CEDARLING_LOG_TYPE } from '@/cedarling/constants'
-import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
 import {
   getDefaultPagingSize,
   savePagingSize as savePagingSizeToStorage,
@@ -28,6 +30,11 @@ import {
 } from 'Utils/pagingUtils'
 import { getLogLevel, saveLogLevel, type LogLevel } from 'Utils/logLevel'
 import { LOG_LEVELS } from 'Plugins/auth-server/components/Logging/utils'
+import {
+  buildAgamaFlowsArray,
+  buildDropdownOptions,
+} from 'Plugins/auth-server/components/Authentication/Acrs/helper/acrUtils'
+import { MAX_AGAMA_PROJECTS_FOR_ACR } from 'Plugins/auth-server/components/Authentication/DefaultAcr/constants'
 import packageJson from '../../../../package.json'
 import { getSettingsValidationSchema } from 'Plugins/admin/helper/validations/settingsValidation'
 import {
@@ -39,6 +46,7 @@ import {
   useGetAdminuiConf,
   useEditAdminuiConf,
   useGetConfigScriptsByType,
+  useGetAgamaPrj,
   getGetAdminuiConfQueryKey,
   type AppConfigResponse,
 } from 'JansConfigApi'
@@ -55,7 +63,6 @@ import { DEFAULT_THEME, THEME_DARK } from '@/context/theme/constants'
 import { GluuButton } from '@/components/GluuButton'
 import { useStyles } from './SettingsPage.style'
 
-const settingsResourceId = ADMIN_UI_RESOURCES.Settings
 const SCRIPTS_FETCH_LIMIT = 200
 
 const SettingsPage: React.FC = () => {
@@ -65,10 +72,24 @@ const SettingsPage: React.FC = () => {
   const isDark = (themeState?.theme ?? DEFAULT_THEME) === THEME_DARK
   const queryClient = useQueryClient()
 
-  const { canRead: canReadSettings, canWrite: canWriteSettings } = usePermission(settingsResourceId)
-
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
-  const canEditSettings = canWriteSettings && !isMobile
+
+  const { canRead: canReadSettings, canWrite: canWriteSettings } = usePermission(
+    ADMIN_UI_RESOURCES.Settings,
+  )
+
+  const settingsDecisions = useAppSelector((state) => state.cedarPermissions?.permissions)
+  const settingsReadResolved =
+    settingsDecisions?.[
+      buildCedarPermissionKey(ADMIN_UI_RESOURCES.Settings, CEDAR_ACTIONS.READ)
+    ] !== undefined
+  const settingsWriteResolved =
+    settingsDecisions?.[
+      buildCedarPermissionKey(ADMIN_UI_RESOURCES.Settings, CEDAR_ACTIONS.WRITE)
+    ] !== undefined
+  const settingsPermissionResolved = settingsReadResolved && settingsWriteResolved
+  const canShowSettings = settingsPermissionResolved ? canReadSettings : null
+  const isSettingsEditable = settingsPermissionResolved && canWriteSettings
 
   const userinfo = useAppSelector((state) => state.authReducer?.userinfo)
   const clientId = useAppSelector((state) => state.authReducer?.config?.clientId)
@@ -91,6 +112,11 @@ const SettingsPage: React.FC = () => {
     refetch: refetchScripts,
   } = useGetConfigScriptsByType(SCRIPT_TYPES.PERSON_AUTHENTICATION, { limit: SCRIPTS_FETCH_LIMIT })
 
+  const { data: agamaProjectsData, isLoading: loadingAgamaProjects } = useGetAgamaPrj({
+    count: MAX_AGAMA_PROJECTS_FOR_ACR,
+    start: 0,
+  })
+
   const pageTitle = t('titles.application_settings')
   SetTitle(pageTitle)
 
@@ -99,11 +125,7 @@ const SettingsPage: React.FC = () => {
   const selectedTheme = useMemo(() => themeState?.theme || DEFAULT_THEME, [themeState?.theme])
   const themeColors = useMemo(() => getThemeColor(selectedTheme), [selectedTheme])
   const { classes } = useStyles({ isDark, themeColors })
-  const configApiUrl = useMemo(() => {
-    if (typeof window === 'undefined') return 'N/A'
-    const windowWithConfig = window as Window & { configApiBaseUrl?: string }
-    return windowWithConfig.configApiBaseUrl || 'N/A'
-  }, [])
+  const configApiUrl = useMemo(() => resolveConfigApiBaseUrl('N/A'), [])
 
   const transformToFormValues = useCallback(
     (configData?: AppConfigResponse | null) => buildSettingsInitialValues(configData),
@@ -120,9 +142,11 @@ const SettingsPage: React.FC = () => {
     const names = entries
       .filter((s) => s.enabled)
       .map((s) => s.name)
-      .filter((name): name is string => Boolean(name))
-    return Array.from(new Set([...names, SIMPLE_PASSWORD_AUTH]))
-  }, [scriptsData])
+      .filter((name): name is string => Boolean(name) && name !== SIMPLE_PASSWORD_AUTH)
+    const filteredScripts = Array.from(new Set(names)).map((name) => ({ key: name, value: name }))
+    const agamaFlows = buildAgamaFlowsArray(agamaProjectsData?.entries || [])
+    return buildDropdownOptions(filteredScripts, agamaFlows)
+  }, [scriptsData, agamaProjectsData])
 
   const [baselinePagingSize, setBaselinePagingSize] = useState(savedPagingSize)
   const [currentPagingSize, setCurrentPagingSize] = useState(savedPagingSize)
@@ -143,6 +167,8 @@ const SettingsPage: React.FC = () => {
     initialValues,
     enableReinitialize: true,
     onSubmit: async (values, formikHelpers) => {
+      if (!isSettingsEditable) return
+
       savePagingSizeToStorage(currentPagingSize)
       saveLogLevel(currentLogLevel)
 
@@ -304,7 +330,7 @@ const SettingsPage: React.FC = () => {
     const errorMessages: string[] = []
     if (isConfigError && configError) {
       const err = configError instanceof Error ? configError : new Error(String(configError))
-      errorMessages.push(getErrorMessage(err, 'messages.error_loading_config', t))
+      errorMessages.push(getErrorMessage(err, 'messages.error_loading_data', t))
     }
     if (isScriptsError && scriptsError) {
       const err = new Error(String(scriptsError))
@@ -337,8 +363,8 @@ const SettingsPage: React.FC = () => {
   }
 
   return (
-    <GluuLoader blocking={loadingScripts || loadingConfig || isSubmitting}>
-      <GluuViewWrapper canShow={canReadSettings}>
+    <GluuLoader blocking={loadingScripts || loadingConfig || loadingAgamaProjects || isSubmitting}>
+      <GluuViewWrapper canShow={canShowSettings}>
         <GluuPageContent>
           <div className={classes.mobileContentPad}>
             <GluuText variant="h1" className={classes.mobilePageTitle}>
@@ -390,7 +416,7 @@ const SettingsPage: React.FC = () => {
                         rsize={12}
                         doc_category={SETTINGS}
                         doc_entry="pageSize"
-                        disabled={!canEditSettings}
+                        disabled={isMobile || !isSettingsEditable}
                         isDark={isDark}
                         reserveErrorSpace
                         handleChange={(e) => {
@@ -411,7 +437,7 @@ const SettingsPage: React.FC = () => {
                         rsize={12}
                         doc_category={SETTINGS}
                         doc_entry="logLevel"
-                        disabled={!canEditSettings}
+                        disabled={isMobile || !isSettingsEditable}
                         isDark={isDark}
                         hideChooseOption
                         reserveErrorSpace
@@ -432,7 +458,7 @@ const SettingsPage: React.FC = () => {
                         doc_entry="sessionTimeoutInMins"
                         errorMessage={formik.errors.sessionTimeoutInMins}
                         showError={Boolean(formik.errors.sessionTimeoutInMins)}
-                        disabled={!canEditSettings}
+                        disabled={isMobile || !isSettingsEditable}
                         isDark={isDark}
                         placeholder={getFieldPlaceholder(t, 'fields.sessionTimeoutInMins')}
                       />
@@ -449,7 +475,7 @@ const SettingsPage: React.FC = () => {
                         rsize={12}
                         doc_category={SETTINGS}
                         doc_entry="adminui_default_acr"
-                        disabled={!canEditSettings}
+                        disabled={isMobile || !isSettingsEditable}
                         isDark={isDark}
                         reserveErrorSpace
                       />
@@ -474,7 +500,7 @@ const SettingsPage: React.FC = () => {
                           doc_entry="cedarSwitch"
                           lsize={12}
                           rsize={12}
-                          disabled={!canEditSettings}
+                          disabled={isMobile || !isSettingsEditable}
                           isDark={isDark}
                           handler={(event: React.ChangeEvent<HTMLInputElement>) => {
                             formik.setFieldValue(
@@ -494,8 +520,8 @@ const SettingsPage: React.FC = () => {
                     title={t('fields.custom_params_auth')}
                     items={additionalParameters}
                     mode="pair"
-                    disabled={!canEditSettings}
-                    hideControls={!canEditSettings}
+                    disabled={isMobile || !isSettingsEditable}
+                    hideControls={isMobile || !isSettingsEditable}
                     emptyStateText={t('messages.no_custom_parameters')}
                     keyPlaceholder={t('placeholders.enter_property_key')}
                     valuePlaceholder={t('placeholders.enter_property_value')}
@@ -511,10 +537,10 @@ const SettingsPage: React.FC = () => {
 
                   <GluuThemeFormFooter
                     showBack
-                    showCancel={canEditSettings}
+                    showCancel={!isMobile && isSettingsEditable}
                     onCancel={handleCancel}
                     disableCancel={!isFormChanged}
-                    showApply={canEditSettings}
+                    showApply={!isMobile && isSettingsEditable}
                     onApply={formik.handleSubmit}
                     disableApply={!isFormChanged || hasErrors || isSubmitting}
                     applyButtonType="button"

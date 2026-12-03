@@ -25,7 +25,7 @@ const buildStore = (
         isNoValidLicenseKeyFound: false,
         isUnderThresholdLimit: true,
       },
-      initReducer: { isTimeout: false, isSessionExpired: false },
+      initReducer: { isSessionExpired: false },
       ...overrides,
     } as never,
   })
@@ -44,7 +44,6 @@ describe('ApiKeyRedirect', () => {
     const { container } = renderWith({
       isLicenseValid: false,
       islicenseCheckResultLoaded: false,
-      roleNotFound: false,
       isConfigValid: null,
     })
 
@@ -54,12 +53,11 @@ describe('ApiKeyRedirect', () => {
   })
 
   it('does not show the redirecting loader after an API timeout with a valid license', () => {
-    const store = buildStore({ initReducer: { isTimeout: false, isSessionExpired: true } })
+    const store = buildStore({ initReducer: { isSessionExpired: true } })
     const { container } = renderWith(
       {
         isLicenseValid: true,
         islicenseCheckResultLoaded: true,
-        roleNotFound: false,
         isConfigValid: true,
       },
       store,
@@ -80,18 +78,17 @@ describe('ApiKeyRedirect', () => {
       {
         isLicenseValid: false,
         islicenseCheckResultLoaded: true,
-        roleNotFound: false,
         isConfigValid: false,
       },
       store,
     )
 
+    expect(screen.getByText('Service Unavailable (503)')).toBeInTheDocument()
     expect(screen.getByText('Service unavailable')).toBeInTheDocument()
   })
 })
 
-// Every screen this component can arbitrate between. The timeout branch was added last and must
-// not shadow any of the pre-existing states, so each one is pinned with isTimeout left false.
+// Every screen this component can arbitrate between, each pinned explicitly.
 describe('ApiKeyRedirect screen arbitration', () => {
   const loaderOf = (container: HTMLElement) => container.querySelector('[aria-busy="true"]')
 
@@ -99,7 +96,6 @@ describe('ApiKeyRedirect screen arbitration', () => {
     const { container } = renderWith({
       isLicenseValid: false,
       islicenseCheckResultLoaded: true,
-      roleNotFound: false,
       isConfigValid: false,
     })
 
@@ -122,7 +118,6 @@ describe('ApiKeyRedirect screen arbitration', () => {
       {
         isLicenseValid: false,
         islicenseCheckResultLoaded: true,
-        roleNotFound: false,
         isConfigValid: true,
       },
       store,
@@ -134,24 +129,12 @@ describe('ApiKeyRedirect screen arbitration', () => {
     expect(screen.queryByText(/upload ssa here/i)).not.toBeInTheDocument()
   })
 
-  it('surfaces the role error alongside whatever else is showing', () => {
-    renderWith({
-      isLicenseValid: true,
-      islicenseCheckResultLoaded: true,
-      roleNotFound: true,
-      isConfigValid: true,
-    })
-
-    expect(screen.getByText('Unauthorized User')).toBeInTheDocument()
-  })
-
   it('keeps the SSA screen hidden when the session timed out', () => {
-    const store = buildStore({ initReducer: { isTimeout: false, isSessionExpired: true } })
+    const store = buildStore({ initReducer: { isSessionExpired: true } })
     const { container } = renderWith(
       {
         isLicenseValid: false,
         islicenseCheckResultLoaded: false,
-        roleNotFound: false,
         isConfigValid: null,
       },
       store,
@@ -167,14 +150,13 @@ describe('ApiKeyRedirect screen arbitration', () => {
         config: {},
         backendStatus: { active: false, errorMessage: 'Service unavailable', statusCode: 503 },
       },
-      initReducer: { isTimeout: false, isSessionExpired: true },
+      initReducer: { isSessionExpired: true },
     })
 
     renderWith(
       {
         isLicenseValid: false,
         islicenseCheckResultLoaded: true,
-        roleNotFound: false,
         isConfigValid: null,
       },
       store,

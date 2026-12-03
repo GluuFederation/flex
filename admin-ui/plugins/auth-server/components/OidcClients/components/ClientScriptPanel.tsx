@@ -75,12 +75,14 @@ const ClientScriptPanel = ({
           <div key={field.name} className={classes.fieldWrap}>
             <GluuAutocomplete
               name={field.name}
+              doc_entry={field.docEntry}
               label={t(field.labelKey)}
               value={getSelectedScriptDns(field.name)}
               options={options}
               onChange={(selectedDns: string[]) => updateScriptSelection(field, selectedDns)}
               onBlur={() => formik.setFieldTouched?.(field.name, true, false)}
               disabled={viewOnly}
+              viewOnly={viewOnly}
               doc_category={DOC_CATEGORY}
             />
           </div>

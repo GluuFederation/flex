@@ -27,13 +27,15 @@ import {
 } from './types/FormTypes'
 import { AssetFormData, Document } from './types/AssetApiTypes'
 import { getAssetValidationSchema } from 'Plugins/admin/helper/validations/assetValidation'
-import { buildAssetInitialValues } from 'Plugins/admin/helper/assets'
+import { buildAssetCommitOperations, buildAssetInitialValues } from 'Plugins/admin/helper/assets'
 import { useAppNavigation, ROUTES } from '@/helpers/navigation'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { THEME_DARK } from '@/context/theme/constants'
 import { useStyles } from './JansAssetFormPage.style'
 import { T_KEYS } from './constants'
+import { useAppDispatch } from '@/redux/hooks'
+import { updateToast } from 'Redux/features/toastSlice'
 
 const AssetForm: React.FC<AssetFormProps> = ({ viewOnly = false }) => {
   const { id } = useParams<RouteParams>()
@@ -92,6 +94,8 @@ const AssetForm: React.FC<AssetFormProps> = ({ viewOnly = false }) => {
     validationSchema,
   })
 
+  const dispatch = useAppDispatch()
+
   const handleFileDrop: FileDropHandler = useCallback(
     (files: File[]) => {
       const file = files[0]
@@ -103,6 +107,10 @@ const AssetForm: React.FC<AssetFormProps> = ({ viewOnly = false }) => {
     },
     [formik],
   )
+
+  const handleFileDropRejected = useCallback(() => {
+    dispatch(updateToast(true, 'error', t(T_KEYS.MSG_ASSET_FILE_TYPE_INVALID)))
+  }, [dispatch, t])
 
   const handleClearFiles: FileClearHandler = useCallback(() => {
     formik.setFieldValue('document', null)
@@ -142,12 +150,14 @@ const AssetForm: React.FC<AssetFormProps> = ({ viewOnly = false }) => {
         payload['inum'] = formik.values.inum
         payload['dn'] = formik.values.dn
         payload['baseDn'] = formik.values.baseDn
+        payload['level'] = asset?.level
+        payload['revision'] = asset?.revision
         void updateAsset(payload, userMessage).catch(() => {})
       } else {
         void createAsset(payload, userMessage).catch(() => {})
       }
     },
-    [closeCommitDialog, formik, id, createAsset, updateAsset],
+    [closeCommitDialog, formik, id, asset, createAsset, updateAsset],
   )
 
   const handleCancel = useCallback(() => {
@@ -155,6 +165,18 @@ const AssetForm: React.FC<AssetFormProps> = ({ viewOnly = false }) => {
   }, [formik, initialValues])
 
   const isFormChanged = formik.dirty
+
+  const commitOperations = useMemo(
+    () =>
+      buildAssetCommitOperations(initialValues, formik.values, {
+        document: t(T_KEYS.FIELD_UPLOAD),
+        fileName: t(T_KEYS.FIELD_ASSET_NAME),
+        service: t(T_KEYS.FIELD_JANS_SERVICE),
+        description: t(T_KEYS.FIELD_DESCRIPTION),
+        enabled: t(T_KEYS.OPTION_ENABLED),
+      }),
+    [initialValues, formik.values, t],
+  )
   const handleBack = useCallback(() => {
     navigateBack(ROUTES.ASSETS_LIST)
   }, [navigateBack])
@@ -179,6 +201,7 @@ const AssetForm: React.FC<AssetFormProps> = ({ viewOnly = false }) => {
                 accept={buildAcceptFileTypes()}
                 placeholder={t(T_KEYS.PLACEHOLDER_ASSET_UPLOAD)}
                 onDrop={handleFileDrop}
+                onDropRejected={handleFileDropRejected}
                 onClearFiles={handleClearFiles}
                 disabled={viewOnly}
                 showClearButton={!viewOnly}
@@ -298,6 +321,7 @@ const AssetForm: React.FC<AssetFormProps> = ({ viewOnly = false }) => {
         handler={closeCommitDialog}
         modal={showCommitDialog}
         onAccept={submitForm}
+        operations={commitOperations}
       />
     </GluuLoader>
   )

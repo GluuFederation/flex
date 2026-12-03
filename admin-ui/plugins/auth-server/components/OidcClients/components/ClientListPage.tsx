@@ -12,6 +12,7 @@ import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import GluuViewWrapper from 'Routes/Apps/Gluu/GluuViewWrapper'
 import GluuCommitDialog from 'Routes/Apps/Gluu/GluuCommitDialog'
+import GluuLoadError from 'Routes/Apps/Gluu/GluuLoadError'
 import { useAppNavigation, ROUTES } from '@/helpers/navigation'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from 'Context/theme/config'
@@ -23,11 +24,11 @@ import { adminUiFeatures, BORDER_RADIUS, MOBILE_MEDIA_QUERY } from '@/constants'
 import { logger } from '@/utils/logger'
 import { getRowsPerPageOptions, usePaginationState } from '@/utils/pagingUtils'
 import { useGetOauthScopes, useGetOauthScopesByInum } from 'JansConfigApi'
+import type { GetOauthScopesByInumParams } from 'JansConfigApi'
 import { getGrantTypeLabel } from 'Plugins/auth-server/utils'
 import { useClients, useDeleteClient } from '../hooks'
 import ClientDetailPage from './ClientDetailPage'
 import ClientShowScopes from './ClientShowScopes'
-import { findAndFilterScopeClients } from './ClientScopeUtils'
 import { useStyles } from './styles/ClientListPage.style'
 import {
   CLIENT_ACTION_IDS,
@@ -36,8 +37,6 @@ import {
   CLIENT_SORT_ORDER,
   DEFAULT_CLIENT_SORT_BY,
   FETCH_LIMITS,
-  CLIENT_VIEW_QUERY_PARAM,
-  CLIENT_VIEW_QUERY_VALUE,
   EM_DASH_PLACEHOLDER,
   ORG_ATTR_NAME,
   ORG_ATTR_NAME_FULL,
@@ -54,6 +53,7 @@ import {
 
 const LIMIT_OPTIONS = getRowsPerPageOptions()
 const clientResourceId = ADMIN_UI_RESOURCES.Clients
+const SCOPE_WITH_CLIENTS_PARAMS: GetOauthScopesByInumParams = { withAssociatedClients: true }
 
 const addOrg = (client: ClientRow): ClientRow => {
   if (!client) return client
@@ -128,10 +128,7 @@ const ClientListPage: React.FC = () => {
     refetch,
   } = useClients<ClientRow>(haveScopeINUMParam ? undefined : clientQueryParams)
 
-  const allScopesQueryParams = useMemo(
-    () => ({ limit: FETCH_LIMITS.CLIENT_LIST, withAssociatedClients: true as const }),
-    [],
-  )
+  const allScopesQueryParams = useMemo(() => ({ limit: FETCH_LIMITS.CLIENT_LIST }), [])
   const { data: allScopesResponse, isLoading: allScopesLoading } = useGetOauthScopes(
     allScopesQueryParams,
     { query: { enabled: haveScopeINUMParam } },
@@ -141,54 +138,29 @@ const ClientListPage: React.FC = () => {
     [allScopesResponse],
   )
 
-  const { data: scopeByInumData, isLoading: scopeByInumLoading } = useGetOauthScopesByInum(
-    scopeInumParam ?? '',
-    undefined,
-    { query: { enabled: haveScopeINUMParam && !!scopeInumParam } },
-  )
+  const {
+    data: scopeByInumData,
+    isLoading: scopeByInumLoading,
+    isError: isScopeByInumError,
+    refetch: refetchScope,
+  } = useGetOauthScopesByInum(scopeInumParam ?? '', SCOPE_WITH_CLIENTS_PARAMS, {
+    query: { enabled: haveScopeINUMParam && !!scopeInumParam },
+  })
   const scopeItem = useMemo<ScopeItem | undefined>(
     () => (scopeByInumData ? (scopeByInumData as ScopeItem) : undefined),
     [scopeByInumData],
   )
   const scopeLoading = allScopesLoading || scopeByInumLoading
 
-  const filterClientsByScope = useCallback(
-    (inum: string, scopeDn: string) => {
-      const normalizedDn = typeof scopeDn === 'string' && scopeDn.trim().length > 0 ? scopeDn : null
-      return nonExtensibleClients.filter((client) => {
-        if (!client.scopes || !Array.isArray(client.scopes)) return false
-        return client.scopes.some(
-          (s) => (normalizedDn && s === normalizedDn) || s.includes(`inum=${inum}`) || s === inum,
-        )
-      })
-    },
-    [nonExtensibleClients],
-  )
-
   const clients = useMemo(() => nonExtensibleClients.map(addOrg), [nonExtensibleClients])
 
   const scopeClients = useMemo((): ClientRow[] => {
-    if (!haveScopeINUMParam || !scopeInumParam) return []
-    if (scopeItem?.inum === scopeInumParam && Array.isArray(scopeItem.clients)) {
-      return scopeItem.clients.map(addOrg)
-    }
-    return (
-      findAndFilterScopeClients(
-        scopeInumParam,
-        allScopes,
-        nonExtensibleClients,
-        filterClientsByScope,
-        addOrg,
-      ) || []
-    )
-  }, [
-    haveScopeINUMParam,
-    scopeInumParam,
-    scopeItem,
-    allScopes,
-    nonExtensibleClients,
-    filterClientsByScope,
-  ])
+    if (!haveScopeINUMParam || !scopeInumParam || scopeItem?.inum !== scopeInumParam) return []
+    return (scopeItem.clients ?? []).map(addOrg)
+  }, [haveScopeINUMParam, scopeInumParam, scopeItem])
+
+  const showScopeLoadError =
+    haveScopeINUMParam && isScopeByInumError && scopeItem?.inum !== scopeInumParam
 
   const tableData = useMemo(
     () => (haveScopeINUMParam ? scopeClients : clients),
@@ -197,19 +169,22 @@ const ClientListPage: React.FC = () => {
 
   const isLoading = useMemo(
     () =>
-      clientLoading ||
+      (!haveScopeINUMParam && clientLoading) ||
       isDeleting ||
       (haveScopeINUMParam && scopeLoading && scopeClients.length === 0),
     [clientLoading, isDeleting, haveScopeINUMParam, scopeLoading, scopeClients.length],
   )
 
   const handleGoToClientEditPage = useCallback(
-    (row: ClientRow, isViewOnly: boolean) => {
-      const editPath = ROUTES.AUTH_SERVER_CLIENT_EDIT(row.inum)
-      const target = isViewOnly
-        ? `${editPath}?${CLIENT_VIEW_QUERY_PARAM}=${CLIENT_VIEW_QUERY_VALUE}`
-        : editPath
-      navigateToRoute(target)
+    (row: ClientRow) => {
+      navigateToRoute(ROUTES.AUTH_SERVER_CLIENT_EDIT(row.inum))
+    },
+    [navigateToRoute],
+  )
+
+  const handleGoToClientViewPage = useCallback(
+    (row: ClientRow) => {
+      navigateToRoute(ROUTES.AUTH_SERVER_CLIENT_VIEW(row.inum))
     },
     [navigateToRoute],
   )
@@ -301,8 +276,16 @@ const ClientListPage: React.FC = () => {
     setPattern('')
     setSortBy(DEFAULT_CLIENT_SORT_BY)
     setPageNumber(0)
+    if (haveScopeINUMParam) {
+      refetchScope()
+      return
+    }
     refetch()
-  }, [setPageNumber, refetch])
+  }, [setPageNumber, refetch, refetchScope, haveScopeINUMParam])
+
+  const handleRetryScope = useCallback(() => {
+    void refetchScope()
+  }, [refetchScope])
 
   const handlePageChange = useCallback(
     (page: number) => {
@@ -328,7 +311,7 @@ const ClientListPage: React.FC = () => {
     const cols: ColumnDef<ClientRow>[] = [
       {
         key: 'inum',
-        label: t('fields.client_id'),
+        label: t('fields.inum'),
         sortable: true,
         render: (_value, row) => (
           <GluuText variant="span" className={classes.cellText} disableThemeColor>
@@ -434,7 +417,7 @@ const ClientListPage: React.FC = () => {
         icon: <Edit className={classes.editIcon} />,
         tooltip: t('messages.edit_client'),
         id: CLIENT_ACTION_IDS.EDIT,
-        onClick: (row) => handleGoToClientEditPage(row, false),
+        onClick: handleGoToClientEditPage,
       })
     }
     if (canRead) {
@@ -442,7 +425,7 @@ const ClientListPage: React.FC = () => {
         icon: <VisibilityOutlined className={classes.viewIcon} />,
         tooltip: t('messages.view_client_details'),
         id: CLIENT_ACTION_IDS.VIEW,
-        onClick: (row) => handleGoToClientEditPage(row, true),
+        onClick: handleGoToClientViewPage,
       })
     }
     if (canDelete && !isMobile) {
@@ -462,6 +445,7 @@ const ClientListPage: React.FC = () => {
     t,
     classes,
     handleGoToClientEditPage,
+    handleGoToClientViewPage,
     handleDeleteClick,
   ])
 
@@ -534,18 +518,25 @@ const ClientListPage: React.FC = () => {
           </div>
 
           <div className={classes.tableCard}>
-            <GluuTable<ClientRow>
-              columns={columns}
-              data={tableData}
-              loading={false}
-              expandable
-              renderExpandedRow={renderExpandedRow}
-              pagination={haveScopeINUMParam ? undefined : pagination}
-              onPagingSizeSync={onPagingSizeSync}
-              actions={actions}
-              getRowKey={getRowKey}
-              emptyMessage={t('messages.no_data')}
-            />
+            {showScopeLoadError ? (
+              <GluuLoadError
+                message={t('messages.scope_clients_load_failed')}
+                onRetry={handleRetryScope}
+              />
+            ) : (
+              <GluuTable<ClientRow>
+                columns={columns}
+                data={tableData}
+                loading={false}
+                expandable
+                renderExpandedRow={renderExpandedRow}
+                pagination={haveScopeINUMParam ? undefined : pagination}
+                onPagingSizeSync={onPagingSizeSync}
+                actions={actions}
+                getRowKey={getRowKey}
+                emptyMessage={t('messages.no_data')}
+              />
+            )}
           </div>
         </GluuViewWrapper>
 

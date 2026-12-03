@@ -1,3 +1,5 @@
+import type { AcrType, TabId } from '../constants'
+
 export type ConfigurationProperty = {
   key?: string
   value?: string
@@ -10,6 +12,7 @@ export type PropertyConfig = {
   id: string
   key: string
   value: string
+  hide?: boolean
 }
 
 export type AuthNItem = {
@@ -32,11 +35,15 @@ export type AuthNItem = {
   baseDNs?: string[]
   bindPassword?: string
   useSSL?: boolean
+  useAnonymousBind?: boolean
   enabled?: boolean
+  version?: number
   configId?: string
   baseDn?: string
   dn?: string
   configurationProperties?: ConfigurationProperty[]
+  acrType?: AcrType
+  agamaProject?: string
 }
 
 export type BuiltInAcr = {
@@ -49,6 +56,12 @@ export type BuiltInAcr = {
   hashAlgorithm: string
   defaultAuthNMethod: boolean
   acrName: string
+  acrType: AcrType
+}
+
+export type AuthnLocationState = {
+  authnTab?: TabId
+  selectedItem?: AuthNItem
 }
 
 export type TabName = {

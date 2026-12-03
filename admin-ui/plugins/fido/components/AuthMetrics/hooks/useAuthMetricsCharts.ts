@@ -116,4 +116,4 @@ export const useAuthMetricsCharts = ({ range, granularity }: UseAuthMetricsChart
   }
 }
 
-export { SERIES_KEYS, ACR_KEY_PREFIX }
+export { SERIES_KEYS }

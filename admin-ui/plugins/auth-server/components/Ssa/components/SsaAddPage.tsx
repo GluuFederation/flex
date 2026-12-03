@@ -61,8 +61,9 @@ const SsaAddPage: React.FC = () => {
         dispatch(updateToast(true, 'success'))
         navigateToRoute(ROUTES.AUTH_SERVER_SSA_LIST)
       } catch (error) {
-        logger.error('Failed to submit SSA form:', resolveApiErrorMessage(error as Error))
-        dispatch(updateToast(true, 'error'))
+        const message = resolveApiErrorMessage(error as Error)
+        logger.error('Failed to submit SSA form:', message)
+        dispatch(updateToast(true, 'error', message))
       }
     },
     [createSsaMutation, dispatch, navigateToRoute],
@@ -75,14 +76,17 @@ const SsaAddPage: React.FC = () => {
           {pageTitle}
         </GluuText>
         <div className={classes.formCard}>
-          <GluuLoader blocking={isLoading || isSubmitting}>
-            <SsaForm
-              onSubmitData={handleSubmitData}
-              isSubmitting={isSubmitting}
-              customAttributes={customAttributes}
-              softwareRolesOptions={softwareRolesOptions}
-            />
-          </GluuLoader>
+          <div className={classes.content}>
+            <GluuLoader blocking={isLoading || isSubmitting}>
+              <SsaForm
+                onSubmitData={handleSubmitData}
+                isSubmitting={isSubmitting}
+                customAttributes={customAttributes}
+                grantTypesSupported={configuration?.grantTypesSupported}
+                softwareRolesOptions={softwareRolesOptions}
+              />
+            </GluuLoader>
+          </div>
         </div>
       </div>
     </GluuPageContent>

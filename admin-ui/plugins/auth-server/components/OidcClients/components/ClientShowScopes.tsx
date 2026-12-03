@@ -5,14 +5,17 @@ import { Close } from '@/components/icons'
 import { GluuBadge } from '@/components/GluuBadge'
 import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
+import GluuLoadError from 'Routes/Apps/Gluu/GluuLoadError'
 import { useStyles as useCommitDialogStyles } from 'Routes/Apps/Gluu/styles/GluuCommitDialog.style'
 import { useStyles } from './styles/ClientShowScopes.style'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { DEFAULT_THEME, THEME_DARK } from '@/context/theme/constants'
-import { getClientScopeByInum } from '@/utils/Util'
-import { useGetOauthScopes } from 'JansConfigApi'
+import { extractDnInum } from '@/utils/Util'
+import { useQuery } from '@tanstack/react-query'
+import { getGetOauthScopesQueryKey, getOauthScopes } from 'JansConfigApi'
 import type { Scope } from 'JansConfigApi'
+import { FETCH_LIMITS } from '../constants'
 import type { ClientShowScopesProps } from '../types'
 
 const ClientShowScopes = ({
@@ -34,26 +37,51 @@ const ClientShowScopes = ({
     if (!data || data.length === 0) {
       return []
     }
-    return data.map((scopeDn) => getClientScopeByInum(scopeDn)).filter(Boolean)
+    return data
+      .map((scopeDn) => extractDnInum(scopeDn))
+      .filter((inum): inum is string => Boolean(inum))
   }, [data])
 
-  const {
-    data: scopesResponse,
-    isLoading,
-    isFetching,
-  } = useGetOauthScopes(
-    {
-      pattern: scopeInums.join(','),
-    },
-    {
-      query: {
-        enabled: isOpen && scopeInums.length > 0,
-      },
-    },
+  const scopesQueryParams = useMemo(
+    () => ({ limit: FETCH_LIMITS.SCOPES, pattern: scopeInums.join(',') }),
+    [scopeInums],
   )
 
+  const {
+    data: fetchedScopes = [],
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+  } = useQuery<Scope[]>({
+    queryKey: [...getGetOauthScopesQueryKey(scopesQueryParams), 'all-pages'],
+    queryFn: async ({ signal }) => {
+      const aggregated: Scope[] = []
+      let startIndex = 0
+
+      while (true) {
+        const page = await getOauthScopes({ ...scopesQueryParams, startIndex }, undefined, signal)
+        const entries = (page?.entries ?? []) as Scope[]
+        aggregated.push(...entries)
+
+        if (entries.length < FETCH_LIMITS.SCOPES) break
+        const total = page?.totalEntriesCount
+        if (typeof total === 'number' && aggregated.length >= total) break
+
+        startIndex += FETCH_LIMITS.SCOPES
+      }
+
+      return aggregated
+    },
+    enabled: isOpen && scopeInums.length > 0,
+  })
+
   const loading = isLoading || isFetching
-  const fetchedScopes: Scope[] = (scopesResponse?.entries as Scope[]) ?? []
+  const showLoadError = !loading && isError && fetchedScopes.length === 0
+
+  const handleRetry = useCallback(() => {
+    void refetch()
+  }, [refetch])
 
   const handleModalKeyDown = useCallback((e: React.KeyboardEvent) => {
     e.stopPropagation()
@@ -129,7 +157,13 @@ const ClientShowScopes = ({
                       ))}
                     </div>
                   )}
-                  {!loading && fetchedScopes.length === 0 && (
+                  {showLoadError && (
+                    <GluuLoadError
+                      message={t('messages.client_scopes_load_failed')}
+                      onRetry={handleRetry}
+                    />
+                  )}
+                  {!loading && !isError && fetchedScopes.length === 0 && (
                     <GluuText variant="p">{t('messages.no_scope_in_client')}</GluuText>
                   )}
                 </div>

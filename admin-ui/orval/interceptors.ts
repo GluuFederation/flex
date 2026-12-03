@@ -1,21 +1,45 @@
-import { AxiosHeaders } from 'axios'
-import { AXIOS_INSTANCE, setApiToken } from './axiosInstance'
+import { AxiosHeaders, type AxiosError, type AxiosInstance } from 'axios'
+import { AXIOS_INSTANCE, getApiToken } from './axiosInstance'
+import backendAxios from '@/redux/api/axios'
 import {
-  fetchApiTokenWithDefaultScopes,
-  deleteAdminUiSession,
+  API_PROTECTION_TOKEN_ENDPOINT,
+  SESSION_ENDPOINT,
   createAdminUiSession,
 } from '@/redux/api/backend-api'
-import { auditLogoutLogs } from '@/redux/features/sessionSlice'
-import { SESSION_EXPIRED } from '@/audit/messages'
+import { clearApiToken, ensureApiToken } from '@/redux/api/apiToken'
+import { handleSessionExpired } from '@/redux/features/initSlice'
 import { logger } from '@/utils/logger'
-import { ROUTES } from '@/helpers/navigation'
 import { getIssuer } from '@/utils/TokenController'
+import { isSignedOutSinceSignIn, leaveAfterSignOut } from '@/utils/authSync'
+import { REGEX_NON_RECOVERABLE_401 } from '@/utils/regex'
 import type { RootState } from '@/redux/types'
 import type { AppDispatch } from '@/redux/hooks'
 import type { RetriableAxiosRequestConfig } from './types'
 
 let installed = false
 let sessionRecoveryPromise: Promise<boolean> | null = null
+
+const SESSION_BOOTSTRAP_ENDPOINTS: readonly string[] = [
+  SESSION_ENDPOINT,
+  API_PROTECTION_TOKEN_ENDPOINT,
+]
+
+const isRecoverableBackendRequest = (url?: string): boolean =>
+  Boolean(url?.startsWith('/')) && !SESSION_BOOTSTRAP_ENDPOINTS.includes(url ?? '')
+
+const isNonRecoverableUnauthorized = (error: AxiosError): boolean => {
+  const data = error.response?.data
+  const message = typeof data === 'string' ? data : JSON.stringify(data ?? '')
+  const challenge = String(error.response?.headers?.['www-authenticate'] ?? '')
+  return REGEX_NON_RECOVERABLE_401.test(message) || REGEX_NON_RECOVERABLE_401.test(challenge)
+}
+
+const switchToSessionCookie = (request: RetriableAxiosRequestConfig): void => {
+  const headers = AxiosHeaders.from(request.headers as AxiosHeaders)
+  headers.delete('Authorization')
+  request.headers = headers
+  request.withCredentials = true
+}
 
 export const installInterceptors = (getState: () => RootState, dispatch: AppDispatch): void => {
   if (installed) return
@@ -40,17 +64,21 @@ export const installInterceptors = (getState: () => RootState, dispatch: AppDisp
       return false
     }
 
+    if (isSignedOutSinceSignIn()) {
+      leaveAfterSignOut()
+      return false
+    }
+
     if (!sessionRecoveryPromise) {
       sessionRecoveryPromise = (async () => {
         try {
-          const response = await fetchApiTokenWithDefaultScopes()
+          const response = await ensureApiToken(dispatch, { force: true, required: true })
           const apiProtectionToken = response?.access_token
           if (!apiProtectionToken) {
             return false
           }
 
           await createAdminUiSession(userJwt, apiProtectionToken)
-          setApiToken(apiProtectionToken)
           return true
         } catch (error) {
           logger.error(
@@ -67,23 +95,48 @@ export const installInterceptors = (getState: () => RootState, dispatch: AppDisp
     return sessionRecoveryPromise
   }
 
+  const retryAfterSessionRecovery = async (
+    instance: AxiosInstance,
+    error: AxiosError,
+    prepareRetry?: (request: RetriableAxiosRequestConfig) => void,
+  ) => {
+    const originalRequest = error.config as RetriableAxiosRequestConfig | undefined
+    if (
+      error.response?.status !== 401 ||
+      isNonRecoverableUnauthorized(error) ||
+      !originalRequest ||
+      originalRequest._sessionRetryAttempted
+    ) {
+      return null
+    }
+
+    originalRequest._sessionRetryAttempted = true
+    clearApiToken()
+
+    if (!(await recoverAdminUiSession())) return null
+    prepareRetry?.(originalRequest)
+    return instance(originalRequest)
+  }
+
   AXIOS_INSTANCE.interceptors.request.use((config) => {
     const { issuer, userInum, hasSession, canAttemptSessionAuth } = getAuthSessionContext()
     const shouldSendSession = hasSession || canAttemptSessionAuth
 
     config.withCredentials = shouldSendSession
 
-    if (config.headers instanceof AxiosHeaders) {
-      if (issuer) config.headers.set('issuer', issuer)
-      config.headers.set('jans-client', 'admin-ui')
-      if (userInum) config.headers.set('User-inum', userInum)
-    } else {
-      config.headers = new AxiosHeaders({
-        ...(config.headers as Record<string, string>),
-        ...(issuer ? { issuer } : {}),
-        'jans-client': 'admin-ui',
-        ...(userInum ? { 'User-inum': userInum } : {}),
-      })
+    if (!(config.headers instanceof AxiosHeaders)) {
+      config.headers = new AxiosHeaders(config.headers as Record<string, string>)
+    }
+
+    if (issuer) config.headers.set('issuer', issuer)
+    config.headers.set('jans-client', 'admin-ui')
+    if (userInum) config.headers.set('User-inum', userInum)
+
+    const apiToken = getApiToken()
+    if (shouldSendSession) {
+      config.headers.delete('Authorization')
+    } else if (apiToken) {
+      config.headers.set('Authorization', `Bearer ${apiToken}`)
     }
 
     return config
@@ -91,34 +144,25 @@ export const installInterceptors = (getState: () => RootState, dispatch: AppDisp
 
   AXIOS_INSTANCE.interceptors.response.use(
     (response) => response,
-    async (error) => {
-      const originalRequest = error.config as RetriableAxiosRequestConfig | undefined
-
-      if (
-        error.response?.status === 401 &&
-        originalRequest &&
-        !originalRequest._sessionRetryAttempted
-      ) {
-        originalRequest._sessionRetryAttempted = true
-
-        const sessionRecovered = await recoverAdminUiSession()
-        if (sessionRecovered) {
-          return AXIOS_INSTANCE(originalRequest)
-        }
-      }
+    async (error: AxiosError) => {
+      const retried = await retryAfterSessionRecovery(AXIOS_INSTANCE, error)
+      if (retried) return retried
 
       if (error.response?.status === 403) {
-        dispatch(auditLogoutLogs({ message: SESSION_EXPIRED }))
-        try {
-          const response = await fetchApiTokenWithDefaultScopes()
-          await deleteAdminUiSession(response?.access_token)
-        } catch (e) {
-          logger.error('Failed to cleanup session on 403:', e instanceof Error ? e : String(e))
-        } finally {
-          window.location.href = ROUTES.LOGOUT
-        }
+        dispatch(handleSessionExpired({ isSessionExpired: true }))
       }
 
+      return Promise.reject(error)
+    },
+  )
+
+  backendAxios.interceptors.response.use(
+    (response) => response,
+    async (error: AxiosError) => {
+      if (isRecoverableBackendRequest(error.config?.url)) {
+        const retried = await retryAfterSessionRecovery(backendAxios, error, switchToSessionCookie)
+        if (retried) return retried
+      }
       return Promise.reject(error)
     },
   )
