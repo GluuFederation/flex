@@ -38,14 +38,17 @@ describe('UTC handling of server timestamps', () => {
   ] as const
 
   it.each(shapes)('reads a %s timestamp as UTC', (_name, startDate) => {
-    const [point] = toMetricPoints([{ startDate, data: { count: 1 } } as MetricDataEntry], 'HH:mm')
+    const [point] = toMetricPoints(
+      [{ startDate, data: { intervalCount: 1 } } as MetricDataEntry],
+      'HH:mm',
+    )
 
     expect(point.label).toBe('06:50')
   })
 
   it('converts a non-UTC offset rather than dropping it, matching the server', () => {
     const [point] = toMetricPoints(
-      [{ startDate: '2026-08-20T06:50:00+05:00', data: { count: 1 } } as MetricDataEntry],
+      [{ startDate: '2026-08-20T06:50:00+05:00', data: { intervalCount: 1 } } as MetricDataEntry],
       'HH:mm',
     )
 
@@ -59,8 +62,8 @@ describe('UTC handling of server timestamps', () => {
           key: 'success',
           points: toMetricPoints(
             [
-              { startDate: '2026-08-20T00:30:00Z', data: { count: 1 } } as MetricDataEntry,
-              { startDate: '2026-08-20T23:30:00Z', data: { count: 2 } } as MetricDataEntry,
+              { startDate: '2026-08-20T00:30:00Z', data: { intervalCount: 1 } } as MetricDataEntry,
+              { startDate: '2026-08-20T23:30:00Z', data: { intervalCount: 2 } } as MetricDataEntry,
             ],
             'HH:mm',
           ),
@@ -77,7 +80,8 @@ describe('UTC handling of server timestamps', () => {
 })
 
 describe('preset window boundaries', () => {
-  const startOfWindow = (days: number) => startOfDay(createDate().subtract(days - 1, 'day'))
+  const now = createDate('2026-08-20T12:00:00')
+  const startOfWindow = (days: number) => startOfDay(now.subtract(days - 1, 'day'))
 
   it.each([
     ['24 Hours', 1],
@@ -85,7 +89,7 @@ describe('preset window boundaries', () => {
     ['30 Days', 30],
   ])('has the %s preset cover exactly that many calendar dates', (_name, days) => {
     const start = startOfWindow(days)
-    const end = endOfDay(createDate())
+    const end = endOfDay(now)
 
     expect(end.diff(start, 'day') + 1).toBe(days)
   })
@@ -97,7 +101,7 @@ describe('preset window boundaries', () => {
   ])('keeps the %s preset in its own granularity tier', (_name, days, expected) => {
     const granularities = granularitiesForRange(
       startOfWindow(days).toDate(),
-      endOfDay(createDate()).toDate(),
+      endOfDay(now).toDate(),
     )
 
     expect(granularities).toEqual(expected)
@@ -130,7 +134,7 @@ describe('granularitiesForRange', () => {
 describe('multi-unit bucket widths', () => {
   const hourlyRows = Array.from({ length: 48 }, (_, hour) => ({
     startDate: new Date(ANCHOR + hour * 3_600_000).toISOString(),
-    data: { count: 1 },
+    data: { intervalCount: 1 },
   })) as MetricDataEntry[]
 
   const rowsAt = (granularity: string) =>
@@ -272,7 +276,7 @@ describe('toMetricPoints', () => {
 const entry = (startDate: string, count: number, metricSubType?: string): MetricDataEntry => ({
   startDate,
   metricSubType,
-  data: { count },
+  data: { count: count * 10, intervalCount: count },
 })
 
 describe('plainPoints and subTypePoints', () => {

@@ -55,6 +55,7 @@ describe('AuthMetricsKpiStrip number locale', () => {
 
   it('renders totals using the resolved app language, not the browser default', async () => {
     const i18n = (await import('@/i18n')).default
+    const originalLanguage = i18n.language
     await i18n.changeLanguage('es')
 
     try {
@@ -62,7 +63,7 @@ describe('AuthMetricsKpiStrip number locale', () => {
 
       expect(screen.getByText(formatIn(i18n.resolvedLanguage as string, 12345))).toBeInTheDocument()
     } finally {
-      await i18n.changeLanguage('en')
+      await i18n.changeLanguage(originalLanguage)
     }
   })
 })

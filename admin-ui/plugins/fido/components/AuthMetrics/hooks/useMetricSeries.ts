@@ -14,6 +14,7 @@ import {
   PAGE_SIZE,
 } from '../constants'
 import { formatDateForApi, toMetricPoints } from '../utils'
+import { AUTH_SERVER_APP_TYPE } from '../constants'
 import type { MetricPoint, MetricQueryOptions, MetricRange } from '../types'
 
 type EntriesFetcher = (
@@ -81,7 +82,7 @@ const useAllMetricEntries = (
   },
   options?: MetricQueryOptions,
 ) => {
-  const { range, metricType, appType, subType } = args
+  const { range, metricType, appType = AUTH_SERVER_APP_TYPE, subType } = args
   const isEnabled = useIsEnabled(range, options) && !!metricType
 
   const params: GetMetricEntriesParams = useMemo(

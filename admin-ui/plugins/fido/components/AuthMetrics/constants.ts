@@ -22,7 +22,9 @@ export const METRIC_TYPES = {
   LONG_LIVED_ACCESS_TOKEN: 'tkn_long_lived_access_token_count',
 } as const
 
-export const COUNT_KEY = 'count'
+export const COUNT_KEY = 'intervalCount'
+
+export const AUTH_SERVER_APP_TYPE = 'jans_auth'
 
 export const AXIS_KEYS = {
   TIMESTAMP: '__timestamp',

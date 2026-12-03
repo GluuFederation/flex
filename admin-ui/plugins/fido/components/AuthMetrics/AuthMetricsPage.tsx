@@ -80,6 +80,15 @@ const AuthMetricsPage: React.FC = () => {
 
   const effectiveGranularity = resolveGranularity(granularity, allowedGranularities)
 
+  const appliedGranularity = useMemo(
+    () =>
+      resolveGranularity(
+        granularity,
+        granularitiesForRange(appliedRange.startDate, appliedRange.endDate),
+      ),
+    [granularity, appliedRange],
+  )
+
   const {
     authRows,
     acrRows,
@@ -90,7 +99,7 @@ const AuthMetricsPage: React.FC = () => {
     isError,
     isPartial,
     isTruncated,
-  } = useAuthMetricsCharts({ range: appliedRange, granularity: effectiveGranularity })
+  } = useAuthMetricsCharts({ range: appliedRange, granularity: appliedGranularity })
 
   const granularityLabelOf = useCallback(
     (value: Granularity) => t(`fields.granularity_${value.toLowerCase()}`),

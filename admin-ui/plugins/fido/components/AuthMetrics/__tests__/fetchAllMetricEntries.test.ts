@@ -11,7 +11,7 @@ const BASE_PARAMS: GetMetricEntriesParams = {
 const row = (index: number): MetricDataEntry => ({
   id: `row-${index}`,
   startDate: '2026-08-19T06:00:00',
-  data: { count: 1 },
+  data: { intervalCount: 1 },
 })
 
 const pagedFetcher = (total: number) => {
