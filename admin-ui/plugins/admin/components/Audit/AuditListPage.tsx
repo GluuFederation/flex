@@ -327,8 +327,6 @@ const AuditListPage: React.FC = () => {
     [startDate, endDate, handleStartDate, handleEndDate],
   )
 
-  const emptyMessage = useMemo(() => t(T_KEYS.MSG_NO_DATA), [t])
-
   return (
     <GluuLoader blocking={isLoading}>
       <div className={classes.page}>
@@ -363,7 +361,7 @@ const AuditListPage: React.FC = () => {
                 expandColumnWidth={40}
                 pagination={pagination}
                 onPagingSizeSync={handlePagingSizeSync}
-                emptyMessage={emptyMessage}
+                emptyMessage={t(T_KEYS.MSG_NO_DATA)}
                 loadFailed={isError}
                 onRetry={refetch}
               />

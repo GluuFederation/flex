@@ -164,6 +164,7 @@ const SessionListPage: React.FC = () => {
   }, [visibleSessions, pageNumber, limit])
 
   const loading = sessionsLoading || searchLoading || isDeleting || isRevoking
+  const loadFailed = searchParams ? isSearchError : isSessionsError
 
   const usernameSelectOptions: FilterOption[] = useMemo(() => {
     const usernames = [
@@ -609,6 +610,7 @@ const SessionListPage: React.FC = () => {
                       size="md"
                       className={classes.toolbarButton}
                       onClick={downloadCSV}
+                      disabled={loadFailed}
                       backgroundColor={exportButtonColors.backgroundColor}
                       textColor={exportButtonColors.textColor}
                       borderColor={exportButtonColors.backgroundColor}
@@ -645,7 +647,7 @@ const SessionListPage: React.FC = () => {
               actions={actions}
               getRowKey={getRowKey}
               emptyMessage={t('messages.no_sessions_found')}
-              loadFailed={searchParams ? isSearchError : isSessionsError}
+              loadFailed={loadFailed}
               onRetry={searchParams ? refetchSearch : refetchSessions}
             />
           </div>

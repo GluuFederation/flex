@@ -316,18 +316,17 @@ const AgamaProjectConfigModal: React.FC<AgamaProjectConfigModalProps> = ({
             </GluuText>
 
             <div className={classes.modalBody}>
-              {!projectDetailsFetching && !projectDetailsData && isOpen && (
-                <>
-                  {projectDetailsLoadFailed ? (
-                    <GluuLoadError
-                      message={t('messages.error_loading_data')}
-                      onRetry={refetchProjectDetails}
-                    />
-                  ) : (
-                    <p>{t('messages.agama_project_deploying', { name })}</p>
-                  )}
-                </>
-              )}
+              {!projectDetailsFetching &&
+                !projectDetailsData &&
+                isOpen &&
+                (projectDetailsLoadFailed ? (
+                  <GluuLoadError
+                    message={t('messages.error_loading_data')}
+                    onRetry={refetchProjectDetails}
+                  />
+                ) : (
+                  <p>{t('messages.agama_project_deploying', { name })}</p>
+                ))}
 
               {!!projectDetailsData && (
                 <>
@@ -392,8 +391,6 @@ const AgamaProjectConfigModal: React.FC<AgamaProjectConfigModalProps> = ({
                           data={flowErrors}
                           loading={projectDetailsFetching}
                           getRowKey={(row) => row.id}
-                          loadFailed={projectDetailsLoadFailed}
-                          onRetry={refetchProjectDetails}
                         />
                       </Box>
                       {projectConfigs ? (
