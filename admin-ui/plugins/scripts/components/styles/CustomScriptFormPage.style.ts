@@ -124,7 +124,7 @@ export const useStyles = makeStyles<CustomScriptFormPageStylesParams>()((
     },
     errorBox: {
       'backgroundColor': `${getLoadingOverlayRgba(customColors.accentRed, getErrorBgOpacity(isDark))} !important`,
-      'borderRadius': BORDER_RADIUS.SMALL,
+      'borderRadius': BORDER_RADIUS.DEFAULT,
       'padding': `${INPUT_PADDING_VERTICAL}px ${SPACING.CARD_PADDING}px`,
       'border': `1px solid ${getLoadingOverlayRgba(customColors.accentRed, getErrorBorderOpacity(isDark))}`,
       'minHeight': INPUT_HEIGHT,
@@ -218,7 +218,7 @@ export const useStyles = makeStyles<CustomScriptFormPageStylesParams>()((
       'backgroundColor': `${getLoadingOverlayRgba(customColors.accentRed, getErrorBgOpacity(isDark))} !important`,
       'color': `${themeColors.formFooter.back.textColor} !important`,
       'border': `1px solid ${getLoadingOverlayRgba(customColors.accentRed, getErrorBorderOpacity(isDark))}`,
-      'borderRadius': `${BORDER_RADIUS.SMALL}px !important`,
+      'borderRadius': `${BORDER_RADIUS.DEFAULT}px !important`,
       'display': 'flex',
       'alignItems': 'center',
       '&:hover': {

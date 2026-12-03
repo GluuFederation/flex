@@ -10,7 +10,7 @@ import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
 import customColors from '@/customColors'
 import { GluuButton } from '@/components'
 import { GluuModalShell } from '@/components/GluuModalShell'
-import { WarningAmberOutlined } from '@/components/icons'
+import { ErrorOutlineOutlined } from '@/components/icons'
 import GluuText from './GluuText'
 import { useStyles } from './styles/GluuDialog.style'
 import { useStyles as useCommitDialogStyles } from './styles/GluuCommitDialog.style'
@@ -75,7 +75,7 @@ const GluuDialog = ({ row, handler, modal, onAccept, subject, name, feature }: G
   return (
     <GluuModalShell onClose={closeModal} ariaLabelledBy="gluu-dialog-title">
       <GluuText variant="h2" className={classes.title} id="gluu-dialog-title">
-        <WarningAmberOutlined
+        <ErrorOutlineOutlined
           style={{ color: customColors.accentRed }}
           className={classes.warningIcon}
         />

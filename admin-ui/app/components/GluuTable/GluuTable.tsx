@@ -505,13 +505,24 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
     ? (pagination.page + 1) * pagination.rowsPerPage >= pagination.totalItems
     : false
 
+  const loadingOverlay = loading && (
+    <div className={classes.loadingOverlay}>
+      <GluuSpinner size={32} aria-label={t(T_KEYS.MESSAGES_LOADING)} />
+    </div>
+  )
+
+  if (loadFailed && onRetry && sortedData.length === 0) {
+    return (
+      <div className={classes.root}>
+        {loadingOverlay}
+        <GluuLoadError message={t(T_KEYS.MESSAGES_LOAD_FAILED)} onRetry={onRetry} />
+      </div>
+    )
+  }
+
   return (
     <div className={classes.root}>
-      {loading && (
-        <div className={classes.loadingOverlay}>
-          <GluuSpinner size={32} aria-label={t(T_KEYS.MESSAGES_LOADING)} />
-        </div>
-      )}
+      {loadingOverlay}
 
       <div className={classes.borderWrapper}>
         <div className={classes.wrapper} data-gluu-table>
@@ -651,15 +662,9 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
               {sortedData.length === 0 ? (
                 <tr>
                   <td colSpan={totalCols} className={classes.emptyRow}>
-                    {loadFailed && onRetry ? (
-                      <div className={classes.loadError}>
-                        <GluuLoadError message={t(T_KEYS.MESSAGES_LOAD_FAILED)} onRetry={onRetry} />
-                      </div>
-                    ) : (
-                      <GluuText variant="span" disableThemeColor>
-                        {emptyMessage ?? defaultEmptyMessage}
-                      </GluuText>
-                    )}
+                    <GluuText variant="span" disableThemeColor>
+                      {emptyMessage ?? defaultEmptyMessage}
+                    </GluuText>
                   </td>
                 </tr>
               ) : (
