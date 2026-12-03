@@ -84,7 +84,7 @@ describe('fetchAllMetricEntries', () => {
     expect(result.totalCount).toBe(total)
   })
 
-  it('stops on an empty page even when the reported total is larger', async () => {
+  it('stops on a short page even when the reported total is larger', async () => {
     const calls: GetMetricEntriesParams[] = []
     const fetcher = (params: GetMetricEntriesParams): Promise<MetricEntryPagedResult> => {
       calls.push(params)
@@ -99,7 +99,7 @@ describe('fetchAllMetricEntries', () => {
 
     const result = await fetchAllMetricEntries(BASE_PARAMS, { fetcher })
 
-    expect(calls).toHaveLength(2)
+    expect(calls).toHaveLength(1)
     expect(result.entries).toHaveLength(1)
     expect(result.isTruncated).toBe(false)
   })

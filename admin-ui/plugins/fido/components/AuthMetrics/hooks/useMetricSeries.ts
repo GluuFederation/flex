@@ -54,7 +54,7 @@ const fetchAllMetricEntries = async (
     collected.push(...batch)
     totalCount = result?.totalEntriesCount ?? collected.length
 
-    if (batch.length === 0 || collected.length >= totalCount) {
+    if (batch.length < PAGE_SIZE.SERIES || collected.length >= totalCount) {
       return { entries: collected, totalCount, isTruncated: false }
     }
   }
