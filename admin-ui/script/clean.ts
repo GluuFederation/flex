@@ -1,7 +1,7 @@
 import { rmSync } from 'node:fs'
 import * as path from 'node:path'
 
-const repoRoot = path.resolve(__dirname, '..')
+const repoRoot = path.resolve(import.meta.dirname, '..')
 const paths = process.argv.slice(2)
 
 if (paths.length === 0) {
