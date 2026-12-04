@@ -8,7 +8,7 @@ import {
   regexForOrvalMutationHook,
   regexForOrvalQueryHook,
   regexForOrvalHookDecl,
-} from '../app/utils/regex'
+} from '../app/utils/regex.ts'
 
 const rootDir = process.cwd()
 const orvalDir = path.join(rootDir, 'jans_config_api_orval', 'src')

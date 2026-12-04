@@ -12,7 +12,7 @@ import {
   REGEX_NODE_MODULES_SEGMENT,
   REGEX_STYLE_IMPORT_TILDE_PREFIX,
   REGEX_VIRTUAL_MODULE_NULL_PREFIX,
-} from './app/utils/regex'
+} from './app/utils/regex.ts'
 import type { HmrContext, ViteDevServer } from 'vite'
 
 const timingPlugin = () => {
@@ -307,8 +307,10 @@ export default defineConfig(({ mode }) => {
       'process.env': JSON.stringify(processEnv),
       'process.env.NODE_ENV': JSON.stringify(nodeEnv),
     },
+    dev: {
+      sourcemap: { js: true, css: true },
+    },
     css: {
-      devSourcemap: true,
       preprocessorOptions: {
         scss: {
           silenceDeprecations: ['import', 'global-builtin', 'color-functions', 'if-function'],
