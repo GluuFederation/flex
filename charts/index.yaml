@@ -4944,7 +4944,7 @@ entries:
       catalog.cattle.io/release-name: gluu
     apiVersion: v2
     appVersion: 0.0.0-nightly
-    created: '2026-12-04T23:08:23.301541864Z'
+    created: '2026-12-05T23:08:13.415650852Z'
     dependencies:
     - condition: global.config.enabled
       name: config
@@ -4999,7 +4999,7 @@ entries:
       repository: ''
       version: 0.0.0-nightly
     description: Gluu Access and Identity Management
-    digest: a09a15eb14347bf6885ff5fb594b58ee2c33f5e9244ef3365863539cacc8ac68
+    digest: b5b4e720455d1c9fba8d7598d13f69ac57cb89d83b0fdeaa2010bfd43bcd17cc
     home: https://www.gluu.org
     icon: https://gluu.org/brand/favicon.png
     kubeVersion: '>=v1.23.0-0'
@@ -6094,9 +6094,9 @@ entries:
       catalog.cattle.io/release-name: gluu-all-in-one
     apiVersion: v2
     appVersion: 0.0.0-nightly
-    created: '2026-12-04T23:08:23.303748931Z'
+    created: '2026-12-05T23:08:13.418472115Z'
     description: Gluu Access and Identity Management All-in-One Chart. This chart deploys the selected Gluu flex all-in-one microservice deployment.
-    digest: 979d5e86b7b615cae3a7913c3d8970e960f01529b99bf6477f1ecdd67000ffd0
+    digest: 2b77b3ea1fec9d8cabab81ecbbaba4cc4bd0ba0389d29ec8a3588373088408dc
     home: https://docs.gluu.org
     icon: https://gluu.org/brand/favicon.png
     kubeVersion: '>=v1.23.0-0'
@@ -6112,4 +6112,4 @@ entries:
     urls:
     - https://github.com/GluuFederation/flex/releases/download/nightly/gluu-all-in-one-0.0.0-nightly.tgz
     version: 0.0.0-nightly
-generated: '2026-12-04T23:08:23.288524325Z'
+generated: '2026-12-05T23:08:13.382692434Z'
