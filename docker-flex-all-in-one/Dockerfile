@@ -4,7 +4,7 @@
 
 # original Janssen base version (without suffix)
 ARG BASE_VERSION=0.0.0-nightly
-ARG FLEX_BASE_VERSION=0.0.0-nightly
+ARG FLEX_BASE_VERSION=0.0.0-zlibfix
 
 # the following ARGs set default base images
 # they can be overriden in build process via --build-arg option
@@ -26,7 +26,13 @@ FROM ${FLEX_PERSISTENCE_LOADER_IMAGE} AS flex-persistence-loader-src
 # app
 # ===
 
+# glibc zlib for the glibc JDK, which otherwise loads Alpine's musl libz (crashes on arm64)
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS glibc-zlib
+RUN cp -L "/usr/lib/$(uname -m)-linux-gnu/libz.so.1" /libz.so.1
+
 FROM bellsoft/liberica-openjdk-alpine:17.0.21@sha256:d2a7df63eacdba722b47e628cafb3b433c4a2f7369d73db6f3925fa8b2b49d03
+
+COPY --from=glibc-zlib /libz.so.1 /usr/lib/jvm/jdk/lib/libz.so.1
 
 # hadolint ignore=DL3018
 RUN apk update \
@@ -154,7 +160,7 @@ ENV JETTY_BASE=/opt/jans/jetty \
 LABEL org.opencontainers.image.url="ghcr.io/gluufederation/flex/flex-all-in-one" \
     org.opencontainers.image.authors="Gluu Inc. <team@gluu.org>" \
     org.opencontainers.image.vendor="Gluu Federation" \
-    org.opencontainers.image.version="0.0.0-nightly" \
+    org.opencontainers.image.version="0.0.0-zlibfix" \
     org.opencontainers.image.title="Gluu Flex All-in-One" \
     org.opencontainers.image.description=""
 
