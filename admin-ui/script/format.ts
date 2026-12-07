@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { spawn, ChildProcess } from 'node:child_process'
-import { REGEX_PRETTIER_TIMESTAMP, REGEX_PRETTIER_FILE_PATH } from '../app/utils/regex.ts'
+import { REGEX_PRETTIER_TIMESTAMP, REGEX_PRETTIER_FILE_PATH } from '../app/utils/regex'
 
 type FormatStats = {
   total: number

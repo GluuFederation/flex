@@ -14,7 +14,6 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
-    "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
     "paths": {
       "@/*": ["./app/*"],
@@ -43,7 +42,7 @@
     "app/types/**/*",
     "__mocks__/**/*",
     "jest/**/*",
-    "vite.config.ts"
+    "vite.config.mts"
   ],
   "exclude": ["node_modules", "dist"]
 }

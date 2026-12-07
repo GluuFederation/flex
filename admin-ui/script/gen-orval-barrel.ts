@@ -7,7 +7,7 @@ import {
   REGEX_ORVAL_EXPORT_TYPE_LIST,
   REGEX_ORVAL_INLINE_TYPE_PREFIX,
   REGEX_ORVAL_AS_SEPARATOR,
-} from '../app/utils/regex.ts'
+} from '../app/utils/regex'
 
 const rootDir = process.cwd()
 const orvalDir = path.join(rootDir, 'jans_config_api_orval', 'src')

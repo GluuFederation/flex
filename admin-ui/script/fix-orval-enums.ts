@@ -1,6 +1,6 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { REGEX_ORVAL_KEYOPS_ENUM } from '../app/utils/regex.ts'
+import { REGEX_ORVAL_KEYOPS_ENUM } from '../app/utils/regex'
 
 const rootDir = process.cwd()
 const orvalDir = path.join(rootDir, 'jans_config_api_orval', 'src')

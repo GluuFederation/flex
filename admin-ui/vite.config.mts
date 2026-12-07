@@ -4,15 +4,6 @@ import { defineConfig, loadEnv, type PluginOption } from 'vite'
 import react from '@vitejs/plugin-react'
 import wasm from 'vite-plugin-wasm'
 import { SondaVitePlugin } from 'sonda'
-import {
-  REGEX_BACKSLASH,
-  REGEX_CODE_BUILD_ASSET,
-  REGEX_FORWARD_SLASH,
-  REGEX_NODE_MODULES_PREFIX,
-  REGEX_NODE_MODULES_SEGMENT,
-  REGEX_STYLE_IMPORT_TILDE_PREFIX,
-  REGEX_VIRTUAL_MODULE_NULL_PREFIX,
-} from './app/utils/regex.ts'
 import type { HmrContext, ViteDevServer } from 'vite'
 
 const timingPlugin = () => {
@@ -32,6 +23,12 @@ const timingPlugin = () => {
 const HTTP_STATUS_FOUND = 302
 
 const REGEX_WASM_ASSET = /\.wasm$/
+const REGEX_BACKSLASH = /\\/g
+const REGEX_STYLE_IMPORT_TILDE_PREFIX = /^~(?=.)/
+const REGEX_NODE_MODULES_SEGMENT = /\/node_modules\//
+const REGEX_NODE_MODULES_PREFIX = /^.*\/node_modules\//
+const REGEX_VIRTUAL_MODULE_NULL_PREFIX = /^\0+/
+const REGEX_CODE_BUILD_ASSET = /\.(?:m?js|css|wasm)$/
 
 const basePathRedirectPlugin = (base: string) => {
   return {
@@ -188,7 +185,7 @@ const isVendorModule = (id: string): boolean => getVendorPackageName(id) !== nul
 
 const getVendorFallbackChunkName = (id: string): string | null => {
   const pkg = getVendorPackageName(id)
-  return pkg === null ? null : `vendor-${pkg.replace('@', '').replace(REGEX_FORWARD_SLASH, '-')}`
+  return pkg === null ? null : `vendor-${pkg.replace('@', '').replaceAll('/', '-')}`
 }
 
 type VendorChunkGroup = {

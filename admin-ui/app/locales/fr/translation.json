@@ -1746,6 +1746,7 @@
     "view_scope": "Voir la Portée",
     "view_webhook": "Voir le Webhook",
     "edit_script": "Modifier le script personnalisé",
+    "view_script": "Voir le script personnalisé",
     "authentication": "Authentification",
     "filters": "Filtres",
     "expiration_date": "Date d'expiration",
