@@ -3,7 +3,7 @@
 # ==============
 
 # original Janssen base version (without suffix)
-ARG BASE_VERSION=0.0.0-nightly
+ARG BASE_VERSION=2.7.0-2
 ARG FLEX_BASE_VERSION=0.0.0-zlibfix
 
 # the following ARGs set default base images

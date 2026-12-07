@@ -1,4 +1,4 @@
-FROM ghcr.io/janssenproject/jans/persistence-loader:0.0.0-nightly
+FROM ghcr.io/janssenproject/jans/persistence-loader:2.7.0-2
 
 # ===========
 # Assets sync
