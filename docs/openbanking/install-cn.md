@@ -88,7 +88,7 @@ Use the listing below for a detailed estimation of the minimum required resource
               nginx.ingress.kubernetes.io/auth-tls-pass-certificate-to-upstream: "true"
       ```
 
-      These annotations enable [client certificate authentication](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/annotations/#client-certificate-authentication) for the FQDN. ingress-nginx applies client certificate settings per host, so nginx requests a client certificate on every endpoint of the FQDN. `optional_no_ca` means the handshake never fails, so endpoints other than token and register work with or without a certificate. The protected ingresses return `403` unless the certificate verifies against `ca.crt`. If you install in a namespace other than `gluu`, change `auth-tls-secret` to `<namespace>/tls-ob-ca-certificates`, and set `controller.scope.namespace` in the dedicated controller step below to the same namespace.
+      These annotations enable [client certificate authentication](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/annotations/#client-certificate-authentication) for the FQDN. ingress-nginx applies client certificate settings per host, so nginx requests a client certificate on every endpoint of the FQDN. `optional_no_ca` tolerates certificates from an untrusted CA, so endpoints other than token and register work without a certificate or with one nginx cannot chain to `ca.crt`. Other certificate errors, such as an expired certificate, still fail the handshake with `400` on every endpoint of the FQDN. The protected ingresses return `403` unless the certificate verifies against `ca.crt`. If you install in a namespace other than `gluu`, change `auth-tls-secret` to `<namespace>/tls-ob-ca-certificates`, and in the dedicated controller step below use the same namespace for `-n`, `controller.scope.namespace` and the service lookup.
 
       Do not add these annotations to `nginx-ingress.ingress.additionalAnnotations`, as that applies them to every ingress.
 
@@ -101,10 +101,10 @@ Use the listing below for a detailed estimation of the minimum required resource
       ```
 
       !!! warning
-          These settings apply to every Ingress served by that controller. Anyone who can create an Ingress for it can inject nginx configuration and read the controller's secrets. Do not enable them on a shared controller. Install a dedicated ingress-nginx controller for Gluu with its own IngressClass, limited to the `gluu` namespace, and point the chart at it. An IngressClass does not restrict who can use it, so allow only trusted principals to create Ingresses in the `gluu` namespace:
+          These settings apply to every Ingress served by that controller. Anyone who can create an Ingress for it can inject nginx configuration and read the controller's secrets. Do not enable them on a shared controller. Install a dedicated ingress-nginx controller for Gluu with its own IngressClass, in and limited to the `gluu` namespace so it also watches its own ConfigMap, and point the chart at it. An IngressClass does not restrict who can use it, so allow only trusted principals to create Ingresses in the `gluu` namespace:
 
           ```bash
-          helm install ingress-nginx-gluu ingress-nginx/ingress-nginx -n ingress-nginx-gluu --create-namespace \
+          helm install ingress-nginx-gluu ingress-nginx/ingress-nginx -n gluu --create-namespace \
             --set controller.ingressClassResource.name=nginx-gluu \
             --set controller.ingressClassResource.controllerValue=k8s.io/ingress-nginx-gluu \
             --set controller.ingressClass=nginx-gluu \
@@ -123,7 +123,7 @@ Use the listing below for a detailed estimation of the minimum required resource
           The dedicated controller gets its own load balancer address. Before installing Gluu, point the FQDN DNS record, `global.lbIp` and `config.configmap.lbAddr` at it:
 
           ```bash
-          kubectl get svc ingress-nginx-gluu-controller -n ingress-nginx-gluu --output jsonpath='{.status.loadBalancer.ingress[0]}'
+          kubectl get svc ingress-nginx-gluu-controller -n gluu --output jsonpath='{.status.loadBalancer.ingress[0]}'
           ```
 
   - Enable HTTPS
