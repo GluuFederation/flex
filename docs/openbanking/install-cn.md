@@ -101,7 +101,7 @@ Use the listing below for a detailed estimation of the minimum required resource
       ```
 
       !!! warning
-          These settings apply to every Ingress served by that controller. Anyone who can create an Ingress for it can inject nginx configuration and read the controller's secrets. Do not enable them on a shared controller. Install a dedicated ingress-nginx controller for Gluu with its own IngressClass, and point the chart at it:
+          These settings apply to every Ingress served by that controller. Anyone who can create an Ingress for it can inject nginx configuration and read the controller's secrets. Do not enable them on a shared controller. Install a dedicated ingress-nginx controller for Gluu with its own IngressClass, limited to the `gluu` namespace, and point the chart at it. An IngressClass does not restrict who can use it, so allow only trusted principals to create Ingresses in the `gluu` namespace:
 
           ```bash
           helm install ingress-nginx-gluu ingress-nginx/ingress-nginx -n ingress-nginx-gluu --create-namespace \
@@ -109,13 +109,21 @@ Use the listing below for a detailed estimation of the minimum required resource
             --set controller.ingressClassResource.controllerValue=k8s.io/ingress-nginx-gluu \
             --set controller.ingressClass=nginx-gluu \
             --set controller.allowSnippetAnnotations=true \
-            --set controller.config.annotations-risk-level=Critical
+            --set controller.config.annotations-risk-level=Critical \
+            --set controller.scope.enabled=true \
+            --set controller.scope.namespace=gluu
           ```
 
           ```yaml
           nginx-ingress:
             ingress:
               ingressClassName: nginx-gluu
+          ```
+
+          The dedicated controller gets its own load balancer address. Before installing Gluu, point the FQDN DNS record, `global.lbIp` and `config.configmap.lbAddr` at it:
+
+          ```bash
+          kubectl get svc ingress-nginx-gluu-controller -n ingress-nginx-gluu --output jsonpath='{.status.loadBalancer.ingress[0]}'
           ```
 
   - Enable HTTPS
