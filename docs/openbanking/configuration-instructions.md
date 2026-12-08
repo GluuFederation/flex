@@ -44,7 +44,7 @@ Create a client at the internal OP with:
 
 | Property | Required | Value |
 |---|---|---|
-| `redirect_url` | yes | Authorization endpoint of the internal OP with `client_id`, `redirect_uri`, `scope` (include `openid`) and any extra parameters such as `acr_values`. `state`, `nonce` and PKCE values in it are ignored. |
+| `redirect_url` | yes | Authorization endpoint of the internal OP with `client_id`, `redirect_uri`, `response_type` (`code`), `scope` (include `openid`) and any extra parameters such as `acr_values`. `state`, `nonce` and PKCE values in it are ignored, and `response_type` is always sent as `code`. |
 | `op_issuer` | yes | Issuer of the internal OP. The token endpoint and JWKS are read from its discovery document. |
 | `op_client_secret` | yes | Client secret of the AS at the internal OP. Keep it hidden. |
 | `op_intent_claim` | no | `id_token` claim that must equal `openbanking_intent_id`, so the OP confirms which intent the user consented to. |
@@ -58,6 +58,30 @@ https://idp.example.org/authorize?client_id=ob-as&redirect_uri=https%3A%2F%2F<FQ
 ```
 
 Update the properties with `jans-cli` or `curl` as described above. The script reloads on the next script refresh.
+
+With `curl`, read the script, change only its properties and send it back. This keeps the script body and its other properties. Get a token with the `https://jans.io/oauth/config/scripts.write` scope as shown in [Managing scripts with CURL](curl.md), then:
+
+```bash
+TOKEN=<access_token>
+API=https://<FQDN>/jans-config-api/api/v1/config/scripts
+
+curl -s "$API/inum/A51E-76DA" -H "Authorization: Bearer $TOKEN" \
+  --cert client.crt --key client.key > ob-script.json
+
+jq --arg issuer "https://idp.example.org" --arg secret "<client secret>" '
+  def setprop($k; $v; $hide):
+    if any(.configurationProperties[]; .value1 == $k)
+    then .configurationProperties |= map(if .value1 == $k then .value2 = $v | .hide = $hide else . end)
+    else .configurationProperties += [{"value1": $k, "value2": $v, "hide": $hide}]
+    end;
+  setprop("op_issuer"; $issuer; false) | setprop("op_client_secret"; $secret; true) | .revision += 1
+' ob-script.json > ob-script-updated.json
+
+curl -s -X PUT "$API" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  --cert client.crt --key client.key --data @ob-script-updated.json
+```
+
+Delete `ob-script.json` and `ob-script-updated.json` afterwards; the second file holds the client secret.
 
 !!! note "Upgrades"
     On Cloud-Native upgrades the persistence loader replaces Open Banking scripts that still match a shipped version and adds missing properties such as `op_issuer` and `op_client_secret`. Scripts that were modified locally are left as they are and a warning is logged; set `CN_OB_FORCE_SCRIPTS_UPGRADE` on the persistence job to replace them:
