@@ -397,19 +397,15 @@ spec:
     - path:
         type: PathPrefix
         value: /jans-auth/restv1/token
-    filters:
-    - type: URLRewrite
-      urlRewrite:
-        path:
-          type: ReplacePrefixMatch
-          replacePrefixMatch: /restv1/token
     {{- if $nginxClientCert }}
+    filters:
     - type: ExtensionRef
       extensionRef:
         group: gateway.nginx.org
         kind: SnippetsFilter
         name: {{ .Release.Name }}-nginx-{{ if $tokenCertOptional }}client-cert{{ else }}verify-client{{ end }}
     {{- else if $stripClientCert }}
+    filters:
     - type: RequestHeaderModifier
       requestHeaderModifier:
         remove:
@@ -428,19 +424,15 @@ spec:
     - path:
         type: PathPrefix
         value: /jans-auth/restv1/register
-    filters:
-    - type: URLRewrite
-      urlRewrite:
-        path:
-          type: ReplacePrefixMatch
-          replacePrefixMatch: /restv1/register
     {{- if $nginxClientCert }}
+    filters:
     - type: ExtensionRef
       extensionRef:
         group: gateway.nginx.org
         kind: SnippetsFilter
         name: {{ .Release.Name }}-nginx-verify-client
     {{- else if $stripClientCert }}
+    filters:
     - type: RequestHeaderModifier
       requestHeaderModifier:
         remove:
