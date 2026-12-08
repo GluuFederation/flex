@@ -69,7 +69,7 @@ Use the listing below for a detailed estimation of the minimum required resource
                 - name: regcred
         ```
 
-  - mTLS is enabled by default in `openbanking-values.yaml` for `/jans-auth/restv1/token` and `/jans-auth/restv1/register` only. All other endpoints stay on plain TLS under the same FQDN:
+  - mTLS is enabled by default in `openbanking-values.yaml` for `/jans-auth/restv1/token` and `/jans-auth/restv1/register` only. Other endpoints on the same FQDN do not require a client certificate:
       ```yaml
       global:
         auth-server:
@@ -77,18 +77,18 @@ Use the listing below for a detailed estimation of the minimum required resource
             authServerProtectedToken: true
             authServerProtectedRegister: true
             authServerProtectedTokenAdditionalAnnotations:
-              nginx.ingress.kubernetes.io/auth-tls-verify-client: "optional"
+              nginx.ingress.kubernetes.io/auth-tls-verify-client: "optional_no_ca"
               nginx.ingress.kubernetes.io/auth-tls-secret: "gluu/tls-ob-ca-certificates"
               nginx.ingress.kubernetes.io/auth-tls-verify-depth: "10"
               nginx.ingress.kubernetes.io/auth-tls-pass-certificate-to-upstream: "true"
             authServerProtectedRegisterAdditionalAnnotations:
-              nginx.ingress.kubernetes.io/auth-tls-verify-client: "optional"
+              nginx.ingress.kubernetes.io/auth-tls-verify-client: "optional_no_ca"
               nginx.ingress.kubernetes.io/auth-tls-secret: "gluu/tls-ob-ca-certificates"
               nginx.ingress.kubernetes.io/auth-tls-verify-depth: "10"
               nginx.ingress.kubernetes.io/auth-tls-pass-certificate-to-upstream: "true"
       ```
 
-      These annotations enable [client certificate authentication](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/annotations/#client-certificate-authentication) on the two protected ingresses. `optional` lets other endpoints work without a client certificate, while the protected ingresses return `403` when no valid certificate is presented. If you install in a namespace other than `gluu`, change `auth-tls-secret` to `<namespace>/tls-ob-ca-certificates`.
+      These annotations enable [client certificate authentication](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/annotations/#client-certificate-authentication) for the FQDN. ingress-nginx applies client certificate settings per host, so nginx requests a client certificate on every endpoint of the FQDN. `optional_no_ca` means the handshake never fails, so endpoints other than token and register work with or without a certificate. The protected ingresses return `403` unless the certificate verifies against `ca.crt`. If you install in a namespace other than `gluu`, change `auth-tls-secret` to `<namespace>/tls-ob-ca-certificates`.
 
       Do not add these annotations to `nginx-ingress.ingress.additionalAnnotations`, as that applies them to every ingress.
 
