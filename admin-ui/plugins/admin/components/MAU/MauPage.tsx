@@ -1,6 +1,5 @@
 import React, { useState, useMemo, useCallback } from 'react'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { InfoOutlined, WarningAmberOutlined } from '@/components/icons'
 import { Row, Col, Alert, GluuPageContent } from 'Components'
 import { useTranslation } from 'react-i18next'
 import { MOBILE_MEDIA_QUERY } from '@/constants'
@@ -145,14 +144,12 @@ const MauPage: React.FC = () => {
 
             {isError && (
               <Alert color="danger" className={mauClasses.sectionSpacing} fade={false}>
-                <WarningAmberOutlined fontSize="small" className={mauClasses.alertIcon} />
                 {t('messages.error_loading_data')}
               </Alert>
             )}
 
             {!isLoading && !isError && !hasData && (
               <Alert color="info" className={mauClasses.sectionSpacing} fade={false}>
-                <InfoOutlined fontSize="small" className={mauClasses.alertIcon} />
                 {t('messages.no_mau_data')}
               </Alert>
             )}

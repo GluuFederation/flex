@@ -1342,6 +1342,7 @@
     "status_unknown": "Desconocido",
     "no_mau_data": "No hay datos disponibles para el período seleccionado.",
     "error_loading_data": "Ocurrió un error al cargar los datos. Por favor, inténtelo de nuevo.",
+    "load_failed_title": "No se pudieron cargar los datos",
     "client_load_failed": "No se pudo cargar este cliente. Verifique que el servidor esté disponible e inténtelo de nuevo.",
     "scope_clients_load_failed": "No se pudieron cargar los clientes de este ámbito. Verifique que el servidor esté disponible e inténtelo de nuevo.",
     "client_scopes_load_failed": "No se pudieron cargar los ámbitos de este cliente. Verifique que el servidor esté disponible e inténtelo de nuevo.",
