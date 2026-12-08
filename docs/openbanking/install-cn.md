@@ -92,12 +92,14 @@ Use the listing below for a detailed estimation of the minimum required resource
 
       Do not add these annotations to `nginx-ingress.ingress.additionalAnnotations`, as that applies them to every ingress.
 
-  - The protected ingresses use the `configuration-snippet` annotation. ingress-nginx must allow it, otherwise the ingresses are rejected:
+  - The protected ingresses use the `configuration-snippet` annotation. ingress-nginx must allow it, otherwise the ingresses are rejected. FAPI 1.0 Advanced also limits TLS 1.2 to four cipher suites:
       ```yaml
       controller:
         allowSnippetAnnotations: true
         config:
           annotations-risk-level: Critical
+          ssl-protocols: "TLSv1.2 TLSv1.3"
+          ssl-ciphers: "ECDHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384"
       ```
 
       !!! warning
@@ -110,6 +112,8 @@ Use the listing below for a detailed estimation of the minimum required resource
             --set controller.ingressClass=nginx-gluu \
             --set controller.allowSnippetAnnotations=true \
             --set controller.config.annotations-risk-level=Critical \
+            --set controller.config.ssl-protocols="TLSv1.2 TLSv1.3" \
+            --set controller.config.ssl-ciphers="ECDHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384" \
             --set controller.scope.enabled=true \
             --set controller.scope.namespace=gluu  # the namespace Gluu is installed in
           ```
