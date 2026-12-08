@@ -18,7 +18,9 @@ import appleTouchIcon from '../images/favicons/apple-touch-icon.png'
 import favicon32x32 from '../images/favicons/favicon-32x32.png'
 import favicon16x16 from '../images/favicons/favicon-16x16.png'
 
-const MobileBottomNav = lazy(() => import('@/components/MobileBottomNav/MobileBottomNav'))
+const MobileBottomNav = lazy(() =>
+  import('@/components/MobileBottomNav/MobileBottomNav').catch(() => ({ default: () => null })),
+)
 
 interface FavIcon {
   rel: string
