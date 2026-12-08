@@ -29,24 +29,36 @@ Login with this ACR is refused until `auth_mode` and the properties of that mode
 
 In both modes:
 
-* The TPP sends a signed request object carrying `claims.id_token.openbanking_intent_id`. The script verifies its signature with the TPP keys and requires `client_id` in it to match the request and `exp` to be in the future.
-* A session authorizes one intent. The post-authentication script `ob_intent_post_authn` (inum `B0B1-7A3E`) is attached to clients registered through DCR and forces authentication and consent again when a session is reused for another intent.
+* The TPP sends a signed request object carrying `claims.id_token.openbanking_intent_id`. The script verifies its signature with the TPP keys and the FAPI rules below.
+* A session authorizes one request object. The post-authentication script `ob_intent_post_authn` (inum `B0B1-7A3E`) is attached to clients registered through DCR and forces authentication and consent again when a session is reused for another or an expired request object.
 * `openbanking_intent_id` is added to the id_token, the access token and the introspection response. It is stored with the grant's tokens, so tokens obtained with a refresh token keep it after the session ends.
 * The id_token `sub` is the intent id.
 * This ACR reads the intent from the `request` parameter, so it does not work with pushed authorization requests (`request_uri`), although PAR itself stays enabled (see [PAR and JARM](par-jarm.md)).
 * Neither mode checks the intent against the bank's consent store. The consent page in local mode, or the internal OP in external mode, must check that the intent exists, belongs to the TPP and is awaiting authorisation, and must record the decision.
 
-!!! warning "FAPI settings apply to every client"
-    The persistence loader applies these settings once, on install or on the first upgrade with this version, and records `ob_fapi_config_applied` so later changes are kept:
+### FAPI enforcement
 
-    * `fapiCompatibility` and `forceSignedRequestObject`: every authorization request needs a signed request object.
-    * `tokenEndpointAuthMethodsSupported`: only `private_key_jwt` and `tls_client_auth`.
-    * `tokenEndpointAuthSigningAlgValuesSupported` and `requestObjectSigningAlgValuesSupported`: `PS256` and `ES256`.
-    * `idTokenSigningAlgValuesSupported` and `authorizationSigningAlgValuesSupported`: `PS256`.
-    * `defaultSignatureAlgorithm`: `PS256`.
-    * `requirePkce`: `false`. FAPI 1.0 Advanced needs PKCE only with PAR, where it is still enforced.
+FAPI 1.0 Advanced is enforced per TPP client, so the Admin UI, `jans-cli` and other clients of this server work normally.
 
-    They apply to all clients of this server, not only TPPs. Other clients, including ones that use `client_secret_basic` or send no request object, must be changed accordingly.
+* DCR allows only the `code` and `id_token` response types and pins every TPP client to `PS256` for the id_token, access token and JARM response, `PS256` or `ES256` for the request object and the `private_key_jwt` assertion, and the `urn:openbanking:psd2:sca` ACR as the only authorized one.
+* The `urn:openbanking:psd2:sca` script refuses an authorization request unless its signed request object (`PS256` or `ES256`) has `client_id`, `aud` with the issuer, `exp`, `nbf` at most 60 minutes old and at most 60 minutes before `exp`, `scope`, `nonce`, `redirect_uri`, and `response_type` `code id_token`, or `code` with `response_mode=jwt`. A `redirect_uri`, `state` or `response_mode` query parameter must equal the one in the request object, and `response_mode=query` is refused.
+* A DCR update (`PUT`) must carry the software statement. The same settings and scripts are applied again, inline `jwks` is dropped so the keys at the SSA `org_jwks_endpoint` are used, and scopes the SSA roles no longer allow are removed. An update cannot add scopes; register again for a new role.
+* The post-authentication script `B0B1-7A3E` is part of this enforcement: keep it enabled, and do not attach other post-authentication scripts to TPP clients.
+* An `acr` requested in `claims.id_token` other than `urn:openbanking:psd2:sca` makes the authorization fail.
+* Clients registered through DCR (those with script `CABA-2222` or `D3C1-2E4C`) are restricted to this ACR and to exactly the OB scripts on every start of the persistence loader. Inline `jwks` is dropped when a `jwks_uri` is set, and each unset id_token, access token and JARM signing alg becomes `PS256`.
+
+On Cloud-Native installs the persistence loader applies these server settings once, on install or on the first upgrade with this version, and records `ob_auth_config_applied` so later changes are kept:
+
+* `fapiCompatibility` and `forceSignedRequestObject`: `false`. Both are server-wide and would refuse every client that sends no request object.
+* `tokenEndpointAuthSigningAlgValuesSupported` and `requestObjectSigningAlgValuesSupported` include `PS256` and `ES256`; `idTokenSigningAlgValuesSupported` and `authorizationSigningAlgValuesSupported` include `PS256`; `tokenEndpointAuthMethodsSupported` includes `private_key_jwt` and `tls_client_auth`.
+* `requirePkce`: `false`. FAPI 1.0 Advanced needs PKCE only with PAR, which this ACR refuses.
+* The `ciba`, `device_authz`, `ssa` and `client_id_metadata_document` feature flags are removed. `jans-cli` and the TUI must use a client id and secret, not the device flow, and the Admin UI SSA pages do not work.
+
+New VM installs get the same settings. On an existing VM install, change them with `jans-cli` or `curl`.
+
+### Admin UI
+
+Script inum `A51E-76DA` is the Open Banking script here, so the `basic` ACR the Admin UI uses by default does not exist. Set `GLUU_ADMIN_UI_AUTH_METHOD` to `simple_password_auth`, the built-in password login, or to another ACR enabled on this server. In the Helm chart, set it under `admin-ui.usrEnvs.normal`.
 
 ### Local mode
 
