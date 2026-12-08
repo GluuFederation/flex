@@ -973,6 +973,8 @@ global:
       webfingerEnabled: true
       # -- Enable mTLS on Auth server endpoint /jans-auth/restv1/token.
       authServerProtectedToken: false
+      # -- Let /jans-auth/restv1/token accept requests without a client certificate (nginx only). A verified certificate is still forwarded; the server must refuse tokens for clients that need mTLS.
+      authServerProtectedTokenCertOptional: false
       # -- Enable mTLS on Auth server endpoint /jans-auth/restv1/register.
       authServerProtectedRegister: false
       # -- Enable endpoint /.well-known/lock-server-configuration (if enabled, global.auth-server.lockEnabled must be enabled)

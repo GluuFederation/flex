@@ -60,6 +60,10 @@ New VM installs get the same settings. On an existing VM install, change them wi
 
 The Admin UI's default ACR, `agama_org.gluu.agama.pw.main`, needs the Agama script and its password flow project, which this setup does not enable or deploy, and `basic` does not exist because script inum `A51E-76DA` is the Open Banking script. Set `GLUU_ADMIN_UI_AUTH_METHOD` to `simple_password_auth`, the built-in password login, or to another ACR enabled on this server. In the Helm chart, set it under `admin-ui.usrEnvs.normal`. The variable applies only when the Admin UI configuration is first created; an existing configuration keeps its stored `acrValues`. To change it there, send `acrValues` to the config-api `PUT /admin-ui/config` endpoint (scope `https://jans.io/oauth/jans-auth-server/config/adminui/properties.write`).
 
+The Admin UI exchanges its authorization code in the browser, so it has no client certificate. `openbanking-values.yaml` sets `global.auth-server.ingress.authServerProtectedTokenCertOptional: true`: nginx no longer returns 403 at `/jans-auth/restv1/token` when there is no certificate. The OB update-token script refuses access tokens for OB clients without a certificate verified by nginx, so TPP tokens stay certificate-bound. `/jans-auth/restv1/register` still requires a certificate. This option applies to the nginx ingress only.
+
+When `authServerProtectedToken` or `authServerProtectedRegister` is on, the nginx auth server ingresses forward a client certificate in `X-ClientCert` only after nginx verified it, and drops client-supplied `X-ClientCert`, `X-Forwarded-Client-Cert` and `X-Forwarded-Tls-Client-Cert` headers. The auth server trusts these headers, so a forged one could otherwise authenticate as a `tls_client_auth` client. The Gateway API routes and the `gluu-all-in-one` chart do not have this change.
+
 ### Local mode
 
 Step 1 is the server login page (`/login.xhtml`), checked against local users. Step 2 is the consent page `/ob/consent.xhtml`, which shows the TPP name and the intent id. **Allow** completes the authorization; **Deny** returns `access_denied` to the TPP.

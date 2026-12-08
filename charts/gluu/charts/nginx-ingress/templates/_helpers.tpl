@@ -30,3 +30,14 @@ Create chart name and version as used by the chart label.
 {{- define "nginx-ingress.chart" -}}
 {{- printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
+
+{{/*
+Forward only a client certificate nginx verified; drop client-supplied certificate headers.
+*/}}
+{{- define "nginx-ingress.clientCertSnippet" -}}
+set $jans_client_cert "";
+if ($ssl_client_verify = SUCCESS) {set $jans_client_cert $ssl_client_escaped_cert;}
+proxy_set_header X-ClientCert $jans_client_cert;
+proxy_set_header X-Forwarded-Client-Cert "";
+proxy_set_header X-Forwarded-Tls-Client-Cert "";
+{{- end -}}

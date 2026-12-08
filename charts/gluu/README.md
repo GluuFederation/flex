@@ -434,6 +434,7 @@ Kubernetes: `>=v1.23.0-0`
 | global.auth-server.ingress.authServerProtectedRegisterAdditionalAnnotations | object | `{}` | Auth server protected register ingress resource additional annotations. |
 | global.auth-server.ingress.authServerProtectedRegisterLabels | object | `{}` | Auth server protected token ingress resource labels. key app is taken |
 | global.auth-server.ingress.authServerProtectedToken | bool | `false` | Enable mTLS on Auth server endpoint /jans-auth/restv1/token. |
+| global.auth-server.ingress.authServerProtectedTokenCertOptional | bool | `false` | Let /jans-auth/restv1/token accept requests without a client certificate (nginx only). A verified certificate is still forwarded; the server must refuse tokens for clients that need mTLS. |
 | global.auth-server.ingress.authServerProtectedTokenAdditionalAnnotations | object | `{}` | Auth server protected token ingress resource additional annotations. |
 | global.auth-server.ingress.authServerProtectedTokenLabels | object | `{}` | Auth server protected token ingress resource labels. key app is taken |
 | global.auth-server.ingress.authzenAdditionalAnnotations | object | `{}` | authzen config ingress resource additional annotations. |
