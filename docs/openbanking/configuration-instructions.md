@@ -58,7 +58,7 @@ New VM installs get the same settings. On an existing VM install, change them wi
 
 ### Admin UI
 
-Script inum `A51E-76DA` is the Open Banking script here, so the `basic` ACR the Admin UI uses by default does not exist. Set `GLUU_ADMIN_UI_AUTH_METHOD` to `simple_password_auth`, the built-in password login, or to another ACR enabled on this server. In the Helm chart, set it under `admin-ui.usrEnvs.normal`. The variable applies only when the Admin UI configuration is first created; an existing configuration keeps its stored `acrValues`. To change it there, send `acrValues` to the config-api `PUT /admin-ui/config` endpoint (scope `https://jans.io/oauth/jans-auth-server/config/adminui/properties.write`).
+The Admin UI's default ACR, `agama_org.gluu.agama.pw.main`, needs the Agama script and its password flow project, which this setup does not enable or deploy, and `basic` does not exist because script inum `A51E-76DA` is the Open Banking script. Set `GLUU_ADMIN_UI_AUTH_METHOD` to `simple_password_auth`, the built-in password login, or to another ACR enabled on this server. In the Helm chart, set it under `admin-ui.usrEnvs.normal`. The variable applies only when the Admin UI configuration is first created; an existing configuration keeps its stored `acrValues`. To change it there, send `acrValues` to the config-api `PUT /admin-ui/config` endpoint (scope `https://jans.io/oauth/jans-auth-server/config/adminui/properties.write`).
 
 ### Local mode
 
