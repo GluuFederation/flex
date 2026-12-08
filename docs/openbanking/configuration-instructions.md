@@ -64,7 +64,15 @@ Script inum `A51E-76DA` is the Open Banking script here, so the `basic` ACR the 
 
 Step 1 is the server login page (`/login.xhtml`), checked against local users. Step 2 is the consent page `/ob/consent.xhtml`, which shows the TPP name and the intent id. **Allow** completes the authorization; **Deny** returns `access_denied` to the TPP.
 
-The consent page ships in the Cloud-Native auth-server image at `/opt/jans/jetty/jans-auth/custom/pages/ob/consent.xhtml`. On a VM install copy [`docker-auth-server/pages/ob/consent.xhtml`](https://github.com/GluuFederation/openbanking/blob/main/docker-auth-server/pages/ob/consent.xhtml) from the openbanking repository to the same path, owned by the user that runs `jans-auth`. The shipped page shows only the TPP name and the intent id. Replace it with a page that reads the intent from the bank's consent API, shows the permissions and accounts, and records the decision. Keep the form id `consentForm` and the button ids `allow` and `deny`. To replace it on Kubernetes, mount a ConfigMap at that file with `subPath`, so the other custom pages stay in place. A `subPath` mount is not updated when the ConfigMap changes; restart the pod after a change.
+The consent page ships in the Cloud-Native auth-server image at `/opt/jans/jetty/jans-auth/custom/pages/ob/consent.xhtml`. The VM installer does not ship it. On a VM install, copy it out of the `gluufederation/openbanking-auth-server` image, which needs the same registry credentials as the Cloud-Native install, to the same path, owned by the user that runs `jans-auth`:
+
+```bash
+docker create --name ob-auth gluufederation/openbanking-auth-server:<tag>
+docker cp ob-auth:/opt/jans/jetty/jans-auth/custom/pages/ob/consent.xhtml .
+docker rm ob-auth
+```
+
+The shipped page shows only the TPP name and the intent id. Replace it with a page that reads the intent from the bank's consent API, shows the permissions and accounts, and records the decision. Keep the form id `consentForm` and the button ids `allow` and `deny`. To replace it on Kubernetes, mount a ConfigMap at that file with `subPath`, so the other custom pages stay in place. A `subPath` mount is not updated when the ConfigMap changes; restart the pod after a change.
 
 ### External mode
 
