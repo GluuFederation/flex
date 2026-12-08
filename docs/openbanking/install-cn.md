@@ -88,7 +88,7 @@ Use the listing below for a detailed estimation of the minimum required resource
               nginx.ingress.kubernetes.io/auth-tls-pass-certificate-to-upstream: "true"
       ```
 
-      These annotations enable [client certificate authentication](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/annotations/#client-certificate-authentication) for the FQDN. ingress-nginx applies client certificate settings per host, so nginx requests a client certificate on every endpoint of the FQDN. `optional_no_ca` means the handshake never fails, so endpoints other than token and register work with or without a certificate. The protected ingresses return `403` unless the certificate verifies against `ca.crt`. If you install in a namespace other than `gluu`, change `auth-tls-secret` to `<namespace>/tls-ob-ca-certificates`.
+      These annotations enable [client certificate authentication](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/annotations/#client-certificate-authentication) for the FQDN. ingress-nginx applies client certificate settings per host, so nginx requests a client certificate on every endpoint of the FQDN. `optional_no_ca` means the handshake never fails, so endpoints other than token and register work with or without a certificate. The protected ingresses return `403` unless the certificate verifies against `ca.crt`. If you install in a namespace other than `gluu`, change `auth-tls-secret` to `<namespace>/tls-ob-ca-certificates`, and set `controller.scope.namespace` in the dedicated controller step below to the same namespace.
 
       Do not add these annotations to `nginx-ingress.ingress.additionalAnnotations`, as that applies them to every ingress.
 
@@ -111,7 +111,7 @@ Use the listing below for a detailed estimation of the minimum required resource
             --set controller.allowSnippetAnnotations=true \
             --set controller.config.annotations-risk-level=Critical \
             --set controller.scope.enabled=true \
-            --set controller.scope.namespace=gluu
+            --set controller.scope.namespace=gluu  # the namespace Gluu is installed in
           ```
 
           ```yaml
