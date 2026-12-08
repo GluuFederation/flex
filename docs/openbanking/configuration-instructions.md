@@ -85,9 +85,12 @@ Update the properties with `jans-cli` or `curl` as described above. The script r
 With `curl`, read the script, change only its properties and send it back. The example below sets up `external` mode; for `local` mode set only `auth_mode`. This keeps the script body and its other properties. Get a token with the `https://jans.io/oauth/config/scripts.write` scope as shown in [Managing scripts with CURL](curl.md), then:
 
 ```bash
+read -rs -p "Internal OP client secret: " OP_SECRET && export OP_SECRET && echo
+```
+
+```bash
 TOKEN=<access_token>
 API=https://<FQDN>/jans-config-api/api/v1/config/scripts
-read -rs -p "Internal OP client secret: " OP_SECRET && export OP_SECRET && echo
 
 curl -s "$API/inum/A51E-76DA" -H "Authorization: Bearer $TOKEN" \
   --cert client.crt --key client.key \
@@ -97,16 +100,19 @@ curl -s "$API/inum/A51E-76DA" -H "Authorization: Bearer $TOKEN" \
     then .configurationProperties |= map(if .value1 == $k then .value2 = $v | .hide = $hide else . end)
     else .configurationProperties += [{"value1": $k, "value2": $v, "hide": $hide}]
     end;
-  setprop("auth_mode"; "external"; false)
+  if ($ENV.OP_SECRET // "") == "" then error("OP_SECRET is empty") else . end
+  | setprop("auth_mode"; "external"; false)
   | setprop("op_issuer"; $issuer; false) | setprop("op_client_secret"; $ENV.OP_SECRET; true) | .revision += 1
 ' \
-| curl -s -X PUT "$API" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  --cert client.crt --key client.key --data @-
+| { body=$(cat); [ -n "$body" ] && printf '%s' "$body" \
+  | curl -sf -o /dev/null -w '%{http_code}\n' -X PUT "$API" \
+    -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+    --cert client.crt --key client.key --data @-; }
 
 unset OP_SECRET
 ```
 
-The secret is read without echo and passed through the environment and a pipe, so it does not land in shell history, the process list or a file.
+Run the `read` block on its own first. The secret is read without echo and passed through the environment and a pipe, so it does not land in shell history, the process list or a file. The update is refused when the secret is empty, and the response, which contains the secret, is discarded; only the HTTP status is printed.
 
 !!! note "Upgrades"
     On Cloud-Native upgrades the persistence loader replaces Open Banking scripts that still match a shipped version, adds missing properties such as `auth_mode`, adds the `ob_intent_post_authn` script and attaches it to clients registered through DCR. Open Banking logins fail until `auth_mode` is set, so set it right after the upgrade. Scripts that were modified locally are left as they are and a warning is logged; set `CN_OB_FORCE_SCRIPTS_UPGRADE` on the persistence job to replace them:
