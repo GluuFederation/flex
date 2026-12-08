@@ -674,8 +674,8 @@ gateway-api:
       annotations: {}
   # -- Configuration for HTTPRoute and its related resources
   routes:
-    # -- Keep X-Forwarded-Client-Cert and X-Forwarded-Tls-Client-Cert on auth server routes (X-ClientCert is always removed). Set only when the gateway itself verifies client certificates and sets or sanitizes these headers; the auth server trusts them as the client's certificate.
-    trustClientCertHeaders: false
+    # -- Client certificate headers to keep on auth server routes, e.g. [X-Forwarded-Client-Cert]. X-ClientCert and unlisted X-Forwarded-Client-Cert or X-Forwarded-Tls-Client-Cert are removed. List only headers the gateway itself sets or sanitizes after verifying the client certificate; the auth server trusts them as the client's certificate.
+    trustedClientCertHeaders: []
     # -- Specific labels for the HTTPRoute resource
     labels: {}
     # -- Specific annotations for the HTTPRoute resource

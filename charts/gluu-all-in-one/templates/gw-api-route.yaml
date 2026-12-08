@@ -40,7 +40,8 @@
 {{- $authServerProtectedRegister := or $routes.authServerProtectedRegister (index .Values "auth-server" "ingress" "authServerProtectedRegister") -}}
 {{- $nginxClientCert := and (eq $className "nginx") $gateway.verifyClientCertProtection (index .Values "gateway-api" "additionalConfig" "nginx" "enableClientCertSnippets") -}}
 {{- $tokenCertOptional := index .Values "auth-server" "ingress" "authServerProtectedTokenCertOptional" -}}
-{{- $stripClientCert := not $routes.trustClientCertHeaders -}}
+{{- $trustedCertHeaders := list -}}
+{{- range ($routes.trustedClientCertHeaders | default list) }}{{ $trustedCertHeaders = append $trustedCertHeaders (lower .) }}{{ end -}}
 {{- $lockConfigEnabled := or $routes.lockConfigEnabled (index .Values "auth-server" "ingress" "lockConfigEnabled") -}}
 {{- $govopsTraceConfigEnabled := or $routes.govopsTraceConfigEnabled (index .Values "auth-server" "ingress" "govopsTraceConfigEnabled") -}}
 {{- $lockAuditEnabled := $routes.lockAuditEnabled -}}
@@ -344,9 +345,10 @@ spec:
       requestHeaderModifier:
         remove:
         - X-ClientCert
-        {{- if $stripClientCert }}
-        - X-Forwarded-Client-Cert
-        - X-Forwarded-Tls-Client-Cert
+        {{- range list "X-Forwarded-Client-Cert" "X-Forwarded-Tls-Client-Cert" }}
+        {{- if not (has (lower .) $trustedCertHeaders) }}
+        - {{ . }}
+        {{- end }}
         {{- end }}
     {{- end }}
     backendRefs:
@@ -432,9 +434,10 @@ spec:
       requestHeaderModifier:
         remove:
         - X-ClientCert
-        {{- if $stripClientCert }}
-        - X-Forwarded-Client-Cert
-        - X-Forwarded-Tls-Client-Cert
+        {{- range list "X-Forwarded-Client-Cert" "X-Forwarded-Tls-Client-Cert" }}
+        {{- if not (has (lower .) $trustedCertHeaders) }}
+        - {{ . }}
+        {{- end }}
         {{- end }}
     {{- end }}
     backendRefs:
@@ -461,9 +464,10 @@ spec:
       requestHeaderModifier:
         remove:
         - X-ClientCert
-        {{- if $stripClientCert }}
-        - X-Forwarded-Client-Cert
-        - X-Forwarded-Tls-Client-Cert
+        {{- range list "X-Forwarded-Client-Cert" "X-Forwarded-Tls-Client-Cert" }}
+        {{- if not (has (lower .) $trustedCertHeaders) }}
+        - {{ . }}
+        {{- end }}
         {{- end }}
     {{- end }}
     backendRefs:

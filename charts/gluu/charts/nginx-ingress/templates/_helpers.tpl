@@ -67,7 +67,7 @@ Annotations from .sources (later ones win) with .snippet put before any user con
 {{- define "nginx-ingress.certPathGuard" -}}
 {{- if . -}}
 set $jans_cert_required "";
-if ($uri ~ "^/jans-auth/restv1/({{ join "|" . }})(/|;|$)") {set $jans_cert_required "1";}
+if ($uri ~ "^/jans-auth(;[^/]*)?/restv1(;[^/]*)?/({{ join "|" . }})(/|;|$)") {set $jans_cert_required "1";}
 if ($ssl_client_verify != SUCCESS) {set $jans_cert_required "${jans_cert_required}1";}
 if ($jans_cert_required = "11") {return 403;}
 {{- end -}}
