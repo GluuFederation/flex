@@ -314,3 +314,14 @@ Obfuscate configuration schema (only if configuration key is available)
 
 {{/* end of helpers */}}
 {{- end }}
+
+{{/*
+Forward only a client certificate nginx verified; drop client-supplied certificate headers.
+*/}}
+{{- define "flex-all-in-one.clientCertSnippet" -}}
+set $jans_client_cert "";
+if ($ssl_client_verify = SUCCESS) {set $jans_client_cert $ssl_client_escaped_cert;}
+proxy_set_header X-ClientCert $jans_client_cert;
+proxy_set_header X-Forwarded-Client-Cert "";
+proxy_set_header X-Forwarded-Tls-Client-Cert "";
+{{- end -}}

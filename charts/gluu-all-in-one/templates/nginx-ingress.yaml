@@ -541,6 +541,10 @@ metadata:
 {{- if index .Values "nginx-ingress" "ingress" "additionalAnnotations" }}
 {{ toYaml (index .Values "nginx-ingress" "ingress" "additionalAnnotations") | indent 4 }}
 {{- end }}
+{{- if or (index .Values "auth-server" "ingress" "authServerProtectedToken") (index .Values "auth-server" "ingress" "authServerProtectedRegister") }}
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+{{ include "flex-all-in-one.clientCertSnippet" . | indent 6 }}
+{{- end }}
 spec:
   ingressClassName: {{ index .Values "nginx-ingress" "ingress" "ingressClassName" }}
 {{- if index .Values "nginx-ingress" "ingress" "tlsSecretName" }}

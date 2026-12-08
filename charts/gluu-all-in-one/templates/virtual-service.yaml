@@ -119,6 +119,11 @@ spec:
     match:
     - uri:
         prefix: "/jans-auth"
+    headers:
+      request:
+        remove:
+        - X-ClientCert
+        - X-Forwarded-Tls-Client-Cert
     route:
     - destination:
         host: {{ .Values.service.name }}.{{ .Release.Namespace }}.svc.cluster.local

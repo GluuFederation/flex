@@ -41,6 +41,8 @@ gateway:
     annotations: {}
 # -- Configuration for HTTPRoute and its related resources
 routes:
+  # -- Keep client-supplied X-ClientCert, X-Forwarded-Client-Cert and X-Forwarded-Tls-Client-Cert headers on auth server routes. Set only when the gateway itself verifies client certificates and sets these headers; the auth server trusts them as the client's certificate.
+  trustClientCertHeaders: false
   # The endpoint flags below supersede the matching global.<service>.ingress.* flags for Gateway API routes. Those ingress flags are still honoured as a deprecated fallback during the transition and will stop affecting HTTPRoutes in a future release.
   # -- Enable Admin UI endpoints /admin
   adminUiEnabled: true

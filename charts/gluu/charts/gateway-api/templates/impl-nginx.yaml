@@ -42,7 +42,31 @@ spec:
         if ($ssl_client_verify != SUCCESS) {
           return 403;
         }
-        proxy_set_header X-ClientCert $ssl_client_escaped_cert;
+        set $jans_client_cert "";
+        if ($ssl_client_verify = SUCCESS) {
+          set $jans_client_cert $ssl_client_escaped_cert;
+        }
+        proxy_set_header X-ClientCert $jans_client_cert;
+        proxy_set_header X-Forwarded-Client-Cert "";
+        proxy_set_header X-Forwarded-Tls-Client-Cert "";
+---
+
+apiVersion: gateway.nginx.org/v1alpha1
+kind: SnippetsFilter
+metadata:
+  name: {{ .Release.Name }}-nginx-client-cert
+  namespace: {{ .Release.Namespace }}
+spec:
+  snippets:
+    - context: http.server.location
+      value: |
+        set $jans_client_cert "";
+        if ($ssl_client_verify = SUCCESS) {
+          set $jans_client_cert $ssl_client_escaped_cert;
+        }
+        proxy_set_header X-ClientCert $jans_client_cert;
+        proxy_set_header X-Forwarded-Client-Cert "";
+        proxy_set_header X-Forwarded-Tls-Client-Cert "";
 
 {{- if .Values.gateway.caCert }}
 ---

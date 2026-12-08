@@ -30,8 +30,10 @@ metadata:
 {{ toYaml (index .Values "nginx-ingress" "ingress" "additionalAnnotations") | indent 4 }}
 {{- end }}
     nginx.ingress.kubernetes.io/configuration-snippet: |
-            if ($ssl_client_verify != SUCCESS) {return 403;}
-            proxy_set_header X-ClientCert $ssl_client_escaped_cert;
+{{- if not (index .Values "auth-server" "ingress" "authServerProtectedTokenCertOptional") }}
+      if ($ssl_client_verify != SUCCESS) {return 403;}
+{{- end }}
+{{ include "flex-all-in-one.clientCertSnippet" . | indent 6 }}
 spec:
   ingressClassName: {{ index .Values "nginx-ingress" "ingress" "ingressClassName" }}
 {{- if index .Values "nginx-ingress" "ingress" "tlsSecretName" }}
@@ -85,8 +87,8 @@ metadata:
 {{ toYaml (index .Values "nginx-ingress" "ingress" "additionalAnnotations") | indent 4 }}
 {{- end }}
     nginx.ingress.kubernetes.io/configuration-snippet: |
-            if ($ssl_client_verify != SUCCESS) {return 403;}
-            proxy_set_header X-ClientCert $ssl_client_escaped_cert;
+      if ($ssl_client_verify != SUCCESS) {return 403;}
+{{ include "flex-all-in-one.clientCertSnippet" . | indent 6 }}
 spec:
   ingressClassName: {{ index .Values "nginx-ingress" "ingress" "ingressClassName" }}
 {{- if index .Values "nginx-ingress" "ingress" "tlsSecretName" }}
