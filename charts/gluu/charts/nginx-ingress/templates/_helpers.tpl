@@ -41,3 +41,22 @@ proxy_set_header X-ClientCert $jans_client_cert;
 proxy_set_header X-Forwarded-Client-Cert "";
 proxy_set_header X-Forwarded-Tls-Client-Cert "";
 {{- end -}}
+
+{{/*
+Annotations from .sources (later ones win) with .snippet put before any user configuration-snippet, so the key appears once.
+*/}}
+{{- define "nginx-ingress.mergedAnnotations" -}}
+{{- $ann := dict -}}
+{{- range .sources -}}
+{{- if . -}}
+{{- $ann = merge (deepCopy .) $ann -}}
+{{- end -}}
+{{- end -}}
+{{- $key := "nginx.ingress.kubernetes.io/configuration-snippet" -}}
+{{- if .snippet -}}
+{{- $_ := set $ann $key (trim (printf "%s\n%s" .snippet (get $ann $key | default ""))) -}}
+{{- end -}}
+{{- if $ann -}}
+{{ toYaml $ann }}
+{{- end -}}
+{{- end -}}

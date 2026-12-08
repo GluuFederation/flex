@@ -18,20 +18,11 @@ metadata:
 {{- end }}
   annotations:
     nginx.ingress.kubernetes.io/proxy-next-upstream: "error timeout invalid_header http_500 http_502 http_503 http_504"
-{{- if index .Values.global "auth-server" "ingress" "authServerAdditionalAnnotations" }}
-{{ toYaml (index .Values.global "auth-server" "ingress" "authServerAdditionalAnnotations") | indent 4 }}
-{{- end }}    
-{{- if index .Values.global "auth-server" "ingress" "authServerProtectedTokenAdditionalAnnotations" }}
-{{ toYaml (index .Values.global "auth-server" "ingress" "authServerProtectedTokenAdditionalAnnotations") | indent 4 }}
-{{- end }}
-{{- if .Values.ingress.additionalAnnotations }}
-{{ toYaml .Values.ingress.additionalAnnotations | indent 4 }}
-{{- end }}
-    nginx.ingress.kubernetes.io/configuration-snippet: |
+{{- $snippet := include "nginx-ingress.clientCertSnippet" . }}
 {{- if not (index .Values.global "auth-server" "ingress" "authServerProtectedTokenCertOptional") }}
-      if ($ssl_client_verify != SUCCESS) {return 403;}
+{{- $snippet = printf "if ($ssl_client_verify != SUCCESS) {return 403;}\n%s" $snippet }}
 {{- end }}
-{{ include "nginx-ingress.clientCertSnippet" . | indent 6 }}
+{{ include "nginx-ingress.mergedAnnotations" (dict "snippet" $snippet "sources" (list (index .Values.global "auth-server" "ingress" "authServerAdditionalAnnotations") (index .Values.global "auth-server" "ingress" "authServerProtectedTokenAdditionalAnnotations") .Values.ingress.additionalAnnotations)) | indent 4 }}
 spec:
   ingressClassName: {{ .Values.ingress.ingressClassName }}
 {{- if .Values.ingress.tls }}
@@ -84,18 +75,8 @@ metadata:
 {{- end }}
   annotations:
     nginx.ingress.kubernetes.io/proxy-next-upstream: "error timeout invalid_header http_500 http_502 http_503 http_504"
-{{- if index .Values.global "auth-server" "ingress" "authServerAdditionalAnnotations" }}
-{{ toYaml (index .Values.global "auth-server" "ingress" "authServerAdditionalAnnotations") | indent 4 }}
-{{- end }}
-{{- if index .Values.global "auth-server" "ingress" "authServerProtectedRegisterAdditionalAnnotations" }}
-{{ toYaml (index .Values.global "auth-server" "ingress" "authServerProtectedRegisterAdditionalAnnotations") | indent 4 }}
-{{- end }}
-{{- if .Values.ingress.additionalAnnotations }}
-{{ toYaml .Values.ingress.additionalAnnotations | indent 4 }}
-{{- end }}
-    nginx.ingress.kubernetes.io/configuration-snippet: |
-      if ($ssl_client_verify != SUCCESS) {return 403;}
-{{ include "nginx-ingress.clientCertSnippet" . | indent 6 }}
+{{- $snippet := printf "if ($ssl_client_verify != SUCCESS) {return 403;}\n%s" (include "nginx-ingress.clientCertSnippet" .) }}
+{{ include "nginx-ingress.mergedAnnotations" (dict "snippet" $snippet "sources" (list (index .Values.global "auth-server" "ingress" "authServerAdditionalAnnotations") (index .Values.global "auth-server" "ingress" "authServerProtectedRegisterAdditionalAnnotations") .Values.ingress.additionalAnnotations)) | indent 4 }}
 spec:
   ingressClassName: {{ .Values.ingress.ingressClassName }}
 {{- if .Values.ingress.tls }}

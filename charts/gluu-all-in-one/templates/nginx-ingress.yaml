@@ -535,15 +535,12 @@ metadata:
 {{- end }}
   annotations:
     nginx.ingress.kubernetes.io/proxy-next-upstream: "error timeout invalid_header http_500 http_502 http_503 http_504"
-{{- if index .Values "auth-server" "ingress" "authServerAdditionalAnnotations" }}
-{{ toYaml (index .Values "auth-server" "ingress" "authServerAdditionalAnnotations") | indent 4 }}
-{{- end }}
-{{- if index .Values "nginx-ingress" "ingress" "additionalAnnotations" }}
-{{ toYaml (index .Values "nginx-ingress" "ingress" "additionalAnnotations") | indent 4 }}
-{{- end }}
+{{- $snippet := "" }}
 {{- if or (index .Values "auth-server" "ingress" "authServerProtectedToken") (index .Values "auth-server" "ingress" "authServerProtectedRegister") }}
-    nginx.ingress.kubernetes.io/configuration-snippet: |
-{{ include "flex-all-in-one.clientCertSnippet" . | indent 6 }}
+{{- $snippet = include "flex-all-in-one.clientCertSnippet" . }}
+{{- end }}
+{{- with include "flex-all-in-one.mergedAnnotations" (dict "snippet" $snippet "sources" (list (index .Values "auth-server" "ingress" "authServerAdditionalAnnotations") (index .Values "nginx-ingress" "ingress" "additionalAnnotations"))) }}
+{{ . | indent 4 }}
 {{- end }}
 spec:
   ingressClassName: {{ index .Values "nginx-ingress" "ingress" "ingressClassName" }}

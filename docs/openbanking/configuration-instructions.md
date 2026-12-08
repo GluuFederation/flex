@@ -60,7 +60,7 @@ New VM installs get the same settings. On an existing VM install, change them wi
 
 The Admin UI's default ACR, `agama_org.gluu.agama.pw.main`, needs the Agama script and its password flow project, which this setup does not enable or deploy, and `basic` does not exist because script inum `A51E-76DA` is the Open Banking script. Set `GLUU_ADMIN_UI_AUTH_METHOD` to `simple_password_auth`, the built-in password login, or to another ACR enabled on this server. In the Helm chart, set it under `admin-ui.usrEnvs.normal`. The variable applies only when the Admin UI configuration is first created; an existing configuration keeps its stored `acrValues`. To change it there, send `acrValues` to the config-api `PUT /admin-ui/config` endpoint (scope `https://jans.io/oauth/jans-auth-server/config/adminui/properties.write`).
 
-The Admin UI exchanges its authorization code in the browser, so it has no client certificate. `openbanking-values.yaml` sets `global.auth-server.ingress.authServerProtectedTokenCertOptional: true`: nginx no longer returns 403 at `/jans-auth/restv1/token` when there is no certificate. The OB update-token script refuses access tokens for OB clients without a certificate verified by nginx, so TPP tokens stay certificate-bound. `/jans-auth/restv1/register` still requires a certificate. This option applies to the nginx ingress and to NGINX Gateway Fabric with client certificate snippets.
+The Admin UI exchanges its authorization code in the browser, so it has no client certificate. Set `global.auth-server.ingress.authServerProtectedTokenCertOptional: true` (off in `openbanking-values.yaml`) so nginx no longer returns 403 at `/jans-auth/restv1/token` when there is no certificate. Then the OB update-token script is the only check: it refuses access tokens for OB clients without a certificate verified by nginx. Turn the flag on only after the shipped update-token script is active (not locally modified, see the upgrade notes) and attached to every TPP client (`updateTokenScriptDns` holds `inum=D3C1-2E4C,ou=scripts,o=jans`); clients registered through OB DCR get it automatically. `/jans-auth/restv1/register` still requires a certificate. This option applies to the nginx ingress and to NGINX Gateway Fabric with client certificate snippets.
 
 The auth server trusts the `X-ClientCert`, `X-Forwarded-Client-Cert` and `X-Forwarded-Tls-Client-Cert` headers as the client's certificate, so the charts drop client-supplied values:
 
@@ -75,9 +75,11 @@ Step 1 is the server login page (`/login.xhtml`), checked against local users. S
 The consent page ships in the Cloud-Native auth-server image at `/opt/jans/jetty/jans-auth/custom/pages/ob/consent.xhtml`. The VM installer does not ship it. On a VM install, copy it out of the `gluufederation/openbanking-auth-server` image, which needs the same registry credentials as the Cloud-Native install, to the same path, owned by the user that runs `jans-auth`:
 
 ```bash
+mkdir -p /opt/jans/jetty/jans-auth/custom/pages/ob
 docker create --name ob-auth gluufederation/openbanking-auth-server:<tag>
-docker cp ob-auth:/opt/jans/jetty/jans-auth/custom/pages/ob/consent.xhtml .
+docker cp ob-auth:/opt/jans/jetty/jans-auth/custom/pages/ob/consent.xhtml /opt/jans/jetty/jans-auth/custom/pages/ob/
 docker rm ob-auth
+chown -R jetty:jetty /opt/jans/jetty/jans-auth/custom/pages/ob
 ```
 
 The shipped page shows only the TPP name and the intent id. Replace it with a page that reads the intent from the bank's consent API, shows the permissions and accounts, and records the decision. Keep the form id `consentForm` and the button ids `allow` and `deny`. To replace it on Kubernetes, mount a ConfigMap at that file with `subPath`, so the other custom pages stay in place. A `subPath` mount is not updated when the ConfigMap changes; restart the pod after a change.
@@ -192,4 +194,4 @@ The secret is read without echo and passed through the environment and a pipe, s
           CN_OB_FORCE_SCRIPTS_UPGRADE: "true"
     ```
 
-    A Job's pod template cannot be changed. Before the upgrade that removes the variable, wait until the completed persistence Job is deleted (`jobTtlSecondsAfterFinished`, 300 seconds by default) or delete it with `kubectl delete job`.
+    A Job's pod template cannot be changed. Before the upgrade that adds the variable and before the one that removes it, wait until the completed persistence Job is deleted (`jobTtlSecondsAfterFinished`, 300 seconds by default) or delete it with `kubectl delete job`.
