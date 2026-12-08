@@ -46,6 +46,18 @@ global:
       authServerProtectedToken: true
       # -- Enable mTLS on Auth server endpoint /jans-auth/restv1/register.
       authServerProtectedRegister: true
+      # -- Client certificate authentication for /jans-auth/restv1/token. The secret must hold the OB CA chain as ca.crt.
+      authServerProtectedTokenAdditionalAnnotations:
+        nginx.ingress.kubernetes.io/auth-tls-verify-client: "optional"
+        nginx.ingress.kubernetes.io/auth-tls-secret: "gluu/tls-ob-ca-certificates"
+        nginx.ingress.kubernetes.io/auth-tls-verify-depth: "10"
+        nginx.ingress.kubernetes.io/auth-tls-pass-certificate-to-upstream: "true"
+      # -- Client certificate authentication for /jans-auth/restv1/register. The secret must hold the OB CA chain as ca.crt.
+      authServerProtectedRegisterAdditionalAnnotations:
+        nginx.ingress.kubernetes.io/auth-tls-verify-client: "optional"
+        nginx.ingress.kubernetes.io/auth-tls-secret: "gluu/tls-ob-ca-certificates"
+        nginx.ingress.kubernetes.io/auth-tls-verify-depth: "10"
+        nginx.ingress.kubernetes.io/auth-tls-pass-certificate-to-upstream: "true"
   casa:
     # -- Boolean flag to enable/disable the casa chart.
     enabled: false
