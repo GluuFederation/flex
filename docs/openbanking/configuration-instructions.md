@@ -69,6 +69,8 @@ The auth server trusts the `X-ClientCert`, `X-Forwarded-Client-Cert` and `X-Forw
 * With mTLS on, nginx also returns 403 without a verified certificate for variants of the protected paths, such as `/jans-auth/restv1/token/` or `/jans-auth/restv1/register;x`.
 * Istio: the routes remove `X-ClientCert` and `X-Forwarded-Tls-Client-Cert`; Istio sanitizes `X-Forwarded-Client-Cert` itself.
 
+The charts configure client certificate verification only for the nginx ingress and NGINX Gateway Fabric. The Istio gateway they create uses `SIMPLE` TLS, and other Gateway API implementations need their own client certificate settings.
+
 ### Local mode
 
 Step 1 is the server login page (`/login.xhtml`), checked against local users. Step 2 is the consent page `/ob/consent.xhtml`, which shows the TPP name and the intent id. **Allow** completes the authorization; **Deny** returns `access_denied` to the TPP.
