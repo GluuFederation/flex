@@ -74,7 +74,7 @@
     "husky": "^9.0.0",
     "jest": "^30.0.0",
     "jest-environment-jsdom": "^30.0.0",
-    "knip": "^6.14.1",
+    "knip": "^6.50.0",
     "lodash": "^4.0.0",
     "markdownlint-cli2": "^0.22.1",
     "openapi-merge-cli": "^1.0.0",
