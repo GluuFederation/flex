@@ -155,7 +155,7 @@ const FEATURE_GROUPS: ReadonlyArray<readonly [name: string, packages: readonly s
       'internmap',
     ],
   ],
-  ['vendor-data', ['axios', 'dayjs', 'lodash']],
+  ['vendor-data', ['axios', 'dayjs', 'lodash-es']],
   ['vendor-forms', ['formik', 'yup']],
 ]
 
@@ -204,17 +204,6 @@ const VENDOR_CHUNK_GROUPS: VendorChunkGroup[] = [
     test: (id: string) => id.replace(REGEX_BACKSLASH, '/').includes('/jans_config_api_orval/src/'),
   },
   { name: getVendorFallbackChunkName, test: isVendorModule },
-  {
-    name: 'app-shared',
-    test: (id: string) => {
-      const norm = id.replace(REGEX_BACKSLASH, '/')
-      return (
-        !norm.includes('/node_modules/') &&
-        !norm.includes('/jans_config_api_orval/') &&
-        (norm.includes('/app/') || norm.includes('/plugins/'))
-      )
-    },
-  },
 ]
 
 const normalizeReportSourcePath = (sourcePath: string, sourceRoot: string): string => {

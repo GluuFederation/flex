@@ -1,4 +1,4 @@
-import AceEditor from 'react-ace'
+import AceEditor from 'react-ace/lib/ace'
 import 'ace-builds/src-noconflict/mode-java'
 import 'ace-builds/src-noconflict/mode-python'
 import 'ace-builds/src-noconflict/mode-json'

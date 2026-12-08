@@ -1,11 +1,11 @@
-import React, { ReactNode } from 'react'
+import React, { ReactNode, Suspense, lazy } from 'react'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import { Layout, ThemeProvider } from 'Components'
-import MobileBottomNav from '@/components/MobileBottomNav/MobileBottomNav'
 import LicenseExpiryNotice from '@/routes/License/components/LicenseExpiryNotice'
 import { DEFAULT_THEME, isValidTheme } from '@/context/theme/constants'
 import { logger } from '@/utils/logger'
 import { storage } from '@/utils/storage'
-import { STORAGE_KEYS } from '@/constants'
+import { MOBILE_MEDIA_QUERY, STORAGE_KEYS } from '@/constants'
 
 import 'Styles/bootstrap-overrides.scss'
 import 'Styles/main.scss'
@@ -17,6 +17,8 @@ import faviconIco from '../images/favicons/favicon.ico'
 import appleTouchIcon from '../images/favicons/apple-touch-icon.png'
 import favicon32x32 from '../images/favicons/favicon-32x32.png'
 import favicon16x16 from '../images/favicons/favicon-16x16.png'
+
+const MobileBottomNav = lazy(() => import('@/components/MobileBottomNav/MobileBottomNav'))
 
 interface FavIcon {
   rel: string
@@ -76,6 +78,7 @@ const favIcons: FavIcon[] = [
 
 const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const initialTheme = getInitialThemeStyle()
+  const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
 
   return (
     <ThemeProvider initialStyle={initialTheme} initialColor="primary">
@@ -93,7 +96,11 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         {/* Not a Navbar/Sidebar/Content slot — Layout renders it via otherChildren
             at the root, where it self-positions fixed at the viewport bottom on
             mobile only. */}
-        <MobileBottomNav />
+        {isMobile && (
+          <Suspense fallback={null}>
+            <MobileBottomNav />
+          </Suspense>
+        )}
       </Layout>
     </ThemeProvider>
   )

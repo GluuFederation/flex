@@ -11,7 +11,7 @@ type AceMockProps = {
   onChange?: (value: string) => void
 }
 
-jest.mock('react-ace', () => ({
+jest.mock('react-ace/lib/ace', () => ({
   __esModule: true,
   default: ({ value, readOnly, placeholder, onChange }: AceMockProps) => (
     <textarea
