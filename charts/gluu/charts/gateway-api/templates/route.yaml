@@ -318,14 +318,16 @@ spec:
         group: gateway.nginx.org
         kind: SnippetsFilter
         name: {{ .Release.Name }}-nginx-client-cert
-    {{- else if $stripClientCert }}
+    {{- else }}
     filters:
     - type: RequestHeaderModifier
       requestHeaderModifier:
         remove:
         - X-ClientCert
+        {{- if $stripClientCert }}
         - X-Forwarded-Client-Cert
         - X-Forwarded-Tls-Client-Cert
+        {{- end }}
     {{- end }}
     backendRefs:
     - name: {{ $authSvc }}
@@ -404,14 +406,16 @@ spec:
         group: gateway.nginx.org
         kind: SnippetsFilter
         name: {{ .Release.Name }}-nginx-{{ if $tokenCertOptional }}client-cert{{ else }}verify-client{{ end }}
-    {{- else if $stripClientCert }}
+    {{- else }}
     filters:
     - type: RequestHeaderModifier
       requestHeaderModifier:
         remove:
         - X-ClientCert
+        {{- if $stripClientCert }}
         - X-Forwarded-Client-Cert
         - X-Forwarded-Tls-Client-Cert
+        {{- end }}
     {{- end }}
     backendRefs:
     - name: {{ $authSvc }}
@@ -431,14 +435,16 @@ spec:
         group: gateway.nginx.org
         kind: SnippetsFilter
         name: {{ .Release.Name }}-nginx-verify-client
-    {{- else if $stripClientCert }}
+    {{- else }}
     filters:
     - type: RequestHeaderModifier
       requestHeaderModifier:
         remove:
         - X-ClientCert
+        {{- if $stripClientCert }}
         - X-Forwarded-Client-Cert
         - X-Forwarded-Tls-Client-Cert
+        {{- end }}
     {{- end }}
     backendRefs:
     - name: {{ $authSvc }}

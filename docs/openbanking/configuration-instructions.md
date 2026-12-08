@@ -65,7 +65,8 @@ The Admin UI exchanges its authorization code in the browser, so it has no clien
 The auth server trusts the `X-ClientCert`, `X-Forwarded-Client-Cert` and `X-Forwarded-Tls-Client-Cert` headers as the client's certificate, so the charts drop client-supplied values:
 
 * nginx ingress, when `authServerProtectedToken` or `authServerProtectedRegister` is on, and NGINX Gateway Fabric with client certificate snippets: only a certificate nginx verified is forwarded, in `X-ClientCert`. With both flags off the nginx ingress needs no configuration snippet and leaves the headers as they are.
-* Other Gateway API implementations: the auth server routes remove the three headers. If the gateway verifies client certificates and sets one of them itself, set `gateway-api.routes.trustClientCertHeaders: true`.
+* Other Gateway API implementations: the auth server routes always remove `X-ClientCert`, and also `X-Forwarded-Client-Cert` and `X-Forwarded-Tls-Client-Cert` unless `gateway-api.routes.trustClientCertHeaders: true`. Set it only when the gateway verifies client certificates and sets or sanitizes those headers itself (Envoy-based gateways sanitize `X-Forwarded-Client-Cert` by default).
+* With mTLS on, nginx also returns 403 without a verified certificate for variants of the protected paths, such as `/jans-auth/restv1/token/` or `/jans-auth/restv1/register;x`.
 * Istio: the routes remove `X-ClientCert` and `X-Forwarded-Tls-Client-Cert`; Istio sanitizes `X-Forwarded-Client-Cert` itself.
 
 ### Local mode

@@ -537,7 +537,10 @@ metadata:
     nginx.ingress.kubernetes.io/proxy-next-upstream: "error timeout invalid_header http_500 http_502 http_503 http_504"
 {{- $snippet := "" }}
 {{- if or (index .Values "auth-server" "ingress" "authServerProtectedToken") (index .Values "auth-server" "ingress" "authServerProtectedRegister") }}
-{{- $snippet = include "flex-all-in-one.clientCertSnippet" . }}
+{{- $certPaths := list }}
+{{- if and (index .Values "auth-server" "ingress" "authServerProtectedToken") (not ((index .Values "auth-server" "ingress" "authServerProtectedTokenCertOptional"))) }}{{ $certPaths = append $certPaths "token" }}{{ end }}
+{{- if (index .Values "auth-server" "ingress" "authServerProtectedRegister") }}{{ $certPaths = append $certPaths "register" }}{{ end }}
+{{- $snippet = trim (printf "%s\n%s" (include "flex-all-in-one.certPathGuard" $certPaths) (include "flex-all-in-one.clientCertSnippet" .)) }}
 {{- end }}
 {{- with include "flex-all-in-one.mergedAnnotations" (dict "snippet" $snippet "sources" (list (index .Values "auth-server" "ingress" "authServerAdditionalAnnotations") (index .Values "nginx-ingress" "ingress" "additionalAnnotations"))) }}
 {{ . | indent 4 }}

@@ -30,3 +30,15 @@ Create chart name and version as used by the chart label.
 {{- define "gateway-api.chart" -}}
 {{- printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
+
+{{/*
+403 for token/register path variants (trailing slash, ;params) without a verified client certificate. Takes the list of paths.
+*/}}
+{{- define "gateway-api.certPathGuard" -}}
+{{- if . -}}
+set $jans_cert_required "";
+if ($uri ~ "^/jans-auth/restv1/({{ join "|" . }})(/|;|$)") {set $jans_cert_required "1";}
+if ($ssl_client_verify != SUCCESS) {set $jans_cert_required "${jans_cert_required}1";}
+if ($jans_cert_required = "11") {return 403;}
+{{- end -}}
+{{- end -}}

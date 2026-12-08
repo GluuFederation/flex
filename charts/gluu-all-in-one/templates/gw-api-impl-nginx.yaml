@@ -54,12 +54,20 @@ spec:
 apiVersion: gateway.nginx.org/v1alpha1
 kind: SnippetsFilter
 metadata:
+{{- $tok := or (index .Values "gateway-api" "routes" "authServerProtectedToken") (index .Values "auth-server" "ingress" "authServerProtectedToken") }}
+{{- $reg := or (index .Values "gateway-api" "routes" "authServerProtectedRegister") (index .Values "auth-server" "ingress" "authServerProtectedRegister") }}
+{{- $certPaths := list }}
+{{- if and $tok (not ((index .Values "auth-server" "ingress" "authServerProtectedTokenCertOptional"))) }}{{ $certPaths = append $certPaths "token" }}{{ end }}
+{{- if $reg }}{{ $certPaths = append $certPaths "register" }}{{ end }}
   name: {{ .Release.Name }}-nginx-client-cert
   namespace: {{ .Release.Namespace }}
 spec:
   snippets:
     - context: http.server.location
       value: |
+{{- with include "flex-all-in-one.certPathGuard" $certPaths }}
+{{ . | indent 8 }}
+{{- end }}
         set $jans_client_cert "";
         if ($ssl_client_verify = SUCCESS) {
           set $jans_client_cert $ssl_client_escaped_cert;

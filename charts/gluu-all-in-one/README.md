@@ -358,7 +358,7 @@ Kubernetes: `>=v1.23.0-0`
 | gateway-api.routes.openidConfigEnabled | bool | `true` | Enable endpoint /.well-known/openid-configuration |
 | gateway-api.routes.scimConfigEnabled | bool | `false` | Enable endpoint /.well-known/scim-configuration |
 | gateway-api.routes.scimEnabled | bool | `false` | Enable SCIM endpoints /jans-scim |
-| gateway-api.routes.trustClientCertHeaders | bool | `false` | Keep client-supplied X-ClientCert, X-Forwarded-Client-Cert and X-Forwarded-Tls-Client-Cert headers on auth server routes. Set only when the gateway itself verifies client certificates and sets these headers; the auth server trusts them as the client's certificate. |
+| gateway-api.routes.trustClientCertHeaders | bool | `false` | Keep X-Forwarded-Client-Cert and X-Forwarded-Tls-Client-Cert on auth server routes (X-ClientCert is always removed). Set only when the gateway itself verifies client certificates and sets or sanitizes these headers; the auth server trusts them as the client's certificate. |
 | gateway-api.routes.uma2ConfigEnabled | bool | `true` | Enable endpoint /.well-known/uma2-configuration |
 | gateway-api.routes.webfingerEnabled | bool | `true` | Enable endpoint /.well-known/webfinger |
 | hpa | object | `{"behavior":{},"enabled":true,"maxReplicas":10,"metrics":[],"minReplicas":1,"targetCPUUtilizationPercentage":50}` | Configure the HorizontalPodAutoscaler |
