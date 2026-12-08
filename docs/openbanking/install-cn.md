@@ -100,6 +100,24 @@ Use the listing below for a detailed estimation of the minimum required resource
           annotations-risk-level: Critical
       ```
 
+      !!! warning
+          These settings apply to every Ingress served by that controller. Anyone who can create an Ingress for it can inject nginx configuration and read the controller's secrets. Do not enable them on a shared controller. Install a dedicated ingress-nginx controller for Gluu with its own IngressClass, and point the chart at it:
+
+          ```bash
+          helm install ingress-nginx-gluu ingress-nginx/ingress-nginx -n ingress-nginx-gluu --create-namespace \
+            --set controller.ingressClassResource.name=nginx-gluu \
+            --set controller.ingressClassResource.controllerValue=k8s.io/ingress-nginx-gluu \
+            --set controller.ingressClass=nginx-gluu \
+            --set controller.allowSnippetAnnotations=true \
+            --set controller.config.annotations-risk-level=Critical
+          ```
+
+          ```yaml
+          nginx-ingress:
+            ingress:
+              ingressClassName: nginx-gluu
+          ```
+
   - Enable HTTPS
 
       During fresh installation, the config-job checks if SSL certificates and keys are mounted as files. If no mounted files are found, it attempts to download SSL certificates from the FQDN supplied. If the download is successful, an empty key file is generated. If no mounted or downloaded files are found, it generates self-signed SSL certificates, CA certificates, and keys.
