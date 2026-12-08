@@ -58,13 +58,13 @@ New VM installs get the same settings. On an existing VM install, change them wi
 
 ### Admin UI
 
-Script inum `A51E-76DA` is the Open Banking script here, so the `basic` ACR the Admin UI uses by default does not exist. Set `GLUU_ADMIN_UI_AUTH_METHOD` to `simple_password_auth`, the built-in password login, or to another ACR enabled on this server. In the Helm chart, set it under `admin-ui.usrEnvs.normal`.
+Script inum `A51E-76DA` is the Open Banking script here, so the `basic` ACR the Admin UI uses by default does not exist. Set `GLUU_ADMIN_UI_AUTH_METHOD` to `simple_password_auth`, the built-in password login, or to another ACR enabled on this server. In the Helm chart, set it under `admin-ui.usrEnvs.normal`. The variable applies only when the Admin UI configuration is first created; an existing configuration keeps its stored `acrValues`. To change it there, send `acrValues` to the config-api `PUT /admin-ui/config` endpoint (scope `https://jans.io/oauth/jans-auth-server/config/adminui/properties.write`).
 
 ### Local mode
 
 Step 1 is the server login page (`/login.xhtml`), checked against local users. Step 2 is the consent page `/ob/consent.xhtml`, which shows the TPP name and the intent id. **Allow** completes the authorization; **Deny** returns `access_denied` to the TPP.
 
-The consent page ships in the Cloud-Native auth-server image at `/opt/jans/jetty/jans-auth/custom/pages/ob/consent.xhtml`. On a VM install copy it to the same path. The shipped page shows only the intent id. Replace it with a page that reads the intent from the bank's consent API, shows the permissions and accounts, and records the decision. Keep the form id `consentForm` and the button ids `allow` and `deny`. To replace it on Kubernetes, mount a ConfigMap at that file with `subPath`, so the other custom pages stay in place. A `subPath` mount is not updated when the ConfigMap changes; restart the pod after a change.
+The consent page ships in the Cloud-Native auth-server image at `/opt/jans/jetty/jans-auth/custom/pages/ob/consent.xhtml`. On a VM install copy [`docker-auth-server/pages/ob/consent.xhtml`](https://github.com/GluuFederation/openbanking/blob/main/docker-auth-server/pages/ob/consent.xhtml) from the openbanking repository to the same path, owned by the user that runs `jans-auth`. The shipped page shows only the TPP name and the intent id. Replace it with a page that reads the intent from the bank's consent API, shows the permissions and accounts, and records the decision. Keep the form id `consentForm` and the button ids `allow` and `deny`. To replace it on Kubernetes, mount a ConfigMap at that file with `subPath`, so the other custom pages stay in place. A `subPath` mount is not updated when the ConfigMap changes; restart the pod after a change.
 
 ### External mode
 
@@ -175,3 +175,5 @@ The secret is read without echo and passed through the environment and a pipe, s
         normal:
           CN_OB_FORCE_SCRIPTS_UPGRADE: "true"
     ```
+
+    A Job's pod template cannot be changed. Before the upgrade that removes the variable, wait until the completed persistence Job is deleted (`jobTtlSecondsAfterFinished`, 300 seconds by default) or delete it with `kubectl delete job`.
