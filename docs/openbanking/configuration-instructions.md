@@ -64,24 +64,25 @@ With `curl`, read the script, change only its properties and send it back. This 
 ```bash
 TOKEN=<access_token>
 API=https://<FQDN>/jans-config-api/api/v1/config/scripts
+read -rs -p "Internal OP client secret: " OP_SECRET && export OP_SECRET && echo
 
 curl -s "$API/inum/A51E-76DA" -H "Authorization: Bearer $TOKEN" \
-  --cert client.crt --key client.key > ob-script.json
-
-jq --arg issuer "https://idp.example.org" --arg secret "<client secret>" '
+  --cert client.crt --key client.key \
+| jq --arg issuer "https://idp.example.org" '
   def setprop($k; $v; $hide):
     if any(.configurationProperties[]; .value1 == $k)
     then .configurationProperties |= map(if .value1 == $k then .value2 = $v | .hide = $hide else . end)
     else .configurationProperties += [{"value1": $k, "value2": $v, "hide": $hide}]
     end;
-  setprop("op_issuer"; $issuer; false) | setprop("op_client_secret"; $secret; true) | .revision += 1
-' ob-script.json > ob-script-updated.json
+  setprop("op_issuer"; $issuer; false) | setprop("op_client_secret"; $ENV.OP_SECRET; true) | .revision += 1
+' \
+| curl -s -X PUT "$API" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  --cert client.crt --key client.key --data @-
 
-curl -s -X PUT "$API" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  --cert client.crt --key client.key --data @ob-script-updated.json
+unset OP_SECRET
 ```
 
-Delete `ob-script.json` and `ob-script-updated.json` afterwards; the second file holds the client secret.
+The secret is read without echo and passed through the environment and a pipe, so it does not land in shell history, the process list or a file.
 
 !!! note "Upgrades"
     On Cloud-Native upgrades the persistence loader replaces Open Banking scripts that still match a shipped version and adds missing properties such as `op_issuer` and `op_client_secret`. Scripts that were modified locally are left as they are and a warning is logged; set `CN_OB_FORCE_SCRIPTS_UPGRADE` on the persistence job to replace them:
