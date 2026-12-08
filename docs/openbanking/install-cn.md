@@ -69,28 +69,35 @@ Use the listing below for a detailed estimation of the minimum required resource
                 - name: regcred
         ```
 
-  - To enable mTLS in ingress-nginx, add the following to your `openbanking-values.yaml`:
-      ```yaml
-      nginx-ingress:
-        ingress:
-            additionalAnnotations:
-                nginx.ingress.kubernetes.io/auth-tls-verify-client: "optional"
-                nginx.ingress.kubernetes.io/auth-tls-secret: "gluu/tls-ob-ca-certificates"
-                nginx.ingress.kubernetes.io/auth-tls-verify-depth: "1"
-                nginx.ingress.kubernetes.io/auth-tls-pass-certificate-to-upstream: "true"
-      ```
-
-      Adding these annotations will enable [client certificate authentication](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/annotations/#client-certificate-authentication).
-
-  - Enable `authServerProtectedToken` and `authServerProtectedRegister`:
+  - mTLS is enabled by default in `openbanking-values.yaml` for `/jans-auth/restv1/token` and `/jans-auth/restv1/register` only. All other endpoints stay on plain TLS under the same FQDN:
       ```yaml
       global:
         auth-server:
           ingress:
-            # -- Enable mTLS on Auth server endpoint /jans-auth/restv1/token.
             authServerProtectedToken: true
-            # -- Enable mTLS on Auth server endpoint /jans-auth/restv1/register.
             authServerProtectedRegister: true
+            authServerProtectedTokenAdditionalAnnotations:
+              nginx.ingress.kubernetes.io/auth-tls-verify-client: "optional"
+              nginx.ingress.kubernetes.io/auth-tls-secret: "gluu/tls-ob-ca-certificates"
+              nginx.ingress.kubernetes.io/auth-tls-verify-depth: "10"
+              nginx.ingress.kubernetes.io/auth-tls-pass-certificate-to-upstream: "true"
+            authServerProtectedRegisterAdditionalAnnotations:
+              nginx.ingress.kubernetes.io/auth-tls-verify-client: "optional"
+              nginx.ingress.kubernetes.io/auth-tls-secret: "gluu/tls-ob-ca-certificates"
+              nginx.ingress.kubernetes.io/auth-tls-verify-depth: "10"
+              nginx.ingress.kubernetes.io/auth-tls-pass-certificate-to-upstream: "true"
+      ```
+
+      These annotations enable [client certificate authentication](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/annotations/#client-certificate-authentication) on the two protected ingresses. `optional` lets other endpoints work without a client certificate, while the protected ingresses return `403` when no valid certificate is presented. If you install in a namespace other than `gluu`, change `auth-tls-secret` to `<namespace>/tls-ob-ca-certificates`.
+
+      Do not add these annotations to `nginx-ingress.ingress.additionalAnnotations`, as that applies them to every ingress.
+
+  - The protected ingresses use the `configuration-snippet` annotation. ingress-nginx must allow it, otherwise the ingresses are rejected:
+      ```yaml
+      controller:
+        allowSnippetAnnotations: true
+        config:
+          annotations-risk-level: Critical
       ```
 
   - Enable HTTPS
