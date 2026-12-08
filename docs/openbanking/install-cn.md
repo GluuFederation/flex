@@ -69,29 +69,66 @@ Use the listing below for a detailed estimation of the minimum required resource
                 - name: regcred
         ```
 
-  - To enable mTLS in ingress-nginx, add the following to your `openbanking-values.yaml`:
-      ```yaml
-      nginx-ingress:
-        ingress:
-            additionalAnnotations:
-                nginx.ingress.kubernetes.io/auth-tls-verify-client: "optional"
-                nginx.ingress.kubernetes.io/auth-tls-secret: "gluu/tls-ob-ca-certificates"
-                nginx.ingress.kubernetes.io/auth-tls-verify-depth: "1"
-                nginx.ingress.kubernetes.io/auth-tls-pass-certificate-to-upstream: "true"
-      ```
-
-      Adding these annotations will enable [client certificate authentication](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/annotations/#client-certificate-authentication).
-
-  - Enable `authServerProtectedToken` and `authServerProtectedRegister`:
+  - mTLS is enabled by default in `openbanking-values.yaml` for `/jans-auth/restv1/token` and `/jans-auth/restv1/register` only. Other endpoints on the same FQDN do not require a client certificate:
       ```yaml
       global:
         auth-server:
           ingress:
-            # -- Enable mTLS on Auth server endpoint /jans-auth/restv1/token.
             authServerProtectedToken: true
-            # -- Enable mTLS on Auth server endpoint /jans-auth/restv1/register.
             authServerProtectedRegister: true
+            authServerProtectedTokenAdditionalAnnotations:
+              nginx.ingress.kubernetes.io/auth-tls-verify-client: "optional_no_ca"
+              nginx.ingress.kubernetes.io/auth-tls-secret: "gluu/tls-ob-ca-certificates"
+              nginx.ingress.kubernetes.io/auth-tls-verify-depth: "10"
+              nginx.ingress.kubernetes.io/auth-tls-pass-certificate-to-upstream: "true"
+            authServerProtectedRegisterAdditionalAnnotations:
+              nginx.ingress.kubernetes.io/auth-tls-verify-client: "optional_no_ca"
+              nginx.ingress.kubernetes.io/auth-tls-secret: "gluu/tls-ob-ca-certificates"
+              nginx.ingress.kubernetes.io/auth-tls-verify-depth: "10"
+              nginx.ingress.kubernetes.io/auth-tls-pass-certificate-to-upstream: "true"
       ```
+
+      These annotations enable [client certificate authentication](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/annotations/#client-certificate-authentication) for the FQDN. ingress-nginx applies client certificate settings per host, so nginx requests a client certificate on every endpoint of the FQDN. `optional_no_ca` tolerates certificates from an untrusted CA, so endpoints other than token and register work without a certificate or with one nginx cannot chain to `ca.crt`. An expired certificate from a trusted CA can still make nginx return `400` on any endpoint that shares the FQDN. The protected ingresses return `403` unless the certificate verifies against `ca.crt`. If you install in a namespace other than `gluu`, change `auth-tls-secret` to `<namespace>/tls-ob-ca-certificates`, and in the dedicated controller step below use the same namespace for `-n`, `controller.scope.namespace` and the service lookup.
+
+      Do not add these annotations to `nginx-ingress.ingress.additionalAnnotations`, as that applies them to every ingress.
+
+  - The protected ingresses use the `configuration-snippet` annotation. ingress-nginx must allow it, otherwise the ingresses are rejected. FAPI 1.0 Advanced also limits TLS 1.2 to four cipher suites:
+      ```yaml
+      controller:
+        allowSnippetAnnotations: true
+        config:
+          annotations-risk-level: Critical
+          ssl-protocols: "TLSv1.2 TLSv1.3"
+          ssl-ciphers: "ECDHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384"
+      ```
+
+      !!! warning
+          These settings apply to every Ingress served by that controller. Anyone who can create an Ingress for it can inject nginx configuration and read the controller's secrets. Do not enable them on a shared controller. Install a dedicated ingress-nginx controller for Gluu with its own IngressClass, in and limited to the `gluu` namespace so it also watches its own ConfigMap, and point the chart at it. An IngressClass does not restrict who can use it, so allow only trusted principals to create Ingresses in the `gluu` namespace:
+
+          ```bash
+          helm install ingress-nginx-gluu ingress-nginx/ingress-nginx -n gluu --create-namespace \
+            --set controller.ingressClassResource.name=nginx-gluu \
+            --set controller.ingressClassResource.controllerValue=k8s.io/ingress-nginx-gluu \
+            --set controller.ingressClass=nginx-gluu \
+            --set controller.allowSnippetAnnotations=true \
+            --set controller.config.annotations-risk-level=Critical \
+            --set controller.config.ssl-protocols="TLSv1.2 TLSv1.3" \
+            --set controller.config.ssl-ciphers="ECDHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384" \
+            --set controller.scope.enabled=true \
+            --set controller.scope.namespace=gluu  # the namespace Gluu is installed in
+          ```
+
+          ```yaml
+          nginx-ingress:
+            ingress:
+              ingressClassName: nginx-gluu
+          ```
+
+          The dedicated controller gets its own load balancer address. Before installing Gluu, point the FQDN DNS record, `global.lbIp` and `config.configmap.lbAddr` at it:
+
+          ```bash
+          kubectl get svc ingress-nginx-gluu-controller -n gluu --output jsonpath='{.status.loadBalancer.ingress[0]}'
+          ```
 
   - Enable HTTPS
 
