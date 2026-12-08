@@ -18,19 +18,39 @@ To add or update custom scripts, you can use either `jans-cli` or `curl`.
 
 Note: If using VM installation you can normally find `jans-cli.py` in the `/opt/jans/jans-cli/` folder.
 
-## Configure the internal authentication and consent service
+## Configure user authentication and consent
 
-The `urn:openbanking:psd2:sca` person authentication script (inum `A51E-76DA`) delegates user authentication and consent to the bank's internal OpenID Provider. The Open Banking AS acts as an OpenID Connect client of that provider:
+The `urn:openbanking:psd2:sca` person authentication script (inum `A51E-76DA`) authenticates the PSU and records which intent they consented to. Set its `auth_mode` property:
 
-1. The TPP sends a signed request object carrying `openbanking_intent_id`.
-2. The script redirects the user to the internal OP with a per-request `state`, `nonce` and PKCE (`S256`) challenge, plus the `intent_id` parameter.
-3. The internal OP authenticates the user, collects consent and redirects to `https://<FQDN>/jans-auth/postlogin.htm` with a `code`.
-4. The script checks `state`, redeems the code with `client_secret_basic`, and validates the `id_token` signature, `iss`, `aud`, `exp` and `nonce`.
-5. The user is mapped to one local account per internal OP subject, and `openbanking_intent_id` is added to the AS tokens.
+* `local`: this server authenticates the user with its own login page and shows its consent page. Use it when the Open Banking AS is also the bank's AS.
+* `external`: a separate internal OpenID Provider of the bank authenticates the user and collects consent. This server acts as its OpenID Connect client.
 
-Login with this ACR is refused until `op_issuer` and `op_client_secret` are set.
+Login with this ACR is refused until `auth_mode` and the properties of that mode are set.
 
-### Register the AS at the internal OP
+In both modes:
+
+* The TPP sends a signed request object carrying `claims.id_token.openbanking_intent_id`. The script verifies its signature with the TPP keys and checks `exp` and `client_id` before using the intent.
+* A session authorizes one intent. The post-authentication script `ob_intent_post_authn` (inum `B0B1-7A3E`) is attached to clients registered through DCR and forces authentication and consent again when a session is reused for another intent.
+* `openbanking_intent_id` in the id_token and introspection response comes from the request object the grant was issued for.
+* Pushed authorization requests (PAR) are not supported.
+
+!!! note
+    The FAPI settings (`fapiCompatibility`, `forceSignedRequestObject`, PS256) apply to every client of this server, not only TPPs.
+
+### Local mode
+
+Step 1 is the server login page (`/login.xhtml`), checked against local users. Step 2 is the consent page `/ob/consent.xhtml`, which shows the TPP name and the intent. **Allow** completes the authorization; **Deny** returns `access_denied` to the TPP.
+
+The consent page ships in the auth-server image at `/opt/jans/jetty/jans-auth/custom/pages/ob/consent.xhtml`. To show the intent details from the bank's consent API, replace it with your own page, for example from a ConfigMap mounted at that path. Keep the form id `consentForm` and the button ids `allow` and `deny`.
+
+### External mode
+
+1. The script redirects the user to the internal OP with a per-request `state`, `nonce` and PKCE (`S256`) challenge, plus the `intent_id` parameter.
+2. The internal OP authenticates the user, collects consent and redirects to `https://<FQDN>/jans-auth/postlogin.htm` with a `code`.
+3. The script checks `state`, redeems the code with `client_secret_basic`, and validates the `id_token` signature, `iss`, `aud`, `exp` and `nonce`.
+4. The user is mapped to one local account per internal OP subject.
+
+#### Register the AS at the internal OP
 
 Create a client at the internal OP with:
 
@@ -44,12 +64,15 @@ Create a client at the internal OP with:
 
 | Property | Required | Value |
 |---|---|---|
-| `redirect_url` | yes | Authorization endpoint of the internal OP with `client_id`, `redirect_uri`, `response_type` (`code`), `scope` (include `openid`) and any extra parameters such as `acr_values`. `state`, `nonce` and PKCE values in it are ignored, and `response_type` is always sent as `code`. |
-| `op_issuer` | yes | Issuer of the internal OP. The token endpoint and JWKS are read from its discovery document. |
-| `op_client_secret` | yes | Client secret of the AS at the internal OP. Keep it hidden. |
+| `auth_mode` | yes | `local` or `external`. |
+| `redirect_url` | external | Authorization endpoint of the internal OP with `client_id`, `redirect_uri`, `response_type` (`code`), `scope` (include `openid`) and any extra parameters such as `acr_values`. `state`, `nonce` and PKCE values in it are ignored, and `response_type` is always sent as `code`. |
+| `op_issuer` | external | Issuer of the internal OP. The token endpoint and JWKS are read from its discovery document. |
+| `op_client_secret` | external | Client secret of the AS at the internal OP. Keep it hidden. |
 | `op_intent_claim` | no | `id_token` claim that must equal `openbanking_intent_id`, so the OP confirms which intent the user consented to. |
 | `op_token_endpoint` | no | Overrides the token endpoint from discovery. |
 | `op_jwks_uri` | no | Overrides the JWKS URI from discovery. |
+
+The `op_` properties and `redirect_url` are used only in `external` mode.
 
 Example `redirect_url`:
 
@@ -59,7 +82,7 @@ https://idp.example.org/authorize?client_id=ob-as&redirect_uri=https%3A%2F%2F<FQ
 
 Update the properties with `jans-cli` or `curl` as described above. The script reloads on the next script refresh.
 
-With `curl`, read the script, change only its properties and send it back. This keeps the script body and its other properties. Get a token with the `https://jans.io/oauth/config/scripts.write` scope as shown in [Managing scripts with CURL](curl.md), then:
+With `curl`, read the script, change only its properties and send it back. The example below sets up `external` mode; for `local` mode set only `auth_mode`. This keeps the script body and its other properties. Get a token with the `https://jans.io/oauth/config/scripts.write` scope as shown in [Managing scripts with CURL](curl.md), then:
 
 ```bash
 TOKEN=<access_token>
@@ -74,7 +97,8 @@ curl -s "$API/inum/A51E-76DA" -H "Authorization: Bearer $TOKEN" \
     then .configurationProperties |= map(if .value1 == $k then .value2 = $v | .hide = $hide else . end)
     else .configurationProperties += [{"value1": $k, "value2": $v, "hide": $hide}]
     end;
-  setprop("op_issuer"; $issuer; false) | setprop("op_client_secret"; $ENV.OP_SECRET; true) | .revision += 1
+  setprop("auth_mode"; "external"; false)
+  | setprop("op_issuer"; $issuer; false) | setprop("op_client_secret"; $ENV.OP_SECRET; true) | .revision += 1
 ' \
 | curl -s -X PUT "$API" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   --cert client.crt --key client.key --data @-
@@ -85,7 +109,7 @@ unset OP_SECRET
 The secret is read without echo and passed through the environment and a pipe, so it does not land in shell history, the process list or a file.
 
 !!! note "Upgrades"
-    On Cloud-Native upgrades the persistence loader replaces Open Banking scripts that still match a shipped version and adds missing properties such as `op_issuer` and `op_client_secret`. Scripts that were modified locally are left as they are and a warning is logged; set `CN_OB_FORCE_SCRIPTS_UPGRADE` on the persistence job to replace them:
+    On Cloud-Native upgrades the persistence loader replaces Open Banking scripts that still match a shipped version, adds missing properties such as `auth_mode`, adds the `ob_intent_post_authn` script and attaches it to clients registered through DCR. Open Banking logins fail until `auth_mode` is set, so set it right after the upgrade. Scripts that were modified locally are left as they are and a warning is logged; set `CN_OB_FORCE_SCRIPTS_UPGRADE` on the persistence job to replace them:
 
     ```yaml
     persistence:
