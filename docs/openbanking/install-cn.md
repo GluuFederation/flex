@@ -92,7 +92,7 @@ Use the listing below for a detailed estimation of the minimum required resource
 
       Do not add these annotations to `nginx-ingress.ingress.additionalAnnotations`, as that applies them to every ingress.
 
-      With these flags on, the chart adds a configuration snippet to the auth server ingresses. nginx forwards a client certificate to the auth server in `X-ClientCert` only after verifying it against `ca.crt`, and removes `X-ClientCert`, `X-Forwarded-Client-Cert` and `X-Forwarded-Tls-Client-Cert` sent by the client. A snippet you set in `authServerAdditionalAnnotations` or the protected annotations is kept and appended after the chart's snippet.
+      With these flags on, the chart adds a configuration snippet to the auth server ingresses. nginx forwards a client certificate to the auth server in `X-ClientCert` only after verifying it against `ca.crt`, and removes `X-ClientCert`, `X-Forwarded-Client-Cert` and `X-Forwarded-Tls-Client-Cert` sent by the client. Your own `configuration-snippet` is appended after the chart's snippet. On the protected ingresses only one of yours is kept: a snippet in `authServerProtectedTokenAdditionalAnnotations` or `authServerProtectedRegisterAdditionalAnnotations` replaces the one in `authServerAdditionalAnnotations`, so repeat any lines you need from it.
 
       `authServerProtectedTokenCertOptional` stays `false` in `openbanking-values.yaml`, so `/jans-auth/restv1/token` returns `403` without a verified certificate. The Admin UI needs it `true`; see [Admin UI](configuration-instructions.md#admin-ui) before changing it.
 
@@ -283,8 +283,8 @@ Use the listing below for a detailed estimation of the minimum required resource
 
 Changes in the auth server routes when an existing installation moves to this chart version:
 
-* ingress-nginx with `authServerProtectedToken` or `authServerProtectedRegister` on: the main `/jans-auth` ingress also gets a configuration snippet, so the controller must allow snippets as described above. Paths such as `/jans-auth/restv1/token/`, `/jans-auth/restv1/register;x` and `/jans-auth/restv1;x/token` now return `403` without a verified certificate.
-* Gateway API: `X-Forwarded-Client-Cert` and `X-Forwarded-Tls-Client-Cert` are removed on the auth server routes. If your gateway verifies client certificates and sets one of them, list it in `gateway-api.routes.trustedClientCertHeaders`.
+* ingress-nginx with `authServerProtectedToken` or `authServerProtectedRegister` on: the main `/jans-auth` ingress also gets a configuration snippet, so the controller must allow snippets as described above. Variants of the protected paths now return `403` without a verified certificate: `/jans-auth/restv1/register;x` or `/jans-auth/restv1;x/register` when `authServerProtectedRegister` is on, and `/jans-auth/restv1/token/` or `/jans-auth/restv1;x/token` when `authServerProtectedToken` is on and `authServerProtectedTokenCertOptional` is off.
+* Gateway API: `X-Forwarded-Client-Cert` and `X-Forwarded-Tls-Client-Cert` are removed on the auth server routes. If your gateway verifies client certificates, sets one of them, and removes or overwrites a client-supplied value of it on every request, list it in `gateway-api.routes.trustedClientCertHeaders`.
 * Istio: `X-ClientCert` and `X-Forwarded-Tls-Client-Cert` are removed on the auth server routes.
 
 Upgrade the Open Banking scripts in the same run; see the upgrade notes under [Script properties](configuration-instructions.md#script-properties). Then run the checks in [Check the mTLS boundary](#check-the-mtls-boundary).
@@ -299,18 +299,22 @@ Run these against the FQDN after install and after every ingress change. `client
 
 ```bash
 FQDN=demoexample.gluu.org
+CLIENT_ID=<client id registered with tls_client_auth for client.crt>
+CERT=$(jq -sRr @uri < client.crt)
 
 # no certificate on register: 403 from nginx
 curl -sk -o /dev/null -w "%{http_code}\n" -H "Content-Type: application/jwt" -d x https://$FQDN/jans-auth/restv1/register
 
-# forged certificate header: 401 invalid_client from the auth server
-curl -sk -w "\n%{http_code}\n" -H "X-ClientCert: $(cat client.crt | jq -sRr @uri)" -d client_id=$CLIENT_ID -d token=x https://$FQDN/jans-auth/restv1/revoke
+# forged certificate headers: each returns 401 invalid_client from the auth server
+curl -sk -w "\n%{http_code}\n" -H "X-ClientCert: $CERT" -d client_id=$CLIENT_ID -d token=x https://$FQDN/jans-auth/restv1/revoke
+curl -sk -w "\n%{http_code}\n" -H "X-Forwarded-Client-Cert: Hash=00;Cert=\"$CERT\"" -d client_id=$CLIENT_ID -d token=x https://$FQDN/jans-auth/restv1/revoke
+curl -sk -w "\n%{http_code}\n" -H "X-Forwarded-Tls-Client-Cert: $CERT" -d client_id=$CLIENT_ID -d token=x https://$FQDN/jans-auth/restv1/revoke
 
 # real certificate: 200 with an access token
 curl -sk -w "\n%{http_code}\n" --cert client.crt --key client.key -d client_id=$CLIENT_ID -d grant_type=client_credentials https://$FQDN/jans-auth/restv1/token
 ```
 
-A `200` on the second command means the gateway passes client-supplied certificate headers to the auth server; any client can then pose as a `tls_client_auth` client. With `authServerProtectedTokenCertOptional: false`, `/jans-auth/restv1/token` without a certificate also returns `403`.
+A `200` on any forged-header command means the gateway passes that client-supplied header to the auth server; any client can then pose as a `tls_client_auth` client. With `authServerProtectedTokenCertOptional: false`, `/jans-auth/restv1/token` without a certificate also returns `403`.
 
 
 ### Changing the signing key kid for the AS dynamically
