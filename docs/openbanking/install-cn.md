@@ -107,7 +107,7 @@ Use the listing below for a detailed estimation of the minimum required resource
       ```
 
       !!! warning
-          These settings apply to every Ingress served by that controller. Anyone who can create an Ingress for it can inject nginx configuration and read the controller's secrets. Do not enable them on a shared controller. Install a dedicated ingress-nginx controller for Gluu with its own IngressClass, in and limited to the `gluu` namespace so it also watches its own ConfigMap, and point the chart at it. An IngressClass does not restrict who can use it, so allow only trusted principals to create Ingresses in the `gluu` namespace:
+          These settings apply to every Ingress served by that controller. Anyone who can create an Ingress for it can inject nginx configuration and read the controller's secrets. Do not enable them on a shared controller. Install a dedicated ingress-nginx controller for Gluu with its own IngressClass, in and limited to the `gluu` namespace so it also watches its own ConfigMap, and point the chart at it. `controller.scope.enabled` only limits what the controller watches. Without `rbac.scope=true` the chart binds a ClusterRole that lets the controller list Secrets in every namespace, so a snippet that reads its service account token exposes them all. An IngressClass does not restrict who can use it, so allow only trusted principals to create Ingresses in the `gluu` namespace:
 
           ```bash
           helm install ingress-nginx-gluu ingress-nginx/ingress-nginx -n gluu --create-namespace \
@@ -119,7 +119,26 @@ Use the listing below for a detailed estimation of the minimum required resource
             --set controller.config.ssl-protocols="TLSv1.2 TLSv1.3" \
             --set controller.config.ssl-ciphers="ECDHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384" \
             --set controller.scope.enabled=true \
-            --set controller.scope.namespace=gluu  # the namespace Gluu is installed in
+            --set controller.scope.namespace=gluu \
+            --set rbac.scope=true
+          ```
+
+          Replace `gluu` with the namespace Gluu is installed in. With `rbac.scope=true` the chart creates only a namespaced Role, and the controller cannot read IngressClasses, which are cluster-scoped. Grant that one permission:
+
+          ```bash
+          kubectl create clusterrole ingress-nginx-gluu-ingressclass \
+            --verb=get,list,watch --resource=ingressclasses.networking.k8s.io
+          kubectl create clusterrolebinding ingress-nginx-gluu-ingressclass \
+            --clusterrole=ingress-nginx-gluu-ingressclass \
+            --serviceaccount=gluu:ingress-nginx-gluu
+          kubectl rollout restart deployment ingress-nginx-gluu-controller -n gluu
+          ```
+
+          Check that the controller can list Secrets only in its own namespace:
+
+          ```bash
+          kubectl auth can-i list secrets -A --as=system:serviceaccount:gluu:ingress-nginx-gluu  # no
+          kubectl auth can-i list secrets -n gluu --as=system:serviceaccount:gluu:ingress-nginx-gluu  # yes
           ```
 
           ```yaml
