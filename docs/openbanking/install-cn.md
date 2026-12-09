@@ -301,6 +301,7 @@ Run these against the FQDN after install and after every ingress change. `client
 FQDN=demoexample.gluu.org
 CLIENT_ID=<client id registered with tls_client_auth for client.crt>
 CERT=$(jq -sRr @uri < client.crt)
+CERT_BASE64=$(sed '/-----BEGIN CERTIFICATE-----/d; /-----END CERTIFICATE-----/d' client.crt | tr -d '\r\n')
 
 # no certificate on register: 403 from nginx
 curl -sk -o /dev/null -w "%{http_code}\n" -H "Content-Type: application/jwt" -d x https://$FQDN/jans-auth/restv1/register
@@ -308,7 +309,7 @@ curl -sk -o /dev/null -w "%{http_code}\n" -H "Content-Type: application/jwt" -d 
 # forged certificate headers: each returns 401 invalid_client from the auth server
 curl -sk -w "\n%{http_code}\n" -H "X-ClientCert: $CERT" -d client_id=$CLIENT_ID -d token=x https://$FQDN/jans-auth/restv1/revoke
 curl -sk -w "\n%{http_code}\n" -H "X-Forwarded-Client-Cert: Hash=00;Cert=\"$CERT\"" -d client_id=$CLIENT_ID -d token=x https://$FQDN/jans-auth/restv1/revoke
-curl -sk -w "\n%{http_code}\n" -H "X-Forwarded-Tls-Client-Cert: $CERT" -d client_id=$CLIENT_ID -d token=x https://$FQDN/jans-auth/restv1/revoke
+curl -sk -w "\n%{http_code}\n" -H "X-Forwarded-Tls-Client-Cert: $CERT_BASE64" -d client_id=$CLIENT_ID -d token=x https://$FQDN/jans-auth/restv1/revoke
 
 # real certificate: 200 with an access token
 curl -sk -w "\n%{http_code}\n" --cert client.crt --key client.key -d client_id=$CLIENT_ID -d grant_type=client_credentials https://$FQDN/jans-auth/restv1/token
