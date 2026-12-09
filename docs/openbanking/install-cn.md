@@ -88,7 +88,7 @@ Use the listing below for a detailed estimation of the minimum required resource
               nginx.ingress.kubernetes.io/auth-tls-pass-certificate-to-upstream: "true"
       ```
 
-      These annotations enable [client certificate authentication](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/annotations/#client-certificate-authentication) for the FQDN. ingress-nginx applies client certificate settings per host, so nginx requests a client certificate on every endpoint of the FQDN. `optional_no_ca` tolerates certificates from an untrusted CA, so endpoints other than token and register work without a certificate or with one nginx cannot chain to `ca.crt`. An expired certificate from a trusted CA can still make nginx return `400` on any endpoint that shares the FQDN. The protected ingresses return `403` unless the certificate verifies against `ca.crt`. If you install in a namespace other than `gluu`, change `auth-tls-secret` to `<namespace>/tls-ob-ca-certificates`, and in the dedicated controller step below use the same namespace for `-n`, `controller.scope.namespace` and the service lookup.
+      These annotations enable [client certificate authentication](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/annotations/#client-certificate-authentication) for the FQDN. ingress-nginx applies client certificate settings per host, so nginx requests a client certificate on every endpoint of the FQDN. `optional_no_ca` tolerates certificates from an untrusted CA, so endpoints other than token and register work without a certificate or with one nginx cannot chain to `ca.crt`. An expired certificate from a trusted CA can still make nginx return `400` on any endpoint that shares the FQDN. The protected ingresses return `403` unless the certificate verifies against `ca.crt`. If you install in a namespace other than `gluu`, change `auth-tls-secret` to `<namespace>/tls-ob-ca-certificates`, and in the dedicated controller step below use the same namespace for `-n`, `controller.scope.namespace`, the service account in the ClusterRoleBinding and the service lookup.
 
       Do not add these annotations to `nginx-ingress.ingress.additionalAnnotations`, as that applies them to every ingress.
 
@@ -107,7 +107,7 @@ Use the listing below for a detailed estimation of the minimum required resource
       ```
 
       !!! warning
-          These settings apply to every Ingress served by that controller. Anyone who can create an Ingress for it can inject nginx configuration and read the controller's secrets. Do not enable them on a shared controller. Install a dedicated ingress-nginx controller for Gluu with its own IngressClass, in and limited to the `gluu` namespace so it also watches its own ConfigMap, and point the chart at it. An IngressClass does not restrict who can use it, so allow only trusted principals to create Ingresses in the `gluu` namespace:
+          These settings apply to every Ingress served by that controller. Anyone who can create an Ingress for it can inject nginx configuration and read the controller's secrets. Do not enable them on a shared controller. Install a dedicated ingress-nginx controller for Gluu with its own IngressClass, in and limited to the `gluu` namespace so it also watches its own ConfigMap, and point the chart at it. `controller.scope.enabled` only limits what the controller watches. Without `rbac.scope=true` the chart binds a ClusterRole that lets the controller list Secrets in every namespace, so a snippet that reads its service account token exposes them all. An IngressClass does not restrict who can use it, so allow only trusted principals to create Ingresses in the `gluu` namespace:
 
           ```bash
           helm install ingress-nginx-gluu ingress-nginx/ingress-nginx -n gluu --create-namespace \
@@ -119,8 +119,31 @@ Use the listing below for a detailed estimation of the minimum required resource
             --set controller.config.ssl-protocols="TLSv1.2 TLSv1.3" \
             --set controller.config.ssl-ciphers="ECDHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384" \
             --set controller.scope.enabled=true \
-            --set controller.scope.namespace=gluu  # the namespace Gluu is installed in
+            --set controller.scope.namespace=gluu \
+            --set rbac.scope=true
           ```
+
+          Replace `gluu` with the namespace Gluu is installed in. With `rbac.scope=true` the chart creates only a namespaced Role, and the controller cannot read IngressClasses, which are cluster-scoped. Grant that one permission. `kubectl apply` makes the commands safe to rerun, and moves the binding if you reinstall in another namespace:
+
+          ```bash
+          kubectl create clusterrole ingress-nginx-gluu-ingressclass \
+            --verb=get,list,watch --resource=ingressclasses.networking.k8s.io \
+            --dry-run=client -o yaml | kubectl apply -f -
+          kubectl create clusterrolebinding ingress-nginx-gluu-ingressclass \
+            --clusterrole=ingress-nginx-gluu-ingressclass \
+            --serviceaccount=gluu:ingress-nginx-gluu \
+            --dry-run=client -o yaml | kubectl apply -f -
+          kubectl rollout restart deployment ingress-nginx-gluu-controller -n gluu
+          ```
+
+          Check that the controller has no cluster-wide Secret access. This does not show that other namespaces grant it nothing; review their RoleBindings separately:
+
+          ```bash
+          kubectl auth can-i list secrets -A --as=system:serviceaccount:gluu:ingress-nginx-gluu  # no
+          kubectl auth can-i list secrets -n gluu --as=system:serviceaccount:gluu:ingress-nginx-gluu  # yes
+          ```
+
+          Then point the Gluu chart at the new class:
 
           ```yaml
           nginx-ingress:
