@@ -973,6 +973,8 @@ global:
       webfingerEnabled: true
       # -- Enable mTLS on Auth server endpoint /jans-auth/restv1/token.
       authServerProtectedToken: false
+      # -- Let /jans-auth/restv1/token accept requests without a client certificate (nginx ingress and NGINX Gateway Fabric). A verified certificate is still forwarded; the server must refuse tokens for clients that need mTLS.
+      authServerProtectedTokenCertOptional: false
       # -- Enable mTLS on Auth server endpoint /jans-auth/restv1/register.
       authServerProtectedRegister: false
       # -- Enable endpoint /.well-known/lock-server-configuration (if enabled, global.auth-server.lockEnabled must be enabled)
@@ -1466,6 +1468,8 @@ gateway-api:
       annotations: {}
   # -- Configuration for HTTPRoute and its related resources
   routes:
+    # -- Client certificate headers to keep on auth server routes, e.g. [X-Forwarded-Client-Cert]. X-ClientCert and unlisted X-Forwarded-Client-Cert or X-Forwarded-Tls-Client-Cert are removed. List only headers the gateway itself sets or sanitizes after verifying the client certificate; the auth server trusts them as the client's certificate.
+    trustedClientCertHeaders: []
     # The endpoint flags below supersede the matching global.<service>.ingress.* flags for Gateway API routes. Those ingress flags are still honoured as a deprecated fallback during the transition and will stop affecting HTTPRoutes in a future release.
     # -- Enable Admin UI endpoints /admin
     adminUiEnabled: true

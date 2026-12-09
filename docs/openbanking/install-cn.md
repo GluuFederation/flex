@@ -92,6 +92,10 @@ Use the listing below for a detailed estimation of the minimum required resource
 
       Do not add these annotations to `nginx-ingress.ingress.additionalAnnotations`, as that applies them to every ingress.
 
+      With these flags on, the chart adds a configuration snippet to the auth server ingresses. nginx forwards a client certificate to the auth server in `X-ClientCert` only after verifying it against `ca.crt`, and removes `X-ClientCert`, `X-Forwarded-Client-Cert` and `X-Forwarded-Tls-Client-Cert` sent by the client. Your own `configuration-snippet` is appended after the chart's snippet. On the protected ingresses only one of yours is kept: a snippet in `authServerProtectedTokenAdditionalAnnotations` or `authServerProtectedRegisterAdditionalAnnotations` replaces the one in `authServerAdditionalAnnotations`, so repeat any lines you need from it.
+
+      `authServerProtectedTokenCertOptional` stays `false` in `openbanking-values.yaml`, so `/jans-auth/restv1/token` returns `403` without a verified certificate. The Admin UI needs it `true`; see [Admin UI](configuration-instructions.md#admin-ui) before changing it.
+
   - The protected ingresses use the `configuration-snippet` annotation. ingress-nginx must allow it, otherwise the ingresses are rejected. FAPI 1.0 Advanced also limits TLS 1.2 to four cipher suites:
       ```yaml
       controller:
@@ -129,6 +133,29 @@ Use the listing below for a detailed estimation of the minimum required resource
           ```bash
           kubectl get svc ingress-nginx-gluu-controller -n gluu --output jsonpath='{.status.loadBalancer.ingress[0]}'
           ```
+
+  - To use NGINX Gateway Fabric instead of ingress-nginx, install it with snippets enabled (`--set nginxGateway.snippets.enable=true`). Snippets carry the same risk as `allowSnippetAnnotations`: anyone who can create a `SnippetsFilter` for that gateway can inject nginx configuration. Then set:
+
+      ```yaml
+      global:
+        gateway-api:
+          enabled: true
+        nginx-ingress:
+          enabled: false
+      gateway-api:
+        gateway:
+          className: nginx
+          verifyClientCertProtection: true
+          # base64 of the ca.crt used for tls-ob-ca-certificates below
+          caCert: <base64 ca.crt>
+        additionalConfig:
+          nginx:
+            enableClientCertSnippets: true
+      ```
+
+      The routes use the same `authServerProtectedToken`, `authServerProtectedRegister` and `authServerProtectedTokenCertOptional` flags as the nginx ingress. NGINX Gateway Fabric rejects a certificate from a CA outside `caCert` during the TLS handshake with `400`, on every endpoint of the FQDN.
+
+  - Other Gateway API implementations and the chart's Istio gateway do not verify client certificates, so TPPs cannot authenticate with mTLS through them. Their routes remove client-supplied certificate headers; see [Admin UI](configuration-instructions.md#admin-ui) for which headers and `gateway-api.routes.trustedClientCertHeaders`.
 
   - Enable HTTPS
 
@@ -252,9 +279,43 @@ Use the listing below for a detailed estimation of the minimum required resource
     helm install gluu gluu-flex/gluu -n gluu -f openbanking-values.yaml
     ```
 
+## Upgrading the chart
+
+Changes in the auth server routes when an existing installation moves to this chart version:
+
+* ingress-nginx with `authServerProtectedToken` or `authServerProtectedRegister` on: the main `/jans-auth` ingress also gets a configuration snippet, so the controller must allow snippets as described above. Variants of the protected paths now return `403` without a verified certificate: `/jans-auth/restv1/register;x` or `/jans-auth/restv1;x/register` when `authServerProtectedRegister` is on, and `/jans-auth/restv1/token/` or `/jans-auth/restv1;x/token` when `authServerProtectedToken` is on and `authServerProtectedTokenCertOptional` is off.
+* Gateway API: `X-Forwarded-Client-Cert` and `X-Forwarded-Tls-Client-Cert` are removed on the auth server routes. If your gateway verifies client certificates, sets one of them, and removes or overwrites a client-supplied value of it on every request, list it in `gateway-api.routes.trustedClientCertHeaders`.
+* Istio: `X-ClientCert` and `X-Forwarded-Tls-Client-Cert` are removed on the auth server routes.
+
+Upgrade the Open Banking scripts in the same run; see the upgrade notes under [Script properties](configuration-instructions.md#script-properties). Then run the checks in [Check the mTLS boundary](#check-the-mtls-boundary).
+
 ## Testing the setup
 
 After successful installation, you can access and test the Gluu Open Banking Platform using either [curl](https://docs.gluu.org/head/openbanking/curl/) or [Jans-CLI](https://docs.gluu.org/head/openbanking/jans-cli/).
+
+### Check the mTLS boundary
+
+Run these against the FQDN after install and after every ingress change. `client.crt` and `client.key` are a TPP transport certificate issued by a CA in `ca.crt`, and `CLIENT_ID` is a client registered with `tls_client_auth` for that certificate.
+
+```bash
+FQDN=demoexample.gluu.org
+CLIENT_ID=<client id registered with tls_client_auth for client.crt>
+CERT=$(jq -sRr @uri < client.crt)
+CERT_BASE64=$(sed '/-----BEGIN CERTIFICATE-----/d; /-----END CERTIFICATE-----/d' client.crt | tr -d '\r\n')
+
+# no certificate on register: 403 from nginx
+curl -sk -o /dev/null -w "%{http_code}\n" -H "Content-Type: application/jwt" -d x https://$FQDN/jans-auth/restv1/register
+
+# forged certificate headers: each returns 401 invalid_client from the auth server
+curl -sk -w "\n%{http_code}\n" -H "X-ClientCert: $CERT" -d client_id=$CLIENT_ID -d token=x https://$FQDN/jans-auth/restv1/revoke
+curl -sk -w "\n%{http_code}\n" -H "X-Forwarded-Client-Cert: Hash=00;Cert=\"$CERT\"" -d client_id=$CLIENT_ID -d token=x https://$FQDN/jans-auth/restv1/revoke
+curl -sk -w "\n%{http_code}\n" -H "X-Forwarded-Tls-Client-Cert: $CERT_BASE64" -d client_id=$CLIENT_ID -d token=x https://$FQDN/jans-auth/restv1/revoke
+
+# real certificate: 200 with an access token
+curl -sk -w "\n%{http_code}\n" --cert client.crt --key client.key -d client_id=$CLIENT_ID -d grant_type=client_credentials https://$FQDN/jans-auth/restv1/token
+```
+
+A `200` on any forged-header command means the gateway passes that client-supplied header to the auth server; any client can then pose as a `tls_client_auth` client. With `authServerProtectedTokenCertOptional: false`, `/jans-auth/restv1/token` without a certificate also returns `403`.
 
 
 ### Changing the signing key kid for the AS dynamically
@@ -292,6 +353,13 @@ After successful installation, you can access and test the Gluu Open Banking Pla
     kubectl rollout restart deployment gluu-config-api -n gluu
     ```
 
+## Known issues
+
+### Config API rejects JWT access tokens
+
+Config API returns `401 Jwt Signature is Invalid` for JWT access tokens when `cnObExtSigningJwksUri` is set. It swaps the host of the external `jwks_uri` for its own auth server URL, so the JWKS request returns `404`. Opaque access tokens are not affected. Tracked in [JanssenProject/jans#16069](https://github.com/JanssenProject/jans/issues/16069).
+
+Workaround: keep `accessTokenAsJwt` set to `false` on clients that call the Config API. This is the default, and the Admin UI clients use it. Setting `CN_AUTH_BASE_URL` on the Config API does not help.
 
 ## Adding custom scopes upon installation
 

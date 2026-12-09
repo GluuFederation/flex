@@ -44,6 +44,8 @@ global:
     ingress:
       # -- Enable mTLS on Auth server endpoint /jans-auth/restv1/token.
       authServerProtectedToken: true
+      # -- Turn on for the Admin UI, which exchanges its code without a client certificate. Then only the OB update-token script keeps OB tokens certificate-bound: turn it on after that script is current and attached to every TPP client.
+      authServerProtectedTokenCertOptional: false
       # -- Enable mTLS on Auth server endpoint /jans-auth/restv1/register.
       authServerProtectedRegister: true
       # -- Client certificate authentication for /jans-auth/restv1/token. The secret must hold the OB CA chain as ca.crt.

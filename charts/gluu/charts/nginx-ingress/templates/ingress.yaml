@@ -631,11 +631,15 @@ metadata:
 {{- end }}
   annotations:
     nginx.ingress.kubernetes.io/proxy-next-upstream: "error timeout invalid_header http_500 http_502 http_503 http_504"
-{{- if index .Values.global "auth-server" "ingress" "authServerAdditionalAnnotations" }}
-{{ toYaml (index .Values.global "auth-server" "ingress" "authServerAdditionalAnnotations") | indent 4 }}
+{{- $snippet := "" }}
+{{- if or (index .Values.global "auth-server" "ingress" "authServerProtectedToken") (index .Values.global "auth-server" "ingress" "authServerProtectedRegister") }}
+{{- $certPaths := list }}
+{{- if and (index .Values.global "auth-server" "ingress" "authServerProtectedToken") (not ((index .Values.global "auth-server" "ingress" "authServerProtectedTokenCertOptional"))) }}{{ $certPaths = append $certPaths "token" }}{{ end }}
+{{- if (index .Values.global "auth-server" "ingress" "authServerProtectedRegister") }}{{ $certPaths = append $certPaths "register" }}{{ end }}
+{{- $snippet = trim (printf "%s\n%s" (include "nginx-ingress.certPathGuard" $certPaths) (include "nginx-ingress.clientCertSnippet" .)) }}
 {{- end }}
-{{- if .Values.ingress.additionalAnnotations }}
-{{ toYaml .Values.ingress.additionalAnnotations | indent 4 }}
+{{- with include "nginx-ingress.mergedAnnotations" (dict "snippet" $snippet "sources" (list (index .Values.global "auth-server" "ingress" "authServerAdditionalAnnotations") .Values.ingress.additionalAnnotations)) }}
+{{ . | indent 4 }}
 {{- end }}
 spec:
   ingressClassName: {{ .Values.ingress.ingressClassName }}

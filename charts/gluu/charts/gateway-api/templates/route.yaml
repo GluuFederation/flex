@@ -33,6 +33,10 @@
 {{- $oauthServerConfigEnabled := .Values.routes.oauthServerConfigEnabled -}}
 {{- $authServerProtectedToken := or .Values.routes.authServerProtectedToken (index .Values.global "auth-server" "ingress" "authServerProtectedToken") -}}
 {{- $authServerProtectedRegister := or .Values.routes.authServerProtectedRegister (index .Values.global "auth-server" "ingress" "authServerProtectedRegister") -}}
+{{- $nginxClientCert := and (eq .Values.gateway.className "nginx") .Values.gateway.verifyClientCertProtection .Values.additionalConfig.nginx.enableClientCertSnippets -}}
+{{- $tokenCertOptional := index .Values.global "auth-server" "ingress" "authServerProtectedTokenCertOptional" -}}
+{{- $trustedCertHeaders := list -}}
+{{- range (.Values.routes.trustedClientCertHeaders | default list) }}{{ $trustedCertHeaders = append $trustedCertHeaders (lower .) }}{{ end -}}
 {{- $lockConfigEnabled := or .Values.routes.lockConfigEnabled (index .Values.global "auth-server" "ingress" "lockConfigEnabled") -}}
 {{- $govopsTraceConfigEnabled := or .Values.routes.govopsTraceConfigEnabled (index .Values.global "auth-server" "ingress" "govopsTraceConfigEnabled") -}}
 {{- $lockAuditEnabled := .Values.routes.lockAuditEnabled -}}
@@ -308,6 +312,25 @@ spec:
     - path:
         type: PathPrefix
         value: /jans-auth
+    {{- if $nginxClientCert }}
+    filters:
+    - type: ExtensionRef
+      extensionRef:
+        group: gateway.nginx.org
+        kind: SnippetsFilter
+        name: {{ .Release.Name }}-nginx-client-cert
+    {{- else }}
+    filters:
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        remove:
+        - X-ClientCert
+        {{- range list "X-Forwarded-Client-Cert" "X-Forwarded-Tls-Client-Cert" }}
+        {{- if not (has (lower .) $trustedCertHeaders) }}
+        - {{ . }}
+        {{- end }}
+        {{- end }}
+    {{- end }}
     backendRefs:
     - name: {{ $authSvc }}
       port: 8080
@@ -378,18 +401,24 @@ spec:
     - path:
         type: PathPrefix
         value: /jans-auth/restv1/token
+    {{- if $nginxClientCert }}
     filters:
-    - type: URLRewrite
-      urlRewrite:
-        path:
-          type: ReplacePrefixMatch
-          replacePrefixMatch: /restv1/token
-    {{- if and (eq .Values.gateway.className "nginx") (.Values.gateway.verifyClientCertProtection) (.Values.additionalConfig.nginx.enableClientCertSnippets) }}
     - type: ExtensionRef
       extensionRef:
         group: gateway.nginx.org
         kind: SnippetsFilter
-        name: {{ .Release.Name }}-nginx-verify-client
+        name: {{ .Release.Name }}-nginx-{{ if $tokenCertOptional }}client-cert{{ else }}verify-client{{ end }}
+    {{- else }}
+    filters:
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        remove:
+        - X-ClientCert
+        {{- range list "X-Forwarded-Client-Cert" "X-Forwarded-Tls-Client-Cert" }}
+        {{- if not (has (lower .) $trustedCertHeaders) }}
+        - {{ . }}
+        {{- end }}
+        {{- end }}
     {{- end }}
     backendRefs:
     - name: {{ $authSvc }}
@@ -402,18 +431,24 @@ spec:
     - path:
         type: PathPrefix
         value: /jans-auth/restv1/register
+    {{- if $nginxClientCert }}
     filters:
-    - type: URLRewrite
-      urlRewrite:
-        path:
-          type: ReplacePrefixMatch
-          replacePrefixMatch: /restv1/register
-    {{- if and (eq .Values.gateway.className "nginx") (.Values.gateway.verifyClientCertProtection) (.Values.additionalConfig.nginx.enableClientCertSnippets) }}
     - type: ExtensionRef
       extensionRef:
         group: gateway.nginx.org
         kind: SnippetsFilter
         name: {{ .Release.Name }}-nginx-verify-client
+    {{- else }}
+    filters:
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        remove:
+        - X-ClientCert
+        {{- range list "X-Forwarded-Client-Cert" "X-Forwarded-Tls-Client-Cert" }}
+        {{- if not (has (lower .) $trustedCertHeaders) }}
+        - {{ . }}
+        {{- end }}
+        {{- end }}
     {{- end }}
     backendRefs:
     - name: {{ $authSvc }}
