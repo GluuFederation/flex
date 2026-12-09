@@ -19,7 +19,6 @@ const config: Config = {
     '^@/cedarling/hooks/useCedarling$': '<rootDir>/__mocks__/cedarlingHookBridge.ts',
     '^@/cedarling/hooks/usePermission$': '<rootDir>/__mocks__/cedarlingPermissionBridge.ts',
     '^@/utils/hmr$': '<rootDir>/__mocks__/hmr.ts',
-    '^lodash-es$': 'lodash',
     '^@/(.*)$': '<rootDir>/app/$1',
     '^Components(.*)$': '<rootDir>/app/components$1',
     '^Context(.*)$': '<rootDir>/app/context$1',
@@ -36,6 +35,7 @@ const config: Config = {
   },
   testMatch: ['**/__tests__/**/*.test.[jt]s?(x)', '**/?(*.)+(spec|test).[jt]s?(x)'],
   testPathIgnorePatterns: ['/node_modules/', '/jans_config_api_orval/'],
+  transformIgnorePatterns: ['/node_modules/(?!lodash-es/)'],
 }
 
 export default config
