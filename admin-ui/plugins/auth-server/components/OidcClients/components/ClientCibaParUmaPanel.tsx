@@ -4,12 +4,12 @@ import { useAppNavigation, ROUTES } from '@/helpers/navigation'
 import { usePermission } from '@/cedarling/hooks/usePermission'
 import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
 import { Button } from 'Components'
-import isEmpty from 'lodash/isEmpty'
+import { isEmpty } from 'lodash-es'
 import { useTranslation } from 'react-i18next'
 import { formatDate, DATE_FORMATS } from '@/utils/dayjsUtils'
 import { logger } from '@/utils/logger'
 import { extractDnInum } from '@/utils/Util'
-import AceEditor from 'react-ace'
+import AceEditor from 'react-ace/lib/ace'
 import {
   Accordion,
   AccordionHeader,

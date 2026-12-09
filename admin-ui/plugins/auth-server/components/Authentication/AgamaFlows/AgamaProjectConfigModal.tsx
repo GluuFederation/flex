@@ -5,8 +5,8 @@ import { Close } from '@/components/icons'
 import { Box, Divider } from '@mui/material'
 import { GluuTable, type ColumnDef } from '@/components/GluuTable'
 import { updateToast } from 'Redux/features/toastSlice'
-import isEmpty from 'lodash/isEmpty'
-import AceEditor from 'react-ace'
+import { isEmpty } from 'lodash-es'
+import AceEditor from 'react-ace/lib/ace'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   getGetAgamaPrjConfigsQueryKey,

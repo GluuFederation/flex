@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react'
-import omit from 'lodash/omit'
+import { omit } from 'lodash-es'
 import { useAppSelector } from '@/redux/hooks'
 import {
   Col,

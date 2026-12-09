@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useMemo } from 'react'
-import omit from 'lodash/omit'
+import { omit } from 'lodash-es'
 import { useAppDispatch } from '@/redux/hooks'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/context/theme/themeContext'

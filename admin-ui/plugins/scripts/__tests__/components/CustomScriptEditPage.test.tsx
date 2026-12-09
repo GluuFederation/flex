@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
@@ -199,6 +199,11 @@ describe('CustomScriptEditPage', () => {
       expect(screen.getByText(/Module Properties/i)).toBeInTheDocument()
     })
 
+    it('titles the page Edit Custom Script', async () => {
+      render(<CustomScriptEditPage />, { wrapper: Wrapper })
+      await waitFor(() => expect(document.title).toBe('Edit Custom Script'))
+    })
+
     it('renders footer with Back and Cancel buttons', async () => {
       render(<CustomScriptEditPage />, { wrapper: Wrapper })
       await screen.findByText(/Name/)
@@ -236,6 +241,11 @@ describe('CustomScriptEditPage', () => {
         error: null,
       })
       mockUseMatch.mockReturnValue({ params: { id: 'test-inum-123' } })
+    })
+
+    it('titles the page View Custom Script', async () => {
+      render(<CustomScriptEditPage />, { wrapper: Wrapper })
+      await waitFor(() => expect(document.title).toBe('View Custom Script'))
     })
 
     it('renders Back button and hides Cancel button (view-only footer)', async () => {

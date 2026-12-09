@@ -1,6 +1,5 @@
 import React, { ReactNode } from 'react'
-import isUndefined from 'lodash/isUndefined'
-import map from 'lodash/map'
+import { isUndefined, map } from 'lodash-es'
 
 import 'Styles/components/wizard.scss'
 import { logger } from '@/utils/logger'

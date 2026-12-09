@@ -1666,6 +1666,7 @@
     "view_scope": "Ver Ámbito",
     "view_webhook": "Ver Webhook",
     "edit_script": "Editar Script Personalizado",
+    "view_script": "Ver Script Personalizado",
     "authentication": "Autenticación",
     "couchbase_authentication": "Autenticación Couchbase",
     "client_advanced": "Propiedades avanzadas del cliente",
