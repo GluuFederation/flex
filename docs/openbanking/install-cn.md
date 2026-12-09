@@ -353,6 +353,13 @@ A `200` on any forged-header command means the gateway passes that client-suppli
     kubectl rollout restart deployment gluu-config-api -n gluu
     ```
 
+## Known issues
+
+### Config API rejects JWT access tokens
+
+Config API returns `401 Jwt Signature is Invalid` for JWT access tokens when `cnObExtSigningJwksUri` is set. It swaps the host of the external `jwks_uri` for its own auth server URL, so the JWKS request returns `404`. Opaque access tokens are not affected. Tracked in [JanssenProject/jans#16069](https://github.com/JanssenProject/jans/issues/16069).
+
+Workaround: keep `accessTokenAsJwt` set to `false` on clients that call the Config API. This is the default, and the Admin UI clients use it. Setting `CN_AUTH_BASE_URL` on the Config API does not help.
 
 ## Adding custom scopes upon installation
 
