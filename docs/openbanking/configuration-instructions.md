@@ -2,9 +2,9 @@
 
 This section covers details about setting up the keys and certificates in Cloud-Native distribution.
 
-* For MTLS keys, see the document that demonstrates [enabling mTLS in nginx ingress](https://gluu.org/docs/openbanking/install-cn/#enabling-mtls-in-ingress-nginx).
+* For the mTLS CA secret and ingress settings, see [Cloud-Native installation](install-cn.md#install-using-helmproduction-ready).
 
-Remember, MTLS is needed not only for the TPPs to call the authorization and token endpoints for OpenID Connect flows, but also by clients that are calling the configuration API.
+With `authServerProtectedTokenCertOptional: false`, every client that calls `/jans-auth/restv1/token` needs a certificate from a CA in `ca.crt`, including `jans-cli` and other clients that get tokens for the config API.
 
 ## Add/Update Custom Scripts:
 
