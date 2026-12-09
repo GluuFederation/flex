@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMatch, useParams } from 'react-router-dom'
-import AceEditor from 'react-ace'
+import AceEditor from 'react-ace/lib/ace'
 import type { Ace } from 'ace-builds'
 import 'ace-builds/src-noconflict/mode-json'
 import 'ace-builds/src-noconflict/mode-xml'

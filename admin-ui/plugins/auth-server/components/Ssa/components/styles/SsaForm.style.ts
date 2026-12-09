@@ -140,7 +140,7 @@ export const useStyles = makeStyles<SsaFormStylesParams>()((_, { isDark, themeCo
         width: '100%',
         boxSizing: 'border-box' as const,
       },
-      '& > div > div:first-child': {
+      '& > div > div:first-of-type': {
         marginBottom: '4px !important',
       },
       '& > div > div:nth-of-type(2)': {

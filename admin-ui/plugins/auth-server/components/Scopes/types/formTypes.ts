@@ -1,4 +1,4 @@
-import type { Scope, ExtendedScopeAttributes } from './scopeTypes'
+import type { ExtendedScopeAttributes } from './scopeTypes'
 
 export type ScopeFormValues = {
   id?: string
@@ -16,9 +16,4 @@ export type ScopeFormValues = {
 
 export type ModifiedFields = {
   [key: string]: string | boolean | string[] | null
-}
-
-export type ScopeFormSubmitData = {
-  scope: Scope
-  modifiedFields?: ModifiedFields
 }

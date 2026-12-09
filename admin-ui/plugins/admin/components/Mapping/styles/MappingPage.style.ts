@@ -3,6 +3,7 @@ import type { Theme } from '@mui/material/styles'
 import customColors, { hexToRgb } from '@/customColors'
 import { fontFamily, fontWeights, fontSizes, letterSpacing } from '@/styles/fonts'
 import {
+  BORDER_RADIUS,
   MAPPING_SPACING,
   SPACING,
   MOBILE_MEDIA_QUERY,
@@ -295,7 +296,7 @@ export const useStyles = makeStyles<MappingPageStyleParams>()(
       marginBottom: MAPPING_SPACING.CARD_MARGIN_BOTTOM,
       backgroundColor: theme.infoAlert.background,
       border: `1px solid ${theme.infoAlert.border}`,
-      borderRadius: MAPPING_SPACING.INFO_ALERT_BORDER_RADIUS,
+      borderRadius: BORDER_RADIUS.DEFAULT,
       padding: `${MAPPING_SPACING.INFO_ALERT_PADDING_VERTICAL}px ${MAPPING_SPACING.INFO_ALERT_PADDING_HORIZONTAL}px`,
     },
   }),

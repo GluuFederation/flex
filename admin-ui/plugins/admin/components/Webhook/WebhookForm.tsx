@@ -2,7 +2,7 @@ import React, { Suspense, useCallback, useState, useEffect, useMemo, memo } from
 import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useFormik } from 'formik'
-import isEqual from 'lodash/isEqual'
+import { isEqual } from 'lodash-es'
 import GluuToggle from 'Routes/Apps/Gluu/GluuToggle'
 import { Add, DeleteOutline, InfoOutlined as InfoOutlinedIcon } from '@/components/icons'
 import { Form, FormGroup, Input } from 'Components'

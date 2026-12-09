@@ -108,25 +108,13 @@ export const regexForBracedKey = (key: string): RegExp => {
 
 /* ============================================================
  * Build-tooling regexes
- * Imported by vite.config.ts, orval mutator, and script/* —
+ * Imported by the orval mutator and script/* —
  * used at build / tooling time only (chunking, bundle reports,
  * orval enum patcher, orval barrel generator, write-method
  * verifier, prettier output parser).
  * Not imported by app runtime code.
  * ============================================================ */
 
-/** Matches all backslashes; use to normalize Windows-style paths to forward slashes in vite plugins and chunk-id matchers. */
-export const REGEX_BACKSLASH = /\\/g
-/** Matches a leading tilde in Sass/CSS imports so bundlers can normalize legacy webpack-style `~package/path` imports. */
-export const REGEX_STYLE_IMPORT_TILDE_PREFIX = /^~(?=.)/
-/** Matches the `/node_modules/` path segment so package subpaths can be extracted from resolved file ids. */
-export const REGEX_NODE_MODULES_SEGMENT = /\/node_modules\//
-/** Matches everything up to and including the final `/node_modules/` segment of a path; replace with `node_modules/` to display bundle-report dependency sources by package. */
-export const REGEX_NODE_MODULES_PREFIX = /^.*\/node_modules\//
-/** Matches the leading NUL byte(s) bundlers prepend to virtual module ids (e.g. `\0vite/preload-helper`); strip before normalizing bundle-report source paths. */
-export const REGEX_VIRTUAL_MODULE_NULL_PREFIX = /^\0+/
-/** Matches built code/style output assets (`.js`, `.mjs`, `.css`, `.wasm`); used to focus the bundle report on optimizable output. */
-export const REGEX_CODE_BUILD_ASSET = /\.(?:m?js|css|wasm)$/
 /** Matches a Prettier --write timing suffix (e.g. "5ms", "123ms"); used to identify file output lines in the format script. */
 export const REGEX_PRETTIER_TIMESTAMP = /\d+ms/
 /** Extracts the file path from a Prettier --write output line (e.g. "src/foo.ts 5ms (unchanged)" → capture group [1] = "src/foo.ts"). */

@@ -43,7 +43,7 @@ jest.mock('ace-builds/src-noconflict/mode-text', () => ({}))
 jest.mock('ace-builds/src-noconflict/theme-xcode', () => ({}))
 jest.mock('ace-builds/src-noconflict/theme-monokai', () => ({}))
 
-jest.mock('react-ace', () => ({
+jest.mock('react-ace/lib/ace', () => ({
   __esModule: true,
   default: ({
     value,

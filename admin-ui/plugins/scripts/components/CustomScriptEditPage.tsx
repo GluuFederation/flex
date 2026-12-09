@@ -37,11 +37,11 @@ const CustomScriptEditPage: React.FC = () => {
   )
   const { classes } = useStyles({ isDark, themeColors })
 
-  SetTitle(t('titles.edit_script', { defaultValue: 'Edit Custom Script' }))
-
-  const { canRead, canWrite } = usePermission(scriptsResourceId)
-
   const viewMatch = useMatch(ROUTES.CUSTOM_SCRIPT_VIEW_TEMPLATE)
+  const { canRead, canWrite } = usePermission(scriptsResourceId)
+  const viewOnly = !!viewMatch || !canWrite
+
+  SetTitle(t(viewOnly ? 'titles.view_script' : 'titles.edit_script'))
 
   const { data: script, isLoading: loadingScript, error: fetchError } = useCustomScript(inum || '')
 
@@ -102,7 +102,7 @@ const CustomScriptEditPage: React.FC = () => {
             <div className={classes.content}>
               <CustomScriptForm
                 item={script ?? {}}
-                viewOnly={!!viewMatch || loadingScript || !canWrite}
+                viewOnly={viewOnly || loadingScript}
                 handleSubmit={handleSubmit}
               />
             </div>

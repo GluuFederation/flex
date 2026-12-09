@@ -5,7 +5,7 @@ import type { TFunction } from 'i18next'
 import { useAppSelector, useAppDispatch } from '@/redux/hooks'
 import { updateToast } from 'Redux/features/toastSlice'
 import { buildSafeNavigationUrl } from '@/utils/urlSecurity'
-import { Close, CheckCircle, ErrorIcon, Warning, Info } from '@/components/icons'
+import { Close, CheckCircle, ErrorIcon, Info } from '@/components/icons'
 import type { ToastMessage, ToastType } from '@/redux/types'
 import type { ToastItem } from './types/GluuToast.types'
 import { useStyles, TOAST_TYPE_COLOR } from './styles/GluuToast.style'
@@ -16,7 +16,7 @@ const EXIT_ANIMATION_MS = 300
 const ICON_BY_TYPE: Record<ToastType, typeof CheckCircle> = {
   success: CheckCircle,
   error: ErrorIcon,
-  warning: Warning,
+  warning: ErrorIcon,
   info: Info,
 }
 

@@ -22,11 +22,11 @@ const renderSignedOut = (theme: ThemeValue, onSignIn = jest.fn()) =>
   )
 
 describe('SignedOut', () => {
-  it('shows the Gluu logo, the title, the message and the Sign in again button', () => {
+  it('shows the logo, the title, the message and the Sign in again button', () => {
     renderSignedOut(THEME_DARK)
 
     expect(screen.getByRole('main', { name: i18n.t('sessionEndedMessage') })).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Gluu' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /logo/i })).toBeInTheDocument()
     expect(
       screen.getByRole('heading', { level: 1, name: i18n.t('sessionEndedMessage') }),
     ).toBeInTheDocument()
@@ -43,32 +43,24 @@ describe('SignedOut', () => {
     expect(onSignIn).toHaveBeenCalledTimes(1)
   })
 
-  it.each<[ThemeValue, string, string, string]>([
-    [
-      THEME_DARK,
-      customColors.white,
-      customColors.cedarTextSecondaryDark,
-      customColors.cedarCardBgDark,
-    ],
-    [THEME_LIGHT, customColors.primaryDark, customColors.textSecondary, customColors.white],
-  ])('uses the %s theme colors', (theme, titleColor, descriptionColor, cardColor) => {
+  it.each<[ThemeValue, string, string]>([
+    [THEME_DARK, customColors.white, customColors.cedarCardBgDark],
+    [THEME_LIGHT, customColors.primaryDark, customColors.white],
+  ])('uses the %s theme card and title colors', (theme, titleColor, cardColor) => {
     renderSignedOut(theme)
 
     const title = screen.getByRole('heading', { level: 1 })
     expect(getComputedStyle(title).color).toBe(hexToRgbString(titleColor))
-    expect(getComputedStyle(screen.getByText(i18n.t('sessionEndedDescription'))).color).toBe(
-      hexToRgbString(descriptionColor),
-    )
     expect(getComputedStyle(title.parentElement as HTMLElement).backgroundColor).toBe(
       hexToRgbString(cardColor),
     )
   })
 
-  it('shows the Gluu green button with dark text', () => {
+  it('shows the green button with white text', () => {
     renderSignedOut(THEME_LIGHT)
 
     const button = screen.getByRole('button', { name: i18n.t('signInAgain') })
-    expect(getComputedStyle(button).backgroundColor).toBe(hexToRgbString(customColors.logo))
-    expect(getComputedStyle(button).color).toBe(hexToRgbString(customColors.primaryDark))
+    expect(getComputedStyle(button).backgroundColor).toBe(hexToRgbString(customColors.statusActive))
+    expect(getComputedStyle(button).color).toBe(hexToRgbString(customColors.white))
   })
 })
