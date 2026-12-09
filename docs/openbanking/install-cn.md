@@ -123,23 +123,27 @@ Use the listing below for a detailed estimation of the minimum required resource
             --set rbac.scope=true
           ```
 
-          Replace `gluu` with the namespace Gluu is installed in. With `rbac.scope=true` the chart creates only a namespaced Role, and the controller cannot read IngressClasses, which are cluster-scoped. Grant that one permission:
+          Replace `gluu` with the namespace Gluu is installed in. With `rbac.scope=true` the chart creates only a namespaced Role, and the controller cannot read IngressClasses, which are cluster-scoped. Grant that one permission. `kubectl apply` makes the commands safe to rerun, and moves the binding if you reinstall in another namespace:
 
           ```bash
           kubectl create clusterrole ingress-nginx-gluu-ingressclass \
-            --verb=get,list,watch --resource=ingressclasses.networking.k8s.io
+            --verb=get,list,watch --resource=ingressclasses.networking.k8s.io \
+            --dry-run=client -o yaml | kubectl apply -f -
           kubectl create clusterrolebinding ingress-nginx-gluu-ingressclass \
             --clusterrole=ingress-nginx-gluu-ingressclass \
-            --serviceaccount=gluu:ingress-nginx-gluu
+            --serviceaccount=gluu:ingress-nginx-gluu \
+            --dry-run=client -o yaml | kubectl apply -f -
           kubectl rollout restart deployment ingress-nginx-gluu-controller -n gluu
           ```
 
-          Check that the controller can list Secrets only in its own namespace:
+          Check that the controller has no cluster-wide Secret access. This does not show that other namespaces grant it nothing; review their RoleBindings separately:
 
           ```bash
           kubectl auth can-i list secrets -A --as=system:serviceaccount:gluu:ingress-nginx-gluu  # no
           kubectl auth can-i list secrets -n gluu --as=system:serviceaccount:gluu:ingress-nginx-gluu  # yes
           ```
+
+          Then point the Gluu chart at the new class:
 
           ```yaml
           nginx-ingress:
