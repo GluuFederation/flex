@@ -27,7 +27,6 @@ import { logger } from '@/utils/logger'
 import { useScopes, useScopeActions, invalidateScopeQueries } from '../hooks'
 import { toScopeJsonRecord } from '../helper/utils'
 import { useAppNavigation, ROUTES } from '@/helpers/navigation'
-import { useDebounce } from '@/utils/hooks/useDebounce'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { MOBILE_MEDIA_QUERY } from '@/constants'
 import { getRowsPerPageOptions, usePaginationState } from '@/utils/pagingUtils'
@@ -92,18 +91,16 @@ const ScopeListPage: React.FC = () => {
 
   const startIndex = useMemo(() => pageNumber * limit, [pageNumber, limit])
 
-  const debouncedPattern = useDebounce(pattern, 400)
-
   const scopesQueryParams = useMemo(
     () => ({
       limit,
       startIndex,
-      ...(debouncedPattern && { pattern: debouncedPattern }),
+      ...(pattern && { pattern }),
       ...(scopeType && { type: scopeType }),
       ...(sortBy && { sortBy, sortOrder: 'ascending' as const }),
       withAssociatedClients: true as const,
     }),
-    [limit, startIndex, debouncedPattern, scopeType, sortBy],
+    [limit, startIndex, pattern, scopeType, sortBy],
   )
 
   const {

@@ -98,7 +98,7 @@ const GluuSearchToolbar: React.FC<GluuSearchToolbarProps> = (props) => {
     }
   }, [searchOnType, debouncedSearch, onSearch, searchValue])
 
-  const viewStateKey = selectOptions ? null : `toolbar:${window.location.pathname}`
+  const viewStateKey = selectOptions || dateRange ? null : `toolbar:${window.location.pathname}`
   const restoredRef = useRef(false)
 
   useEffect(() => {

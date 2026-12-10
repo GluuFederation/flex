@@ -106,6 +106,23 @@ describe('GluuTabs', () => {
     expect(onTabChange).toHaveBeenCalledWith(1)
   })
 
+  it('lets a requested defaultTab win over the saved tab and saves it', () => {
+    window.history.pushState({}, '', '/tabs-requested')
+    const tabNames = ['Alpha', 'Beta', 'Gamma']
+    const first = renderTabs(baseProps({ tabNames }))
+    fireEvent.click(screen.getByTestId('Gamma'))
+    first.unmount()
+
+    const requested = renderTabs(baseProps({ tabNames, defaultTab: 1 }))
+    expect(screen.getByText('Panel Beta')).toBeInTheDocument()
+    requested.unmount()
+
+    const onTabChange = jest.fn()
+    renderTabs(baseProps({ tabNames, onTabChange }))
+    expect(screen.getByText('Panel Beta')).toBeInTheDocument()
+    expect(onTabChange).toHaveBeenCalledWith(1)
+  })
+
   it('lets the URL pick navigation tabs and never mounts a saved tab first', () => {
     window.history.pushState({}, '', '/nav-one')
     const tabNames = [

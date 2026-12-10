@@ -181,4 +181,130 @@ describe('GluuSearchToolbar', () => {
     })
     expect(screen.getByText('Search users')).toBeInTheDocument()
   })
+
+  describe('view state across remounts', () => {
+    const statusFilter = (value: string, onChange: (v: string) => void): FilterDef[] => [
+      {
+        key: 'status',
+        label: 'Status',
+        value,
+        options: [
+          { label: 'All', value: '' },
+          { label: 'Enabled', value: 'enabled' },
+        ],
+        onChange,
+      },
+    ]
+
+    it('restores the saved search when the toolbar mounts again', () => {
+      const first = render(<GluuSearchToolbar searchValue="alpha" searchOnType />, {
+        wrapper: Wrapper,
+      })
+      first.unmount()
+      const onSearch = jest.fn()
+      const onSearchSubmit = jest.fn()
+      render(
+        <GluuSearchToolbar
+          searchValue=""
+          searchOnType
+          onSearch={onSearch}
+          onSearchSubmit={onSearchSubmit}
+        />,
+        { wrapper: Wrapper },
+      )
+      expect(onSearch).toHaveBeenCalledWith('alpha')
+      expect(onSearchSubmit).not.toHaveBeenCalled()
+    })
+
+    it('also submits the restored search when searchOnType is off', () => {
+      render(<GluuSearchToolbar searchValue="beta" />, { wrapper: Wrapper }).unmount()
+      const onSearch = jest.fn()
+      const onSearchSubmit = jest.fn()
+      render(
+        <GluuSearchToolbar searchValue="" onSearch={onSearch} onSearchSubmit={onSearchSubmit} />,
+        { wrapper: Wrapper },
+      )
+      expect(onSearch).toHaveBeenCalledWith('beta')
+      expect(onSearchSubmit).toHaveBeenCalledWith('beta')
+    })
+
+    it('restores saved filter values', () => {
+      render(<GluuSearchToolbar filters={statusFilter('enabled', jest.fn())} />, {
+        wrapper: Wrapper,
+      }).unmount()
+      const onChange = jest.fn()
+      render(<GluuSearchToolbar filters={statusFilter('', onChange)} />, { wrapper: Wrapper })
+      expect(onChange).toHaveBeenCalledWith('enabled')
+    })
+
+    it('does not call back when the saved values already match', () => {
+      render(
+        <GluuSearchToolbar searchValue="gamma" filters={statusFilter('enabled', jest.fn())} />,
+        { wrapper: Wrapper },
+      ).unmount()
+      const onSearch = jest.fn()
+      const onChange = jest.fn()
+      render(
+        <GluuSearchToolbar
+          searchValue="gamma"
+          onSearch={onSearch}
+          filters={statusFilter('enabled', onChange)}
+        />,
+        { wrapper: Wrapper },
+      )
+      expect(onSearch).not.toHaveBeenCalled()
+      expect(onChange).not.toHaveBeenCalled()
+    })
+
+    it('keeps the value a parent reset to before unmounting', () => {
+      const { rerender, unmount } = render(<GluuSearchToolbar searchValue="delta" />, {
+        wrapper: Wrapper,
+      })
+      rerender(<GluuSearchToolbar searchValue="" />)
+      unmount()
+      const onSearch = jest.fn()
+      render(<GluuSearchToolbar searchValue="" onSearch={onSearch} />, { wrapper: Wrapper })
+      expect(onSearch).not.toHaveBeenCalled()
+    })
+
+    it('does not save or restore a toolbar with a date range', () => {
+      const dateRange = {
+        startDate: null,
+        endDate: null,
+        onStartDateChange: jest.fn(),
+        onEndDateChange: jest.fn(),
+      }
+      render(<GluuSearchToolbar searchValue="epsilon" dateRange={dateRange} />, {
+        wrapper: Wrapper,
+      }).unmount()
+      const onSearch = jest.fn()
+      const onSearchSubmit = jest.fn()
+      render(
+        <GluuSearchToolbar
+          searchValue=""
+          dateRange={dateRange}
+          onSearch={onSearch}
+          onSearchSubmit={onSearchSubmit}
+        />,
+        { wrapper: Wrapper },
+      )
+      expect(onSearch).not.toHaveBeenCalled()
+      expect(onSearchSubmit).not.toHaveBeenCalled()
+    })
+
+    it('does not save or restore a select-mode toolbar', () => {
+      const options: FilterOption[] = [{ label: 'Active', value: 'active' }]
+      render(
+        <GluuSearchToolbar
+          selectOptions={options}
+          searchValue="active"
+          onSelectChange={jest.fn()}
+        />,
+        { wrapper: Wrapper },
+      ).unmount()
+      const onSearch = jest.fn()
+      render(<GluuSearchToolbar searchValue="" onSearch={onSearch} />, { wrapper: Wrapper })
+      expect(onSearch).not.toHaveBeenCalled()
+    })
+  })
 })

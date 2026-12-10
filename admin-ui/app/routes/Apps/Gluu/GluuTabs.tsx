@@ -72,7 +72,7 @@ const GluuTabs = ({
   tabNames,
   tabToShow,
   withNavigation = false,
-  defaultTab = 0,
+  defaultTab,
   rightAction,
   onTabChange,
   panelPx = 0,
@@ -94,21 +94,24 @@ const GluuTabs = ({
   const hasNavTabs = useMemo(() => tabNames.some(isNavigationTab), [tabNames])
   const urlOwnsTab = withNavigation && hasNavTabs
   const viewStateKey = `tabs:${path.pathname}:${tabIds.join('|')}`
+  const fallbackTab = defaultTab ?? 0
 
   const [value, setValue] = useState(() => {
     if (urlOwnsTab) {
       const pathIndex = initTabValue(tabNames, path.pathname)
-      return pathIndex > 0 ? pathIndex : defaultTab
+      return pathIndex > 0 ? pathIndex : fallbackTab
     }
-    return getSavedTab(viewStateKey, tabNames.length) ?? defaultTab
+    return defaultTab ?? getSavedTab(viewStateKey, tabNames.length) ?? 0
   })
 
   const restoredRef = useRef(false)
   useEffect(() => {
     if (restoredRef.current) return
     restoredRef.current = true
-    if (!urlOwnsTab && value !== defaultTab) onTabChange?.(value)
-  }, [urlOwnsTab, value, defaultTab, onTabChange])
+    if (urlOwnsTab) return
+    setViewState(viewStateKey, String(value))
+    if (value !== fallbackTab) onTabChange?.(value)
+  }, [urlOwnsTab, viewStateKey, value, fallbackTab, onTabChange])
 
   const handleChange = useCallback(
     (_event: SyntheticEvent, newValue: number) => {
@@ -157,7 +160,7 @@ const GluuTabs = ({
         }
         setValue(firstNavIndex)
       } else {
-        setValue(defaultTab)
+        setValue(fallbackTab)
       }
       return
     }
@@ -167,7 +170,7 @@ const GluuTabs = ({
       navigateToRoute(activeTab.path, { replace: true })
     }
     setValue(activeIndex)
-  }, [withNavigation, hasNavTabs, tabNames, path.pathname, navigateToRoute, defaultTab])
+  }, [withNavigation, hasNavTabs, tabNames, path.pathname, navigateToRoute, fallbackTab])
 
   const tabElements = useMemo(
     () =>

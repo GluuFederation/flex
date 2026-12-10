@@ -420,6 +420,7 @@ const AcrsForm = ({
                         hideLabel
                         allowCustom
                         disabled={readOnly}
+                        viewOnly={readOnly}
                         name="servers"
                         label={t('fields.remote_ldap_server_post')}
                         value={Array.isArray(formik.values.servers) ? formik.values.servers : []}
@@ -453,6 +454,7 @@ const AcrsForm = ({
                         hideLabel
                         allowCustom
                         disabled={readOnly}
+                        viewOnly={readOnly}
                         name="baseDNs"
                         label={t('fields.base_dns')}
                         value={Array.isArray(formik.values.baseDNs) ? formik.values.baseDNs : []}
