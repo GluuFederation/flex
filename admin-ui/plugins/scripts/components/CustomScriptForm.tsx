@@ -496,18 +496,19 @@ const CustomScriptForm = ({ item, handleSubmit, viewOnly = false }: CustomScript
               <GluuText variant="h5" disableThemeColor>
                 <span className={classes.propsTitle}>{t('fields.custom_properties')}</span>
               </GluuText>
-              <GluuButton
-                type="button"
-                disabled={viewOnly}
-                backgroundColor={themeColors.settings.addPropertyButton.bg}
-                textColor={themeColors.settings.addPropertyButton.text}
-                useOpacityOnHover
-                className={classes.propsActionBtn}
-                onClick={addConfigurationProperty}
-              >
-                <Add fontSize="small" />
-                {t('actions.add_property')}
-              </GluuButton>
+              {!viewOnly && (
+                <GluuButton
+                  type="button"
+                  backgroundColor={themeColors.settings.addPropertyButton.bg}
+                  textColor={themeColors.settings.addPropertyButton.text}
+                  useOpacityOnHover
+                  className={classes.propsActionBtn}
+                  onClick={addConfigurationProperty}
+                >
+                  <Add fontSize="small" />
+                  {t('actions.add_property')}
+                </GluuButton>
+              )}
             </div>
             <div className={classes.propsBody}>
               {(formik.values.configurationProperties || []).map((prop, index) => (
@@ -530,18 +531,19 @@ const CustomScriptForm = ({ item, handleSubmit, viewOnly = false }: CustomScript
                     disabled={viewOnly}
                     className={classes.propsInput}
                   />
-                  <GluuButton
-                    type="button"
-                    disabled={viewOnly}
-                    backgroundColor={themeColors.settings.removeButton.bg}
-                    textColor={themeColors.settings.removeButton.text}
-                    useOpacityOnHover
-                    className={classes.propsActionBtn}
-                    onClick={() => removeConfigurationProperty(index)}
-                  >
-                    <DeleteOutline fontSize="small" />
-                    {t('actions.remove')}
-                  </GluuButton>
+                  {!viewOnly && (
+                    <GluuButton
+                      type="button"
+                      backgroundColor={themeColors.settings.removeButton.bg}
+                      textColor={themeColors.settings.removeButton.text}
+                      useOpacityOnHover
+                      className={classes.propsActionBtn}
+                      onClick={() => removeConfigurationProperty(index)}
+                    >
+                      <DeleteOutline fontSize="small" />
+                      {t('actions.remove')}
+                    </GluuButton>
+                  )}
                 </div>
               ))}
             </div>
@@ -562,18 +564,19 @@ const CustomScriptForm = ({ item, handleSubmit, viewOnly = false }: CustomScript
               <GluuText variant="h5" disableThemeColor>
                 <span className={classes.propsTitle}>{t('fields.module_properties')}</span>
               </GluuText>
-              <GluuButton
-                type="button"
-                disabled={viewOnly}
-                backgroundColor={themeColors.settings.addPropertyButton.bg}
-                textColor={themeColors.settings.addPropertyButton.text}
-                useOpacityOnHover
-                className={classes.propsActionBtn}
-                onClick={addModuleProperty}
-              >
-                <Add fontSize="small" />
-                {t('actions.add_property')}
-              </GluuButton>
+              {!viewOnly && (
+                <GluuButton
+                  type="button"
+                  backgroundColor={themeColors.settings.addPropertyButton.bg}
+                  textColor={themeColors.settings.addPropertyButton.text}
+                  useOpacityOnHover
+                  className={classes.propsActionBtn}
+                  onClick={addModuleProperty}
+                >
+                  <Add fontSize="small" />
+                  {t('actions.add_property')}
+                </GluuButton>
+              )}
             </div>
             <div className={classes.propsBody}>
               {(formik.values.moduleProperties || []).map((prop, index) => (
@@ -596,18 +599,19 @@ const CustomScriptForm = ({ item, handleSubmit, viewOnly = false }: CustomScript
                     disabled={viewOnly}
                     className={classes.propsInput}
                   />
-                  <GluuButton
-                    type="button"
-                    disabled={viewOnly}
-                    backgroundColor={themeColors.settings.removeButton.bg}
-                    textColor={themeColors.settings.removeButton.text}
-                    useOpacityOnHover
-                    className={classes.propsActionBtn}
-                    onClick={() => removeModuleProperty(index)}
-                  >
-                    <DeleteOutline fontSize="small" />
-                    {t('actions.remove')}
-                  </GluuButton>
+                  {!viewOnly && (
+                    <GluuButton
+                      type="button"
+                      backgroundColor={themeColors.settings.removeButton.bg}
+                      textColor={themeColors.settings.removeButton.text}
+                      useOpacityOnHover
+                      className={classes.propsActionBtn}
+                      onClick={() => removeModuleProperty(index)}
+                    >
+                      <DeleteOutline fontSize="small" />
+                      {t('actions.remove')}
+                    </GluuButton>
+                  )}
                 </div>
               ))}
             </div>

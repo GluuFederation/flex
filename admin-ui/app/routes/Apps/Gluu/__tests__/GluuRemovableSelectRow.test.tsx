@@ -114,9 +114,10 @@ describe('GluuRemovableSelectRow', () => {
     expect(screen.queryByRole('button', { name: /remove/i })).not.toBeInTheDocument()
   })
 
-  it('disables the select when disabled is true', () => {
+  it('disables the select and hides the remove button when disabled is true', () => {
     renderRow(baseProps({ disabled: true }))
     expect(screen.getByTestId('country')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /remove/i })).not.toBeInTheDocument()
   })
 
   it('calls formik.handleChange when the select changes', () => {

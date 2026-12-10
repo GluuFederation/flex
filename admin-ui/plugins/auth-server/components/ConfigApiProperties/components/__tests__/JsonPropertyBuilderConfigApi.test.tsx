@@ -38,6 +38,15 @@ describe('JsonPropertyBuilderConfigApi', () => {
     expect(screen.getByDisplayValue('hello')).toBeDisabled()
   })
 
+  it('shows Remove on an array item only when the field is not disabled', () => {
+    const itemProps = { propKey: '0', propValue: { name: 'one' }, parentIsArray: true }
+    const { unmount } = renderBuilder(itemProps)
+    expect(screen.getByRole('button', { name: /remove/i })).toBeInTheDocument()
+    unmount()
+    renderBuilder({ ...itemProps, disabled: true })
+    expect(screen.queryByRole('button', { name: /remove/i })).not.toBeInTheDocument()
+  })
+
   it('shows the edited list instead of the loaded one after a pill is removed', () => {
     renderBuilder({
       propKey: 'apiApprovedIssuer',

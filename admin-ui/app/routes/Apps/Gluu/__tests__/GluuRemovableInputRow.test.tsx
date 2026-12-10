@@ -96,9 +96,10 @@ describe('GluuRemovableInputRow', () => {
     expect(screen.queryByRole('button', { name: /remove/i })).not.toBeInTheDocument()
   })
 
-  it('disables the input when disabled is true', () => {
+  it('disables the input and hides the remove button when disabled is true', () => {
     renderRow(baseProps({ disabled: true }))
     expect(screen.getByTestId('myField')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /remove/i })).not.toBeInTheDocument()
   })
 
   it('disables the toggle when disabled is true', () => {
@@ -106,6 +107,7 @@ describe('GluuRemovableInputRow', () => {
       baseProps({ isBoolean: true, disabled: true, formik: createMockFormik({ myField: true }) }),
     )
     expect(container.querySelector('input#myField')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /remove/i })).not.toBeInTheDocument()
   })
 
   it('renders a toggle (checkbox) instead of a text input when isBoolean is true', () => {

@@ -430,7 +430,7 @@ const JsonPropertyBuilderConfigApi = ({
             <AccordionHeader>
               <div className={classes.accordionHeaderRow}>
                 <GluuText variant="span">{displayLabel}</GluuText>
-                {parentIsArray && !isMobile && (
+                {parentIsArray && !isMobile && !disabled && (
                   <GluuButton
                     type="button"
                     className="remove-btn"
@@ -444,7 +444,6 @@ const JsonPropertyBuilderConfigApi = ({
                     borderRadius={BORDER_RADIUS.SMALL}
                     padding={`${CEDARLING_CONFIG_SPACING.RADIO_LABEL_MB}px ${SPACING.SECTION_GAP / 2}px`}
                     useOpacityOnHover
-                    disabled={disabled}
                   >
                     <DeleteOutline className={classes.removeButtonIcon} aria-hidden />
                     {t('actions.remove')}

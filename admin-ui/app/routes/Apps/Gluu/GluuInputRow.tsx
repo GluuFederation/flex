@@ -108,6 +108,7 @@ const GluuInputRow = <T = Record<string, JsonValue>,>({
   )
 
   const displayValue = value != null ? String(value) : ''
+  const fieldPlaceholder = disabled ? t('messages.no_data_available') : placeholder
 
   const sharedInputProps = useMemo(
     () => ({
@@ -120,7 +121,7 @@ const GluuInputRow = <T = Record<string, JsonValue>,>({
       onFocus,
       onKeyDown,
       disabled,
-      placeholder,
+      'placeholder': fieldPlaceholder,
       'className': inputClassName_,
     }),
     [
@@ -131,7 +132,7 @@ const GluuInputRow = <T = Record<string, JsonValue>,>({
       onFocus,
       onKeyDown,
       disabled,
-      placeholder,
+      fieldPlaceholder,
       inputClassName_,
     ],
   )
@@ -192,7 +193,7 @@ const GluuInputRow = <T = Record<string, JsonValue>,>({
             name={name}
             value={displayValue}
             disabled={disabled}
-            placeholder={placeholder}
+            placeholder={fieldPlaceholder}
             className={cx('form-control', inputClassName_)}
             rows={rows}
             cols={cols}

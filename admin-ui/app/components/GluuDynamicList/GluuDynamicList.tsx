@@ -1,4 +1,5 @@
 import React, { useMemo, useCallback, useId } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Input } from '@/components'
 import { Add as AddIcon, Delete as DeleteIcon } from '@/components/icons'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
@@ -20,7 +21,6 @@ const GluuDynamicListBase: React.FC<GluuDynamicListProps> = ({
   mode = 'pair',
   disabled = false,
   hideControls = false,
-  emptyStateText,
   keyPlaceholder,
   valuePlaceholder,
   addButtonLabel,
@@ -36,6 +36,7 @@ const GluuDynamicListBase: React.FC<GluuDynamicListProps> = ({
   className,
   style,
 }) => {
+  const { t } = useTranslation()
   const { state } = useTheme()
   const selectedTheme = state?.theme ?? DEFAULT_THEME
   const isDark = selectedTheme === THEME_DARK
@@ -69,6 +70,7 @@ const GluuDynamicListBase: React.FC<GluuDynamicListProps> = ({
     [items, mode, validateItem],
   )
   const isAddDisabled = disabled || hasIncompleteItem || hasInvalidItem
+  const controlsHidden = hideControls || disabled
 
   const handleKeyChange = useCallback(
     (index: number) => (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -103,53 +105,78 @@ const GluuDynamicListBase: React.FC<GluuDynamicListProps> = ({
           )}
         </label>
       )}
-      <div className={joinClasses(classes.box, isEmpty && classes.boxEmpty)}>
-        <div
-          className={joinClasses(classes.header, isEmpty && classes.headerEmpty)}
-          style={label ? { justifyContent: 'flex-end' } : undefined}
-        >
-          {!label && (
-            <GluuText variant="h5" disableThemeColor>
-              <span className={classes.title}>{title}</span>
-            </GluuText>
-          )}
-          {!hideControls && (
-            <button
-              type="button"
-              disabled={isAddDisabled}
-              aria-describedby={hasListError ? errorId : undefined}
-              className={classes.addBtn}
-              onClick={onAdd}
-            >
-              <AddIcon className={classes.addBtnIcon} />
-              {addButtonLabel}
-            </button>
-          )}
+      {disabled && isEmpty ? (
+        <div className={classes.readOnlyBox}>
+          <GluuText variant="span" className={classes.readOnlyEmpty} disableThemeColor>
+            {t('messages.no_data_available')}
+          </GluuText>
         </div>
+      ) : (
+        <div className={joinClasses(classes.box, isEmpty && classes.boxEmpty)}>
+          <div
+            className={joinClasses(classes.header, isEmpty && classes.headerEmpty)}
+            style={label && !isEmpty ? { justifyContent: 'flex-end' } : undefined}
+          >
+            {!label && (
+              <GluuText variant="h5" disableThemeColor>
+                <span className={classes.title}>{title}</span>
+              </GluuText>
+            )}
+            {label && isEmpty && (
+              <GluuText variant="span" className={classes.emptyState} disableThemeColor>
+                {t('messages.no_data_available')}
+              </GluuText>
+            )}
+            {!controlsHidden && (
+              <button
+                type="button"
+                disabled={isAddDisabled}
+                aria-describedby={hasListError ? errorId : undefined}
+                className={classes.addBtn}
+                onClick={onAdd}
+              >
+                <AddIcon className={classes.addBtnIcon} />
+                {addButtonLabel}
+              </button>
+            )}
+          </div>
 
-        <div className={classes.body}>
-          {isEmpty && emptyStateText && (
-            <GluuText variant="span" className={classes.emptyState} disableThemeColor>
-              {emptyStateText}
-            </GluuText>
-          )}
-          {items.map((item, index) => (
-            <div
-              key={getItemKey ? getItemKey(item, index) : (item.id ?? index)}
-              className={joinClasses(classes.row, mode === 'single' && classes.singleRow)}
-            >
-              {mode === 'pair' && (
-                <Input
-                  value={item.key ?? ''}
-                  disabled={disabled}
-                  onChange={handleKeyChange(index)}
-                  placeholder={keyPlaceholder}
-                  className={joinClasses(classes.input, 'gluu-dynamic-list-input')}
-                />
-              )}
+          <div className={classes.body}>
+            {items.map((item, index) => (
+              <div
+                key={getItemKey ? getItemKey(item, index) : (item.id ?? index)}
+                className={joinClasses(classes.row, mode === 'single' && classes.singleRow)}
+              >
+                {mode === 'pair' && (
+                  <Input
+                    value={item.key ?? ''}
+                    disabled={disabled}
+                    onChange={handleKeyChange(index)}
+                    placeholder={keyPlaceholder}
+                    className={joinClasses(classes.input, 'gluu-dynamic-list-input')}
+                  />
+                )}
 
-              {mode === 'single' && getItemError ? (
-                <div className={classes.inputWrapper}>
+                {mode === 'single' && getItemError ? (
+                  <div className={classes.inputWrapper}>
+                    <Input
+                      value={item.value ?? ''}
+                      disabled={disabled}
+                      onChange={handleValueChange(index)}
+                      placeholder={valuePlaceholder}
+                      className={joinClasses(
+                        classes.input,
+                        classes.singleInput,
+                        'gluu-dynamic-list-input',
+                      )}
+                    />
+                    {getItemError(item, index) && (
+                      <GluuText variant="span" className={classes.itemError} disableThemeColor>
+                        {getItemError(item, index)}
+                      </GluuText>
+                    )}
+                  </div>
+                ) : (
                   <Input
                     value={item.value ?? ''}
                     disabled={disabled}
@@ -157,48 +184,30 @@ const GluuDynamicListBase: React.FC<GluuDynamicListProps> = ({
                     placeholder={valuePlaceholder}
                     className={joinClasses(
                       classes.input,
-                      classes.singleInput,
+                      mode === 'single' && classes.singleInput,
                       'gluu-dynamic-list-input',
                     )}
                   />
-                  {getItemError(item, index) && (
-                    <GluuText variant="span" className={classes.itemError} disableThemeColor>
-                      {getItemError(item, index)}
-                    </GluuText>
-                  )}
-                </div>
-              ) : (
-                <Input
-                  value={item.value ?? ''}
-                  disabled={disabled}
-                  onChange={handleValueChange(index)}
-                  placeholder={valuePlaceholder}
-                  className={joinClasses(
-                    classes.input,
-                    mode === 'single' && classes.singleInput,
-                    'gluu-dynamic-list-input',
-                  )}
-                />
-              )}
+                )}
 
-              {!hideControls && (
-                <GluuButton
-                  type="button"
-                  disabled={disabled}
-                  backgroundColor={themeColors.settings.removeButton.bg}
-                  textColor={themeColors.settings.removeButton.text}
-                  useOpacityOnHover
-                  className={classes.actionBtn}
-                  onClick={handleRemove(index)}
-                >
-                  <DeleteIcon className={classes.actionBtnIcon} />
-                  {removeButtonLabel}
-                </GluuButton>
-              )}
-            </div>
-          ))}
+                {!controlsHidden && (
+                  <GluuButton
+                    type="button"
+                    backgroundColor={themeColors.settings.removeButton.bg}
+                    textColor={themeColors.settings.removeButton.text}
+                    useOpacityOnHover
+                    className={classes.actionBtn}
+                    onClick={handleRemove(index)}
+                  >
+                    <DeleteIcon className={classes.actionBtnIcon} />
+                    {removeButtonLabel}
+                  </GluuButton>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {hasListError && (
         <GluuText

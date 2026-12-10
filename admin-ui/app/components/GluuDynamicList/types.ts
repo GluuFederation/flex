@@ -18,7 +18,6 @@ export type GluuDynamicListProps = {
   mode?: GluuDynamicListMode
   disabled?: boolean
   hideControls?: boolean
-  emptyStateText?: string
   keyPlaceholder?: string
   valuePlaceholder: string
   addButtonLabel: string

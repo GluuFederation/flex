@@ -113,7 +113,7 @@ export const useStyles = makeStyles<AttributeFormPageStylesParams>()((
       },
       '& [role="combobox"][tabindex="-1"]': {
         backgroundColor: `${formInputBg} !important`,
-        opacity: OPACITY.DISABLED,
+        opacity: OPACITY.FULL,
         cursor: 'not-allowed',
       },
       [`@media ${MOBILE_MEDIA_QUERY}`]: {

@@ -241,7 +241,7 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               required
               showError={!!formik.errors.authenticatorCertsFolder}
               errorMessage={formik.errors.authenticatorCertsFolder}
@@ -261,7 +261,7 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               required
               showError={!!formik.errors.mdsCertsFolder}
               errorMessage={formik.errors.mdsCertsFolder}
@@ -278,7 +278,7 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               required
               showError={!!formik.errors.mdsTocsFolder}
               errorMessage={formik.errors.mdsTocsFolder}
@@ -295,7 +295,7 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               required
               showError={!!formik.errors.serverMetadataFolder}
               errorMessage={formik.errors.serverMetadataFolder}
@@ -313,7 +313,7 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               required
               showError={!!formik.errors.unfinishedRequestExpiration}
               errorMessage={formik.errors.unfinishedRequestExpiration}
@@ -334,7 +334,7 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               required
               showError={!!formik.errors.authenticationHistoryExpiration}
               errorMessage={formik.errors.authenticationHistoryExpiration}
@@ -355,7 +355,7 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
               values={ATTESTATION_MODE_OPTIONS}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               required={true}
               showError={!!formik.errors.attestationMode}
               errorMessage={formik.errors.attestationMode}
@@ -372,7 +372,7 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
               formik={formik}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               doc_category={fidoConstants.DOC_CATEGORY}
             />
           </div>
@@ -384,7 +384,7 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
               formik={formik}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               doc_category={fidoConstants.DOC_CATEGORY}
             />
           </div>
@@ -396,7 +396,7 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
               formik={formik}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               doc_category={fidoConstants.DOC_CATEGORY}
             />
           </div>
@@ -411,7 +411,7 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
                   {t(fidoConstants.LABELS.REQUESTED_PARTIES_ID)}
                 </span>
               </GluuText>
-              {!isMobile && (
+              {!isReadOnly && (
                 <GluuButton
                   type="button"
                   backgroundColor={themeColors.settings.addPropertyButton.bg}
@@ -436,7 +436,7 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
                     }
                     placeholder={t('placeholders.name')}
                     className={classes.propsInput}
-                    disabled={isMobile}
+                    disabled={isReadOnly}
                   />
                   <Input
                     value={item.value || ''}
@@ -445,9 +445,9 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
                     }
                     placeholder={t('placeholders.value')}
                     className={classes.propsInput}
-                    disabled={isMobile}
+                    disabled={isReadOnly}
                   />
-                  {!isMobile && (
+                  {!isReadOnly && (
                     <GluuButton
                       type="button"
                       backgroundColor={themeColors.settings.removeButton.bg}
@@ -477,7 +477,7 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
                   {t(fidoConstants.LABELS.ENABLED_FIDO_ALGORITHMS)}
                 </span>
               </GluuText>
-              {!isMobile && (
+              {!isReadOnly && (
                 <GluuButton
                   type="button"
                   backgroundColor={themeColors.settings.addPropertyButton.bg}
@@ -502,9 +502,9 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
                     }
                     placeholder={t('placeholders.value')}
                     className={classes.propsInput}
-                    disabled={isMobile}
+                    disabled={isReadOnly}
                   />
-                  {!isMobile && (
+                  {!isReadOnly && (
                     <GluuButton
                       type="button"
                       backgroundColor={themeColors.settings.removeButton.bg}
@@ -534,7 +534,7 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
                   {t(fidoConstants.LABELS.METADATA_SERVERS)}
                 </span>
               </GluuText>
-              {!isMobile && (
+              {!isReadOnly && (
                 <GluuButton
                   type="button"
                   backgroundColor={themeColors.settings.addPropertyButton.bg}
@@ -559,7 +559,7 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
                     }
                     placeholder={t('placeholders.enter_url')}
                     className={classes.propsInput}
-                    disabled={isMobile}
+                    disabled={isReadOnly}
                   />
                   <Input
                     value={server.rootCert || ''}
@@ -568,9 +568,9 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
                     }
                     placeholder={t('placeholders.enter_root_certificate')}
                     className={classes.propsInput}
-                    disabled={isMobile}
+                    disabled={isReadOnly}
                   />
-                  {!isMobile && (
+                  {!isReadOnly && (
                     <GluuButton
                       type="button"
                       backgroundColor={themeColors.settings.removeButton.bg}
@@ -599,7 +599,7 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
               onChange={(vals) => formik.setFieldValue(fidoConstants.FORM_FIELDS.HINTS, vals)}
               onBlur={() => formik.setFieldTouched(fidoConstants.FORM_FIELDS.HINTS, true)}
               options={HINT_OPTIONS}
-              disabled={isMobile}
+              disabled={isReadOnly}
               required
               showError={!!formik.errors.hints}
               errorMessage={formik.errors.hints as string}
@@ -613,7 +613,7 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
 
       <GluuThemeFormFooter
         showBack
-        showCancel={!isMobile}
+        showCancel={!isReadOnly}
         showApply={!isReadOnly}
         onApply={() => {
           const ops = buildChangedFieldOperations(

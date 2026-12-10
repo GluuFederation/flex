@@ -100,6 +100,14 @@ it('disables the input when disabled is set', () => {
   expect(screen.getByRole('combobox')).toBeDisabled()
 })
 
+it('when disabled keeps selected values but hides the tag-remove and field-remove buttons', () => {
+  const options: AutocompleteOption[] = [{ value: 'dn-1', label: 'First Server' }]
+  renderComponent({ disabled: true, value: ['dn-1'], options, onRemoveField: jest.fn() })
+  expect(screen.getByText('First Server')).toBeInTheDocument()
+  expect(within(screen.getByTitle('First Server')).queryByRole('button')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /remove/i })).not.toBeInTheDocument()
+})
+
 it('in viewOnly hides the input, helper text, and every remove control but keeps selected values', () => {
   const options: AutocompleteOption[] = [{ value: 'dn-1', label: 'First Server' }]
   renderComponent({
@@ -113,6 +121,33 @@ it('in viewOnly hides the input, helper text, and every remove control but keeps
   expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
   expect(screen.queryByText('Pick some items')).not.toBeInTheDocument()
   expect(screen.queryAllByRole('button')).toHaveLength(0)
+})
+
+it('in viewOnly renders the label above a read-only pill box like other read-only fields', () => {
+  const options: AutocompleteOption[] = [{ value: 'dn-1', label: 'First Server' }]
+  const { container } = renderComponent({
+    viewOnly: true,
+    required: true,
+    value: ['dn-1'],
+    options,
+  })
+  const label = container.querySelector('label')
+  expect(label).toHaveTextContent('Servers: *')
+  expect(label).not.toContainElement(screen.getByText('First Server'))
+})
+
+it('in viewOnly shows No data available instead of the placeholder when nothing is selected', () => {
+  renderComponent({
+    viewOnly: true,
+    withWrapper: false,
+    hideLabel: true,
+    value: [],
+    placeholder: 'Search servers',
+  })
+  expect(screen.getByText('No data available')).toBeInTheDocument()
+  expect(screen.queryByText('Search servers')).not.toBeInTheDocument()
+  expect(screen.queryByText(/Servers/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
 })
 
 it('on mobile hides the tag-remove and field-remove buttons while keeping the value and input', () => {

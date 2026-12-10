@@ -95,4 +95,30 @@ describe('GluuSelectRow', () => {
     expect(formikHandleChangeMock).toHaveBeenCalledTimes(1)
     expect(handleChangeMock).toHaveBeenCalledTimes(1)
   })
+
+  test('shows No data available instead of Choose when an empty select is read-only', () => {
+    render(
+      <AppTestWrapper>
+        <GluuSelectRow
+          label={label}
+          name={name}
+          value=""
+          values={values}
+          formik={formikMock}
+          disabled
+        />
+      </AppTestWrapper>,
+    )
+    expect(screen.getByRole('option', { name: 'No data available' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /Choose/ })).not.toBeInTheDocument()
+  })
+
+  test('keeps the Choose option when the select is editable', () => {
+    render(
+      <AppTestWrapper>
+        <GluuSelectRow label={label} name={name} value="" values={values} formik={formikMock} />
+      </AppTestWrapper>,
+    )
+    expect(screen.getByRole('option', { name: /Choose/ })).toBeInTheDocument()
+  })
 })

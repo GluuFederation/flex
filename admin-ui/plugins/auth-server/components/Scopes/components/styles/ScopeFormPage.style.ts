@@ -2,7 +2,12 @@ import { createMobilePageTitleStyle } from '@/constants'
 import { makeStyles } from 'tss-react/mui'
 import { SPACING, BORDER_RADIUS, OPACITY } from '@/constants'
 import { fontFamily, fontWeights, fontSizes, lineHeights } from '@/styles/fonts'
-import { createFormCardStyles } from '@/styles/formStyles'
+import {
+  createFormCardStyles,
+  createReadOnlyEmptyTextStyles,
+  createReadOnlyPillBoxStyles,
+  readOnlyPillStyles,
+} from '@/styles/formStyles'
 import customColors from '@/customColors'
 import type { ThemeConfig } from '@/context/theme/config'
 
@@ -114,30 +119,15 @@ export const useStyles = makeStyles<ScopeFormPageStylesParams>()((_, { isDark, t
       },
       '& [role="combobox"][tabindex="-1"]': {
         backgroundColor: `${formInputBg} !important`,
-        opacity: OPACITY.DISABLED,
+        opacity: OPACITY.FULL,
         cursor: 'not-allowed',
       },
     },
     fieldItemFullWidth: {
       gridColumn: '1 / -1',
     },
-    associatedClients: {
-      display: 'flex',
-      flexWrap: 'wrap' as const,
-      alignItems: 'center',
-      gap: SPACING.CARD_CONTENT_GAP,
-      minHeight: INPUT_HEIGHT,
-      padding: `${INPUT_PADDING_VERTICAL}px ${INPUT_PADDING_HORIZONTAL}px`,
-      backgroundColor: formInputBg,
-      border: `1px solid ${inputBorderColor}`,
-      borderRadius: BORDER_RADIUS.SMALL,
-      boxSizing: 'border-box' as const,
-    },
-    associatedClientsEmpty: {
-      color: themeColors.textMuted,
-      fontFamily,
-      fontSize: fontSizes.base,
-    },
+    associatedClients: createReadOnlyPillBoxStyles({ inputBg: formInputBg, inputBorderColor }),
+    associatedClientsEmpty: createReadOnlyEmptyTextStyles(themeColors.fontColor),
     clientPill: {
       'display': 'inline-flex',
       'maxWidth': '100%',
@@ -153,6 +143,7 @@ export const useStyles = makeStyles<ScopeFormPageStylesParams>()((_, { isDark, t
       },
     },
     clientPillBadge: {
+      ...readOnlyPillStyles,
       cursor: 'pointer !important',
     },
     errorText: {

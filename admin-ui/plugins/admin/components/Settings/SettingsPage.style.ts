@@ -185,7 +185,7 @@ export const useStyles = makeStyles<SettingsStylesParams>()((
         backgroundColor: `${settings.formInputBackground} !important`,
         border: `1px solid ${settings.inputBorder} !important`,
         color: `${themeColors.fontColor} !important`,
-        opacity: OPACITY.DISABLED,
+        opacity: OPACITY.FULL,
         cursor: 'not-allowed',
       },
       '& input::placeholder': {

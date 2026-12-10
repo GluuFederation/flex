@@ -36,6 +36,25 @@ describe('GluuDynamicList', () => {
     expect(getRowInputs()).toHaveLength(0)
   })
 
+  it('shows no empty text when the title sits inside the box', () => {
+    renderList()
+    expect(screen.queryByText('No data available')).not.toBeInTheDocument()
+  })
+
+  it('shows empty text in label mode and hides it once items exist', () => {
+    const { rerender } = renderList({ label: 'Contacts' })
+    expect(screen.getByText('No data available')).toBeInTheDocument()
+    rerender(
+      <GluuDynamicList
+        {...baseProps}
+        label="Contacts"
+        items={[{ id: '1', value: 'a' }]}
+        mode="single"
+      />,
+    )
+    expect(screen.queryByText('No data available')).not.toBeInTheDocument()
+  })
+
   it('renders existing pair items from props with key and value inputs', () => {
     const items: GluuDynamicListItem[] = [
       { id: '1', key: 'k1', value: 'v1' },
@@ -137,11 +156,19 @@ describe('GluuDynamicList', () => {
     expect(screen.getByText('Item invalid')).toBeInTheDocument()
   })
 
-  it('disables row inputs and remove buttons when disabled', () => {
+  it('disables row inputs and hides the add and remove buttons when disabled', () => {
     const items: GluuDynamicListItem[] = [{ id: '1', key: 'k', value: 'v' }]
     renderList({ items, disabled: true })
     getRowInputs().forEach((input) => expect(input).toBeDisabled())
-    expect(screen.getByRole('button', { name: /Remove/i })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /Remove/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Add/i })).not.toBeInTheDocument()
+  })
+
+  it('shows No data available instead of an empty list when disabled', () => {
+    renderList({ items: [], disabled: true })
+    expect(screen.getByText('No data available')).toBeInTheDocument()
+    expect(screen.queryByPlaceholderText('Value')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('enables the add button when every item is complete', () => {

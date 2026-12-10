@@ -269,12 +269,13 @@ describe('DynamicConfiguration', () => {
       readOnly: true,
     }
 
-    it('hides Apply button in read-only mode', async () => {
+    it('hides Apply and Cancel buttons in read-only mode', async () => {
       await act(async () => {
         render(<DynamicConfiguration {...readOnlyProps} />, { wrapper: Wrapper })
       })
       await screen.findByTestId('issuer')
       expect(screen.queryByText(/Apply/i)).not.toBeInTheDocument()
+      expect(screen.queryByText(/Cancel/i)).not.toBeInTheDocument()
     })
 
     it('renders Back button', async () => {
@@ -324,6 +325,13 @@ describe('DynamicConfiguration', () => {
       await waitFor(() => {
         expect(screen.getByRole('dialog')).toBeInTheDocument()
       })
+    })
+  })
+  describe('read-only', () => {
+    it('disables fields and hides add, remove and Apply controls', async () => {
+      await renderAndWait({ ...defaultProps, readOnly: true })
+      expect(screen.getByTestId('issuer')).toBeDisabled()
+      expect(screen.queryByRole('button', { name: /add|remove|apply/i })).not.toBeInTheDocument()
     })
   })
 })

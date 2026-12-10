@@ -262,5 +262,21 @@ describe('CustomScriptEditPage', () => {
       expect(toggle).toBeTruthy()
       expect(toggle.disabled).toBe(true)
     })
+
+    it('hides the add and remove property buttons', async () => {
+      mockUseCustomScript.mockReturnValue({
+        data: {
+          ...mockScriptData,
+          configurationProperties: [{ value1: 'k1', value2: 'v1' }],
+          moduleProperties: [{ value1: 'k2', value2: 'v2' }],
+        },
+        isLoading: false,
+        error: null,
+      })
+      render(<CustomScriptEditPage />, { wrapper: Wrapper })
+      await screen.findByDisplayValue('k1')
+      expect(screen.queryByRole('button', { name: /Add property/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Remove/i })).not.toBeInTheDocument()
+    })
   })
 })

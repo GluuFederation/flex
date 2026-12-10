@@ -38,7 +38,6 @@ const GluuUploadFile: React.FC<GluuUploadFileProps> = ({
   const { classes } = useStyles({
     fontColor: themeColors.fontColor,
     removeColor: themeColors.errorColor,
-    removeDisabled: disabled,
   })
 
   useEffect(() => {
@@ -104,13 +103,12 @@ const GluuUploadFile: React.FC<GluuUploadFileProps> = ({
                 </Box>
               )}
             </Box>
-            {showClearButton && (
+            {showClearButton && !disabled && (
               <Box className={classes.removeWrap}>
                 <Button
                   type="button"
                   size="sm"
                   className={`${classes.removeButton} gluu-upload-remove`}
-                  disabled={disabled}
                   onClick={(e: MouseEvent<HTMLButtonElement>) => {
                     e.stopPropagation()
                     clearFiles()
