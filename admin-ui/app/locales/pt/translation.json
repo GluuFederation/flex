@@ -1504,6 +1504,7 @@
     "add_sql": "Add SQL",
     "sort_ascending": "Sort ascending",
     "sort_descending": "Sort descending",
+    "reset_sort": "Redefinir ordenação",
     "clear_filters": "Clear all filters",
     "view_ssa": "View SSA",
     "download_ssa": "Download SSA",

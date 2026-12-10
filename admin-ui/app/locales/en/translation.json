@@ -1506,6 +1506,7 @@
     "followingPermissionRequiredToBeAdded": "We need to add the following essential permissions to the role to ensure users with this role can access the Admin UI.",
     "sort_ascending": "Sort ascending",
     "sort_descending": "Sort descending",
+    "reset_sort": "Reset sort",
     "clear_filters": "Clear all filters",
     "view_ssa": "View SSA",
     "download_ssa": "Download SSA",

@@ -18,4 +18,5 @@ export const T_KEYS = {
   MESSAGES_EXPAND: 'messages.expand',
   MESSAGES_PREVIOUS_PAGE: 'messages.previous_page',
   MESSAGES_NEXT_PAGE: 'messages.next_page',
+  TOOLTIPS_RESET_SORT: 'tooltips.reset_sort',
 } as const

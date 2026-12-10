@@ -83,18 +83,61 @@ describe('GluuTable', () => {
     expect(screen.queryByRole('button', { name: 'Try Again' })).not.toBeInTheDocument()
   })
 
-  it('sorts ascending on first header click and toggles to descending on second click (never clears)', () => {
+  it('toggles a column between ascending and descending and never clears on click', () => {
     render(<GluuTable columns={columns} data={data} />, { wrapper: Wrapper })
     const nameHeader = screen.getByRole('button', { name: /Name/i })
 
     fireEvent.click(nameHeader)
     expect(getNameColumnOrder()).toEqual(['Alpha', 'Bravo', 'Charlie'])
+    expect(nameHeader.closest('th')).toHaveAttribute('aria-sort', 'ascending')
 
     fireEvent.click(nameHeader)
     expect(getNameColumnOrder()).toEqual(['Charlie', 'Bravo', 'Alpha'])
+    expect(nameHeader.closest('th')).toHaveAttribute('aria-sort', 'descending')
 
-    // third click stays sorted (2-state cycle: asc <-> desc, no clear back to insertion order)
     fireEvent.click(nameHeader)
+    expect(getNameColumnOrder()).toEqual(['Alpha', 'Bravo', 'Charlie'])
+    expect(nameHeader.closest('th')).toHaveAttribute('aria-sort', 'ascending')
+  })
+
+  it('keeps a reset button on every sortable column, enabled only on the sorted one', () => {
+    render(<GluuTable columns={columns} data={data} />, { wrapper: Wrapper })
+    const resetButtons = screen.getAllByRole('button', { name: 'Reset sort' })
+    expect(resetButtons).toHaveLength(2)
+    resetButtons.forEach((button) => expect(button).toBeDisabled())
+
+    fireEvent.click(screen.getByRole('button', { name: /Count/i }))
+    expect(getNameColumnOrder()).toEqual(['Alpha', 'Bravo', 'Charlie'])
+
+    const [nameReset, countReset] = screen.getAllByRole('button', { name: 'Reset sort' })
+    expect(nameReset).toBeDisabled()
+    expect(countReset).toBeEnabled()
+
+    fireEvent.click(countReset)
+    expect(getNameColumnOrder()).toEqual(['Charlie', 'Alpha', 'Bravo'])
+    screen
+      .getAllByRole('button', { name: 'Reset sort' })
+      .forEach((button) => expect(button).toBeDisabled())
+  })
+
+  it('puts empty values first ascending and last descending so sparse columns still flip', () => {
+    type SparseRow = { id: string; name: string; saml?: string }
+    const sparseColumns: ColumnDef<SparseRow>[] = [
+      { key: 'name', label: 'Name' },
+      { key: 'saml', label: 'SAML' },
+    ]
+    const sparseData: SparseRow[] = [
+      { id: 'a', name: 'Alpha', saml: 'urn:x' },
+      { id: 'b', name: 'Bravo' },
+      { id: 'c', name: 'Charlie', saml: '' },
+    ]
+    render(<GluuTable columns={sparseColumns} data={sparseData} />, { wrapper: Wrapper })
+    const samlHeader = screen.getByRole('button', { name: /SAML/i })
+
+    fireEvent.click(samlHeader)
+    expect(getNameColumnOrder()).toEqual(['Bravo', 'Charlie', 'Alpha'])
+
+    fireEvent.click(samlHeader)
     expect(getNameColumnOrder()).toEqual(['Alpha', 'Bravo', 'Charlie'])
   })
 
@@ -175,7 +218,7 @@ describe('GluuTable', () => {
     })
     const table = container.querySelector('table')!
 
-    expect(table.style.getPropertyValue('--gluu-col-min-0')).toBe('84px')
+    expect(table.style.getPropertyValue('--gluu-col-min-0')).toBe('108px')
     expect(table.style.getPropertyValue('--gluu-col-min-1')).toBe('204px')
     expect(table.style.getPropertyValue('--gluu-col-min-2')).toBe('')
     rectSpy.mockRestore()

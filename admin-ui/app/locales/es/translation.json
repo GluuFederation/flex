@@ -1479,6 +1479,7 @@
   "tooltips": {
     "sort_ascending": "Ordenar ascendente",
     "sort_descending": "Ordenar descendente",
+    "reset_sort": "Restablecer orden",
     "clear_filters": "Borrar todos los filtros",
     "add_user": "Agregar usuario",
     "edit_user": "Editar usuario",

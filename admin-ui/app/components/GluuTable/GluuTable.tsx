@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ExpandMore as ExpandMoreIcon } from '@/components/icons'
+import { ExpandMore as ExpandMoreIcon, RestartAltIcon } from '@/components/icons'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { THEME_DARK } from '@/context/theme/constants'
@@ -168,8 +168,8 @@ const compareValues = (a: CellValue, b: CellValue, direction: 'asc' | 'desc'): n
   const emptyA = a == null || a === ''
   const emptyB = b == null || b === ''
   if (emptyA && emptyB) return 0
-  if (emptyA) return 1
-  if (emptyB) return -1
+  if (emptyA) return direction === 'asc' ? -1 : 1
+  if (emptyB) return direction === 'asc' ? 1 : -1
   let cmp: number
   if (typeof a === 'number' && typeof b === 'number') {
     cmp = a - b
@@ -463,12 +463,11 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
     setSortState((prev) => {
       const isSameColumn = prev.column === columnKey
       const nextDirection: SortDirection = isSameColumn && prev.direction === 'asc' ? 'desc' : 'asc'
-      return {
-        column: columnKey,
-        direction: nextDirection,
-      }
+      return { column: columnKey, direction: nextDirection }
     })
   }, [])
+
+  const resetSort = useCallback(() => setSortState({ column: null, direction: null }), [])
 
   const renderActionCell = useCallback(
     (row: T) => {
@@ -595,6 +594,13 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
                         ...(parseMaxWidth(col) != null && { maxWidth: parseMaxWidth(col) }),
                         textAlign: col.align || DEFAULT_COLUMN_ALIGN,
                       }}
+                      aria-sort={
+                        isActive
+                          ? sortState.direction === 'asc'
+                            ? 'ascending'
+                            : 'descending'
+                          : undefined
+                      }
                     >
                       {isSortable ? (
                         <button
@@ -620,13 +626,26 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
                                   : 'rotate(0deg)',
                             }}
                           >
-                            <ChevronIcon width={14} height={14} />
+                            <ChevronIcon width={ICON_SIZE.SM} height={ICON_SIZE.SM} />
                           </span>
                         </button>
                       ) : (
                         <GluuText variant="span" disableThemeColor data-header-label={colIdx}>
                           {col.label}
                         </GluuText>
+                      )}
+                      {isSortable && (
+                        <button
+                          type="button"
+                          className={classes.sortResetButton}
+                          data-sort-reset
+                          onClick={resetSort}
+                          disabled={!isActive}
+                          aria-label={t(T_KEYS.TOOLTIPS_RESET_SORT)}
+                          title={t(T_KEYS.TOOLTIPS_RESET_SORT)}
+                        >
+                          <RestartAltIcon className={classes.sortResetIcon} />
+                        </button>
                       )}
                       {hasResizeHandle && (
                         <div

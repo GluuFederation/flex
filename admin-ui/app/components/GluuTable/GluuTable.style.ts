@@ -30,7 +30,29 @@ export const AUTO_COL_PADDING_PX = 32
 const HEADER_CELL_PADDING_X = 16
 const RESIZE_LINE_WIDTH = 2
 export const HEADER_PADDING_PX = 2 * HEADER_CELL_PADDING_X + RESIZE_LINE_WIDTH
-export const SORTABLE_HEADER_PADDING_PX = 54
+const SORTABLE_LABEL_PADDING_X = 20
+const SORT_SLOT_PADDING = 2
+const SORT_SLOT_PX = ICON_SIZE.SM + 2 * SORT_SLOT_PADDING
+const SORT_SLOT_GAP = 4
+const SORT_RESET_RIGHT = 10
+const SORT_ICON_RIGHT = SORT_RESET_RIGHT + SORT_SLOT_PX + SORT_SLOT_GAP
+const SORTABLE_LABEL_PADDING_RIGHT = SORT_ICON_RIGHT + SORT_SLOT_PX
+export const SORTABLE_HEADER_PADDING_PX = SORTABLE_LABEL_PADDING_X + SORTABLE_LABEL_PADDING_RIGHT
+
+const sortIconSlot = {
+  position: 'absolute',
+  top: '50%',
+  marginTop: -SORT_SLOT_PX / 2,
+  width: SORT_SLOT_PX,
+  height: SORT_SLOT_PX,
+  padding: SORT_SLOT_PADDING,
+  boxSizing: 'border-box',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  flexShrink: 0,
+  opacity: OPACITY.NONE,
+} as const
 
 export const DEFAULT_COLUMN_ALIGN = 'center' as const
 
@@ -140,6 +162,9 @@ export const useStyles = makeStyles<GluuTableStyleParams>()((
       '&:hover [data-sort-icon]': {
         opacity: OPACITY.FULL,
       },
+      '&:hover [data-sort-reset]:disabled': {
+        opacity: OPACITY.DISABLED,
+      },
     },
     headerCellResizable: {
       paddingRight: HEADER_CELL_PADDING_X + RESIZE_LINE_WIDTH,
@@ -194,7 +219,8 @@ export const useStyles = makeStyles<GluuTableStyleParams>()((
       'alignItems': 'center',
       'justifyContent': 'flex-start',
       'width': '100%',
-      'padding': '14px 20px',
+      'padding': `14px ${SORTABLE_LABEL_PADDING_X}px`,
+      'paddingRight': SORTABLE_LABEL_PADDING_RIGHT,
       'boxSizing': 'border-box',
       'background': 'none',
       'border': 'none',
@@ -211,15 +237,32 @@ export const useStyles = makeStyles<GluuTableStyleParams>()((
         opacity: OPACITY.FULL,
       },
     },
+    sortResetButton: {
+      ...sortIconSlot,
+      'right': SORT_RESET_RIGHT,
+      'background': 'none',
+      'border': 'none',
+      'borderRadius': BORDER_RADIUS.CIRCLE,
+      'color': themeColors.fontColor,
+      'cursor': 'pointer',
+      'transition': 'opacity 0.15s ease, background-color 0.15s ease',
+      '&:not(:disabled)': {
+        opacity: OPACITY.FULL,
+      },
+      '&:hover:not(:disabled), &:focus-visible': {
+        backgroundColor: themeColors.borderColor,
+      },
+      '&:disabled': {
+        color: headerColor,
+        cursor: 'default',
+      },
+    },
+    sortResetIcon: {
+      fontSize: ICON_SIZE.SM,
+    },
     sortIconWrap: {
-      position: 'absolute',
-      right: 16,
-      top: '50%',
-      marginTop: -7,
-      flexShrink: 0,
-      display: 'inline-flex',
-      alignItems: 'center',
-      opacity: OPACITY.NONE,
+      ...sortIconSlot,
+      right: SORT_ICON_RIGHT,
       transformOrigin: 'center',
       transition: 'opacity 0.15s ease, transform 0.2s ease',
     },
