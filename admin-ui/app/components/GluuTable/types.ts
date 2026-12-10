@@ -69,3 +69,15 @@ export type GluuTableProps<T> = {
   /** When provided with pagination, GluuTable listens for paging-size changes (Settings / visibility) and calls this so the parent can sync and refetch. */
   onPagingSizeSync?: OnPagingSizeSync
 }
+
+export type ColumnWidthInput = {
+  fixed: number | null
+  pref: number
+  min: number
+  need: number
+}
+
+export type ColumnWidthPlan = {
+  widths: (number | null)[]
+  tableMin: number
+}

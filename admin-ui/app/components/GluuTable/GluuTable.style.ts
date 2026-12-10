@@ -15,21 +15,9 @@ import customColors, { getLoadingOverlayRgba } from '@/customColors'
 import { fontFamily, fontSizes, fontWeights } from '@/styles/fonts'
 
 const EXPAND_BUTTON_SIZE = 32
-export const TABLE_MIN_WIDTH = 1024
-export const TABLE_RESPONSIVE_BREAKPOINT = 1200
-export const MOBILE_TABLE_MIN_WIDTH = 560
-export const MIN_COL_WIDTH = 60
-export const EMPTY_TABLE_ESTIMATE = 15
-export const COLUMN_MIN_PCT = 10
-export const COLUMN_MAX_PCT = 30
-export const AUTO_COL_MIN_PX = 100
-export const AUTO_COL_MAX_PX = 520
-export const MOBILE_AUTO_COL_MAX_PX = 200
-export const AUTO_COL_CHAR_PX = 8
-export const AUTO_COL_PADDING_PX = 32
+const CELL_PADDING_X = 16
 const HEADER_CELL_PADDING_X = 16
 const RESIZE_LINE_WIDTH = 2
-export const HEADER_PADDING_PX = 2 * HEADER_CELL_PADDING_X + RESIZE_LINE_WIDTH
 const SORTABLE_LABEL_PADDING_X = 20
 const SORT_SLOT_PADDING = 2
 const SORT_SLOT_PX = ICON_SIZE.SM + 2 * SORT_SLOT_PADDING
@@ -37,7 +25,11 @@ const SORT_SLOT_GAP = 4
 const SORT_RESET_RIGHT = 10
 const SORT_ICON_RIGHT = SORT_RESET_RIGHT + SORT_SLOT_PX + SORT_SLOT_GAP
 const SORTABLE_LABEL_PADDING_RIGHT = SORT_ICON_RIGHT + SORT_SLOT_PX
-export const SORTABLE_HEADER_PADDING_PX = SORTABLE_LABEL_PADDING_X + SORTABLE_LABEL_PADDING_RIGHT
+const SORT_LABEL_SHIFT = SORTABLE_LABEL_PADDING_RIGHT - SORTABLE_LABEL_PADDING_X
+const SORT_LABEL_SHIFT_VAR = '--gluu-sort-label-shift'
+const SORT_EASE = 'cubic-bezier(0.4, 0, 0.2, 1)'
+const SORT_SLIDE = `transform 0.35s ${SORT_EASE}`
+const SORT_FADE = `opacity 0.3s ${SORT_EASE}`
 
 const sortIconSlot = {
   position: 'absolute',
@@ -52,14 +44,6 @@ const sortIconSlot = {
   justifyContent: 'center',
   flexShrink: 0,
   opacity: OPACITY.NONE,
-} as const
-
-export const DEFAULT_COLUMN_ALIGN = 'center' as const
-
-export const ALIGN_TO_JUSTIFY = {
-  left: 'flex-start',
-  center: 'center',
-  right: 'flex-end',
 } as const
 
 interface GluuTableStyleParams {
@@ -136,13 +120,16 @@ export const useStyles = makeStyles<GluuTableStyleParams>()((
       },
     },
     table: {
-      width: '100%',
-      tableLayout: 'fixed',
-      borderCollapse: 'collapse',
-      fontSize: fontSizes.base,
-      [`@media (max-width: ${TABLE_RESPONSIVE_BREAKPOINT - 1}px)`]: {
-        minWidth: TABLE_MIN_WIDTH,
+      'width': '100%',
+      'tableLayout': 'fixed',
+      'borderCollapse': 'collapse',
+      '&[data-measure="max"] > tbody > tr > td > [data-cell-content]': {
+        width: 'max-content',
       },
+      '&[data-measure="min"] > tbody > tr > td > [data-cell-content]': {
+        width: 'min-content',
+      },
+      'fontSize': fontSizes.base,
     },
     headerCell: {
       'backgroundColor': headerBg,
@@ -159,11 +146,18 @@ export const useStyles = makeStyles<GluuTableStyleParams>()((
       'zIndex': stickyHeader ? 1 : undefined,
       'lineHeight': '28px',
       'verticalAlign': 'middle',
-      '&:hover [data-sort-icon]': {
+      '&:hover [data-sort-icon], &:has(:focus-visible) [data-sort-icon]': {
         opacity: OPACITY.FULL,
       },
+      '&:hover [data-sort-reset]:not(:disabled), &:has(:focus-visible) [data-sort-reset]:not(:disabled)':
+        {
+          opacity: OPACITY.FULL,
+        },
       '&:hover [data-sort-reset]:disabled': {
         opacity: OPACITY.DISABLED,
+      },
+      '&:hover [data-header-label], &:has(:focus-visible) [data-header-label]': {
+        transform: 'none',
       },
     },
     headerCellResizable: {
@@ -228,13 +222,9 @@ export const useStyles = makeStyles<GluuTableStyleParams>()((
       'lineHeight': '28px',
       'color': headerColor,
       'textAlign': 'inherit',
-      '&:hover [data-sort-icon]': {
-        opacity: OPACITY.FULL,
-      },
-    },
-    sortableHeaderActive: {
-      '& [data-sort-icon]': {
-        opacity: OPACITY.FULL,
+      '& [data-header-label]': {
+        transform: `translateX(var(${SORT_LABEL_SHIFT_VAR}, 0px))`,
+        transition: SORT_SLIDE,
       },
     },
     sortResetButton: {
@@ -245,10 +235,7 @@ export const useStyles = makeStyles<GluuTableStyleParams>()((
       'borderRadius': BORDER_RADIUS.CIRCLE,
       'color': themeColors.fontColor,
       'cursor': 'pointer',
-      'transition': 'opacity 0.15s ease, background-color 0.15s ease',
-      '&:not(:disabled)': {
-        opacity: OPACITY.FULL,
-      },
+      'transition': `${SORT_FADE}, background-color 0.15s ease`,
       '&:hover:not(:disabled), &:focus-visible': {
         backgroundColor: themeColors.borderColor,
       },
@@ -264,7 +251,7 @@ export const useStyles = makeStyles<GluuTableStyleParams>()((
       ...sortIconSlot,
       right: SORT_ICON_RIGHT,
       transformOrigin: 'center',
-      transition: 'opacity 0.15s ease, transform 0.2s ease',
+      transition: `${SORT_FADE}, ${SORT_SLIDE}`,
     },
     actionIcon: {
       fontSize: fontSizes.md,
@@ -273,7 +260,7 @@ export const useStyles = makeStyles<GluuTableStyleParams>()((
       textAlign: 'center' as const,
     },
     cell: {
-      padding: '14px 16px',
+      padding: `14px ${CELL_PADDING_X}px`,
       color: themeColors.fontColor,
       fontSize: fontSizes.base,
       verticalAlign: 'top',
@@ -518,6 +505,26 @@ export const useStyles = makeStyles<GluuTableStyleParams>()((
     },
     expandIconOpen: {
       transform: 'none',
+    },
+    alignLeft: {
+      textAlign: 'left',
+    },
+    alignCenter: {
+      textAlign: 'center',
+    },
+    alignRight: {
+      textAlign: 'right',
+    },
+    justifyLeft: {
+      justifyContent: 'flex-start',
+    },
+    justifyCenter: {
+      justifyContent: 'center',
+      [SORT_LABEL_SHIFT_VAR]: `${SORT_LABEL_SHIFT / 2}px`,
+    },
+    justifyRight: {
+      justifyContent: 'flex-end',
+      [SORT_LABEL_SHIFT_VAR]: `${SORT_LABEL_SHIFT}px`,
     },
   }
 })

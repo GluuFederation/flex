@@ -218,7 +218,7 @@ describe('GluuTable', () => {
     })
     const table = container.querySelector('table')!
 
-    expect(table.style.getPropertyValue('--gluu-col-min-0')).toBe('108px')
+    expect(table.style.getPropertyValue('--gluu-col-min-0')).toBe('110px')
     expect(table.style.getPropertyValue('--gluu-col-min-1')).toBe('204px')
     expect(table.style.getPropertyValue('--gluu-col-min-2')).toBe('')
     rectSpy.mockRestore()

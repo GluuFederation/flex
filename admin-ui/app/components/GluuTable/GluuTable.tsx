@@ -8,27 +8,17 @@ import GluuText from '@/routes/Apps/Gluu/GluuText'
 import GluuLoadError from '@/routes/Apps/Gluu/GluuLoadError'
 import { GluuButton } from '@/components/GluuButton'
 import { GluuSpinner } from '@/components/GluuSpinner'
-import {
-  useStyles,
-  TABLE_MIN_WIDTH,
-  TABLE_RESPONSIVE_BREAKPOINT,
-  MOBILE_TABLE_MIN_WIDTH,
-  MIN_COL_WIDTH,
-  EMPTY_TABLE_ESTIMATE,
-  COLUMN_MIN_PCT,
-  COLUMN_MAX_PCT,
-  AUTO_COL_MIN_PX,
-  AUTO_COL_MAX_PX,
-  MOBILE_AUTO_COL_MAX_PX,
-  AUTO_COL_CHAR_PX,
-  AUTO_COL_PADDING_PX,
-  HEADER_PADDING_PX,
-  SORTABLE_HEADER_PADDING_PX,
-  DEFAULT_COLUMN_ALIGN,
-  ALIGN_TO_JUSTIFY,
-} from './GluuTable.style'
+import { useStyles } from './GluuTable.style'
 import { T_KEYS, EMPTY_CELL_PLACEHOLDER } from './constants'
-import type { CellValue, ColumnKey, GluuTableProps, SortDirection } from './types'
+import type {
+  CellValue,
+  ColumnDef,
+  ColumnKey,
+  ColumnWidthInput,
+  GluuTableProps,
+  SortDirection,
+} from './types'
+import { planColumnWidths } from './columnWidths'
 import { ChevronIcon } from '@/components/SVG'
 import { ICON_SIZE, MOBILE_MEDIA_QUERY } from '@/constants'
 import { REGEX_PX_LENGTH } from '@/utils/regex'
@@ -38,6 +28,21 @@ import {
   getRowsPerPageOptions,
   PAGING_SIZE_CHANGED_EVENT,
 } from '@/utils/pagingUtils'
+
+const TABLE_MIN_WIDTH = 1024
+const TABLE_RESPONSIVE_BREAKPOINT = 1200
+const MOBILE_TABLE_MIN_WIDTH = 560
+const MIN_COL_WIDTH = 60
+const EMPTY_TABLE_ESTIMATE = 15
+const COLUMN_MIN_PCT = 10
+const COLUMN_MAX_PCT = 30
+const AUTO_COL_MIN_PX = 100
+const AUTO_COL_MAX_PX = 520
+const MOBILE_AUTO_COL_MAX_PX = 200
+const AUTO_COL_CHAR_PX = 8
+const AUTO_COL_PADDING_PX = 32
+const CONTENT_MIN_PX = 120
+const UNBREAKABLE_MAX_PX = 240
 
 const TABLE_RESPONSIVE_QUERY = `(max-width: ${TABLE_RESPONSIVE_BREAKPOINT - 1}px)`
 
@@ -81,13 +86,100 @@ const colId = <T,>(col: { key: ColumnKey<T>; id?: string }): string => col.id ??
 
 const headerMinWidthVar = (colIdx: number): string => `--gluu-col-min-${colIdx}`
 
-const fixedWidthPx = (col: { width?: string | number }): number | undefined => {
-  const w = col.width
-  if (typeof w === 'number') return w > 0 ? w : undefined
-  const match = typeof w === 'string' ? REGEX_PX_LENGTH.exec(w.trim()) : null
+const columnWidthVar = (colIdx: number): string => `--gluu-col-w-${colIdx}`
+
+const TABLE_MIN_WIDTH_VAR = '--gluu-table-min'
+
+const toPx = (value: string | number | undefined): number | undefined => {
+  if (typeof value === 'number') return value > 0 ? value : undefined
+  const match = typeof value === 'string' ? REGEX_PX_LENGTH.exec(value.trim()) : null
   const px = match ? parseFloat(match[1]) : 0
   return px > 0 ? px : undefined
 }
+
+const fixedWidthPx = (col: { width?: string | number }): number | undefined => toPx(col.width)
+
+const actionsColumnWidth = (count: number): number => Math.max(100, count * 40 + 16)
+
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(Math.max(value, min), max)
+
+const horizontalPadding = (el: Element): number => {
+  const style = window.getComputedStyle(el)
+  return (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
+}
+
+const paddingUpTo = (from: Element, to: Element): number => {
+  let total = 0
+  for (let el: Element | null = from; el && el !== to; el = el.parentElement) {
+    total += horizontalPadding(el)
+  }
+  return total + horizontalPadding(to)
+}
+
+const measureCellContent = (
+  table: HTMLTableElement,
+  mode: 'max' | 'min',
+  count: number,
+): number[] => {
+  const widths = Array.from({ length: count }, () => 0)
+  table.dataset.measure = mode
+  table
+    .querySelectorAll<HTMLElement>(':scope > tbody > tr > td > [data-cell-content]')
+    .forEach((el) => {
+      const colIdx = Number(el.dataset.cellContent)
+      widths[colIdx] = Math.max(widths[colIdx] ?? 0, Math.ceil(el.getBoundingClientRect().width))
+    })
+  delete table.dataset.measure
+  return widths
+}
+
+const measureColumnInputs = <T,>(
+  table: HTMLTableElement,
+  columns: ColumnDef<T>[],
+  headerMin: number[],
+): ColumnWidthInput[] => {
+  const maxContent = measureCellContent(table, 'max', columns.length)
+  const minContent = measureCellContent(table, 'min', columns.length)
+  const firstCell = table.querySelector(':scope > tbody > tr > td > [data-cell-content]')
+  const cellPadding = firstCell?.parentElement ? horizontalPadding(firstCell.parentElement) : 0
+  return columns.map((col, colIdx) => {
+    const declaredPx = fixedWidthPx(col)
+    const declaredWidth = parseColumnWidth(col)
+    if (declaredPx == null && declaredWidth != null && declaredWidth !== 'auto') {
+      const th = table.querySelector<HTMLElement>(
+        `:scope > thead > tr > th[data-col-index="${colIdx}"]`,
+      )
+      return { fixed: th?.getBoundingClientRect().width ?? 0, pref: 0, min: 0, need: 0 }
+    }
+    const userMin = toPx(col.minWidth) ?? 0
+    const userMax = toPx(col.maxWidth) ?? Number.POSITIVE_INFINITY
+    const content = maxContent[colIdx] > 0 ? maxContent[colIdx] + cellPadding : 0
+    const rawUnbreakable = minContent[colIdx] > 0 ? minContent[colIdx] + cellPadding : 0
+    const unbreakable = rawUnbreakable > UNBREAKABLE_MAX_PX ? 0 : rawUnbreakable
+    const base =
+      content > 0
+        ? Math.min(content, declaredPx ?? AUTO_COL_MAX_PX)
+        : (declaredPx ?? AUTO_COL_MIN_PX)
+    const min = clamp(
+      Math.max(headerMin[colIdx] ?? 0, unbreakable, Math.min(base, CONTENT_MIN_PX)),
+      userMin,
+      userMax,
+    )
+    const pref = clamp(Math.max(headerMin[colIdx] ?? 0, base, min), userMin, userMax)
+    return {
+      fixed: null,
+      pref,
+      min: Math.min(min, pref),
+      need: Math.max(0, Math.min(content, userMax) - pref),
+    }
+  })
+}
+
+const measureReservedWidth = (table: HTMLTableElement): number =>
+  Array.from(
+    table.querySelectorAll<HTMLElement>(':scope > thead > tr > th[data-fixed-col]'),
+  ).reduce((total, th) => total + th.getBoundingClientRect().width, 0)
 
 const fixedColumnWidth = (col: { width?: string | number }, colIdx: number): string | undefined => {
   const px = fixedWidthPx(col)
@@ -243,13 +335,8 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
     for (const [colIdx, col] of columns.entries()) {
       const id = colId(col)
       const parentWidth = fixedColumnWidth(col, colIdx) ?? parseColumnWidth(col)
-      const resized = resizedColumnWidths[id]
       if (parentWidth != null) {
         out[id] = parentWidth
-        continue
-      }
-      if (resized != null) {
-        out[id] = `${resized}%`
         continue
       }
       if (isMobileViewport) {
@@ -261,13 +348,58 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
       }
     }
     return out
-  }, [columns, resizedColumnWidths, computedWidths, computedPixelWidths, isMobileViewport])
+  }, [columns, computedWidths, computedPixelWidths, isMobileViewport])
+
+  const columnCssWidths = useMemo(() => {
+    const out: Record<string, string> = {}
+    for (const [colIdx, col] of columns.entries()) {
+      const id = colId(col)
+      const resized = resizedColumnWidths[id]
+      out[id] =
+        resized != null ? `${resized}%` : `var(${columnWidthVar(colIdx)}, ${effectiveWidths[id]})`
+    }
+    return out
+  }, [columns, resizedColumnWidths, effectiveWidths])
 
   const { classes, cx } = useStyles({ isDark, themeColors, stickyHeader })
+  const alignClass = (align: ColumnDef<T>['align']): string =>
+    align === 'left'
+      ? classes.alignLeft
+      : align === 'right'
+        ? classes.alignRight
+        : classes.alignCenter
+  const justifyClass = (align: ColumnDef<T>['align']): string =>
+    align === 'left'
+      ? classes.justifyLeft
+      : align === 'right'
+        ? classes.justifyRight
+        : classes.justifyCenter
 
   const showLoadError = loadFailed && !!onRetry && sortedData.length === 0
 
   const tableRef = useRef<HTMLTableElement>(null)
+
+  const columnPlanRef = useRef<{ inputs: ColumnWidthInput[]; reserved: number } | null>(null)
+  const resizedWidthsRef = useRef(resizedColumnWidths)
+  resizedWidthsRef.current = resizedColumnWidths
+
+  const applyColumnWidths = useCallback(() => {
+    const table = tableRef.current
+    const plan = columnPlanRef.current
+    const available = table?.parentElement?.clientWidth ?? 0
+    if (!table || !plan || available <= 0) return
+    const inputs = plan.inputs.map((input, colIdx) => {
+      const col = columns[colIdx]
+      const resized = col ? resizedWidthsRef.current[colId(col)] : undefined
+      return resized != null ? { ...input, fixed: (resized / 100) * available } : input
+    })
+    const { widths, tableMin } = planColumnWidths(inputs, available, plan.reserved)
+    widths.forEach((width, colIdx) => {
+      if (width == null) table.style.removeProperty(columnWidthVar(colIdx))
+      else table.style.setProperty(columnWidthVar(colIdx), `${width}px`)
+    })
+    table.style.setProperty(TABLE_MIN_WIDTH_VAR, `${tableMin}px`)
+  }, [columns])
 
   useLayoutEffect(() => {
     const table = tableRef.current
@@ -276,26 +408,45 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
     const labels = Array.from(table.querySelectorAll<HTMLElement>('thead [data-header-label]'))
     const measure = () => {
       if (!active) return
+      const headerMin = columns.map(() => 0)
       labels.forEach((label) => {
         const colIdx = Number(label.dataset.headerLabel)
         const col = columns[colIdx]
-        if (!col || fixedWidthPx(col) == null) return
-        const padding = col.sortable === false ? HEADER_PADDING_PX : SORTABLE_HEADER_PADDING_PX
-        const width = `${Math.ceil(label.getBoundingClientRect().width + padding)}px`
+        if (!col) return
+        const th = label.closest('th')
+        const padding = th && label.parentElement ? paddingUpTo(label.parentElement, th) : 0
+        const labelPx = Math.ceil(label.getBoundingClientRect().width + padding)
+        headerMin[colIdx] = labelPx
+        if (fixedWidthPx(col) == null) return
+        const width = `${labelPx}px`
         if (table.style.getPropertyValue(headerMinWidthVar(colIdx)) !== width) {
           table.style.setProperty(headerMinWidthVar(colIdx), width)
         }
       })
+      columnPlanRef.current = {
+        inputs: measureColumnInputs(table, columns, headerMin),
+        reserved: measureReservedWidth(table),
+      }
+      applyColumnWidths()
     }
     measure()
     document.fonts?.ready.then(measure)
-    const observer = new ResizeObserver(measure)
-    labels.forEach((label) => observer.observe(label))
+    const labelObserver = new ResizeObserver(measure)
+    labels.forEach((label) => labelObserver.observe(label))
+    const containerObserver = new ResizeObserver(() => {
+      if (active) applyColumnWidths()
+    })
+    if (table.parentElement) containerObserver.observe(table.parentElement)
     return () => {
       active = false
-      observer.disconnect()
+      labelObserver.disconnect()
+      containerObserver.disconnect()
     }
-  }, [columns, showLoadError])
+  }, [columns, data, showLoadError, applyColumnWidths])
+
+  useLayoutEffect(() => {
+    applyColumnWidths()
+  }, [resizedColumnWidths, applyColumnWidths])
   const headerCellRefs = useRef<Map<string, HTMLTableCellElement>>(new Map())
 
   const setHeaderCellRef = useCallback((colKey: string, el: HTMLTableCellElement | null) => {
@@ -424,7 +575,7 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
       sum += typeof expandColumnWidth === 'number' ? expandColumnWidth : 72
     }
     if (actions.length) {
-      sum += Math.max(100, actions.length * 40 + 16)
+      sum += actionsColumnWidth(actions.length)
     }
     if (!isBelowResponsiveBreakpoint) return sum
     return Math.max(sum, isMobileViewport ? MOBILE_TABLE_MIN_WIDTH : TABLE_MIN_WIDTH)
@@ -532,12 +683,16 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
           <table
             ref={tableRef}
             className={[classes.table, tableClassName].filter(Boolean).join(' ')}
-            style={naturalMinWidth != null ? { minWidth: naturalMinWidth } : undefined}
+            style={
+              naturalMinWidth != null
+                ? { minWidth: `var(${TABLE_MIN_WIDTH_VAR}, ${naturalMinWidth}px)` }
+                : undefined
+            }
           >
             <colgroup>
               {expandable && <col style={{ width: expandColumnWidth ?? 72 }} />}
               {columns.map((col, colIdx) => {
-                const w = effectiveWidths[colId(col)]
+                const w = columnCssWidths[colId(col)]
                 const minW = parseMinWidth(col)
                 const maxW = parseMaxWidth(col)
                 return (
@@ -551,14 +706,13 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
                   />
                 )
               })}
-              {actions.length > 0 && (
-                <col style={{ width: Math.max(100, actions.length * 40 + 16) }} />
-              )}
+              {actions.length > 0 && <col style={{ width: actionsColumnWidth(actions.length) }} />}
             </colgroup>
             <thead>
               <tr>
                 {expandable && (
                   <th
+                    data-fixed-col
                     className={`${classes.headerCell} ${classes.headerCellExpand}`}
                     style={
                       expandColumnWidth != null
@@ -580,8 +734,10 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
                     <th
                       ref={(el) => setHeaderCellRef(id, el)}
                       key={`${id}-${colIdx}`}
+                      data-col-index={colIdx}
                       className={cx(
                         classes.headerCell,
+                        alignClass(col.align),
                         isSortable && classes.headerCellSortable,
                         hasResizeHandle &&
                           (isSortable
@@ -589,10 +745,9 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
                             : classes.headerCellResizable),
                       )}
                       style={{
-                        width: effectiveWidths[id],
+                        width: columnCssWidths[id],
                         ...(parseMinWidth(col) != null && { minWidth: parseMinWidth(col) }),
                         ...(parseMaxWidth(col) != null && { maxWidth: parseMaxWidth(col) }),
-                        textAlign: col.align || DEFAULT_COLUMN_ALIGN,
                       }}
                       aria-sort={
                         isActive
@@ -605,14 +760,7 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
                       {isSortable ? (
                         <button
                           type="button"
-                          className={
-                            isActive
-                              ? `${classes.sortableHeader} ${classes.sortableHeaderActive}`
-                              : classes.sortableHeader
-                          }
-                          style={{
-                            justifyContent: ALIGN_TO_JUSTIFY[col.align || DEFAULT_COLUMN_ALIGN],
-                          }}
+                          className={cx(classes.sortableHeader, justifyClass(col.align))}
                           onClick={() => handleSort(id)}
                         >
                           <span data-header-label={colIdx}>{col.label}</span>
@@ -671,8 +819,9 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
                 })}
                 {actions.length > 0 && (
                   <th
+                    data-fixed-col
                     className={`${classes.headerCell} ${classes.headerCellActions}`}
-                    style={{ width: Math.max(100, actions.length * 40 + 16) }}
+                    style={{ width: actionsColumnWidth(actions.length) }}
                   >
                     <GluuText variant="span" disableThemeColor>
                       {t(T_KEYS.FIELDS_ACTIONS)}
@@ -744,26 +893,31 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
                           return (
                             <td
                               key={`${id}-${colIdx}`}
-                              className={`${classes.cell} ${isFirstLineColumn ? classes.cellFirst : ''}`}
+                              className={cx(
+                                classes.cell,
+                                alignClass(col.align),
+                                isFirstLineColumn && classes.cellFirst,
+                              )}
                               style={{
-                                width: effectiveWidths[id],
+                                width: columnCssWidths[id],
                                 ...(parseMinWidth(col) != null && { minWidth: parseMinWidth(col) }),
                                 ...(parseMaxWidth(col) != null && { maxWidth: parseMaxWidth(col) }),
-                                textAlign: col.align || DEFAULT_COLUMN_ALIGN,
                               }}
                             >
-                              {col.render ? (
-                                col.render(value, row, rowIdx, {
-                                  isExpanded,
-                                  rowKey,
-                                })
-                              ) : (
-                                <GluuText variant="span" disableThemeColor>
-                                  {value === null || value === undefined || value === ''
-                                    ? EMPTY_CELL_PLACEHOLDER
-                                    : String(value)}
-                                </GluuText>
-                              )}
+                              <div data-cell-content={colIdx}>
+                                {col.render ? (
+                                  col.render(value, row, rowIdx, {
+                                    isExpanded,
+                                    rowKey,
+                                  })
+                                ) : (
+                                  <GluuText variant="span" disableThemeColor>
+                                    {value === null || value === undefined || value === ''
+                                      ? EMPTY_CELL_PLACEHOLDER
+                                      : String(value)}
+                                  </GluuText>
+                                )}
+                              </div>
                             </td>
                           )
                         })}
