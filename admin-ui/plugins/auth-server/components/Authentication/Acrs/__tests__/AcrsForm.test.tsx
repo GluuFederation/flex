@@ -102,6 +102,18 @@ describe('AcrsForm', () => {
       expect(screen.queryByText(/Cancel/i)).not.toBeInTheDocument()
     })
 
+    it('shows No data available when a script has no properties', () => {
+      render(
+        <AcrsForm
+          item={{ ...scriptItem, configurationProperties: [] }}
+          handleSubmit={jest.fn()}
+          viewOnly
+        />,
+        { wrapper: Wrapper },
+      )
+      expect(screen.getByText('No data available', { selector: 'span' })).toBeInTheDocument()
+    })
+
     it('shows LDAP servers and base DNs without remove buttons', () => {
       render(<AcrsForm item={ldapItem} handleSubmit={jest.fn()} viewOnly />, { wrapper: Wrapper })
       expect(screen.getByText('localhost:1636')).toBeInTheDocument()

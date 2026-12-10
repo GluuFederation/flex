@@ -10,6 +10,7 @@ import GluuToggleRow from 'Routes/Apps/Gluu/GluuToggleRow'
 import GluuWebhookCommitDialog from 'Routes/Apps/Gluu/GluuWebhookCommitDialog'
 import GluuThemeFormFooter from 'Routes/Apps/Gluu/GluuThemeFormFooter'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
+import GluuNoDataText from 'Routes/Apps/Gluu/GluuNoDataText'
 import { GluuButton } from '@/components/GluuButton'
 import { getFieldPlaceholder } from '@/utils/placeholderUtils'
 import { adminUiFeatures, MOBILE_MEDIA_QUERY } from '@/constants'
@@ -425,6 +426,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
                   {t(fidoConstants.BUTTON_TEXT.ADD_CLASSES)}
                 </GluuButton>
               )}
+              {isReadOnly && !personCustomObjectClassList.length && <GluuNoDataText />}
             </div>
             <div className={classes.propsBody}>
               {personCustomObjectClassList.map((item, index) => (

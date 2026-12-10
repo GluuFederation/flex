@@ -155,6 +155,15 @@ describe('DynamicConfiguration', () => {
       expect(screen.getByTestId('fido2MetricsRetentionDays')).toHaveValue(30)
     })
 
+    it('shows No data available for empty object classes when read-only', async () => {
+      await renderAndWait({
+        ...defaultProps,
+        readOnly: true,
+        fidoConfiguration: { ...mockFidoConfig, personCustomObjectClassList: [] },
+      })
+      expect(screen.getByText('No data available', { selector: 'span' })).toBeInTheDocument()
+    })
+
     it('renders use local cache toggle as unchecked', async () => {
       await renderAndWait()
       const toggle = getToggleByLabel('Use Local Cache')

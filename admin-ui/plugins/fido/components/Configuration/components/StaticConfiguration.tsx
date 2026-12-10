@@ -12,6 +12,7 @@ import GluuWebhookCommitDialog from 'Routes/Apps/Gluu/GluuWebhookCommitDialog'
 import GluuThemeFormFooter from 'Routes/Apps/Gluu/GluuThemeFormFooter'
 import GluuAutocomplete from 'Routes/Apps/Gluu/GluuAutocomplete'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
+import GluuNoDataText from 'Routes/Apps/Gluu/GluuNoDataText'
 import { GluuButton } from '@/components/GluuButton'
 import { getFieldPlaceholder } from '@/utils/placeholderUtils'
 import { adminUiFeatures, MOBILE_MEDIA_QUERY } from '@/constants'
@@ -425,6 +426,7 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
                   {t(fidoConstants.BUTTON_TEXT.ADD_PARTY)}
                 </GluuButton>
               )}
+              {isReadOnly && !requestedParties.length && <GluuNoDataText />}
             </div>
             <div className={classes.propsBody}>
               {requestedParties.map((item, index) => (
@@ -491,6 +493,7 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
                   {t(fidoConstants.BUTTON_TEXT.ADD_ALGORITHM)}
                 </GluuButton>
               )}
+              {isReadOnly && !enabledFidoAlgorithms.length && <GluuNoDataText />}
             </div>
             <div className={classes.propsBody}>
               {enabledFidoAlgorithms.map((item, index) => (
@@ -548,6 +551,7 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
                   {t(fidoConstants.BUTTON_TEXT.ADD_METADATA_SERVER)}
                 </GluuButton>
               )}
+              {isReadOnly && !metadataServers.length && <GluuNoDataText />}
             </div>
             <div className={classes.propsBody}>
               {metadataServers.map((server, index) => (

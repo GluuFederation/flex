@@ -1,20 +1,20 @@
 import { formatLicenseFieldValue } from '@/utils/licenseUtils'
 
 describe('formatLicenseFieldValue', () => {
-  it('returns a dash for null', () => {
-    expect(formatLicenseFieldValue(null)).toBe('-')
+  it('returns an empty string for null', () => {
+    expect(formatLicenseFieldValue(null)).toBe('')
   })
 
-  it('returns a dash for undefined', () => {
-    expect(formatLicenseFieldValue(undefined)).toBe('-')
+  it('returns an empty string for undefined', () => {
+    expect(formatLicenseFieldValue(undefined)).toBe('')
   })
 
-  it('returns a dash for an empty string', () => {
-    expect(formatLicenseFieldValue('')).toBe('-')
+  it('returns an empty string for an empty string', () => {
+    expect(formatLicenseFieldValue('')).toBe('')
   })
 
-  it('returns a dash for a whitespace-only string', () => {
-    expect(formatLicenseFieldValue('   ')).toBe('-')
+  it('returns an empty string for a whitespace-only string', () => {
+    expect(formatLicenseFieldValue('   ')).toBe('')
   })
 
   it('returns the string value unchanged when non-empty', () => {

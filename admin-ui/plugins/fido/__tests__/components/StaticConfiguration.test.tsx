@@ -190,6 +190,22 @@ describe('StaticConfiguration', () => {
       expect(screen.getByText(/Metadata Servers/i)).toBeInTheDocument()
     })
 
+    it('shows No data available for empty lists when read-only', async () => {
+      await renderAndWait({
+        ...defaultProps,
+        readOnly: true,
+        fidoConfiguration: {
+          fido2Configuration: {
+            ...mockFidoConfig.fido2Configuration,
+            rp: [],
+            enabledFidoAlgorithms: [],
+            metadataServers: [],
+          },
+        },
+      })
+      expect(screen.getAllByText('No data available', { selector: 'span' })).toHaveLength(3)
+    })
+
     it('renders MUI delete icons for remove actions', async () => {
       await renderAndWait()
       expect(screen.getAllByTestId('DeleteIcon').length).toBeGreaterThan(0)

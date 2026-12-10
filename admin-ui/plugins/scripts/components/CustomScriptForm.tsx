@@ -43,6 +43,7 @@ import { useAppNavigation, ROUTES } from '@/helpers/navigation'
 import GluuScriptErrorModal from 'Routes/Apps/Gluu/GluuScriptErrorModal'
 import type { GluuCommitDialogOperation } from 'Routes/Apps/Gluu/types/index'
 import GluuInputEditor from 'Routes/Apps/Gluu/GluuInputEditor'
+import GluuNoDataText from 'Routes/Apps/Gluu/GluuNoDataText'
 
 const transformPropertyForApi = (
   prop: ModuleProperty | ConfigurationProperty,
@@ -509,6 +510,7 @@ const CustomScriptForm = ({ item, handleSubmit, viewOnly = false }: CustomScript
                   {t('actions.add_property')}
                 </GluuButton>
               )}
+              {viewOnly && !formik.values.configurationProperties?.length && <GluuNoDataText />}
             </div>
             <div className={classes.propsBody}>
               {(formik.values.configurationProperties || []).map((prop, index) => (
@@ -581,6 +583,7 @@ const CustomScriptForm = ({ item, handleSubmit, viewOnly = false }: CustomScript
                   {t('actions.add_property')}
                 </GluuButton>
               )}
+              {viewOnly && !formik.values.moduleProperties?.length && <GluuNoDataText />}
             </div>
             <div className={classes.propsBody}>
               {(formik.values.moduleProperties || []).map((prop, index) => (

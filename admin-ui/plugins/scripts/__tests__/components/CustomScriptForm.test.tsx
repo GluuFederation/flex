@@ -281,6 +281,19 @@ describe('CustomScriptForm', () => {
       expect(screen.queryByPlaceholderText('Enter the property value')).not.toBeInTheDocument()
     })
 
+    it('shows No data available for empty property lists', async () => {
+      render(
+        <CustomScriptForm
+          item={{ ...item, configurationProperties: [], moduleProperties: [] }}
+          handleSubmit={handleSubmit}
+          viewOnly
+        />,
+        { wrapper: Wrapper },
+      )
+      await screen.findByText(/Custom Properties/)
+      expect(screen.getAllByText('No data available', { selector: 'span' })).toHaveLength(2)
+    })
+
     it('disables Script Type dropdown', async () => {
       render(<CustomScriptForm item={item} handleSubmit={handleSubmit} viewOnly />, {
         wrapper: Wrapper,

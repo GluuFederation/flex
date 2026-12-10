@@ -33,6 +33,7 @@ import {
   isLastHeaderComplete,
 } from 'Plugins/admin/helper/webhook'
 import shortCodes from 'Plugins/admin/helper/shortCodes.json'
+import GluuNoDataText from 'Routes/Apps/Gluu/GluuNoDataText'
 import ShortcodePopover from './ShortcodePopover'
 import { useStyles as useFormPageStyles } from './styles/WebhookFormPage.style'
 import type { GluuCommitDialogOperation } from 'Routes/Apps/Gluu/types'
@@ -509,13 +510,15 @@ const WebhookForm: React.FC<WebhookFormProps> = ({ viewOnly = false }) => {
                   )
                 }
                 shortcode={
-                  <ShortcodePopover
-                    codes={featureShortcodes}
-                    handleSelectShortcode={(code) =>
-                      handleSelectShortcode(code, WEBHOOK_FIELDS.URL)
-                    }
-                    disabled={viewOnly || !formikValues.url?.trim()}
-                  />
+                  viewOnly ? undefined : (
+                    <ShortcodePopover
+                      codes={featureShortcodes}
+                      handleSelectShortcode={(code) =>
+                        handleSelectShortcode(code, WEBHOOK_FIELDS.URL)
+                      }
+                      disabled={!formikValues.url?.trim()}
+                    />
+                  )
                 }
                 isDark={isDark}
                 disabled={viewOnly}
@@ -609,6 +612,7 @@ const WebhookForm: React.FC<WebhookFormProps> = ({ viewOnly = false }) => {
                       {t('actions.add_header')}
                     </GluuButton>
                   )}
+                  {viewOnly && !(formikValues.httpHeaders || []).length && <GluuNoDataText />}
                 </div>
                 <div className={classes.headersBody}>
                   {(formikValues.httpHeaders || []).map((header, index) => (
@@ -689,14 +693,15 @@ const WebhookForm: React.FC<WebhookFormProps> = ({ viewOnly = false }) => {
                     isDark={isDark}
                     readOnly={viewOnly}
                     shortcode={
-                      <ShortcodePopover
-                        codes={featureShortcodes}
-                        buttonWrapperClassName={classes.editorShortcode}
-                        disabled={viewOnly}
-                        handleSelectShortcode={(code) =>
-                          handleSelectShortcode(code, WEBHOOK_FIELDS.HTTP_REQUEST_BODY, true)
-                        }
-                      />
+                      viewOnly ? undefined : (
+                        <ShortcodePopover
+                          codes={featureShortcodes}
+                          buttonWrapperClassName={classes.editorShortcode}
+                          handleSelectShortcode={(code) =>
+                            handleSelectShortcode(code, WEBHOOK_FIELDS.HTTP_REQUEST_BODY, true)
+                          }
+                        />
+                      )
                     }
                   />
                 </Suspense>
