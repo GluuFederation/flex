@@ -150,18 +150,16 @@ describe('Acrs — ACR list with Agama flows', () => {
 
   it('marks the built-in ACR as the default when it is the default', () => {
     render(<Acrs />, { wrapper: Wrapper })
-    expect(screen.getAllByTestId('CheckIcon')).toHaveLength(1)
-    expect(within(rowOf('simple_password_auth')).getByTestId('CheckIcon')).toBeInTheDocument()
+    expect(screen.getAllByText('Yes', { exact: true })).toHaveLength(1)
+    expect(within(rowOf('simple_password_auth')).getByText('Yes')).toBeInTheDocument()
   })
 
   it('marks an Agama ACR as the default when it is the default', () => {
     jest.mocked(useGetAcrs).mockReturnValue(acrsQuery('agama_org.gluu.agama.pw.main'))
     render(<Acrs />, { wrapper: Wrapper })
-    expect(screen.getAllByTestId('CheckIcon')).toHaveLength(1)
-    expect(
-      within(rowOf('agama_org.gluu.agama.pw.main')).getByTestId('CheckIcon'),
-    ).toBeInTheDocument()
-    expect(within(rowOf('simple_password_auth')).getByTestId('CloseIcon')).toBeInTheDocument()
+    expect(screen.getAllByText('Yes', { exact: true })).toHaveLength(1)
+    expect(within(rowOf('agama_org.gluu.agama.pw.main')).getByText('Yes')).toBeInTheDocument()
+    expect(within(rowOf('simple_password_auth')).getByText('No')).toBeInTheDocument()
   })
 
   it('offers edit on built-in, LDAP and script rows but not on Agama rows', () => {

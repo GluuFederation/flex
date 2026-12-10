@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState, type ReactElement } from 'react'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { MOBILE_MEDIA_QUERY } from '@/constants'
-import { Check, Close, Edit, VisibilityOutlined } from '@/components/icons'
+import { BORDER_RADIUS, MOBILE_MEDIA_QUERY } from '@/constants'
+import { Edit, VisibilityOutlined } from '@/components/icons'
+import { GluuBadge } from '@/components/GluuBadge'
 import { useAppNavigation, ROUTES } from '@/helpers/navigation'
 import { usePermission } from '@/cedarling/hooks/usePermission'
 import GluuViewWrapper from 'Routes/Apps/Gluu/GluuViewWrapper'
@@ -188,18 +189,25 @@ const Acrs = ({ isBuiltIn = false }: AcrsProps): ReactElement => {
         label: t('options.default'),
         align: 'center',
         sortable: false,
-        render: (_value, row) => (
-          <span className={classes.defaultIconCircle}>
-            {row.acrName === acrs?.defaultAcr ? (
-              <Check className={classes.defaultInnerIcon} />
-            ) : (
-              <Close className={classes.defaultInnerIcon} />
-            )}
-          </span>
-        ),
+        render: (_value, row) => {
+          const isDefault = row.acrName === acrs?.defaultAcr
+          return (
+            <GluuBadge
+              size="md"
+              backgroundColor={
+                isDefault ? themeColors.badges.filledBadgeBg : themeColors.background
+              }
+              textColor={isDefault ? themeColors.badges.filledBadgeText : themeColors.fontColor}
+              borderColor={isDefault ? 'transparent' : themeColors.borderColor}
+              borderRadius={BORDER_RADIUS.SMALL}
+            >
+              {isDefault ? t('options.yes') : t('options.no')}
+            </GluuBadge>
+          )
+        },
       },
     ],
-    [t, isBuiltIn, acrs?.defaultAcr, classes.defaultIconCircle, classes.defaultInnerIcon],
+    [t, isBuiltIn, acrs?.defaultAcr, themeColors],
   )
 
   const actions = useMemo<ActionDef<AuthNItem>[]>(() => {
