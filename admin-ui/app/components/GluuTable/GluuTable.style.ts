@@ -233,14 +233,13 @@ export const useStyles = makeStyles<GluuTableStyleParams>()((
       'background': 'none',
       'border': 'none',
       'borderRadius': BORDER_RADIUS.CIRCLE,
-      'color': themeColors.fontColor,
+      'color': headerColor,
       'cursor': 'pointer',
       'transition': `${SORT_FADE}, background-color 0.15s ease`,
       '&:hover:not(:disabled), &:focus-visible': {
         backgroundColor: themeColors.borderColor,
       },
       '&:disabled': {
-        color: headerColor,
         cursor: 'default',
       },
     },

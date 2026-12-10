@@ -356,7 +356,7 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
       const id = colId(col)
       const resized = resizedColumnWidths[id]
       out[id] =
-        resized != null ? `${resized}%` : `var(${columnWidthVar(colIdx)}, ${effectiveWidths[id]})`
+        resized != null ? `${resized}px` : `var(${columnWidthVar(colIdx)}, ${effectiveWidths[id]})`
     }
     return out
   }, [columns, resizedColumnWidths, effectiveWidths])
@@ -391,7 +391,7 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
     const inputs = plan.inputs.map((input, colIdx) => {
       const col = columns[colIdx]
       const resized = col ? resizedWidthsRef.current[colId(col)] : undefined
-      return resized != null ? { ...input, fixed: (resized / 100) * available } : input
+      return resized != null ? { ...input, fixed: resized } : input
     })
     const { widths, tableMin } = planColumnWidths(inputs, available, plan.reserved)
     widths.forEach((width, colIdx) => {
@@ -442,7 +442,15 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
       labelObserver.disconnect()
       containerObserver.disconnect()
     }
-  }, [columns, data, showLoadError, applyColumnWidths])
+  }, [
+    columns,
+    data,
+    showLoadError,
+    actions.length,
+    expandable,
+    expandColumnWidth,
+    applyColumnWidths,
+  ])
 
   useLayoutEffect(() => {
     applyColumnWidths()
@@ -465,8 +473,6 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
       const nextCol = colIndex >= 0 ? columns[colIndex + 1] : undefined
       const nextTh = nextCol ? headerCellRefs.current.get(colId(nextCol)) : undefined
 
-      const table = tableRef.current
-      const tableWidth = table?.getBoundingClientRect().width ?? 0
       const startWidthI = th.getBoundingClientRect().width
       const startWidthNext = nextTh?.getBoundingClientRect().width ?? 0
       let totalDelta = 0
@@ -476,7 +482,7 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
         totalDelta += ev.clientX - lastClientX
         lastClientX = ev.clientX
 
-        if (nextCol && tableWidth > 0) {
+        if (nextCol) {
           const minPx = MIN_COL_WIDTH
           let newWidthI = startWidthI + totalDelta
           let newWidthNext = startWidthNext - totalDelta
@@ -487,18 +493,14 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
             newWidthNext = minPx
             newWidthI = startWidthI + startWidthNext - minPx
           }
-          const pctI = (newWidthI / tableWidth) * 100
-          const pctNext = (newWidthNext / tableWidth) * 100
           setResizedColumnWidths((prev) => ({
             ...prev,
-            [colKey]: Math.round(pctI * 10) / 10,
-            [colId(nextCol)]: Math.round(pctNext * 10) / 10,
+            [colKey]: Math.round(newWidthI),
+            [colId(nextCol)]: Math.round(newWidthNext),
           }))
-        } else if (tableWidth > 0) {
-          const minPx = MIN_COL_WIDTH
-          const newWidthI = Math.max(minPx, startWidthI + totalDelta)
-          const pctI = (newWidthI / tableWidth) * 100
-          setResizedColumnWidths((prev) => ({ ...prev, [colKey]: Math.round(pctI * 10) / 10 }))
+        } else {
+          const newWidthI = Math.max(MIN_COL_WIDTH, startWidthI + totalDelta)
+          setResizedColumnWidths((prev) => ({ ...prev, [colKey]: Math.round(newWidthI) }))
         }
       }
 

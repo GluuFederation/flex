@@ -77,9 +77,48 @@ describe('GluuSearchToolbar', () => {
     }
   })
 
-  it('disables the search input when disabled is true', () => {
-    render(<GluuSearchToolbar searchPlaceholder="Find users" disabled />, { wrapper: Wrapper })
-    expect(screen.getByPlaceholderText('Find users')).toBeDisabled()
+  it('does not send the stale typed value after Enter submits a newer one', () => {
+    jest.useFakeTimers()
+    const onSearch = jest.fn()
+    const Controlled = () => {
+      const [value, setValue] = React.useState('')
+      const handleSearch = (next: string) => {
+        onSearch(next)
+        setValue(next)
+      }
+      return (
+        <GluuSearchToolbar
+          searchPlaceholder="Find users"
+          searchValue={value}
+          searchOnType
+          searchDebounceMs={500}
+          onSearch={handleSearch}
+        />
+      )
+    }
+    try {
+      render(<Controlled />, { wrapper: Wrapper })
+      const input = screen.getByPlaceholderText('Find users')
+      fireEvent.change(input, { target: { value: 'dave' } })
+      fireEvent.keyDown(input, { key: 'Enter' })
+      act(() => {
+        jest.advanceTimersByTime(500)
+      })
+      expect(onSearch.mock.calls).toEqual([['dave']])
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  it('keeps the search input enabled and focused while the list is loading', () => {
+    const { rerender } = render(<GluuSearchToolbar searchPlaceholder="Find users" />, {
+      wrapper: Wrapper,
+    })
+    const input = screen.getByPlaceholderText('Find users')
+    input.focus()
+    rerender(<GluuSearchToolbar searchPlaceholder="Find users" disabled />)
+    expect(input).toBeEnabled()
+    expect(input).toHaveFocus()
   })
 
   it('renders a select instead of an input when selectOptions are provided', () => {

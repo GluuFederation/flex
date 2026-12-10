@@ -48,8 +48,7 @@ describe('GluuTabs', () => {
 
     fireEvent.click(screen.getByTestId('Advanced'))
 
-    expect(onTabChange).toHaveBeenCalledTimes(1)
-    expect(onTabChange).toHaveBeenCalledWith(1)
+    expect(onTabChange.mock.calls).toEqual([[0], [1]])
     expect(screen.getByText('Panel Advanced')).toBeInTheDocument()
   })
 
@@ -121,6 +120,23 @@ describe('GluuTabs', () => {
     renderTabs(baseProps({ tabNames, onTabChange }))
     expect(screen.getByText('Panel Beta')).toBeInTheDocument()
     expect(onTabChange).toHaveBeenCalledWith(1)
+  })
+
+  it('keeps the saved tab when the same history entry is shown again', () => {
+    window.history.pushState({ key: 'entry-1', usr: null, idx: 0 }, '', '/tabs-replay')
+    const tabNames = ['Alpha', 'Beta', 'Gamma']
+    const first = renderTabs(baseProps({ tabNames, defaultTab: 1 }))
+    expect(screen.getByText('Panel Beta')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('Gamma'))
+    first.unmount()
+
+    const replay = renderTabs(baseProps({ tabNames, defaultTab: 1 }))
+    expect(screen.getByText('Panel Gamma')).toBeInTheDocument()
+    replay.unmount()
+
+    window.history.pushState({ key: 'entry-2', usr: null, idx: 1 }, '', '/tabs-replay')
+    renderTabs(baseProps({ tabNames, defaultTab: 1 }))
+    expect(screen.getByText('Panel Beta')).toBeInTheDocument()
   })
 
   it('lets the URL pick navigation tabs and never mounts a saved tab first', () => {

@@ -95,13 +95,16 @@ const GluuTabs = ({
   const urlOwnsTab = withNavigation && hasNavTabs
   const viewStateKey = `tabs:${path.pathname}:${tabIds.join('|')}`
   const fallbackTab = defaultTab ?? 0
+  const requestKey = `${viewStateKey}:request`
+  const isNewRequest = defaultTab != null && getViewState(requestKey) !== path.key
 
   const [value, setValue] = useState(() => {
     if (urlOwnsTab) {
       const pathIndex = initTabValue(tabNames, path.pathname)
       return pathIndex > 0 ? pathIndex : fallbackTab
     }
-    return defaultTab ?? getSavedTab(viewStateKey, tabNames.length) ?? 0
+    if (isNewRequest && defaultTab != null) return defaultTab
+    return getSavedTab(viewStateKey, tabNames.length) ?? fallbackTab
   })
 
   const restoredRef = useRef(false)
@@ -109,9 +112,10 @@ const GluuTabs = ({
     if (restoredRef.current) return
     restoredRef.current = true
     if (urlOwnsTab) return
+    if (isNewRequest) setViewState(requestKey, path.key)
     setViewState(viewStateKey, String(value))
-    if (value !== fallbackTab) onTabChange?.(value)
-  }, [urlOwnsTab, viewStateKey, value, fallbackTab, onTabChange])
+    onTabChange?.(value)
+  }, [urlOwnsTab, isNewRequest, requestKey, path.key, viewStateKey, value, onTabChange])
 
   const handleChange = useCallback(
     (_event: SyntheticEvent, newValue: number) => {
