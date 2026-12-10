@@ -518,7 +518,9 @@ const CustomScriptForm = ({ item, handleSubmit, viewOnly = false }: CustomScript
                     value={prop.value1 || ''}
                     onChange={formik.handleChange}
                     onBlur={formik.handleBlur}
-                    placeholder={t('placeholders.enter_property_key')}
+                    placeholder={t(
+                      viewOnly ? 'messages.no_data_available' : 'placeholders.enter_property_key',
+                    )}
                     disabled={viewOnly}
                     className={classes.propsInput}
                   />
@@ -527,7 +529,9 @@ const CustomScriptForm = ({ item, handleSubmit, viewOnly = false }: CustomScript
                     value={prop.value2 || ''}
                     onChange={formik.handleChange}
                     onBlur={formik.handleBlur}
-                    placeholder={t('placeholders.enter_property_value')}
+                    placeholder={t(
+                      viewOnly ? 'messages.no_data_available' : 'placeholders.enter_property_value',
+                    )}
                     disabled={viewOnly}
                     className={classes.propsInput}
                   />
@@ -586,7 +590,9 @@ const CustomScriptForm = ({ item, handleSubmit, viewOnly = false }: CustomScript
                     value={prop.value1 || ''}
                     onChange={formik.handleChange}
                     onBlur={formik.handleBlur}
-                    placeholder={t('placeholders.enter_property_key')}
+                    placeholder={t(
+                      viewOnly ? 'messages.no_data_available' : 'placeholders.enter_property_key',
+                    )}
                     disabled={viewOnly}
                     className={classes.propsInput}
                   />
@@ -595,7 +601,9 @@ const CustomScriptForm = ({ item, handleSubmit, viewOnly = false }: CustomScript
                     value={prop.value2 || ''}
                     onChange={formik.handleChange}
                     onBlur={formik.handleBlur}
-                    placeholder={t('placeholders.enter_property_value')}
+                    placeholder={t(
+                      viewOnly ? 'messages.no_data_available' : 'placeholders.enter_property_value',
+                    )}
                     disabled={viewOnly}
                     className={classes.propsInput}
                   />

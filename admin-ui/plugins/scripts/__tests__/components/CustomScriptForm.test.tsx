@@ -263,6 +263,24 @@ describe('CustomScriptForm', () => {
       expect(toggle.disabled).toBe(true)
     })
 
+    it('shows No data available for an empty property value', async () => {
+      render(
+        <CustomScriptForm
+          item={{ ...item, configurationProperties: [{ value1: 'twilio_sid', value2: '' }] }}
+          handleSubmit={handleSubmit}
+          viewOnly
+        />,
+        { wrapper: Wrapper },
+      )
+      await screen.findByDisplayValue('twilio_sid')
+      const value = document.querySelector(
+        'input[name="configurationProperties.0.value2"]',
+      ) as HTMLInputElement
+      expect(value).toBeDisabled()
+      expect(value.placeholder).toBe('No data available')
+      expect(screen.queryByPlaceholderText('Enter the property value')).not.toBeInTheDocument()
+    })
+
     it('disables Script Type dropdown', async () => {
       render(<CustomScriptForm item={item} handleSubmit={handleSubmit} viewOnly />, {
         wrapper: Wrapper,
