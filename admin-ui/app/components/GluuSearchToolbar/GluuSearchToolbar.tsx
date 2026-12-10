@@ -22,6 +22,7 @@ import {
 } from '@/utils/dayjsUtils'
 import type { Dayjs } from '@/utils/dayjsUtils'
 import { useDebounce } from '@/utils/hooks/useDebounce'
+import { getViewState, setViewState } from '@/utils/viewStateCache'
 import { useStyles, DEFAULT_INPUT_HEIGHT } from './GluuSearchToolbar.style'
 import type { FilterDef, GluuSearchToolbarProps } from './types'
 
@@ -96,6 +97,35 @@ const GluuSearchToolbar: React.FC<GluuSearchToolbarProps> = (props) => {
       onSearch?.(debouncedSearch)
     }
   }, [searchOnType, debouncedSearch, onSearch, searchValue])
+
+  const viewStateKey = selectOptions ? null : `toolbar:${window.location.pathname}`
+  const restoredRef = useRef(false)
+
+  useEffect(() => {
+    if (!viewStateKey || restoredRef.current) return
+    restoredRef.current = true
+    filters?.forEach((filter) => {
+      const saved = getViewState(`${viewStateKey}:filter:${filter.key}`)
+      if (saved !== undefined && saved !== filter.value) filter.onChange(saved)
+    })
+    const savedSearch = getViewState(`${viewStateKey}:search`)
+    if (savedSearch !== undefined && savedSearch !== searchValue) {
+      onSearch?.(savedSearch)
+      if (!searchOnType) onSearchSubmit?.(savedSearch)
+    }
+  }, [viewStateKey, filters, searchValue, searchOnType, onSearch, onSearchSubmit])
+
+  useEffect(() => {
+    if (!viewStateKey) return
+    setViewState(`${viewStateKey}:search`, searchValue)
+  }, [viewStateKey, searchValue])
+
+  useEffect(() => {
+    if (!viewStateKey) return
+    filters?.forEach((filter) => {
+      setViewState(`${viewStateKey}:filter:${filter.key}`, filter.value)
+    })
+  }, [viewStateKey, filters])
 
   const dateValidation = useDateRangeValidation(
     dateRange?.startDate ?? null,

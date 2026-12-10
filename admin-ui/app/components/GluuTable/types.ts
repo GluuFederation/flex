@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { ROW_ACTION_KIND } from './rowActions'
 
 export type SortDirection = 'asc' | 'desc' | null
 
@@ -23,7 +24,10 @@ export type ColumnDef<T, K extends ColumnKey<T> = ColumnKey<T>> = {
   render?: (value: T[K], row: T, rowIndex: number, context?: ExpandContext) => ReactNode
 }
 
+export type RowActionKind = (typeof ROW_ACTION_KIND)[keyof typeof ROW_ACTION_KIND]
+
 export type ActionDef<T> = {
+  kind: RowActionKind
   icon: ReactNode | string
   tooltip?: string
   ariaLabel?: string

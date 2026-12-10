@@ -1,11 +1,12 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import JansAssetListPage from 'Plugins/admin/components/Assets/JansAssetListPage'
 import { useCedarling } from '@/cedarling'
+import { useGetAllAssets } from 'JansConfigApi'
 
 jest.mock('Plugins/PluginReducersResolver', () => ({ __esModule: true, default: jest.fn() }))
 jest.mock('Plugins/PluginListenersResolver', () => ({ __esModule: true, default: jest.fn() }))
@@ -42,7 +43,7 @@ jest.mock('JansConfigApi', () => ({
     isError: false,
     refetch: jest.fn(),
   })),
-  getGetAllAssetsQueryKey: jest.fn(() => ['assets']),
+  getGetAllAssetsQueryKey: jest.fn(() => ['/api/v1/jans-assets']),
   useGetWebhooksByFeatureId: jest.fn(() => ({
     data: [],
     isLoading: false,
@@ -112,7 +113,58 @@ describe('JansAssetListPage', () => {
     expect(screen.queryByText(/Add Jans Asset/i)).not.toBeInTheDocument()
   })
 
+  it('shows asset details when a row is expanded', () => {
+    jest.mocked(useGetAllAssets).mockReturnValue({
+      data: {
+        entries: [
+          {
+            inum: 'asset-inum-1',
+            fileName: 'mdsTocsFolder',
+            filePath: '/etc/jans/conf/fido2/mds/toc',
+            service: 'Fido2 MDS',
+            level: 0,
+            enabled: true,
+          },
+        ],
+        totalEntriesCount: 1,
+      },
+      isLoading: false,
+      isFetching: false,
+      refetch: jest.fn(),
+    } as Partial<ReturnType<typeof useGetAllAssets>> as ReturnType<typeof useGetAllAssets>)
+    render(<JansAssetListPage />, { wrapper: Wrapper })
+    expect(screen.queryByText('/etc/jans/conf/fido2/mds/toc')).not.toBeInTheDocument()
+
+    const expandButton = document.querySelector<HTMLButtonElement>('[data-expand-button]')
+    if (!expandButton) throw new Error('expand button not rendered')
+    fireEvent.click(expandButton)
+
+    expect(screen.getByText('/etc/jans/conf/fido2/mds/toc')).toBeInTheDocument()
+    expect(screen.getByText('Fido2 MDS')).toBeInTheDocument()
+    expect(screen.getByText('asset-inum-1')).toBeInTheDocument()
+  })
+
+  it('clears the search and refetches every asset page on refresh', async () => {
+    const invalidateSpy = jest.spyOn(queryClient, 'invalidateQueries')
+    const lastPattern = () => jest.mocked(useGetAllAssets).mock.lastCall?.[0]?.pattern
+    render(<JansAssetListPage />, { wrapper: Wrapper })
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'mds' } })
+    await waitFor(() => expect(lastPattern()).toBe('mds'))
+
+    fireEvent.click(screen.getByRole('button', { name: /refresh/i }))
+
+    await waitFor(() => expect(lastPattern()).toBeUndefined())
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['/api/v1/jans-assets'] })
+  })
+
   afterEach(() => {
+    jest.mocked(useGetAllAssets).mockReturnValue({
+      data: { entries: [], totalEntriesCount: 0 },
+      isLoading: false,
+      isFetching: false,
+      refetch: jest.fn(),
+    } as Partial<ReturnType<typeof useGetAllAssets>> as ReturnType<typeof useGetAllAssets>)
     jest.mocked(useCedarling).mockImplementation(() => ({
       hasCedarReadPermission: jest.fn(() => true),
       hasCedarWritePermission: jest.fn(() => true),

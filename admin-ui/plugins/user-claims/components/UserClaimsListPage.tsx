@@ -5,7 +5,7 @@ import { MOBILE_MEDIA_QUERY } from '@/constants'
 import { useAppNavigation, ROUTES } from '@/helpers/navigation'
 import { GluuBadge } from '@/components/GluuBadge'
 import { GluuDetailGrid, type GluuDetailGridField } from '@/components/GluuDetailGrid'
-import { GluuTable, COLUMN_WIDTHS } from '@/components/GluuTable'
+import { GluuTable, COLUMN_WIDTHS, ROW_ACTION_KIND } from '@/components/GluuTable'
 import { GluuSearchToolbar } from '@/components/GluuSearchToolbar'
 import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 import GluuViewWrapper from 'Routes/Apps/Gluu/GluuViewWrapper'
@@ -28,7 +28,7 @@ import { API_ATTRIBUTE } from '../constants'
 import { useStyles } from './styles/UserClaimsListPage.style'
 import { getGetAttributesQueryKey } from 'JansConfigApi'
 import type { JansAttribute } from 'JansConfigApi'
-import type { ColumnDef, PaginationConfig } from '@/components/GluuTable'
+import type { ColumnDef, PaginationConfig, ActionDef } from '@/components/GluuTable'
 import type { FilterDef } from '@/components/GluuSearchToolbar/types'
 
 const LIMIT_OPTIONS = getRowsPerPageOptions()
@@ -170,7 +170,7 @@ const UserClaimsListPage: React.FC = () => {
     setStatus('')
     setSortBy('')
     setPageNumber(0)
-    queryClient.removeQueries({ queryKey: getGetAttributesQueryKey() })
+    void queryClient.invalidateQueries({ queryKey: getGetAttributesQueryKey() })
   }, [queryClient, setPageNumber])
 
   const handleSearchSubmit = useCallback(() => {
@@ -303,15 +303,11 @@ const UserClaimsListPage: React.FC = () => {
   )
 
   const actions = useMemo(() => {
-    const list: Array<{
-      icon: React.ReactNode
-      tooltip: string
-      id?: string
-      onClick: (row: JansAttribute) => void
-    }> = []
+    const list: ActionDef<JansAttribute>[] = []
 
     if (canRead) {
       list.push({
+        kind: ROW_ACTION_KIND.VIEW,
         icon: <VisibilityOutlined className={classes.viewIcon} />,
         tooltip: t('tooltips.view_attribute'),
         id: 'viewAttribute',
@@ -321,7 +317,8 @@ const UserClaimsListPage: React.FC = () => {
     if (isMobile) return list
 
     if (canWrite) {
-      list.unshift({
+      list.push({
+        kind: ROW_ACTION_KIND.EDIT,
         icon: <Edit className={classes.editIcon} />,
         tooltip: t('tooltips.edit_attribute'),
         id: 'editAttribute',
@@ -330,6 +327,7 @@ const UserClaimsListPage: React.FC = () => {
     }
     if (canDelete) {
       list.push({
+        kind: ROW_ACTION_KIND.DELETE,
         icon: <DeleteOutlined className={classes.deleteIcon} />,
         tooltip: t('tooltips.delete_attribute'),
         id: 'deleteAttribute',

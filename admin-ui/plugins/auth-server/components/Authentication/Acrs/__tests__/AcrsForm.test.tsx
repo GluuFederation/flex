@@ -92,6 +92,17 @@ describe('AcrsForm', () => {
     })
   })
 
+  describe('view mode', () => {
+    it('disables every field and shows only Back', () => {
+      render(<AcrsForm item={ldapItem} handleSubmit={jest.fn()} viewOnly />, { wrapper: Wrapper })
+      expect(screen.getByDisplayValue('cn=directory manager')).toBeDisabled()
+      expect(screen.getByDisplayValue('10')).toBeDisabled()
+      expect(screen.getByText(/Back/i)).toBeInTheDocument()
+      expect(screen.queryByText(/Apply/i)).not.toBeInTheDocument()
+      expect(screen.queryByText(/Cancel/i)).not.toBeInTheDocument()
+    })
+  })
+
   describe('simple password fields', () => {
     it('renders the primary key field populated', () => {
       render(<AcrsForm item={simplePasswordItem} handleSubmit={jest.fn()} />, { wrapper: Wrapper })

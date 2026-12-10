@@ -48,6 +48,7 @@ export const useStyles = makeStyles<{ isDark: boolean; themeColors: ThemeConfig 
         lineHeight: TABLE_LINE_HEIGHT,
       },
     },
+    viewIcon: { fontSize: ICON_SIZE.SM },
     editIcon: { fontSize: ICON_SIZE.SM },
     deleteIcon: { fontSize: ICON_SIZE.SM },
     modalContainer: {

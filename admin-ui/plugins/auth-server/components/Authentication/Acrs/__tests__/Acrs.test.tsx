@@ -91,6 +91,7 @@ describe('Acrs — Built-In ACRs tab (isBuiltIn=true)', () => {
       .mockReturnValue(makeMockCedarling({ hasCedarWritePermission: jest.fn(() => false) }))
     render(<Acrs isBuiltIn={true} />, { wrapper: Wrapper })
     expect(screen.queryByTitle(/Edit AuthN/i)).not.toBeInTheDocument()
+    expect(screen.getByTitle(/^View$/i)).toBeInTheDocument()
   })
 })
 
@@ -171,6 +172,17 @@ describe('Acrs — ACR list with Agama flows', () => {
     expect(
       within(rowOf('agama_org.gluu.agama.pw.main')).queryByTitle(/Edit AuthN/i),
     ).not.toBeInTheDocument()
+  })
+
+  it('opens the view page for a row and keeps the tab it came from', () => {
+    render(<Acrs />, { wrapper: Wrapper })
+    fireEvent.click(within(rowOf('test_otp')).getByTitle(/^View$/i))
+    expect(mockNavigateToRoute).toHaveBeenCalledWith(
+      '/auth-server/authn/view/test-script-1',
+      expect.objectContaining({
+        state: expect.objectContaining({ authnTab: 'acrs' }),
+      }),
+    )
   })
 
   it('sends the edit page back to the ACRs tab', () => {

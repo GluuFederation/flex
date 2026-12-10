@@ -29,7 +29,7 @@ import getThemeColor from 'Context/theme/config'
 import { formatDate, DATE_FORMATS } from '@/utils/dayjsUtils'
 import { adminUiFeatures, SCRIPT_TYPES } from '@/constants'
 import customColors from '@/customColors'
-import type { ScopeFormProps, ScopeFormValues, ScopeClient, ExtendedScope } from '../types'
+import type { ScopeFormProps, ScopeFormValues, ExtendedScope } from '../types'
 import type { GluuCommitDialogOperation } from 'Routes/Apps/Gluu/types/GluuCommitDialog.types'
 import { SCOPE_TYPE_OPTIONS, CREATOR_TYPES } from '../constants'
 import {
@@ -80,35 +80,33 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
   )
   const { navigateBack, navigateToRoute } = useAppNavigation()
   const { canWrite: canWriteClients } = usePermission(ADMIN_UI_RESOURCES.Clients)
-  const clientPath = (inum: string) =>
-    canWriteClients ? ROUTES.AUTH_SERVER_CLIENT_EDIT(inum) : ROUTES.AUTH_SERVER_CLIENT_VIEW(inum)
-  const client = scope.clients || []
+  const clientPath = useCallback(
+    (inum: string) =>
+      canWriteClients ? ROUTES.AUTH_SERVER_CLIENT_EDIT(inum) : ROUTES.AUTH_SERVER_CLIENT_VIEW(inum),
+    [canWriteClients],
+  )
+  const client = useMemo(() => scope.clients ?? [], [scope.clients])
 
   const authReducer = useAppSelector((state) => state.authReducer)
 
-  const dynamicScopeScripts = useMemo(
+  const dynamicScopeScriptOptions = useMemo(
     () =>
       (scripts ?? [])
         .filter((item) => item.scriptType === SCRIPT_TYPES.DYNAMIC_SCOPE && item.enabled)
-        .map((item) => ({ dn: item.dn, name: item.name })),
+        .map((item) => ({ value: item.dn, label: item.name ?? item.dn })),
     [scripts],
   )
 
-  const umaAuthorizationPolicies = useMemo(
+  const umaPolicyOptions = useMemo(
     () =>
       (scripts ?? [])
         .filter((item) => item.scriptType === SCRIPT_TYPES.UMA_RPT_POLICY)
-        .map((item) => ({ dn: item.dn, name: item.name })),
+        .map((item) => ({ value: item.dn, label: item.name ?? item.dn })),
     [scripts],
   )
 
-  const claims = useMemo(
-    () =>
-      (attributes ?? []).map((item) => ({
-        dn: item.dn,
-        name: item.name,
-        key: item.key,
-      })),
+  const claimOptions = useMemo(
+    () => (attributes ?? []).map((item) => ({ value: item.dn, label: item.name ?? item.dn })),
     [attributes],
   )
 
@@ -172,10 +170,63 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
     navigateBack(ROUTES.AUTH_SERVER_SCOPES_LIST)
   }, [navigateBack])
 
-  const goToClientViewPage = (clientId: string, clientData?: ScopeClient) => {
-    if (!clientData) return
-    return navigateToRoute(clientPath(clientId))
-  }
+  const goToClientViewPage = useCallback(
+    (clientId: string) => navigateToRoute(clientPath(clientId)),
+    [navigateToRoute, clientPath],
+  )
+
+  const associatedClientsField = useMemo(
+    () =>
+      scope.inum ? (
+        <div className={classes.fieldItem}>
+          <FormGroup row>
+            <GluuLabel
+              label="fields.associatedClients"
+              size={12}
+              doc_category={SCOPE}
+              doc_entry="associatedClients"
+            />
+            <Col sm={12}>
+              <div className={classes.associatedClients}>
+                {client.length === 0 ? (
+                  <GluuText
+                    variant="span"
+                    className={classes.associatedClientsEmpty}
+                    disableThemeColor
+                  >
+                    {t('messages.no_associated_clients')}
+                  </GluuText>
+                ) : (
+                  client.map((item) => (
+                    <Link
+                      key={item.inum}
+                      className={classes.clientPill}
+                      to={clientPath(item.inum)}
+                      onClick={(e) => {
+                        e.preventDefault()
+                        goToClientViewPage(item.inum)
+                      }}
+                    >
+                      <GluuBadge
+                        size="md"
+                        pill
+                        backgroundColor={themeColors.badges.filledBadgeBg}
+                        textColor={themeColors.badges.filledBadgeText}
+                        borderColor="transparent"
+                        className={classes.clientPillBadge}
+                      >
+                        {item.displayName ? item.displayName : item.inum}
+                      </GluuBadge>
+                    </Link>
+                  ))
+                )}
+              </div>
+            </Col>
+          </FormGroup>
+        </div>
+      ) : null,
+    [scope.inum, client, classes, themeColors.badges, t, clientPath, goToClientViewPage],
+  )
 
   return (
     <Formik<ScopeFormValues>
@@ -451,7 +502,7 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
                       onBlur={() => formikProps.setFieldTouched('claims', true)}
                       required
                       value={(formikProps.values.claims as string[]) ?? []}
-                      options={claims.map((c) => ({ value: c.dn, label: c.name ?? c.dn }))}
+                      options={claimOptions}
                       doc_category={SCOPE}
                       doc_entry="claims"
                       placeholder={t('placeholders.search_claims')}
@@ -476,10 +527,7 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
                       onBlur={() => formikProps.setFieldTouched('dynamicScopeScripts', true)}
                       required
                       value={(formikProps.values.dynamicScopeScripts as string[]) ?? []}
-                      options={dynamicScopeScripts.map((s) => ({
-                        value: s.dn,
-                        label: s.name ?? s.dn,
-                      }))}
+                      options={dynamicScopeScriptOptions}
                       doc_category={SCOPE}
                       doc_entry="dynamicScopeScripts"
                       helperText={t('placeholders.typeahead_holder_message')}
@@ -504,7 +552,7 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
                       onBlur={() => formikProps.setFieldTouched('claims', true)}
                       required
                       value={(formikProps.values.claims as string[]) ?? []}
-                      options={claims.map((c) => ({ value: c.dn, label: c.name ?? c.dn }))}
+                      options={claimOptions}
                       doc_category={SCOPE}
                       doc_entry="claims"
                       placeholder={t('placeholders.search_claims')}
@@ -519,102 +567,97 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
                     )}
                   </div>
                 )}
+                {showClaimsPanel && associatedClientsField}
               </div>
 
               {showUmaPanel && (
-                <>
-                  <div className={classes.formGrid}>
-                    <div className={classes.fieldItem}>
-                      <GluuInputRow
-                        label="fields.iconUrl"
-                        name="iconUrl"
-                        formik={formikProps}
-                        lsize={12}
-                        rsize={12}
-                        value={formikProps.values.iconUrl ?? ''}
-                        doc_category={SCOPE}
-                        doc_entry="iconUrl"
-                        placeholder={getFieldPlaceholder(t, 'fields.iconUrl')}
-                        errorMessage={
-                          formikProps.errors.iconUrl ? t(formikProps.errors.iconUrl) : undefined
-                        }
-                        showError={!!(formikProps.errors.iconUrl && formikProps.touched.iconUrl)}
-                        required={!isExistingScope}
-                        disabled={scope.inum ? true : false}
-                        handleChange={(e) => {
-                          setModifiedFields({
-                            ...modifiedFields,
-                            'Icon Url': e.target.value,
-                          })
-                        }}
-                      />
-                    </div>
-
-                    <div className={cx(classes.fieldItem, classes.autocompleteField)}>
-                      <GluuAutocomplete
-                        name="umaAuthorizationPolicies"
-                        label={t('fields.umaAuthorizationPolicies')}
-                        onChange={(vals) =>
-                          formikProps.setFieldValue('umaAuthorizationPolicies', vals)
-                        }
-                        onBlur={() => formikProps.setFieldTouched('umaAuthorizationPolicies', true)}
-                        required={!isExistingScope}
-                        value={(formikProps.values.umaAuthorizationPolicies as string[]) ?? []}
-                        options={umaAuthorizationPolicies.map((p) => ({
-                          value: p.dn,
-                          label: p.name ?? p.dn,
-                        }))}
-                        doc_category={SCOPE}
-                        doc_entry="umaAuthorizationPolicies"
-                        helperText={t('placeholders.typeahead_holder_message')}
-                        disabled={scope.inum ? true : false}
-                        viewOnly={viewOnly}
-                      />
-                      {formikProps.errors.umaAuthorizationPolicies &&
-                        formikProps.touched.umaAuthorizationPolicies && (
-                          <div className={classes.errorText}>
-                            {t(formikProps.errors.umaAuthorizationPolicies as string)}
-                          </div>
-                        )}
-                    </div>
-                  </div>
+                <div className={classes.formGrid}>
                   {scope.inum && (
                     <>
-                      <div className={classes.formGrid}>
-                        <div className={classes.fieldItem}>
-                          <GluuInputRow
-                            label="fields.creationDate"
-                            name="creationDate"
-                            formik={formikProps}
-                            lsize={12}
-                            rsize={12}
-                            value={formatDate(scope.creationDate, DATE_FORMATS.DATETIME_SECONDS)}
-                            doc_category={SCOPE}
-                            disabled
-                          />
-                        </div>
-                        <div className={classes.fieldItem}>
-                          <GluuInputRow
-                            label="fields.creatorType"
-                            name="creatorType"
-                            formik={formikProps}
-                            lsize={12}
-                            rsize={12}
-                            value={
-                              CREATOR_TYPES.includes(
-                                scope.creatorType as (typeof CREATOR_TYPES)[number],
-                              )
-                                ? scope.creatorType + ' (' + scope.creatorId + ')' || ''
-                                : scope.creatorType || ''
-                            }
-                            doc_category={SCOPE}
-                            disabled
-                          />
-                        </div>
+                      <div className={classes.fieldItem}>
+                        <GluuInputRow
+                          label="fields.creatorType"
+                          name="creatorType"
+                          formik={formikProps}
+                          lsize={12}
+                          rsize={12}
+                          value={
+                            CREATOR_TYPES.includes(
+                              scope.creatorType as (typeof CREATOR_TYPES)[number],
+                            )
+                              ? scope.creatorType + ' (' + scope.creatorId + ')' || ''
+                              : scope.creatorType || ''
+                          }
+                          doc_category={SCOPE}
+                          placeholder={t('messages.no_creator')}
+                          disabled
+                        />
+                      </div>
+                      <div className={classes.fieldItem}>
+                        <GluuInputRow
+                          label="fields.creationDate"
+                          name="creationDate"
+                          formik={formikProps}
+                          lsize={12}
+                          rsize={12}
+                          value={formatDate(scope.creationDate, DATE_FORMATS.DATETIME_SECONDS)}
+                          doc_category={SCOPE}
+                          disabled
+                        />
                       </div>
                     </>
                   )}
-                </>
+                  <div className={classes.fieldItem}>
+                    <GluuInputRow
+                      label="fields.iconUrl"
+                      name="iconUrl"
+                      formik={formikProps}
+                      lsize={12}
+                      rsize={12}
+                      value={formikProps.values.iconUrl ?? ''}
+                      doc_category={SCOPE}
+                      doc_entry="iconUrl"
+                      placeholder={getFieldPlaceholder(t, 'fields.iconUrl')}
+                      errorMessage={
+                        formikProps.errors.iconUrl ? t(formikProps.errors.iconUrl) : undefined
+                      }
+                      showError={!!(formikProps.errors.iconUrl && formikProps.touched.iconUrl)}
+                      required={!isExistingScope}
+                      disabled={isExistingScope}
+                      handleChange={(e) => {
+                        setModifiedFields({
+                          ...modifiedFields,
+                          'Icon Url': e.target.value,
+                        })
+                      }}
+                    />
+                  </div>
+                  {associatedClientsField}
+                  <div className={cx(classes.fieldItem, classes.autocompleteField)}>
+                    <GluuAutocomplete
+                      name="umaAuthorizationPolicies"
+                      label={t('fields.umaAuthorizationPolicies')}
+                      onChange={(vals) =>
+                        formikProps.setFieldValue('umaAuthorizationPolicies', vals)
+                      }
+                      onBlur={() => formikProps.setFieldTouched('umaAuthorizationPolicies', true)}
+                      required={!isExistingScope}
+                      value={(formikProps.values.umaAuthorizationPolicies as string[]) ?? []}
+                      options={umaPolicyOptions}
+                      doc_category={SCOPE}
+                      doc_entry="umaAuthorizationPolicies"
+                      helperText={t('placeholders.typeahead_holder_message')}
+                      disabled={isExistingScope}
+                      viewOnly={viewOnly}
+                    />
+                    {formikProps.errors.umaAuthorizationPolicies &&
+                      formikProps.touched.umaAuthorizationPolicies && (
+                        <div className={classes.errorText}>
+                          {t(formikProps.errors.umaAuthorizationPolicies as string)}
+                        </div>
+                      )}
+                  </div>
+                </div>
               )}
 
               {showSpontaneousPanel && (
@@ -634,7 +677,7 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
                                 to={clientPath(item.inum)}
                                 onClick={(e) => {
                                   e.preventDefault()
-                                  goToClientViewPage(item.inum, item)
+                                  goToClientViewPage(item.inum)
                                 }}
                               >
                                 {item.displayName ? item.displayName : item.inum}
@@ -674,55 +717,8 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
                 </Accordion>
               )}
 
-              {scope.inum && (
-                <div className={classes.formGrid}>
-                  <div className={classes.fieldItem}>
-                    <FormGroup row>
-                      <GluuLabel
-                        label="fields.associatedClients"
-                        size={12}
-                        doc_category={SCOPE}
-                        doc_entry="associatedClients"
-                      />
-                      <Col sm={12}>
-                        <div className={classes.associatedClients}>
-                          {client.length === 0 ? (
-                            <GluuText
-                              variant="span"
-                              className={classes.associatedClientsEmpty}
-                              disableThemeColor
-                            >
-                              {t('messages.no_associated_clients')}
-                            </GluuText>
-                          ) : (
-                            client.map((item, key) => (
-                              <Link
-                                key={'associated-client' + key}
-                                className={classes.clientPill}
-                                to={clientPath(item.inum)}
-                                onClick={(e) => {
-                                  e.preventDefault()
-                                  goToClientViewPage(item.inum, item)
-                                }}
-                              >
-                                <GluuBadge
-                                  size="md"
-                                  pill
-                                  backgroundColor={themeColors.badges.filledBadgeBg}
-                                  textColor={themeColors.badges.filledBadgeText}
-                                  borderColor="transparent"
-                                  className={classes.clientPillBadge}
-                                >
-                                  {item.displayName ? item.displayName : item.inum}
-                                </GluuBadge>
-                              </Link>
-                            ))
-                          )}
-                        </div>
-                      </Col>
-                    </FormGroup>
-                  </div>
-                </div>
+              {!showClaimsPanel && !showUmaPanel && associatedClientsField && (
+                <div className={classes.formGrid}>{associatedClientsField}</div>
               )}
 
               <GluuThemeFormFooter

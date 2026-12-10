@@ -30,6 +30,10 @@ export const useStyles = makeStyles<AcrsStylesParams>()((_, { themeColors }) => 
       lineHeight: TABLE_LINE_HEIGHT,
     },
   },
+  viewIcon: {
+    fontSize: ICON_SIZE.SM,
+    color: themeColors.fontColor,
+  },
   editIcon: {
     fontSize: ICON_SIZE.SM,
     color: themeColors.fontColor,

@@ -29,14 +29,23 @@ import getThemeColor from '@/context/theme/config'
 import { DEFAULT_THEME, THEME_DARK } from '@/context/theme/constants'
 import type { AcrsFormValues, AcrsFormProps, AuthnLocationState } from '../types'
 import { getAuthNValidationSchema } from './helper/validations'
+import { AUTHN, LDAP } from 'Utils/ApiResources'
 import { useStyles } from './AcrsForm.style'
 import { HASH_ALGORITHM_OPTIONS, DEFAULT_AUTHN_OPTIONS } from './constants'
 import { AUTH_METHOD_NAMES } from '../constants'
 import { getPropertiesConfig } from './helper/acrUtils'
 
-const AcrsForm = ({ item, handleSubmit, isSubmitting = false }: AcrsFormProps): ReactElement => {
+const NO_OPTIONS: string[] = []
+
+const AcrsForm = ({
+  item,
+  handleSubmit,
+  isSubmitting = false,
+  viewOnly = false,
+}: AcrsFormProps): ReactElement => {
   const { t } = useTranslation()
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
+  const readOnly = isMobile || viewOnly
   const { navigateToRoute } = useAppNavigation()
   const location = useLocation()
   const authnTab = (location.state as AuthnLocationState | null)?.authnTab
@@ -173,7 +182,7 @@ const AcrsForm = ({ item, handleSubmit, isSubmitting = false }: AcrsFormProps): 
     <Form
       onSubmit={(e: SyntheticEvent<HTMLFormElement>) => {
         e.preventDefault()
-        if (isMobile) return
+        if (readOnly) return
         formik.handleSubmit()
       }}
     >
@@ -185,6 +194,8 @@ const AcrsForm = ({ item, handleSubmit, isSubmitting = false }: AcrsFormProps): 
             <GluuInputRow
               name="acr"
               label="fields.acr"
+              doc_category={AUTHN}
+              doc_entry="acr"
               value={formik.values.acr || ''}
               formik={formik}
               lsize={12}
@@ -200,12 +211,14 @@ const AcrsForm = ({ item, handleSubmit, isSubmitting = false }: AcrsFormProps): 
             <GluuInputRow
               name="level"
               label="fields.level"
+              doc_category={AUTHN}
+              doc_entry="level"
               value={formik.values.level ?? ''}
               formik={formik}
               lsize={12}
               rsize={12}
               type="number"
-              disabled={isSimplePassword || isMobile}
+              disabled={isSimplePassword || readOnly}
               showError={!!(formik.errors.level && formik.touched.level)}
               errorMessage={formik.errors.level}
               required={true}
@@ -216,12 +229,14 @@ const AcrsForm = ({ item, handleSubmit, isSubmitting = false }: AcrsFormProps): 
             <GluuSelectRow
               name="defaultAuthNMethod"
               label="fields.default_authn_method"
+              doc_category={AUTHN}
+              doc_entry="default_authn_method"
               value={String(formik.values.defaultAuthNMethod)}
               formik={formik}
               lsize={12}
               rsize={12}
               values={DEFAULT_AUTHN_OPTIONS}
-              disabled={isMobile}
+              disabled={readOnly}
               showError={!!(formik.errors.defaultAuthNMethod && formik.touched.defaultAuthNMethod)}
               errorMessage={formik.errors.defaultAuthNMethod}
             />
@@ -232,11 +247,13 @@ const AcrsForm = ({ item, handleSubmit, isSubmitting = false }: AcrsFormProps): 
               <GluuInputRow
                 name="samlACR"
                 label="fields.saml_acr"
+                doc_category={AUTHN}
+                doc_entry="saml_acr"
                 value={formik.values.samlACR}
                 formik={formik}
                 lsize={12}
                 rsize={12}
-                disabled={isSimplePassword || isMobile}
+                disabled={isSimplePassword || readOnly}
                 showError={!!(formik.errors.samlACR && formik.touched.samlACR)}
                 errorMessage={formik.errors.samlACR}
               />
@@ -248,11 +265,13 @@ const AcrsForm = ({ item, handleSubmit, isSubmitting = false }: AcrsFormProps): 
               <GluuInputRow
                 name="description"
                 label="fields.description"
+                doc_category={AUTHN}
+                doc_entry="description"
                 value={formik.values.description}
                 formik={formik}
                 lsize={12}
                 rsize={12}
-                disabled={isSimplePassword || isMobile}
+                disabled={isSimplePassword || readOnly}
                 showError={!!(formik.errors.description && formik.touched.description)}
                 errorMessage={formik.errors.description}
               />
@@ -264,6 +283,8 @@ const AcrsForm = ({ item, handleSubmit, isSubmitting = false }: AcrsFormProps): 
               <GluuInputRow
                 name="primaryKey"
                 label="fields.primary_key"
+                doc_category={AUTHN}
+                doc_entry="primary_key"
                 value={formik.values.primaryKey}
                 formik={formik}
                 lsize={12}
@@ -278,6 +299,8 @@ const AcrsForm = ({ item, handleSubmit, isSubmitting = false }: AcrsFormProps): 
               <GluuInputRow
                 name="passwordAttribute"
                 label="fields.password_attribute"
+                doc_category={AUTHN}
+                doc_entry="password_attribute"
                 value={formik.values.passwordAttribute}
                 formik={formik}
                 lsize={12}
@@ -292,6 +315,8 @@ const AcrsForm = ({ item, handleSubmit, isSubmitting = false }: AcrsFormProps): 
               <GluuSelectRow
                 name="hashAlgorithm"
                 label="fields.hash_algorithm"
+                doc_category={AUTHN}
+                doc_entry="hash_algorithm"
                 value={formik.values.hashAlgorithm}
                 formik={formik}
                 lsize={12}
@@ -308,11 +333,13 @@ const AcrsForm = ({ item, handleSubmit, isSubmitting = false }: AcrsFormProps): 
                 <GluuInputRow
                   name="bindDN"
                   label="fields.bind_dn"
+                  doc_category={LDAP}
+                  doc_entry="bind_dn"
                   value={formik.values.bindDN}
                   formik={formik}
                   lsize={12}
                   rsize={12}
-                  disabled={isMobile}
+                  disabled={readOnly}
                   showError={!!(formik.errors.bindDN && formik.touched.bindDN)}
                   errorMessage={formik.errors.bindDN}
                 />
@@ -322,12 +349,14 @@ const AcrsForm = ({ item, handleSubmit, isSubmitting = false }: AcrsFormProps): 
                 <GluuInputRow
                   name="maxConnections"
                   label="fields.max_connections"
+                  doc_category={LDAP}
+                  doc_entry="max_connections"
                   value={formik.values.maxConnections}
                   formik={formik}
                   lsize={12}
                   rsize={12}
                   type="number"
-                  disabled={isMobile}
+                  disabled={readOnly}
                   showError={!!(formik.errors.maxConnections && formik.touched.maxConnections)}
                   errorMessage={formik.errors.maxConnections}
                 />
@@ -337,11 +366,13 @@ const AcrsForm = ({ item, handleSubmit, isSubmitting = false }: AcrsFormProps): 
                 <GluuInputRow
                   name="remotePrimaryKey"
                   label="fields.remote_primary_key"
+                  doc_category={LDAP}
+                  doc_entry="primary_key"
                   value={formik.values.remotePrimaryKey}
                   formik={formik}
                   lsize={12}
                   rsize={12}
-                  disabled={isMobile}
+                  disabled={readOnly}
                 />
               </div>
 
@@ -349,11 +380,13 @@ const AcrsForm = ({ item, handleSubmit, isSubmitting = false }: AcrsFormProps): 
                 <GluuInputRow
                   name="localPrimaryKey"
                   label="fields.local_primary_key"
+                  doc_category={LDAP}
+                  doc_entry="local_primary_key"
                   value={formik.values.localPrimaryKey}
                   formik={formik}
                   lsize={12}
                   rsize={12}
-                  disabled={isMobile}
+                  disabled={readOnly}
                 />
               </div>
 
@@ -361,28 +394,36 @@ const AcrsForm = ({ item, handleSubmit, isSubmitting = false }: AcrsFormProps): 
                 <GluuInputRow
                   name="bindPassword"
                   label="fields.bind_password"
+                  doc_category={LDAP}
+                  doc_entry="bind_password"
                   value={formik.values.bindPassword}
                   formik={formik}
                   lsize={12}
                   rsize={12}
                   type="password"
-                  disabled={isMobile}
+                  disabled={readOnly}
                 />
               </div>
 
               <div className={`${classes.fieldItemFullWidth} ${classes.formGrid}`}>
                 <div className={classes.fieldItem}>
                   <FormGroup row>
-                    <GluuLabel label="fields.remote_ldap_server_post" size={12} required />
+                    <GluuLabel
+                      label="fields.remote_ldap_server_post"
+                      size={12}
+                      required
+                      doc_category={LDAP}
+                      doc_entry="servers"
+                    />
                     <Col sm={12}>
                       <GluuAutocomplete
                         hideLabel
                         allowCustom
-                        disabled={isMobile}
+                        disabled={readOnly}
                         name="servers"
                         label={t('fields.remote_ldap_server_post')}
                         value={Array.isArray(formik.values.servers) ? formik.values.servers : []}
-                        options={[]}
+                        options={NO_OPTIONS}
                         onChange={(vals) => {
                           formik.setFieldValue('servers', vals)
                           formik.setFieldTouched('servers', true)
@@ -401,16 +442,21 @@ const AcrsForm = ({ item, handleSubmit, isSubmitting = false }: AcrsFormProps): 
 
                 <div className={classes.fieldItem}>
                   <FormGroup row>
-                    <GluuLabel label="fields.base_dns" size={12} />
+                    <GluuLabel
+                      label="fields.base_dns"
+                      size={12}
+                      doc_category={LDAP}
+                      doc_entry="base_dns"
+                    />
                     <Col sm={12}>
                       <GluuAutocomplete
                         hideLabel
                         allowCustom
-                        disabled={isMobile}
+                        disabled={readOnly}
                         name="baseDNs"
                         label={t('fields.base_dns')}
                         value={Array.isArray(formik.values.baseDNs) ? formik.values.baseDNs : []}
-                        options={[]}
+                        options={NO_OPTIONS}
                         onChange={(vals) => {
                           formik.setFieldValue('baseDNs', vals)
                           formik.setFieldTouched('baseDNs', true)
@@ -432,11 +478,13 @@ const AcrsForm = ({ item, handleSubmit, isSubmitting = false }: AcrsFormProps): 
                 <GluuToggleRow
                   name="useSSL"
                   label="fields.use_ssl"
+                  doc_category={LDAP}
+                  doc_entry="use_ssl"
                   formik={formik}
                   lsize={12}
                   rsize={12}
                   value={formik.values.useSSL}
-                  disabled={isMobile}
+                  disabled={readOnly}
                 />
               </div>
 
@@ -444,11 +492,13 @@ const AcrsForm = ({ item, handleSubmit, isSubmitting = false }: AcrsFormProps): 
                 <GluuToggleRow
                   name="enabled"
                   label="fields.enabled"
+                  doc_category={LDAP}
+                  doc_entry="activate"
                   formik={formik}
                   lsize={12}
                   rsize={12}
                   value={formik.values.enabled}
-                  disabled={isMobile}
+                  disabled={readOnly}
                 />
               </div>
             </>
@@ -466,7 +516,7 @@ const AcrsForm = ({ item, handleSubmit, isSubmitting = false }: AcrsFormProps): 
             <GluuText variant="h5" disableThemeColor>
               <span className={classes.propsTitle}>{t('fields.script_properties')}</span>
             </GluuText>
-            {!isMobile && (
+            {!readOnly && (
               <GluuButton
                 type="button"
                 backgroundColor={themeColors.settings.addPropertyButton.bg}
@@ -491,7 +541,7 @@ const AcrsForm = ({ item, handleSubmit, isSubmitting = false }: AcrsFormProps): 
                   }
                   placeholder={t('placeholders.enter_property_key')}
                   className={classes.propsInput}
-                  disabled={isMobile}
+                  disabled={readOnly}
                 />
                 <Input
                   value={prop.value || ''}
@@ -500,9 +550,9 @@ const AcrsForm = ({ item, handleSubmit, isSubmitting = false }: AcrsFormProps): 
                   }
                   placeholder={t('placeholders.enter_property_value')}
                   className={classes.propsInput}
-                  disabled={isMobile}
+                  disabled={readOnly}
                 />
-                {!isMobile && (
+                {!readOnly && (
                   <GluuButton
                     type="button"
                     backgroundColor={themeColors.settings.removeButton.bg}
@@ -525,10 +575,10 @@ const AcrsForm = ({ item, handleSubmit, isSubmitting = false }: AcrsFormProps): 
         hideDivider
         showBack={true}
         onBack={handleNavigateBack}
-        showCancel={!isMobile}
+        showCancel={!readOnly}
         onCancel={handleCancel}
         disableCancel={isSubmitting || !formik.dirty}
-        showApply={!isMobile}
+        showApply={!readOnly}
         onApply={handleApply}
         disableApply={isSubmitting || !formik.dirty || !formik.isValid}
         applyButtonType="button"

@@ -2,6 +2,7 @@ import React from 'react'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import GluuTable from '@/components/GluuTable/GluuTable'
 import type { ColumnDef } from '@/components/GluuTable/types'
+import { ROW_ACTION_KIND } from '@/components/GluuTable/rowActions'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 
 const Wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -104,8 +105,27 @@ describe('GluuTable', () => {
     expect(resizeHandles).toHaveLength(columns.length - 1)
   })
 
+  it('orders row actions by kind whatever order they are passed in', () => {
+    const actions = [
+      { icon: 'i', tooltip: 'Delete', kind: ROW_ACTION_KIND.DELETE, onClick: jest.fn() },
+      { icon: 'i', tooltip: 'Download', kind: ROW_ACTION_KIND.DOWNLOAD, onClick: jest.fn() },
+      { icon: 'i', tooltip: 'Edit', kind: ROW_ACTION_KIND.EDIT, onClick: jest.fn() },
+      { icon: 'i', tooltip: 'View', kind: ROW_ACTION_KIND.VIEW, onClick: jest.fn() },
+    ]
+    render(<GluuTable columns={columns} data={data.slice(0, 1)} actions={actions} />, {
+      wrapper: Wrapper,
+    })
+    const order = within(getRows()[0]!)
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('title'))
+      .filter(Boolean)
+    expect(order).toEqual(['View', 'Edit', 'Download', 'Delete'])
+  })
+
   it('shows a resize handle on every column when actions are present', () => {
-    const actions = [{ icon: 'icon', tooltip: 'Edit', onClick: jest.fn() }]
+    const actions = [
+      { icon: 'icon', tooltip: 'Edit', kind: ROW_ACTION_KIND.EDIT, onClick: jest.fn() },
+    ]
     render(<GluuTable columns={columns} data={data} actions={actions} />, { wrapper: Wrapper })
     const resizeHandles = screen.getAllByRole('separator', { name: /Resize column/i })
     expect(resizeHandles).toHaveLength(columns.length)
@@ -114,7 +134,13 @@ describe('GluuTable', () => {
   it('renders an action disabled per row rather than removing it', () => {
     const onClick = jest.fn()
     const actions = [
-      { icon: 'icon', tooltip: 'Edit', onClick, disabled: (row: Row) => row.id === 'a' },
+      {
+        icon: 'icon',
+        tooltip: 'Edit',
+        kind: ROW_ACTION_KIND.EDIT,
+        onClick,
+        disabled: (row: Row) => row.id === 'a',
+      },
     ]
     render(<GluuTable columns={columns} data={data} actions={actions} />, { wrapper: Wrapper })
 

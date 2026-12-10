@@ -32,6 +32,7 @@ import type { CellValue, ColumnKey, GluuTableProps, SortDirection } from './type
 import { ChevronIcon } from '@/components/SVG'
 import { ICON_SIZE, MOBILE_MEDIA_QUERY } from '@/constants'
 import { REGEX_PX_LENGTH } from '@/utils/regex'
+import { sortRowActions } from './rowActions'
 import {
   getDefaultPagingSize,
   getRowsPerPageOptions,
@@ -188,7 +189,7 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
     expandable = false,
     renderExpandedRow,
     pagination,
-    actions,
+    actions: actionsProp,
     getRowKey,
     emptyMessage,
     loadFailed = false,
@@ -198,6 +199,7 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
     onPagingSizeSync,
     expandColumnWidth,
   } = props
+  const actions = useMemo(() => sortRowActions(actionsProp), [actionsProp])
 
   const { t } = useTranslation()
   const { state } = useTheme()
@@ -403,7 +405,7 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
     }
   }, [pagination, onPagingSizeSync])
 
-  const totalCols = (expandable ? 1 : 0) + columns.length + (actions?.length ? 1 : 0)
+  const totalCols = (expandable ? 1 : 0) + columns.length + (actions.length ? 1 : 0)
   const defaultEmptyMessage = useMemo(() => t(T_KEYS.MESSAGES_NO_DATA), [t])
 
   const naturalMinWidth = useMemo(() => {
@@ -421,7 +423,7 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
     if (expandable) {
       sum += typeof expandColumnWidth === 'number' ? expandColumnWidth : 72
     }
-    if (actions?.length) {
+    if (actions.length) {
       sum += Math.max(100, actions.length * 40 + 16)
     }
     if (!isBelowResponsiveBreakpoint) return sum
@@ -470,7 +472,7 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
 
   const renderActionCell = useCallback(
     (row: T) => {
-      if (!actions?.length) return null
+      if (!actions.length) return null
       return (
         <div className={classes.actionsCell}>
           {actions.map((action, idx) => {
@@ -550,7 +552,7 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
                   />
                 )
               })}
-              {actions && actions.length > 0 && (
+              {actions.length > 0 && (
                 <col style={{ width: Math.max(100, actions.length * 40 + 16) }} />
               )}
             </colgroup>
@@ -574,7 +576,7 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
                   const isSortable = col.sortable !== false
                   const id = colId(col)
                   const isActive = sortState.column === id
-                  const hasResizeHandle = colIdx < columns.length - 1 || (actions?.length ?? 0) > 0
+                  const hasResizeHandle = colIdx < columns.length - 1 || actions.length > 0
                   return (
                     <th
                       ref={(el) => setHeaderCellRef(id, el)}
@@ -648,7 +650,7 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
                     </th>
                   )
                 })}
-                {actions && actions.length > 0 && (
+                {actions.length > 0 && (
                   <th
                     className={`${classes.headerCell} ${classes.headerCellActions}`}
                     style={{ width: Math.max(100, actions.length * 40 + 16) }}
@@ -746,7 +748,7 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
                             </td>
                           )
                         })}
-                        {actions && actions.length > 0 && (
+                        {actions.length > 0 && (
                           <td className={cx(classes.cell, classes.cellCentered)}>
                             {renderActionCell(row)}
                           </td>

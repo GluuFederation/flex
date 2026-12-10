@@ -29,7 +29,8 @@ import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { DEFAULT_THEME, THEME_DARK } from '@/context/theme/constants'
 import { useStyles } from './AcrsForm.style'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useMatch } from 'react-router-dom'
+import SetTitle from 'Utils/SetTitle'
 
 const AcrsEditPage = (): ReactElement => {
   const dispatch = useAppDispatch()
@@ -40,6 +41,8 @@ const AcrsEditPage = (): ReactElement => {
   const locationState = location.state as AuthnLocationState | null
   const authnTab = locationState?.authnTab
   const atomItem = locationState?.selectedItem ?? null
+  const viewOnly = !!useMatch(ROUTES.AUTH_SERVER_AUTHN_VIEW_TEMPLATE)
+  SetTitle(t('titles.authentication'))
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | undefined>()
   const navigationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -278,7 +281,12 @@ const AcrsEditPage = (): ReactElement => {
         <div className={classes.formCard}>
           <div className={classes.content}>
             {atomItem ? (
-              <AcrsForm handleSubmit={handleSubmit} item={atomItem} isSubmitting={isLoading} />
+              <AcrsForm
+                handleSubmit={handleSubmit}
+                item={atomItem}
+                isSubmitting={isLoading}
+                viewOnly={viewOnly}
+              />
             ) : (
               <span>{t('messages.no_item_selected', 'No item selected')}</span>
             )}

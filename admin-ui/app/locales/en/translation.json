@@ -430,6 +430,7 @@
     "login_uris": "Login URIs",
     "logo_uri": "Logo URI",
     "logout_redirect_uris": "Logout Redirect URIs",
+    "file_path": "File Path",
     "level": "Level",
     "script": "Script",
     "local_primary_key": "Local Primary Key",
@@ -1377,6 +1378,7 @@
     "lock_no_policy_sources": "No policy sources configured",
     "lock_no_client_bindings": "No client bindings configured",
     "no_associated_clients": "No clients are associated with this scope",
+    "no_creator": "No creator recorded",
     "license_expiry_warning_one": "Your Admin UI license expires on {{date}} ({{count}} day left). Please contact the Gluu sales team at <0>{{email}}</0> to renew your license subscription.",
     "license_expiry_warning_other": "Your Admin UI license expires on {{date}} ({{count}} days left). Please contact the Gluu sales team at <0>{{email}}</0> to renew your license subscription."
   },
@@ -1764,6 +1766,7 @@
     "add_agama_project": "Add Agama project",
     "add_alias": "Add New Mapping",
     "edit_alias": "Edit Mapping",
+    "view_alias": "View Mapping",
     "export_csv": "Export CSV",
     "filters": "Filters",
     "expiration_date": "Expiration Date",
@@ -1890,7 +1893,12 @@
       "asset_name": "Name of the asset file as stored on the server, including its extension.",
       "jansService": "Jans service that loads and uses this asset.",
       "description": "Short description of what this asset is used for.",
-      "enabled": "When enabled, the asset is active and available to the selected service."
+      "enabled": "When enabled, the asset is active and available to the selected service.",
+      "inum": "Unique identifier the server assigned to this asset.",
+      "filePath": "Folder on the server where the service reads this asset from.",
+      "level": "Level value stored for this asset.",
+      "revision": "Revision number stored for this asset.",
+      "creationDate": "Date and time the asset was created."
     },
     "webhook": {
       "url": "Webhook URL.",
@@ -1931,6 +1939,7 @@
       "is_expirable": "Turn on to set an expiration date. When off, the server's default SSA lifetime applies."
     },
     "authn": {
+      "default_authn_method": "When true, this method becomes the server default authentication method (default ACR).",
       "acr": "Authentication Context Class Reference",
       "level": "Level of authentication assurance",
       "password_attribute": "Password",

@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState, type SyntheticEvent } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react'
 import Tabs from '@mui/material/Tabs'
 import Tab from '@mui/material/Tab'
 import Box from '@mui/material/Box'
@@ -9,6 +9,7 @@ import type { GluuTabsProps, NavigationTab, TabItem, TabPanelProps } from './typ
 import { useStyles } from './styles/GluuTabs.style'
 import getThemeColor from '@/context/theme/config'
 import { DEFAULT_THEME, THEME_DARK } from '@/context/theme/constants'
+import { getViewState, setViewState } from '@/utils/viewStateCache'
 const a11yProps = (index: number) => {
   return {
     'id': `simple-tab-${index}`,
@@ -53,6 +54,15 @@ const isNavigationTab = (tab: TabItem | null): tab is NavigationTab => {
   )
 }
 
+const getTabLabel = (tab: TabItem) => (typeof tab === 'string' ? tab : tab.name)
+
+const getTabId = (tab: TabItem) => (typeof tab === 'string' ? tab : (tab.id ?? tab.name))
+
+const getSavedTab = (key: string, tabCount: number): number | null => {
+  const saved = Number(getViewState(key))
+  return Number.isInteger(saved) && saved >= 0 && saved < tabCount ? saved : null
+}
+
 const initTabValue = (tabNames: TabItem[], pathname: string) => {
   const tabIndex = tabNames.findIndex((tab) => isNavigationTab(tab) && tab.path === pathname)
   return tabIndex >= 0 ? tabIndex : 0
@@ -80,33 +90,30 @@ const GluuTabs = ({
   )
   const { classes } = useStyles({ isDark, themeColors })
 
+  const tabIds = useMemo(() => tabNames.map(getTabId), [tabNames])
+  const hasNavTabs = useMemo(() => tabNames.some(isNavigationTab), [tabNames])
+  const urlOwnsTab = withNavigation && hasNavTabs
+  const viewStateKey = `tabs:${path.pathname}:${tabIds.join('|')}`
+
   const [value, setValue] = useState(() => {
-    if (withNavigation) {
+    if (urlOwnsTab) {
       const pathIndex = initTabValue(tabNames, path.pathname)
       return pathIndex > 0 ? pathIndex : defaultTab
     }
-    return defaultTab
+    return getSavedTab(viewStateKey, tabNames.length) ?? defaultTab
   })
 
-  const getTabLabel = useCallback((tab: TabItem) => {
-    if (typeof tab === 'string') {
-      return tab
-    }
-
-    return tab.name
-  }, [])
-
-  const getTabId = useCallback((tab: TabItem) => {
-    if (typeof tab === 'string') {
-      return tab
-    }
-
-    return tab.id ?? tab.name
-  }, [])
+  const restoredRef = useRef(false)
+  useEffect(() => {
+    if (restoredRef.current) return
+    restoredRef.current = true
+    if (!urlOwnsTab && value !== defaultTab) onTabChange?.(value)
+  }, [urlOwnsTab, value, defaultTab, onTabChange])
 
   const handleChange = useCallback(
     (_event: SyntheticEvent, newValue: number) => {
       setValue(newValue)
+      if (!urlOwnsTab) setViewState(viewStateKey, String(newValue))
       onTabChange?.(newValue)
       if (withNavigation) {
         const tab = tabNames[newValue] ?? null
@@ -115,12 +122,18 @@ const GluuTabs = ({
         }
       }
     },
-    [withNavigation, tabNames, navigateToRoute, path.pathname, onTabChange],
+    [
+      withNavigation,
+      tabNames,
+      navigateToRoute,
+      path.pathname,
+      onTabChange,
+      viewStateKey,
+      urlOwnsTab,
+    ],
   )
 
-  const tabLabels = useMemo(() => tabNames.map(getTabLabel), [tabNames, getTabLabel])
-  const tabIds = useMemo(() => tabNames.map(getTabId), [tabNames, getTabId])
-  const hasNavTabs = useMemo(() => tabNames.some(isNavigationTab), [tabNames])
+  const tabLabels = useMemo(() => tabNames.map(getTabLabel), [tabNames])
 
   useEffect(() => {
     if (!withNavigation) {
