@@ -135,6 +135,7 @@
         "displayname",
         "description",
         "document",
+        "jansDocumentBin",
         "jansUsrDN",
         "creationDate",
         "jansLastUpd",
