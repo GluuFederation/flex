@@ -88,7 +88,7 @@ const UserClaimEntry = ({
               doc_category={typeof data.description === 'string' ? data.description : undefined}
               isDirect
               withWrapper={false}
-              surfaceColor={themeColors.settings?.cardBackground ?? themeColors.card.background}
+              surfaceColor={themeColors.settings?.cardBackground ?? themeColors.card?.background}
             />
           </div>
           {!viewOnly && (
