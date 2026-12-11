@@ -79,7 +79,7 @@ RUN ln -sf /app/flex_aio/admin_ui/entrypoint.sh /app/bin/admin-ui-entrypoint.sh
 # Assets sync
 # ===========
 
-ENV JANS_SOURCE_VERSION=85adc28b63c2a8c087fa65b8edc6a8f6458dda96
+ENV JANS_SOURCE_VERSION=1232d667f44e2a71c1c1d4afc146fd956edeb25a
 
 # note that as we're pulling from a monorepo (with multiple project in it)
 # we are using partial-clone and sparse-checkout to get the assets
