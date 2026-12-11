@@ -2,8 +2,7 @@
         Options FollowSymLinks Indexes
         DirectoryIndex index.html
         AllowOverride All
-        Order allow,deny
-        Allow from all
+        Require all granted
         Options -MultiViews
         RewriteEngine On
         RewriteBase /admin
