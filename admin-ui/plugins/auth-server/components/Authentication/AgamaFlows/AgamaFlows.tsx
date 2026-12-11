@@ -19,6 +19,7 @@ import {
   type ColumnDef,
   type ActionDef,
   type PaginationConfig,
+  ROW_ACTION_KIND,
 } from '@/components/GluuTable'
 import { GluuSearchToolbar } from '@/components/GluuSearchToolbar'
 import { GluuButton } from '@/components/GluuButton'
@@ -784,6 +785,7 @@ const AgamaFlows: React.FC = () => {
   const actions = useMemo<ActionDef<AgamaTableRow>[]>(() => {
     const list: ActionDef<AgamaTableRow>[] = [
       {
+        kind: ROW_ACTION_KIND.VIEW,
         icon: <InfoIcon className={classes.infoIcon} />,
         tooltip: t('messages.see_project_details'),
         id: 'infoProject',
@@ -797,6 +799,7 @@ const AgamaFlows: React.FC = () => {
     if (isMobile) return list
     if (canWriteAuth) {
       list.push({
+        kind: ROW_ACTION_KIND.CONFIGURE,
         icon: <SettingsIcon className={classes.settingsIcon} />,
         tooltip: t('messages.manage_configurations'),
         id: 'settingsProject',
@@ -809,6 +812,7 @@ const AgamaFlows: React.FC = () => {
     }
     if (canDeleteAuth) {
       list.push({
+        kind: ROW_ACTION_KIND.DELETE,
         icon: <DeleteOutlined className={classes.deleteIcon} />,
         tooltip: t('actions.delete'),
         id: 'deleteProject',

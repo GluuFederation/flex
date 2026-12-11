@@ -156,3 +156,9 @@ it('shows the load error with Try Again instead of "No scopes found" when loadin
     mockedUseGetOauthScopes.mockImplementation(defaultImplementation)
   }
 })
+
+it('offers View alongside Edit on desktop', () => {
+  render(<ScopeListPage />, { wrapper: Wrapper })
+  expect(screen.getAllByTitle(/^View$/i).length).toBeGreaterThan(0)
+  expect(screen.getAllByTitle(/Edit Scope/i).length).toBeGreaterThan(0)
+})

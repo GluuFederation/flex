@@ -22,9 +22,9 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import { adminUiFeatures, MOBILE_MEDIA_QUERY } from '@/constants'
 import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
 import { DEFAULT_THEME, THEME_DARK } from '@/context/theme/constants'
-import { GluuTable } from '@/components/GluuTable'
+import { GluuTable, ROW_ACTION_KIND } from '@/components/GluuTable'
 import { GluuSearchToolbar } from '@/components/GluuSearchToolbar'
-import type { ColumnDef, PaginationConfig } from '@/components/GluuTable'
+import type { ColumnDef, PaginationConfig, ActionDef } from '@/components/GluuTable'
 import { getRowsPerPageOptions, usePaginationState } from '@/utils/pagingUtils'
 import { useStyles } from './UserListPage.style'
 
@@ -201,21 +201,18 @@ const UserList = (): JSX.Element => {
   )
 
   const actions = useMemo(() => {
-    const list: Array<{
-      icon: React.ReactNode
-      tooltip: string
-      id?: string
-      onClick: (row: UserTableRowData) => void
-    }> = []
+    const list: ActionDef<UserTableRowData>[] = []
 
-    const credentialsAction = {
+    const credentialsAction: ActionDef<UserTableRowData> = {
+      kind: ROW_ACTION_KIND.CREDENTIALS,
       icon: <LockOpenIcon className={classes.actionIcon} />,
       tooltip: t('messages.credentials'),
       id: 'userCredentials',
       onClick: handleView2FADetails,
     }
 
-    const viewAction = {
+    const viewAction: ActionDef<UserTableRowData> = {
+      kind: ROW_ACTION_KIND.VIEW,
       icon: <VisibilityOutlined className={classes.actionIcon} />,
       tooltip: t('tooltips.view_user'),
       id: 'viewUser',
@@ -230,6 +227,7 @@ const UserList = (): JSX.Element => {
 
     if (canWriteUsers) {
       list.push({
+        kind: ROW_ACTION_KIND.EDIT,
         icon: <Edit className={classes.actionIcon} />,
         tooltip: t('tooltips.edit_user'),
         id: 'editUser',
@@ -247,6 +245,7 @@ const UserList = (): JSX.Element => {
 
     if (canDeleteUsers) {
       list.push({
+        kind: ROW_ACTION_KIND.DELETE,
         icon: <DeleteOutlined className={classes.actionIcon} />,
         tooltip: t('tooltips.delete_user'),
         id: 'deleteUser',

@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState, type ReactElement } from 'react'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { MOBILE_MEDIA_QUERY } from '@/constants'
-import { Check, Close, Edit } from '@/components/icons'
+import { BORDER_RADIUS, MOBILE_MEDIA_QUERY } from '@/constants'
+import { Edit, VisibilityOutlined } from '@/components/icons'
+import { GluuBadge } from '@/components/GluuBadge'
 import { useAppNavigation, ROUTES } from '@/helpers/navigation'
 import { usePermission } from '@/cedarling/hooks/usePermission'
 import GluuViewWrapper from 'Routes/Apps/Gluu/GluuViewWrapper'
@@ -11,7 +12,13 @@ import SetTitle from 'Utils/SetTitle'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { DEFAULT_THEME } from '@/context/theme/constants'
-import { GluuTable, type ColumnDef, type ActionDef } from '@/components/GluuTable'
+import {
+  GluuTable,
+  type ColumnDef,
+  type ActionDef,
+  type PaginationConfig,
+  ROW_ACTION_KIND,
+} from '@/components/GluuTable'
 import { GluuDetailGrid, type GluuDetailGridField } from '@/components/GluuDetailGrid'
 import { AUTHN } from 'Utils/ApiResources'
 import { DEFAULT_SCRIPT_TYPE, useCustomScriptsByType } from 'Plugins/scripts/components'
@@ -98,17 +105,25 @@ const Acrs = ({ isBuiltIn = false }: AcrsProps): ReactElement => {
 
   SetTitle(t('titles.authentication'))
 
-  const handleGoToAuthNEditPage = useCallback(
-    (row: AuthNItem) => {
-      const id = row.inum || row.acrName || row.name || 'built-in'
-      return navigateToRoute(ROUTES.AUTH_SERVER_AUTHN_EDIT(id), {
+  const goToAuthN = useCallback(
+    (route: (id: string) => string, row: AuthNItem) =>
+      navigateToRoute(route(row.inum || row.acrName || row.name || 'built-in'), {
         state: {
           authnTab: isBuiltIn ? TAB_IDS.BUILT_IN : TAB_IDS.ACRS,
           selectedItem: row,
         } satisfies AuthnLocationState,
-      })
-    },
+      }),
     [navigateToRoute, isBuiltIn],
+  )
+
+  const handleGoToAuthNEditPage = useCallback(
+    (row: AuthNItem) => goToAuthN(ROUTES.AUTH_SERVER_AUTHN_EDIT, row),
+    [goToAuthN],
+  )
+
+  const handleGoToAuthNViewPage = useCallback(
+    (row: AuthNItem) => goToAuthN(ROUTES.AUTH_SERVER_AUTHN_VIEW, row),
+    [goToAuthN],
   )
 
   const isLoading = ldapLoading || scriptsLoading || acrsLoading || agamaLoading
@@ -174,34 +189,58 @@ const Acrs = ({ isBuiltIn = false }: AcrsProps): ReactElement => {
         label: t('options.default'),
         align: 'center',
         sortable: false,
-        render: (_value, row) => (
-          <span className={classes.defaultIconCircle}>
-            {row.acrName === acrs?.defaultAcr ? (
-              <Check className={classes.defaultInnerIcon} />
-            ) : (
-              <Close className={classes.defaultInnerIcon} />
-            )}
-          </span>
-        ),
+        render: (_value, row) => {
+          const isDefault = row.acrName === acrs?.defaultAcr
+          return (
+            <GluuBadge
+              size="md"
+              backgroundColor={
+                isDefault ? themeColors.badges.filledBadgeBg : themeColors.background
+              }
+              textColor={isDefault ? themeColors.badges.filledBadgeText : themeColors.fontColor}
+              borderColor={isDefault ? 'transparent' : themeColors.borderColor}
+              borderRadius={BORDER_RADIUS.SMALL}
+            >
+              {isDefault ? t('options.yes') : t('options.no')}
+            </GluuBadge>
+          )
+        },
       },
     ],
-    [t, isBuiltIn, acrs?.defaultAcr, classes.defaultIconCircle, classes.defaultInnerIcon],
+    [t, isBuiltIn, acrs?.defaultAcr, themeColors],
   )
 
   const actions = useMemo<ActionDef<AuthNItem>[]>(() => {
-    if (isMobile || !canWriteAuthN) {
-      return []
-    }
-    return [
-      {
-        icon: <Edit className={classes.editIcon} />,
-        tooltip: t('messages.edit_authn'),
-        id: 'editAuthN',
-        onClick: handleGoToAuthNEditPage,
-        show: isEditableAcr,
-      },
-    ]
-  }, [isMobile, canWriteAuthN, t, handleGoToAuthNEditPage, classes.editIcon])
+    const list: ActionDef<AuthNItem>[] = []
+    if (!canReadAuthN) return list
+    list.push({
+      kind: ROW_ACTION_KIND.VIEW,
+      icon: <VisibilityOutlined className={classes.viewIcon} />,
+      tooltip: t('actions.view'),
+      id: 'viewAuthN',
+      onClick: handleGoToAuthNViewPage,
+      show: isEditableAcr,
+    })
+    if (isMobile || !canWriteAuthN) return list
+    list.push({
+      kind: ROW_ACTION_KIND.EDIT,
+      icon: <Edit className={classes.editIcon} />,
+      tooltip: t('messages.edit_authn'),
+      id: 'editAuthN',
+      onClick: handleGoToAuthNEditPage,
+      show: isEditableAcr,
+    })
+    return list
+  }, [
+    isMobile,
+    canReadAuthN,
+    canWriteAuthN,
+    t,
+    handleGoToAuthNViewPage,
+    handleGoToAuthNEditPage,
+    classes.viewIcon,
+    classes.editIcon,
+  ])
 
   const detailLabelStyle = useMemo(
     () => ({ color: themeColors.fontColor }),
@@ -286,6 +325,17 @@ const Acrs = ({ isBuiltIn = false }: AcrsProps): ReactElement => {
     setPage(0)
   }, [])
 
+  const pagination = useMemo<PaginationConfig>(
+    () => ({
+      page,
+      rowsPerPage,
+      totalItems: tableData.length,
+      onPageChange: handlePageChange,
+      onRowsPerPageChange: handleRowsPerPageChange,
+    }),
+    [page, rowsPerPage, tableData.length, handlePageChange, handleRowsPerPageChange],
+  )
+
   return (
     <GluuViewWrapper canShow={canReadAuthN}>
       <GluuLoader blocking={isLoading || isFetching}>
@@ -297,13 +347,7 @@ const Acrs = ({ isBuiltIn = false }: AcrsProps): ReactElement => {
             renderExpandedRow={renderExpandedRow}
             actions={actions}
             getRowKey={getAcrRowKey}
-            pagination={{
-              page,
-              rowsPerPage,
-              totalItems: tableData.length,
-              onPageChange: handlePageChange,
-              onRowsPerPageChange: handleRowsPerPageChange,
-            }}
+            pagination={pagination}
             emptyMessage={t('messages.no_data')}
             loadFailed={loadFailed}
             onRetry={handleRetryLoad}

@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import {
   createAgamaTestStore,
   createAgamaTestWrapper,
@@ -98,5 +98,42 @@ describe('Aliases', () => {
     render(<Aliases />, { wrapper: Wrapper })
     expect(screen.queryByTitle(/delete/i)).not.toBeInTheDocument()
     expect(screen.getByTitle(/edit/i)).toBeInTheDocument()
+  })
+
+  it('opens a read-only view of a mapping without a save button', () => {
+    jest.mocked(useAuthServerJsonPropertiesQuery).mockReturnValue({
+      data: { acrMappings: { basic: 'basic_auth' } },
+      isLoading: false,
+      isFetching: false,
+    } as Partial<ReturnType<typeof useAuthServerJsonPropertiesQuery>> as ReturnType<
+      typeof useAuthServerJsonPropertiesQuery
+    >)
+    jest
+      .mocked(useCedarling)
+      .mockReturnValue(makeMockCedarling({ hasCedarWritePermission: jest.fn(() => false) }))
+    render(<Aliases />, { wrapper: Wrapper })
+    fireEvent.click(screen.getByTitle(/^View$/i))
+    expect(screen.getByText('View Mapping')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('basic')).toBeDisabled()
+    expect(screen.getByDisplayValue('basic_auth')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /^Edit$|^Add$/ })).not.toBeInTheDocument()
+  })
+
+  it('opens an editable mapping with its values and an Edit button', () => {
+    jest.mocked(useAuthServerJsonPropertiesQuery).mockReturnValue({
+      data: { acrMappings: { basic: 'basic_auth' } },
+      isLoading: false,
+      isFetching: false,
+    } as Partial<ReturnType<typeof useAuthServerJsonPropertiesQuery>> as ReturnType<
+      typeof useAuthServerJsonPropertiesQuery
+    >)
+    render(<Aliases />, { wrapper: Wrapper })
+    fireEvent.click(screen.getByTitle(/edit/i))
+    const mapping = screen.getByDisplayValue('basic')
+    expect(mapping).toBeEnabled()
+    expect(screen.getByDisplayValue('basic_auth')).toBeEnabled()
+    fireEvent.change(mapping, { target: { name: 'mapping', value: 'basic2' } })
+    expect(screen.getByDisplayValue('basic2')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Edit$/ })).toBeEnabled()
   })
 })

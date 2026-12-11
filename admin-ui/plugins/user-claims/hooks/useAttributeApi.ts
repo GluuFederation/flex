@@ -31,7 +31,7 @@ export const useAttributes = (params?: GetAttributesParams) => {
   return useGetAttributes<GetAttributesQueryResult, Error>(params, {
     query: {
       enabled: hasSession === true,
-      staleTime: 0,
+      staleTime: ATTRIBUTE_CACHE_CONFIG.STALE_TIME,
       gcTime: ATTRIBUTE_CACHE_CONFIG.GC_TIME,
       retry: false,
     },

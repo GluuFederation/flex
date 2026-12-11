@@ -610,6 +610,7 @@
     "login_uris": "URIs de login",
     "logo_uri": "URI do logotipo",
     "logout_redirect_uris": "Uris de redirecionamento de logout",
+    "file_path": "Caminho do arquivo",
     "level": "Nível",
     "local_primary_key": "Chave Primária Local",
     "max_connections": "Conexões máximas",
@@ -1375,6 +1376,7 @@
     "lock_no_policy_sources": "Nenhuma fonte de políticas configurada",
     "lock_no_client_bindings": "Nenhum vínculo de cliente configurado",
     "no_associated_clients": "Nenhum cliente está associado a este escopo",
+    "no_creator": "Nenhum criador registrado",
     "license_expiry_warning_one": "Sua licença do Admin UI expira em {{date}} (resta {{count}} dia). Entre em contato com a equipe de vendas da Gluu em <0>{{email}}</0> para renovar sua assinatura.",
     "license_expiry_warning_other": "Sua licença do Admin UI expira em {{date}} (restam {{count}} dias). Entre em contato com a equipe de vendas da Gluu em <0>{{email}}</0> para renovar sua assinatura."
   },
@@ -1502,6 +1504,7 @@
     "add_sql": "Add SQL",
     "sort_ascending": "Sort ascending",
     "sort_descending": "Sort descending",
+    "reset_sort": "Redefinir ordenação",
     "clear_filters": "Clear all filters",
     "view_ssa": "View SSA",
     "download_ssa": "Download SSA",
@@ -1759,6 +1762,7 @@
     "json_view": "JSON View",
     "add_alias": "Add New Mapping",
     "edit_alias": "Edit Mapping",
+    "view_alias": "Ver mapeamento",
     "creation_date": "Creation Date",
     "uma_resource_detail": "Detalhe do recurso UMA",
     "agg_daily_activity": "Atividade Diária de Registro e Autenticação",
@@ -1888,7 +1892,12 @@
       "asset_name": "Nome do arquivo do recurso conforme armazenado no servidor, incluindo a extensão.",
       "jansService": "Serviço Jans que carrega e usa este recurso.",
       "description": "Breve descrição do uso deste recurso.",
-      "enabled": "Quando habilitado, o recurso fica ativo e disponível para o serviço selecionado."
+      "enabled": "Quando habilitado, o recurso fica ativo e disponível para o serviço selecionado.",
+      "inum": "Identificador único que o servidor atribuiu a este recurso.",
+      "filePath": "Pasta do servidor de onde o serviço lê este recurso.",
+      "level": "Valor de nível armazenado para este recurso.",
+      "revision": "Número de revisão armazenado para este recurso.",
+      "creationDate": "Data e hora em que o recurso foi criado."
     },
     "webhook": {
       "url": "URL do webhook.",
@@ -2777,6 +2786,7 @@
       "is_expirable": "Ative para definir uma data de expiração. Desativado, vale a duração padrão do servidor."
     },
     "authn": {
+      "default_authn_method": "Se true, este método passa a ser o método de autenticação padrão do servidor (ACR padrão).",
       "acr": "Referência de classe de contexto de autenticação",
       "description": "Descrição",
       "hash_algorithm": "Algoritmo de Hash",

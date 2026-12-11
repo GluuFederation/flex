@@ -2,7 +2,7 @@ import React, { useState, useCallback, useMemo, memo } from 'react'
 import { isEmpty } from 'lodash-es'
 import { DeleteOutlined, FilterListIcon, GetAppIcon } from '@/components/icons'
 import { GluuBadge } from '@/components/GluuBadge'
-import { GluuTable, COLUMN_WIDTHS } from '@/components/GluuTable'
+import { GluuTable, COLUMN_WIDTHS, ROW_ACTION_KIND } from '@/components/GluuTable'
 import { GluuButton } from '@/components/GluuButton'
 import { GluuSearchToolbar } from '@/components/GluuSearchToolbar'
 import type { FilterOption } from '@/components/GluuSearchToolbar'
@@ -467,6 +467,7 @@ const SessionListPage: React.FC = () => {
     if (isMobile || !canDelete) return []
     return [
       {
+        kind: ROW_ACTION_KIND.DELETE,
         icon: <DeleteOutlined className={classes.deleteIcon} />,
         tooltip: t('actions.delete'),
         id: 'deleteSession',

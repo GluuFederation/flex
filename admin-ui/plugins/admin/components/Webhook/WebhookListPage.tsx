@@ -14,13 +14,15 @@ import { THEME_DARK } from '@/context/theme/constants'
 import SetTitle from 'Utils/SetTitle'
 import { useAppNavigation, ROUTES } from '@/helpers/navigation'
 import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
-import { useGetAllWebhooks } from 'JansConfigApi'
+import { useQueryClient } from '@tanstack/react-query'
+import { useGetAllWebhooks, getGetAllWebhooksQueryKey } from 'JansConfigApi'
+import { invalidateQueriesByKey } from '@/utils/queryUtils'
 import { useDeleteWebhookWithAudit } from './hooks'
-import { GluuTable, COLUMN_WIDTHS } from '@/components/GluuTable'
+import { GluuTable, COLUMN_WIDTHS, ROW_ACTION_KIND } from '@/components/GluuTable'
 import { GluuSearchToolbar } from '@/components/GluuSearchToolbar'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { MOBILE_MEDIA_QUERY, TOOLBAR } from '@/constants'
-import type { ColumnDef, PaginationConfig } from '@/components/GluuTable'
+import type { ColumnDef, PaginationConfig, ActionDef } from '@/components/GluuTable'
 import type { FilterDef } from '@/components/GluuSearchToolbar/types'
 import type { WebhookEntry } from './types'
 import { toWebhookEntries } from 'Plugins/admin/helper/webhook'
@@ -65,6 +67,7 @@ const WebhookListPage: React.FC = () => {
   SetTitle(t(PAGE_TITLE_KEY))
   const pageTitle = t(PAGE_TITLE_KEY)
 
+  const queryClient = useQueryClient()
   const { data, isLoading, isFetching, isError, refetch } = useGetAllWebhooks(
     {
       limit,
@@ -76,7 +79,6 @@ const WebhookListPage: React.FC = () => {
     {
       query: {
         enabled: canReadWebhooks,
-        staleTime: 0,
       },
     },
   )
@@ -144,8 +146,8 @@ const WebhookListPage: React.FC = () => {
     setPageNumber(0)
     setPattern('')
     setServerSort(DEFAULT_SERVER_SORT)
-    refetch()
-  }, [refetch])
+    void invalidateQueriesByKey(queryClient, getGetAllWebhooksQueryKey())
+  }, [queryClient])
 
   const handlePageChange = useCallback((page: number) => {
     setPageNumber(page)
@@ -280,15 +282,11 @@ const WebhookListPage: React.FC = () => {
   )
 
   const actions = useMemo(() => {
-    const list: Array<{
-      icon: React.ReactNode
-      tooltip: string
-      id?: string
-      onClick: (row: WebhookEntry) => void
-    }> = []
+    const list: ActionDef<WebhookEntry>[] = []
     if (isLoading) return list
     if (!canReadWebhooks) return list
     list.push({
+      kind: ROW_ACTION_KIND.VIEW,
       icon: <VisibilityOutlined className={classes.viewIcon} />,
       tooltip: t('actions.view'),
       id: 'viewWebhook',
@@ -297,6 +295,7 @@ const WebhookListPage: React.FC = () => {
     if (isMobile) return list
     if (canWriteWebhooks) {
       list.push({
+        kind: ROW_ACTION_KIND.EDIT,
         icon: <Edit className={classes.editIcon} />,
         tooltip: t('actions.edit'),
         id: 'editWebhook',
@@ -305,6 +304,7 @@ const WebhookListPage: React.FC = () => {
     }
     if (canDeleteWebhooks) {
       list.push({
+        kind: ROW_ACTION_KIND.DELETE,
         icon: <DeleteOutlined className={classes.deleteIcon} />,
         tooltip: t('actions.delete'),
         id: 'deleteWebhook',

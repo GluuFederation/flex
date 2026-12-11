@@ -4,7 +4,7 @@ import { Close, DeleteOutlined } from '@/components/icons'
 import GluuViewDetailModal from 'Routes/Apps/Gluu/GluuViewDetailsModal'
 import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
-import { GluuTable } from '@/components/GluuTable'
+import { GluuTable, ROW_ACTION_KIND } from '@/components/GluuTable'
 import type { ColumnDef, PaginationConfig, ActionDef } from '@/components/GluuTable'
 import getThemeColor from '@/context/theme/config'
 import { ThemeContext } from '@/context/theme/themeContext'
@@ -35,6 +35,8 @@ import type { CaughtError } from '../types'
 import { getErrorMessage, logUserUpdate } from '../helper'
 import { DEFAULT_THEME, THEME_DARK } from '@/context/theme/constants'
 import { useStyles } from './User2FADevicesModal.style'
+
+const getDeviceRowKey = (row: DeviceData, index: number) => row.id ?? `row-${index}`
 
 const User2FADevicesModal = ({ isOpen, onClose, userDetails, theme }: User2FADevicesModalProps) => {
   const { t } = useTranslation()
@@ -256,6 +258,7 @@ const User2FADevicesModal = ({ isOpen, onClose, userDetails, theme }: User2FADev
         ? []
         : [
             {
+              kind: ROW_ACTION_KIND.DELETE,
               icon: <DeleteOutlined className={classes.actionIcon} />,
               tooltip: t('actions.delete'),
               onClick: handleRemove2Fa,
@@ -323,7 +326,7 @@ const User2FADevicesModal = ({ isOpen, onClose, userDetails, theme }: User2FADev
             data={paginatedData}
             pagination={pagination}
             actions={actions}
-            getRowKey={(row, index) => row.id ?? `row-${index}`}
+            getRowKey={getDeviceRowKey}
             emptyMessage={t('messages.no_data_available')}
             loadFailed={isFido2Error}
             onRetry={refetchFido2Details}

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { Close, DeleteOutlined, Edit } from '@/components/icons'
+import { Close, DeleteOutlined, Edit, VisibilityOutlined } from '@/components/icons'
 import { ModalLayer } from '@/components/ModalLayer'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { MOBILE_MEDIA_QUERY, OPACITY } from '@/constants'
@@ -11,7 +11,13 @@ import GluuCommitDialog from 'Routes/Apps/Gluu/GluuCommitDialog'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 import { GluuButton } from '@/components/GluuButton'
-import { GluuTable, type ColumnDef, type ActionDef } from '@/components/GluuTable'
+import {
+  GluuTable,
+  type ColumnDef,
+  type ActionDef,
+  type PaginationConfig,
+  ROW_ACTION_KIND,
+} from '@/components/GluuTable'
 import SetTitle from 'Utils/SetTitle'
 import { buildPayload } from 'Utils/auditAction'
 import type { UserAction } from 'Utils/types'
@@ -41,6 +47,14 @@ import {
 } from '../AgamaFlows/helper'
 import type { AliasesProps } from '../types'
 
+type AliasModalMode = 'add' | 'edit' | 'view'
+
+const MODAL_TITLE_KEYS: Record<AliasModalMode, string> = {
+  add: 'titles.add_alias',
+  edit: 'titles.edit_alias',
+  view: 'titles.view_alias',
+}
+
 const Aliases = ({
   onRegisterAddHandler,
   onWritePermissionChange,
@@ -63,7 +77,7 @@ const Aliases = ({
   const { classes: commitClasses } = useCommitDialogStyles({ isDark, themeColors })
 
   const [showAddModal, setShowAddModal] = useState<boolean>(false)
-  const [isEdit, setIsEdit] = useState<boolean>(false)
+  const [modalMode, setModalMode] = useState<AliasModalMode>('add')
   const [selectedRow, setSelectedRow] = useState<AcrMappingTableRow | null>(null)
   const [deleteModal, setDeleteModal] = useState<boolean>(false)
   const [itemToDelete, setItemToDelete] = useState<AcrMappingTableRow | null>(null)
@@ -99,13 +113,13 @@ const Aliases = ({
         const nextMappings = prepareMappingsForUpdate(
           currentMappings,
           values,
-          isEdit,
+          modalMode === 'edit',
           selectedRow?.mapping,
         )
         const postBody = buildAcrMappingPayload(nextMappings, acrConfig.acrMappings)
         buildPayload(userAction, 'changes', toActionData(postBody))
         await patchJsonMutation.mutateAsync(userAction)
-        setIsEdit(false)
+        setModalMode('add')
         setSelectedRow(null)
         setShowAddModal(false)
       } catch (error) {
@@ -115,7 +129,7 @@ const Aliases = ({
         )
       }
     },
-    [acrConfig.acrMappings, isEdit, selectedRow, patchJsonMutation],
+    [acrConfig.acrMappings, modalMode, selectedRow, patchJsonMutation],
   )
 
   const formik = useFormik<AcrMappingFormValues>({
@@ -132,18 +146,18 @@ const Aliases = ({
   useEffect(() => {
     if (!showAddModal) {
       formikRef.current.resetForm({ values: initialFormValuesRef.current })
-      setIsEdit(false)
+      setModalMode('add')
       setSelectedRow(null)
     }
   }, [showAddModal])
 
   const handleAddClick = useCallback(() => {
     if (!canWriteAuth) return
-    setIsEdit(false)
+    setModalMode('add')
     setSelectedRow(null)
-    formik.resetForm({ values: initialFormValues })
+    formikRef.current.resetForm({ values: initialFormValuesRef.current })
     setShowAddModal(true)
-  }, [canWriteAuth, formik, initialFormValues])
+  }, [canWriteAuth])
 
   useEffect(() => {
     onRegisterAddHandler?.(handleAddClick)
@@ -154,20 +168,27 @@ const Aliases = ({
   }, [onWritePermissionChange, canWriteAuth])
 
   const handleCancel = useCallback(() => {
-    formik.resetForm({ values: initialFormValues })
-    setIsEdit(false)
+    formikRef.current.resetForm({ values: initialFormValuesRef.current })
+    setModalMode('add')
     setSelectedRow(null)
     setShowAddModal(false)
-  }, [formik, initialFormValues])
+  }, [])
+
+  const openRowModal = useCallback((row: AcrMappingTableRow, mode: AliasModalMode) => {
+    setModalMode(mode)
+    setSelectedRow(row)
+    formikRef.current.setValues({ source: row.source, mapping: row.mapping })
+    setShowAddModal(true)
+  }, [])
 
   const handleEditClick = useCallback(
-    (row: AcrMappingTableRow) => {
-      setIsEdit(true)
-      setSelectedRow(row)
-      formik.setValues({ source: row.source, mapping: row.mapping })
-      setShowAddModal(true)
-    },
-    [formik],
+    (row: AcrMappingTableRow) => openRowModal(row, 'edit'),
+    [openRowModal],
+  )
+
+  const handleViewClick = useCallback(
+    (row: AcrMappingTableRow) => openRowModal(row, 'view'),
+    [openRowModal],
   )
 
   const handleDeleteClick = useCallback((row: AcrMappingTableRow) => {
@@ -225,9 +246,18 @@ const Aliases = ({
 
   const actions = useMemo<ActionDef<AcrMappingTableRow>[]>(() => {
     const list: ActionDef<AcrMappingTableRow>[] = []
+    if (!canReadAuth) return list
+    list.push({
+      kind: ROW_ACTION_KIND.VIEW,
+      icon: <VisibilityOutlined className={classes.viewIcon} />,
+      tooltip: t('actions.view'),
+      id: 'viewAlias',
+      onClick: handleViewClick,
+    })
     if (isMobile) return list
     if (canWriteAuth) {
       list.push({
+        kind: ROW_ACTION_KIND.EDIT,
         icon: <Edit className={classes.editIcon} />,
         tooltip: t('messages.edit_acr'),
         id: 'editAlias',
@@ -236,6 +266,7 @@ const Aliases = ({
     }
     if (canDeleteAuth) {
       list.push({
+        kind: ROW_ACTION_KIND.DELETE,
         icon: <DeleteOutlined className={classes.deleteIcon} />,
         tooltip: t('actions.delete'),
         id: 'deleteAlias',
@@ -245,11 +276,14 @@ const Aliases = ({
     return list
   }, [
     isMobile,
+    canReadAuth,
     canWriteAuth,
     canDeleteAuth,
     t,
+    handleViewClick,
     handleEditClick,
     handleDeleteClick,
+    classes.viewIcon,
     classes.editIcon,
     classes.deleteIcon,
   ])
@@ -262,9 +296,10 @@ const Aliases = ({
   const handleFormSubmit = useCallback(
     (event: React.SyntheticEvent<HTMLFormElement>) => {
       event.preventDefault()
+      if (modalMode === 'view') return
       formik.handleSubmit(event)
     },
-    [formik],
+    [formik, modalMode],
   )
 
   const handleModalKeyDown = useCallback(
@@ -278,8 +313,8 @@ const Aliases = ({
     [handleCancel],
   )
 
-  const modalTitle = isEdit ? t('titles.edit_alias') : t('titles.add_alias')
-  const applyButtonLabel = isEdit ? t('actions.edit') : t('actions.add')
+  const modalTitle = t(MODAL_TITLE_KEYS[modalMode])
+  const applyButtonLabel = modalMode === 'edit' ? t('actions.edit') : t('actions.add')
   const isApplyDisabled = !formik.values.mapping.trim() || !formik.values.source.trim() || loading
 
   const modalContent = showAddModal ? (
@@ -321,6 +356,7 @@ const Aliases = ({
                       className={classes.fieldInput}
                       value={formik.values.mapping}
                       onChange={formik.handleChange}
+                      disabled={modalMode === 'view'}
                       placeholder={getFieldPlaceholder(t, 'fields.mapping')}
                       autoComplete="off"
                     />
@@ -339,6 +375,7 @@ const Aliases = ({
                       className={classes.fieldInput}
                       value={formik.values.source}
                       onChange={formik.handleChange}
+                      disabled={modalMode === 'view'}
                       placeholder={getFieldPlaceholder(t, 'fields.source')}
                       autoComplete="off"
                     />
@@ -346,28 +383,30 @@ const Aliases = ({
                 </div>
               </div>
 
-              <div className={classes.formFooter}>
-                <GluuButton
-                  type="submit"
-                  disabled={isApplyDisabled}
-                  loading={loading}
-                  backgroundColor={themeColors.formFooter.back.backgroundColor}
-                  textColor={themeColors.formFooter.back.textColor}
-                  borderColor={themeColors.formFooter.back.borderColor}
-                  useOpacityOnHover
-                  hoverOpacity={OPACITY.OVERLAY}
-                  style={{
-                    minHeight: BUTTON_STYLES.height,
-                    padding: `${BUTTON_STYLES.paddingY}px ${BUTTON_STYLES.paddingX}px`,
-                    borderRadius: BUTTON_STYLES.borderRadius,
-                    fontSize: BUTTON_STYLES.fontSize,
-                    fontWeight: BUTTON_STYLES.fontWeight,
-                    letterSpacing: BUTTON_STYLES.letterSpacing,
-                  }}
-                >
-                  {applyButtonLabel}
-                </GluuButton>
-              </div>
+              {modalMode !== 'view' && (
+                <div className={classes.formFooter}>
+                  <GluuButton
+                    type="submit"
+                    disabled={isApplyDisabled}
+                    loading={loading}
+                    backgroundColor={themeColors.formFooter.back.backgroundColor}
+                    textColor={themeColors.formFooter.back.textColor}
+                    borderColor={themeColors.formFooter.back.borderColor}
+                    useOpacityOnHover
+                    hoverOpacity={OPACITY.OVERLAY}
+                    style={{
+                      minHeight: BUTTON_STYLES.height,
+                      padding: `${BUTTON_STYLES.paddingY}px ${BUTTON_STYLES.paddingX}px`,
+                      borderRadius: BUTTON_STYLES.borderRadius,
+                      fontSize: BUTTON_STYLES.fontSize,
+                      fontWeight: BUTTON_STYLES.fontWeight,
+                      letterSpacing: BUTTON_STYLES.letterSpacing,
+                    }}
+                  >
+                    {applyButtonLabel}
+                  </GluuButton>
+                </div>
+              )}
             </form>
           </div>
         </div>
@@ -389,6 +428,17 @@ const Aliases = ({
     setPage(0)
   }, [])
 
+  const pagination = useMemo<PaginationConfig>(
+    () => ({
+      page,
+      rowsPerPage,
+      totalItems: listData.length,
+      onPageChange: handlePageChange,
+      onRowsPerPageChange: handleRowsPerPageChange,
+    }),
+    [page, rowsPerPage, listData.length, handlePageChange, handleRowsPerPageChange],
+  )
+
   return (
     <GluuLoader blocking={loading && !showAddModal}>
       <GluuViewWrapper canShow={canReadAuth}>
@@ -398,13 +448,7 @@ const Aliases = ({
             data={paginatedData}
             actions={actions}
             getRowKey={getRowKey}
-            pagination={{
-              page,
-              rowsPerPage,
-              totalItems: listData.length,
-              onPageChange: handlePageChange,
-              onRowsPerPageChange: handleRowsPerPageChange,
-            }}
+            pagination={pagination}
             emptyMessage={t('messages.no_data')}
             loadFailed={isConfigError}
             onRetry={refetchConfig}

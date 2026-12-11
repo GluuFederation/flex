@@ -429,6 +429,7 @@
     "login_uris": "URIs de Login",
     "logo_uri": "URI del Logo",
     "logout_redirect_uris": "URIs de Redirección de Logout",
+    "file_path": "Ruta del archivo",
     "level": "Nivel",
     "script": "Script",
     "local_primary_key": "Clave Primaria Local",
@@ -1377,6 +1378,7 @@
     "lock_no_policy_sources": "No hay fuentes de políticas configuradas",
     "lock_no_client_bindings": "No hay vínculos de cliente configurados",
     "no_associated_clients": "No hay clientes asociados a este scope",
+    "no_creator": "No hay creador registrado",
     "license_expiry_warning_one": "Su licencia de Admin UI vence el {{date}} (queda {{count}} día). Contacte al equipo de ventas de Gluu en <0>{{email}}</0> para renovar su suscripción.",
     "license_expiry_warning_other": "Su licencia de Admin UI vence el {{date}} (quedan {{count}} días). Contacte al equipo de ventas de Gluu en <0>{{email}}</0> para renovar su suscripción."
   },
@@ -1477,6 +1479,7 @@
   "tooltips": {
     "sort_ascending": "Ordenar ascendente",
     "sort_descending": "Ordenar descendente",
+    "reset_sort": "Restablecer orden",
     "clear_filters": "Borrar todos los filtros",
     "add_user": "Agregar usuario",
     "edit_user": "Editar usuario",
@@ -1746,6 +1749,7 @@
     "agama_project_details_title": "Detalles del proyecto {{name}}",
     "add_alias": "Añadir nuevo mapeo",
     "edit_alias": "Editar mapeo",
+    "view_alias": "Ver mapeo",
     "export_csv": "Exportar CSV",
     "filters": "Filtros",
     "expiration_date": "Fecha de expiración",
@@ -1890,7 +1894,12 @@
       "asset_name": "Nombre del archivo del recurso tal como se guarda en el servidor, incluida su extensión.",
       "jansService": "Servicio de Jans que carga y usa este recurso.",
       "description": "Breve descripción del uso de este recurso.",
-      "enabled": "Cuando está habilitado, el recurso está activo y disponible para el servicio seleccionado."
+      "enabled": "Cuando está habilitado, el recurso está activo y disponible para el servicio seleccionado.",
+      "inum": "Identificador único que el servidor asignó a este recurso.",
+      "filePath": "Carpeta del servidor desde la que el servicio lee este recurso.",
+      "level": "Valor de nivel guardado para este recurso.",
+      "revision": "Número de revisión guardado para este recurso.",
+      "creationDate": "Fecha y hora en que se creó el recurso."
     },
     "webhook": {
       "url": "URL del Webhook.",
@@ -1931,6 +1940,7 @@
       "is_expirable": "Actívelo para fijar una fecha de vencimiento. Si está desactivado, se aplica la duración predeterminada del servidor."
     },
     "authn": {
+      "default_authn_method": "Si es true, este método pasa a ser el método de autenticación predeterminado del servidor (ACR predeterminado).",
       "acr": "Referencia de Clase de Contexto de Autenticación",
       "level": "Nivel de aseguramiento de autenticación",
       "password_attribute": "Contraseña",

@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { useAppDispatch } from '@/redux/hooks'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { GluuBadge } from '@/components/GluuBadge'
-import { GluuTable, COLUMN_WIDTHS } from '@/components/GluuTable'
+import { GluuTable, COLUMN_WIDTHS, ROW_ACTION_KIND } from '@/components/GluuTable'
 import { GluuSearchToolbar } from '@/components/GluuSearchToolbar'
 import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 import GluuViewWrapper from 'Routes/Apps/Gluu/GluuViewWrapper'
@@ -27,7 +27,6 @@ import { logger } from '@/utils/logger'
 import { useScopes, useScopeActions, invalidateScopeQueries } from '../hooks'
 import { toScopeJsonRecord } from '../helper/utils'
 import { useAppNavigation, ROUTES } from '@/helpers/navigation'
-import { useDebounce } from '@/utils/hooks/useDebounce'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { MOBILE_MEDIA_QUERY } from '@/constants'
 import { getRowsPerPageOptions, usePaginationState } from '@/utils/pagingUtils'
@@ -42,7 +41,7 @@ import {
   FEATURE_SCOPE_DELETE,
   EMPTY_PLACEHOLDER,
 } from '../constants'
-import type { ColumnDef, PaginationConfig } from '@/components/GluuTable'
+import type { ColumnDef, PaginationConfig, ActionDef } from '@/components/GluuTable'
 import type { FilterDef } from '@/components/GluuSearchToolbar/types'
 
 const LIMIT_OPTIONS = getRowsPerPageOptions()
@@ -92,18 +91,16 @@ const ScopeListPage: React.FC = () => {
 
   const startIndex = useMemo(() => pageNumber * limit, [pageNumber, limit])
 
-  const debouncedPattern = useDebounce(pattern, 400)
-
   const scopesQueryParams = useMemo(
     () => ({
       limit,
       startIndex,
-      ...(debouncedPattern && { pattern: debouncedPattern }),
+      ...(pattern && { pattern }),
       ...(scopeType && { type: scopeType }),
       ...(sortBy && { sortBy, sortOrder: 'ascending' as const }),
       withAssociatedClients: true as const,
     }),
-    [limit, startIndex, debouncedPattern, scopeType, sortBy],
+    [limit, startIndex, pattern, scopeType, sortBy],
   )
 
   const {
@@ -375,25 +372,19 @@ const ScopeListPage: React.FC = () => {
   )
 
   const actions = useMemo(() => {
-    const list: Array<{
-      icon: React.ReactNode
-      tooltip: string
-      id?: string
-      onClick: (row: ScopeTableRow) => void
-    }> = []
+    const list: ActionDef<ScopeTableRow>[] = []
     if (!canRead) return list
-    if (isMobile) {
-      // Mobile has no row primaryAction, so View is the only way in.
-      list.push({
-        icon: <VisibilityOutlined className={classes.viewIcon} />,
-        tooltip: t('actions.view'),
-        id: 'viewScope',
-        onClick: handleView,
-      })
-      return list
-    }
+    list.push({
+      kind: ROW_ACTION_KIND.VIEW,
+      icon: <VisibilityOutlined className={classes.viewIcon} />,
+      tooltip: t('actions.view'),
+      id: 'viewScope',
+      onClick: handleView,
+    })
+    if (isMobile) return list
     if (canWrite) {
       list.push({
+        kind: ROW_ACTION_KIND.EDIT,
         icon: <Edit className={classes.editIcon} />,
         tooltip: t('messages.edit_scope'),
         id: 'editScope',
@@ -402,6 +393,7 @@ const ScopeListPage: React.FC = () => {
     }
     if (canDelete) {
       list.push({
+        kind: ROW_ACTION_KIND.DELETE,
         icon: <DeleteOutlined className={classes.deleteIcon} />,
         tooltip: t('messages.delete_scope'),
         id: 'deleteScope',

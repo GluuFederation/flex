@@ -15,21 +15,28 @@ import { usePageTitle } from 'Routes/Apps/Gluu/hooks/usePageTitle'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { MOBILE_MEDIA_QUERY } from '@/constants'
 import { useAppNavigation, ROUTES } from '@/helpers/navigation'
-import { useGetAllAssets, type Document } from 'JansConfigApi'
+import { useQueryClient } from '@tanstack/react-query'
+import { useGetAllAssets, getGetAllAssetsQueryKey, type Document } from 'JansConfigApi'
+import { invalidateQueriesByKey } from '@/utils/queryUtils'
 import { useDeleteAssetWithAudit } from './hooks'
 import { formatDate } from '@/utils/dayjsUtils'
 import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
-import { GluuTable, COLUMN_WIDTHS } from '@/components/GluuTable'
+import { GluuTable, COLUMN_WIDTHS, ROW_ACTION_KIND } from '@/components/GluuTable'
 import { GluuSearchToolbar } from '@/components/GluuSearchToolbar'
-import type { ColumnDef, PaginationConfig } from '@/components/GluuTable'
+import { GluuDetailGrid, type GluuDetailGridField } from '@/components/GluuDetailGrid'
+import { ASSET } from 'Utils/ApiResources'
+import type { ColumnDef, PaginationConfig, ActionDef } from '@/components/GluuTable'
 import customColors from '@/customColors'
 import { useStyles } from './JansAssetListPage.style'
 import { getRowsPerPageOptions, usePaginationState } from '@/utils/pagingUtils'
 import { logger } from '@/utils/logger'
-import { T_KEYS } from './constants'
+import { T_KEYS, EMPTY_PLACEHOLDER } from './constants'
 
 const LIMIT_OPTIONS = getRowsPerPageOptions()
 const ASSET_RESOURCE_ID = ADMIN_UI_RESOURCES.Assets
+
+const displayOrDash = (value: GluuDetailGridField['value']): GluuDetailGridField['value'] =>
+  value === null || value === undefined || value === '' ? EMPTY_PLACEHOLDER : value
 
 const JansAssetListPage: React.FC = () => {
   const { navigateToRoute } = useAppNavigation()
@@ -82,6 +89,7 @@ const JansAssetListPage: React.FC = () => {
   SetTitle(t(T_KEYS.TITLE_ASSETS))
   const pageTitle = usePageTitle()
 
+  const queryClient = useQueryClient()
   const { data, isLoading, isFetching, isError, refetch } = useGetAllAssets(
     {
       limit,
@@ -139,8 +147,8 @@ const JansAssetListPage: React.FC = () => {
   const handleRefresh = useCallback(() => {
     setPageNumber(0)
     setPattern('')
-    refetch()
-  }, [setPageNumber, refetch])
+    void invalidateQueriesByKey(queryClient, getGetAllAssetsQueryKey())
+  }, [setPageNumber, queryClient])
 
   const toggle = useCallback(() => setModal((prev) => !prev), [])
 
@@ -249,14 +257,10 @@ const JansAssetListPage: React.FC = () => {
   )
 
   const actions = useMemo(() => {
-    const list: Array<{
-      icon: React.ReactNode
-      tooltip: string
-      id?: string
-      onClick: (row: Document) => void
-    }> = []
+    const list: ActionDef<Document>[] = []
     if (!canReadAssets) return list
     list.push({
+      kind: ROW_ACTION_KIND.VIEW,
       icon: <VisibilityOutlined className={classes.viewIcon} />,
       tooltip: t(T_KEYS.ACTION_VIEW),
       id: 'viewAsset',
@@ -265,6 +269,7 @@ const JansAssetListPage: React.FC = () => {
     if (isMobile) return list
     if (canWriteAssets) {
       list.push({
+        kind: ROW_ACTION_KIND.EDIT,
         icon: <Edit className={classes.editIcon} />,
         tooltip: t(T_KEYS.ACTION_EDIT),
         id: 'editAsset',
@@ -273,6 +278,7 @@ const JansAssetListPage: React.FC = () => {
     }
     if (canDeleteAssets) {
       list.push({
+        kind: ROW_ACTION_KIND.DELETE,
         icon: <DeleteOutlined className={classes.editIcon} />,
         tooltip: t(T_KEYS.ACTION_DELETE),
         id: 'deleteAsset',
@@ -294,6 +300,48 @@ const JansAssetListPage: React.FC = () => {
     toggle,
     classes,
   ])
+
+  const detailLabelStyle = useMemo(
+    () => ({ color: themeColors.fontColor }),
+    [themeColors.fontColor],
+  )
+
+  const renderExpandedRow = useCallback(
+    (row: Document) => (
+      <GluuDetailGrid
+        fields={[
+          { label: T_KEYS.FIELD_INUM, value: displayOrDash(row.inum), doc_entry: 'inum' },
+          {
+            label: T_KEYS.FIELD_FILE_PATH,
+            value: displayOrDash(row.filePath),
+            doc_entry: 'filePath',
+          },
+          {
+            label: T_KEYS.FIELD_JANS_SERVICE,
+            value: displayOrDash(row.service),
+            doc_entry: 'jansService',
+          },
+          { label: T_KEYS.FIELD_LEVEL, value: displayOrDash(row.level), doc_entry: 'level' },
+          {
+            label: T_KEYS.FIELD_REVISION,
+            value: displayOrDash(row.revision),
+            doc_entry: 'revision',
+          },
+          {
+            label: T_KEYS.FIELD_CREATION_DATE,
+            doc_entry: 'creationDate',
+            value: displayOrDash(
+              row.creationDate ? formatDate(row.creationDate, 'YYYY-MM-DD HH:mm:ss') : '',
+            ),
+          },
+        ]}
+        labelStyle={detailLabelStyle}
+        defaultDocCategory={ASSET}
+        layout="column"
+      />
+    ),
+    [detailLabelStyle],
+  )
 
   const pagination: PaginationConfig = useMemo(
     () => ({
@@ -350,6 +398,8 @@ const JansAssetListPage: React.FC = () => {
               columns={columns}
               data={assets}
               loading={false}
+              expandable
+              renderExpandedRow={renderExpandedRow}
               pagination={pagination}
               onPagingSizeSync={onPagingSizeSync}
               actions={actions}

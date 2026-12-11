@@ -92,6 +92,8 @@ jest.mock('@/helpers/navigation', () => ({
   ROUTES: {
     AUTH_SERVER_AUTHN: '/auth-server/authn',
     AUTH_SERVER_AUTHN_EDIT: jest.fn((id: string) => `/auth-server/authn/edit/${id}`),
+    AUTH_SERVER_AUTHN_VIEW: jest.fn((id: string) => `/auth-server/authn/view/${id}`),
+    AUTH_SERVER_AUTHN_VIEW_TEMPLATE: '/auth-server/authn/view/:id',
   },
 }))
 

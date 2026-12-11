@@ -6,7 +6,7 @@ import { buildPayload } from 'Utils/auditAction'
 import { usePermission } from '@/cedarling/hooks/usePermission'
 import { Add, Edit, VisibilityOutlined, DeleteOutlined } from '@/components/icons'
 import GluuDialog from 'Routes/Apps/Gluu/GluuDialog'
-import { GluuTable } from '@/components/GluuTable'
+import { GluuTable, ROW_ACTION_KIND } from '@/components/GluuTable'
 import { GluuSearchToolbar } from '@/components/GluuSearchToolbar'
 import type { ColumnDef, ActionDef, PaginationConfig } from '@/components/GluuTable'
 import { adminUiFeatures } from '@/constants'
@@ -152,22 +152,25 @@ const WebsiteSsoIdentityBrokeringList = React.memo(() => {
 
   const actions: ActionDef<IdentityProvider>[] = useMemo(() => {
     const list: ActionDef<IdentityProvider>[] = []
-    if (canWriteIdentities) {
-      list.push({
-        icon: <Edit className={classes.editIcon} />,
-        tooltip: t('titles.edit_identity_provider'),
-        onClick: (row) => handleGoToEditPage(row),
-      })
-    }
     if (canReadIdentities) {
       list.push({
+        kind: ROW_ACTION_KIND.VIEW,
         icon: <VisibilityOutlined className={classes.viewIcon} />,
         tooltip: t('titles.view_identity_provider'),
         onClick: (row) => handleGoToEditPage(row, true),
       })
     }
+    if (canWriteIdentities) {
+      list.push({
+        kind: ROW_ACTION_KIND.EDIT,
+        icon: <Edit className={classes.editIcon} />,
+        tooltip: t('titles.edit_identity_provider'),
+        onClick: (row) => handleGoToEditPage(row),
+      })
+    }
     if (canDeleteIdentities) {
       list.push({
+        kind: ROW_ACTION_KIND.DELETE,
         icon: <DeleteOutlined className={classes.deleteIcon} />,
         tooltip: t('titles.delete_identity_provider'),
         onClick: handleDelete,

@@ -3,7 +3,7 @@ import { Add, DeleteOutlined, Edit, VisibilityOutlined } from '@/components/icon
 import { useAppDispatch } from '@/redux/hooks'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { GluuBadge } from '@/components/GluuBadge'
-import { GluuTable, COLUMN_WIDTHS } from '@/components/GluuTable'
+import { GluuTable, COLUMN_WIDTHS, ROW_ACTION_KIND } from '@/components/GluuTable'
 import { GluuSearchToolbar } from '@/components/GluuSearchToolbar'
 import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 import GluuViewWrapper from 'Routes/Apps/Gluu/GluuViewWrapper'
@@ -24,7 +24,7 @@ import { useCustomScriptsByType, useDeleteCustomScript, useCustomScriptTypes } f
 import { useStyles } from './styles/CustomScriptListPage.style'
 import { SCRIPT } from 'Utils/ApiResources'
 import type { CustomScript } from 'JansConfigApi'
-import type { ColumnDef, PaginationConfig } from '@/components/GluuTable'
+import type { ColumnDef, PaginationConfig, ActionDef } from '@/components/GluuTable'
 import type { FilterDef } from '@/components/GluuSearchToolbar/types'
 import type { ScriptError, DisplayValue } from './types/customScript'
 import useMediaQuery from '@mui/material/useMediaQuery'
@@ -326,14 +326,10 @@ const CustomScriptListPage: React.FC = () => {
   )
 
   const actions = useMemo(() => {
-    const list: Array<{
-      icon: React.ReactNode
-      tooltip: string
-      id?: string
-      onClick: (row: ScriptTableRow) => void
-    }> = []
+    const list: ActionDef<ScriptTableRow>[] = []
 
-    const viewAction = {
+    const viewAction: ActionDef<ScriptTableRow> = {
+      kind: ROW_ACTION_KIND.VIEW,
       icon: <VisibilityOutlined className={classes.viewIcon} />,
       tooltip: t('messages.view_script_details'),
       id: 'viewScript',
@@ -347,6 +343,7 @@ const CustomScriptListPage: React.FC = () => {
 
     if (canWrite) {
       list.push({
+        kind: ROW_ACTION_KIND.EDIT,
         icon: <Edit className={classes.editIcon} />,
         tooltip: t('messages.edit_script'),
         id: 'editScript',
@@ -358,6 +355,7 @@ const CustomScriptListPage: React.FC = () => {
     }
     if (canDelete) {
       list.push({
+        kind: ROW_ACTION_KIND.DELETE,
         icon: <DeleteOutlined className={classes.deleteIcon} />,
         tooltip: t('messages.delete_script'),
         id: 'deleteScript',

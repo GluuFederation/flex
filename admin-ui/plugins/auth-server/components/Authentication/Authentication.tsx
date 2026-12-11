@@ -1,4 +1,4 @@
-import { type ReactElement, useMemo, useState, useCallback, useRef, useEffect } from 'react'
+import { type ReactElement, useMemo, useState, useCallback, useRef } from 'react'
 import { Add } from '@/components/icons'
 import { useTranslation } from 'react-i18next'
 import GluuTabs from 'Routes/Apps/Gluu/GluuTabs'
@@ -23,7 +23,8 @@ import type { AuthnLocationState, TabName } from './types'
 const Authentication = (): ReactElement => {
   const { t } = useTranslation()
   const location = useLocation()
-  const defaultTab = getTabIndex((location.state as AuthnLocationState | null)?.authnTab)
+  const requestedTab = (location.state as AuthnLocationState | null)?.authnTab
+  const defaultTab = requestedTab ? getTabIndex(requestedTab) : undefined
 
   const { state: themeState } = useTheme()
   const { themeColors, isDark } = useMemo(
@@ -36,12 +37,9 @@ const Authentication = (): ReactElement => {
   const { classes } = useStyles({ isDark, themeColors })
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
 
-  const [activeTab, setActiveTab] = useState(defaultTab)
+  const [activeTab, setActiveTab] = useState(defaultTab ?? 0)
   const [canEditAliases, setCanEditAliases] = useState(false)
 
-  useEffect(() => {
-    setActiveTab(defaultTab)
-  }, [defaultTab])
   const aliasAddHandlerRef = useRef<(() => void) | null>(null)
 
   const handleRegisterAliasAdd = useCallback((fn: () => void) => {
@@ -117,7 +115,7 @@ const Authentication = (): ReactElement => {
       <div className={classes.formCard}>
         <div className={classes.content}>
           <GluuTabs
-            key={defaultTab}
+            key={defaultTab ?? 'saved'}
             tabNames={tabNames}
             tabToShow={tabToShow}
             withNavigation={true}

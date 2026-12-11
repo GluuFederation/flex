@@ -91,8 +91,8 @@ export const useStyles = (params: { isDark: boolean; themeColors: ThemeConfig })
           borderColor: 'transparent',
         },
         openid: {
-          backgroundColor: themeColors.badges.filledBadgeBg,
-          textColor: themeColors.badges.filledBadgeText,
+          backgroundColor: customColors.chartBlue,
+          textColor: customColors.white,
           borderColor: 'transparent',
         },
         dynamic: {
