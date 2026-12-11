@@ -24,6 +24,7 @@ const GluuInputRow = <T = Record<string, JsonValue>,>({
   rsize = 9,
   doc_category,
   disabled = false,
+  readOnly = false,
   showError = false,
   errorMessage = '',
   handleChange = null,
@@ -108,6 +109,8 @@ const GluuInputRow = <T = Record<string, JsonValue>,>({
   )
 
   const displayValue = value != null ? String(value) : ''
+  const isLocked = disabled || readOnly
+  const fieldPlaceholder = isLocked ? t('messages.no_data_available') : placeholder
 
   const sharedInputProps = useMemo(
     () => ({
@@ -120,7 +123,8 @@ const GluuInputRow = <T = Record<string, JsonValue>,>({
       onFocus,
       onKeyDown,
       disabled,
-      placeholder,
+      readOnly,
+      'placeholder': fieldPlaceholder,
       'className': inputClassName_,
     }),
     [
@@ -131,7 +135,8 @@ const GluuInputRow = <T = Record<string, JsonValue>,>({
       onFocus,
       onKeyDown,
       disabled,
-      placeholder,
+      readOnly,
+      fieldPlaceholder,
       inputClassName_,
     ],
   )
@@ -150,40 +155,41 @@ const GluuInputRow = <T = Record<string, JsonValue>,>({
         {type === 'number' ? (
           <div className={classes.numberWrapper}>
             <Input {...sharedInputProps} type="number" />
-            <div className={classes.numberStepper} aria-hidden>
-              <button
-                type="button"
-                className={classes.numberStepperBtn}
-                onClick={stepUp}
-                disabled={disabled}
-                tabIndex={-1}
-              >
-                <ChevronIcon width={16} height={16} direction="up" />
-              </button>
-              <button
-                type="button"
-                className={classes.numberStepperBtn}
-                onClick={stepDown}
-                disabled={disabled || Number.isNaN(numValue) || numValue <= 0}
-                tabIndex={-1}
-              >
-                <ChevronIcon width={16} height={16} direction="down" />
-              </button>
-            </div>
+            {!isLocked && (
+              <div className={classes.numberStepper} aria-hidden>
+                <button
+                  type="button"
+                  className={classes.numberStepperBtn}
+                  onClick={stepUp}
+                  tabIndex={-1}
+                >
+                  <ChevronIcon width={16} height={16} direction="up" />
+                </button>
+                <button
+                  type="button"
+                  className={classes.numberStepperBtn}
+                  onClick={stepDown}
+                  disabled={Number.isNaN(numValue) || numValue <= 0}
+                  tabIndex={-1}
+                >
+                  <ChevronIcon width={16} height={16} direction="down" />
+                </button>
+              </div>
+            )}
           </div>
         ) : type === 'password' ? (
           <div className={classes.passwordInputWrapper}>
             <Input {...sharedInputProps} type={(customType ?? 'password') as InputProps['type']} />
-            <button
-              type="button"
-              className={classes.passwordToggle}
-              onClick={setVisibility}
-              disabled={disabled && !allowPasswordToggleWhenDisabled}
-              aria-disabled={disabled && !allowPasswordToggleWhenDisabled}
-              aria-label={t(customType === 'text' ? 'password.hide' : 'password.show')}
-            >
-              {customType === 'text' ? <Visibility /> : <VisibilityOff />}
-            </button>
+            {(!disabled || allowPasswordToggleWhenDisabled) && (
+              <button
+                type="button"
+                className={classes.passwordToggle}
+                onClick={setVisibility}
+                aria-label={t(customType === 'text' ? 'password.hide' : 'password.show')}
+              >
+                {customType === 'text' ? <Visibility /> : <VisibilityOff />}
+              </button>
+            )}
           </div>
         ) : type === 'textarea' ? (
           <textarea
@@ -192,7 +198,8 @@ const GluuInputRow = <T = Record<string, JsonValue>,>({
             name={name}
             value={displayValue}
             disabled={disabled}
-            placeholder={placeholder}
+            readOnly={readOnly}
+            placeholder={fieldPlaceholder}
             className={cx('form-control', inputClassName_)}
             rows={rows}
             cols={cols}

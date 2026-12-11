@@ -9,6 +9,11 @@ import {
 } from '@/constants'
 import { fontFamily, fontSizes, fontWeights, letterSpacing, lineHeights } from '@/styles/fonts'
 import applicationStyle from './applicationStyle'
+import {
+  createReadOnlyEmptyTextStyles,
+  createReadOnlyPillBoxStyles,
+  readOnlyPillStyles,
+} from '@/styles/formStyles'
 
 interface GluuAutocompleteStyleParams {
   themeColors: ThemeConfig
@@ -55,6 +60,12 @@ export const useStyles = makeStyles<GluuAutocompleteStyleParams>()((
       padding: 16,
       boxSizing: 'border-box',
     },
+    readOnlyBox: createReadOnlyPillBoxStyles({
+      inputBg: surfaceColor ?? formInputColor,
+      inputBorderColor,
+    }),
+    readOnlyPill: readOnlyPillStyles,
+    readOnlyEmpty: createReadOnlyEmptyTextStyles(themeColors.fontColor),
     plain: {
       display: 'flex',
       flexDirection: 'column',

@@ -51,6 +51,7 @@ const LoggingPage = (): React.ReactElement => {
   const { canRead: canReadLogging, canWrite: canWriteLogging } = usePermission(LOGGING_RESOURCE_ID)
   const { navigateBack } = useAppNavigation()
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
+  const readOnly = isMobile || !canWriteLogging
 
   const { data: logging, isLoading: queryLoading } = useLoggingConfig()
   const updateLoggingMutation = useUpdateLoggingConfig()
@@ -209,7 +210,7 @@ const LoggingPage = (): React.ReactElement => {
                           required
                           showError={!!formik.errors.loggingLevel}
                           errorMessage={formik.errors.loggingLevel as string | undefined}
-                          disabled={isMobile}
+                          disabled={readOnly}
                         />
                       </div>
                       <div className={classes.fieldItem}>
@@ -226,7 +227,7 @@ const LoggingPage = (): React.ReactElement => {
                           required
                           showError={!!formik.errors.loggingLayout}
                           errorMessage={formik.errors.loggingLayout as string | undefined}
-                          disabled={isMobile}
+                          disabled={readOnly}
                         />
                       </div>
                       <div className={classes.fieldItem}>
@@ -242,7 +243,7 @@ const LoggingPage = (): React.ReactElement => {
                           doc_category={JSON_CONFIG}
                           formik={formik}
                           isDark={isDark}
-                          disabled={isMobile}
+                          disabled={readOnly}
                         />
                       </div>
                       <div className={classes.fieldItem}>
@@ -258,7 +259,7 @@ const LoggingPage = (): React.ReactElement => {
                           value={formik.values.disableJdkLogger}
                           formik={formik}
                           isDark={isDark}
-                          disabled={isMobile}
+                          disabled={readOnly}
                         />
                       </div>
                       <div className={classes.fieldItem}>
@@ -274,7 +275,7 @@ const LoggingPage = (): React.ReactElement => {
                           value={formik.values.enabledOAuthAuditLogging}
                           formik={formik}
                           isDark={isDark}
-                          disabled={isMobile}
+                          disabled={readOnly}
                         />
                       </div>
                     </div>
@@ -284,10 +285,10 @@ const LoggingPage = (): React.ReactElement => {
                     showBack
                     onBack={handleBack}
                     backButtonLabel={t('actions.back')}
-                    showCancel={canWriteLogging && !isMobile}
+                    showCancel={!readOnly}
                     onCancel={() => formik.resetForm()}
                     disableCancel={!formik.dirty}
-                    showApply={canWriteLogging && !isMobile}
+                    showApply={!readOnly}
                     onApply={formik.handleSubmit}
                     disableApply={!formik.isValid || !formik.dirty}
                     applyButtonType="button"

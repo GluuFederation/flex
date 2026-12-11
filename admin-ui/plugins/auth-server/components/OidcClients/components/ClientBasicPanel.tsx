@@ -425,7 +425,7 @@ const ClientBasicPanel = ({
     responseTypes: (
       <div className={classes.fieldItem}>
         <div className={classes.outerLabel}>{t('fields.response_types')}:</div>
-        <div className={classes.scopeCard}>
+        <div className={viewOnly ? undefined : classes.scopeCard}>
           <GluuAutocomplete
             name="responseTypes"
             label={t('fields.response_types')}
@@ -449,7 +449,7 @@ const ClientBasicPanel = ({
     grantTypes: (
       <div className={classes.fieldItem}>
         <div className={classes.outerLabel}>{t('fields.grant_types')}:</div>
-        <div className={classes.scopeCard}>
+        <div className={viewOnly ? undefined : classes.scopeCard}>
           <GluuAutocomplete
             name="grantTypes"
             label={t('fields.grant_types')}
@@ -547,7 +547,7 @@ const ClientBasicPanel = ({
     scopes: (
       <div className={classes.fieldItem}>
         <div className={classes.outerLabel}>{t('fields.scopes')}:</div>
-        <div className={classes.scopeCard}>
+        <div className={viewOnly ? undefined : classes.scopeCard}>
           <GluuAutocomplete
             name="scopes"
             label={t('fields.scopes')}

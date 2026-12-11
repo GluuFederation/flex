@@ -164,7 +164,7 @@ export const useStyles = makeStyles<FidoConfigStylesParams>()((
         backgroundColor: `${formInputBg} !important`,
         border: `1px solid ${inputBorderColor} !important`,
         color: `${themeColors.fontColor} !important`,
-        opacity: OPACITY.DISABLED,
+        opacity: OPACITY.FULL,
         cursor: 'not-allowed',
       },
       [`@media ${MOBILE_MEDIA_QUERY}`]: {

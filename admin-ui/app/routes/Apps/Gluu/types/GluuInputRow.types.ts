@@ -15,6 +15,7 @@ export type GluuInputRowProps<T = Record<string, JsonValue>> = {
   rsize?: number
   doc_category?: string
   disabled?: boolean
+  readOnly?: boolean
   showError?: boolean
   errorMessage?: string
   handleChange?:

@@ -146,6 +146,11 @@ describe('GluuInputEditor', () => {
     expect(await getEditor()).toHaveAttribute('readonly')
   })
 
+  it('shows No data available instead of the placeholder when readOnly', async () => {
+    renderEditor(baseProps({ value: undefined, readOnly: true, placeholder: 'Type here' }))
+    expect(await getEditor()).toHaveAttribute('placeholder', 'No data available')
+  })
+
   it('passes the placeholder through to the editor', async () => {
     renderEditor(baseProps({ value: undefined, placeholder: 'Type here' }))
     expect(await screen.findByPlaceholderText('Type here')).toBeInTheDocument()

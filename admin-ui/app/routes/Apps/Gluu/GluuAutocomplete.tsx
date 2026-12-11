@@ -6,6 +6,9 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import { MOBILE_MEDIA_QUERY } from '@/constants'
 import { Check as CheckIcon, Close as CloseIcon, HelpOutline } from '@/components/icons'
 import { ChevronIcon } from '@/components/SVG'
+import { Col, FormGroup } from 'Components'
+import { GluuBadge } from '@/components/GluuBadge'
+import GluuLabel from './GluuLabel'
 import GluuTooltip from './GluuTooltip'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
@@ -62,7 +65,7 @@ const GluuAutocomplete = ({
   const selectedTheme = themeState?.theme ?? DEFAULT_THEME
   const themeColors = React.useMemo(() => getThemeColor(selectedTheme), [selectedTheme])
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
-  const hideControls = viewOnly || isMobile
+  const hideControls = viewOnly || disabled || isMobile
   const { classes } = useStyles({
     themeColors,
     allowCustom,
@@ -181,6 +184,47 @@ const GluuAutocomplete = ({
     },
     [allowCustom, selectedItems, getDisplayLabel],
   )
+
+  if (viewOnly) {
+    return (
+      <FormGroup row>
+        {!hideLabel && (
+          <GluuLabel
+            label={label}
+            size={12}
+            required={required}
+            doc_category={doc_category}
+            doc_entry={docEntry}
+            isDirect={isDirect}
+          />
+        )}
+        <Col sm={12}>
+          <div className={classes.readOnlyBox}>
+            {selectedItems.length === 0 && (
+              <GluuText variant="span" className={classes.readOnlyEmpty} disableThemeColor>
+                {t('messages.no_data_available')}
+              </GluuText>
+            )}
+            {selectedItems.map((item) => (
+              <GluuBadge
+                key={item}
+                size="md"
+                pill
+                wrap
+                backgroundColor={themeColors.badges.filledBadgeBg}
+                textColor={themeColors.badges.filledBadgeText}
+                borderColor="transparent"
+                className={classes.readOnlyPill}
+                title={getDisplayLabel(item)}
+              >
+                {getDisplayLabel(item)}
+              </GluuBadge>
+            ))}
+          </div>
+        </Col>
+      </FormGroup>
+    )
+  }
 
   const content = (
     <div className={withWrapper ? classes.card : classes.plain}>

@@ -1,4 +1,5 @@
 import React, { useState, use, useCallback, useEffect, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check, Close } from '@/components/icons'
 import { OPACITY } from '@/constants'
 import GluuLabel from './GluuLabel'
@@ -33,6 +34,7 @@ const GluuInlineInput = ({
   placeholder,
 }: GluuInlineInputProps) => {
   const { classes } = useStyles()
+  const { t } = useTranslation()
   const theme = use(ThemeContext) as ThemeContextValue
   const selectedTheme = theme.state.theme
   const [show, setShow] = useState(false)
@@ -168,7 +170,7 @@ const GluuInlineInput = ({
                 onChange={onValueChanged}
                 disabled={disabled}
                 style={disabledStyle}
-                placeholder={placeholder}
+                placeholder={disabled ? t('messages.no_data_available') : placeholder}
               />
             )}
             {isBoolean && (

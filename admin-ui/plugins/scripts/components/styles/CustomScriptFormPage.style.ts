@@ -11,6 +11,7 @@ import {
 } from '@/constants'
 import { fontFamily, fontWeights, fontSizes, lineHeights } from '@/styles/fonts'
 import { createFormCardStyles } from '@/styles/formStyles'
+import { createEmptyReadOnlyTextStyles } from '@/styles/disabledFieldStyles'
 import { getDynamicListStyles } from '@/styles/dynamicListStyles'
 import type { ThemeConfig } from '@/context/theme/config'
 import customColors, { getLoadingOverlayRgba } from '@/customColors'
@@ -367,6 +368,7 @@ export const useStyles = makeStyles<CustomScriptFormPageStylesParams>()((
         color: `${themeColors.fontColor} !important`,
         opacity: OPACITY.FULL,
       },
+      '&&:disabled::placeholder': createEmptyReadOnlyTextStyles(themeColors.fontColor),
     },
     propsActionBtn: dl.listActionBtn,
     editorTheme: {

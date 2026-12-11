@@ -11,12 +11,12 @@ import {
 } from '@/constants'
 import { fontSizes, fontWeights } from '@/styles/fonts'
 import { getCardBorderStyle } from '@/styles/cardBorderStyles'
+import { createEmptyReadOnlyTextStyles } from '@/styles/disabledFieldStyles'
 import {
   createFormGroupOverrides,
   createFormLabelStyles,
   createFormInputStyles,
   createFormInputFocusStyles,
-  createFormInputPlaceholderStyles,
   createInfoAlertStyles,
 } from '@/styles/formStyles'
 
@@ -126,9 +126,7 @@ export const useStyles = makeStyles<StyleProps>()((theme: Theme, { isDark, theme
         {
           ...createFormInputFocusStyles(inputColors),
         },
-      '& input::placeholder, & textarea::placeholder': {
-        ...createFormInputPlaceholderStyles(textMuted),
-      },
+      '& input::placeholder, & textarea::placeholder': createEmptyReadOnlyTextStyles(fontColor),
     },
     fieldsGrid: {
       display: 'grid',

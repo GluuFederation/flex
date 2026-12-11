@@ -192,6 +192,13 @@ describe('ArchiveExplorerPage', () => {
     expect(screen.queryByRole('button', { name: 'Download' })).not.toBeInTheDocument()
   })
 
+  it('hides the edit action while the store is still loading', () => {
+    mockGetPolicyStore.mockReturnValue({ data: undefined, isLoading: true })
+    render(<ArchiveExplorerPage />, { wrapper: Wrapper })
+
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+  })
+
   it('hides the edit action for an active store', async () => {
     render(<ArchiveExplorerPage />, { wrapper: Wrapper })
 

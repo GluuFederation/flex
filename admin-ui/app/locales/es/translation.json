@@ -210,7 +210,6 @@
     "kc_problem_count": "Número de Problemas en Keycloak Link",
     "update_method": "Método de Actualización",
     "unnamed_key": "Clave sin nombre",
-    "no_value": "Sin valor",
     "released_attributes": "Atributos Publicados",
     "jans_assertion_consumer_service_get_url": "URL GET de Jans Assertion Consumer Service",
     "jans_assertion_consumer_service_post_url": "URL POST de Jans Assertion Consumer Service",
@@ -1278,7 +1277,6 @@
     "error_adding_mapping": "Error al agregar el mapeo",
     "error_loading_mapping": "Error al cargar los mapeos de roles y permisos",
     "no_role_mappings_found": "No se encontraron mapeos de roles",
-    "no_custom_parameters": "Sin parámetros personalizados",
     "permissions_count_one": "{{count}} permiso",
     "permissions_count_other": "{{count}} permisos",
     "no_permissions_assigned": "No hay permisos asignados",
@@ -1377,7 +1375,6 @@
     "lock_trace_domain_id_invalid": "Use de 1 a 64 letras, dígitos, puntos, guiones bajos, dos puntos o guiones",
     "lock_no_policy_sources": "No hay fuentes de políticas configuradas",
     "lock_no_client_bindings": "No hay vínculos de cliente configurados",
-    "no_associated_clients": "No hay clientes asociados a este scope",
     "no_creator": "No hay creador registrado",
     "license_expiry_warning_one": "Su licencia de Admin UI vence el {{date}} (queda {{count}} día). Contacte al equipo de ventas de Gluu en <0>{{email}}</0> para renovar su suscripción.",
     "license_expiry_warning_other": "Su licencia de Admin UI vence el {{date}} (quedan {{count}} días). Contacte al equipo de ventas de Gluu en <0>{{email}}</0> para renovar su suscripción."

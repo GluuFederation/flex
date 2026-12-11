@@ -69,7 +69,8 @@ it('Should render the License details page properly', () => {
   expect(screen.getByText(/Product Name/)).toBeInTheDocument()
   expect(screen.getByText(/License Type/)).toBeInTheDocument()
   expect(screen.getByText(/License Key/)).toBeInTheDocument()
-  expect(screen.getByText(key)).toBeInTheDocument()
+  expect(screen.getByDisplayValue(key)).toBeEnabled()
+  expect(screen.getByDisplayValue(key)).toHaveAttribute('readonly')
 })
 
 it('does not show the fields the new license API no longer returns', () => {
@@ -77,4 +78,10 @@ it('does not show the fields the new license API no longer returns', () => {
   expect(screen.queryByText(/product ?code/i)).not.toBeInTheDocument()
   expect(screen.queryByText(/customer ?(email|name)/i)).not.toBeInTheDocument()
   expect(screen.queryByText(/company ?name/i)).not.toBeInTheDocument()
+})
+
+it('shows a Back button and the Reset License action in the footer', () => {
+  render(<LicenseDetailsPage />, { wrapper: Wrapper })
+  expect(screen.getByRole('button', { name: /back/i })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /reset license/i })).toBeEnabled()
 })

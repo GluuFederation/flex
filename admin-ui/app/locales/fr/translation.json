@@ -326,7 +326,6 @@
     "kc_problem_count": "Nombre de problèmes du lien Keycloak",
     "update_method": "Méthode de mise à jour",
     "unnamed_key": "Clé sans nom",
-    "no_value": "Aucune valeur",
     "sessionTimeoutInMins": "Délai d'expiration de la session de l'interface administrateur (en minutes)",
     "gluuFlexVersion": "Version Gluu Flex",
     "adminui_default_acr": "Méthode d'authentification de l'interface administrateur (ACR)",
@@ -1223,7 +1222,6 @@
     "error_adding_mapping": "Échec de l'ajout du mappage",
     "error_loading_mapping": "Échec du chargement des mappages rôle-permission",
     "no_role_mappings_found": "Aucun mappage de rôles trouvé",
-    "no_custom_parameters": "Aucun paramètre personnalisé",
     "permissions_count_one": "{{count}} permission",
     "permissions_count_other": "{{count}} permissions",
     "no_permissions_assigned": "Aucune permission attribuée",
@@ -1379,7 +1377,6 @@
     "lock_trace_domain_id_invalid": "Utilisez de 1 à 64 lettres, chiffres, points, tirets bas, deux-points ou tirets",
     "lock_no_policy_sources": "Aucune source de politiques configurée",
     "lock_no_client_bindings": "Aucune liaison client configurée",
-    "no_associated_clients": "Aucun client n'est associé à ce scope",
     "no_creator": "Aucun créateur enregistré",
     "license_expiry_warning_one": "Votre licence Admin UI expire le {{date}} ({{count}} jour restant). Contactez l’équipe commerciale de Gluu à <0>{{email}}</0> pour renouveler votre abonnement.",
     "license_expiry_warning_other": "Votre licence Admin UI expire le {{date}} ({{count}} jours restants). Contactez l’équipe commerciale de Gluu à <0>{{email}}</0> pour renouveler votre abonnement."

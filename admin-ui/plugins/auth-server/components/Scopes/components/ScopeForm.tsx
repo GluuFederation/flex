@@ -194,7 +194,7 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
                     className={classes.associatedClientsEmpty}
                     disableThemeColor
                   >
-                    {t('messages.no_associated_clients')}
+                    {t('messages.no_data_available')}
                   </GluuText>
                 ) : (
                   client.map((item) => (
@@ -210,6 +210,7 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
                       <GluuBadge
                         size="md"
                         pill
+                        wrap
                         backgroundColor={themeColors.badges.filledBadgeBg}
                         textColor={themeColors.badges.filledBadgeText}
                         borderColor="transparent"
@@ -647,8 +648,7 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
                       doc_category={SCOPE}
                       doc_entry="umaAuthorizationPolicies"
                       helperText={t('placeholders.typeahead_holder_message')}
-                      disabled={isExistingScope}
-                      viewOnly={viewOnly}
+                      viewOnly={viewOnly || isExistingScope}
                     />
                     {formikProps.errors.umaAuthorizationPolicies &&
                       formikProps.touched.umaAuthorizationPolicies && (

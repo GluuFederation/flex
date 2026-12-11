@@ -72,7 +72,9 @@ const GluuRemovableInputRow = <TValues extends FormikValues = FormikValues>({
             formik.setFieldValue(name, e.target.checked)
           }}
         />
-        {!hideRemoveButton && <div className={classes.booleanRemoveWrapper}>{removeButton}</div>}
+        {!hideRemoveButton && !disabled && (
+          <div className={classes.booleanRemoveWrapper}>{removeButton}</div>
+        )}
       </div>
     )
   }
@@ -104,7 +106,7 @@ const GluuRemovableInputRow = <TValues extends FormikValues = FormikValues>({
             formik.handleChange(e)
           }}
         />
-        {!hideRemoveButton && removeButton}
+        {!hideRemoveButton && !disabled && removeButton}
       </div>
     </div>
   )

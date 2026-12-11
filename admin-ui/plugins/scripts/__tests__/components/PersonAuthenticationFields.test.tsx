@@ -13,6 +13,15 @@ jest.mock('Routes/Apps/Gluu/GluuLabel', () => ({
   default: ({ label }: { label: string }) => <span data-testid="gluu-label">{label}</span>,
 }))
 
+jest.mock('Routes/Apps/Gluu/GluuAutocomplete', () => ({
+  __esModule: true,
+  default: ({ value, viewOnly }: { value: string[]; viewOnly?: boolean }) => (
+    <div data-testid="saml-acrs" data-view-only={String(viewOnly)}>
+      {value.join(',')}
+    </div>
+  ),
+}))
+
 type SelectRowProps = {
   value: string
   values: Array<{ value: string; label: string }>
@@ -103,12 +112,17 @@ describe('PersonAuthenticationFields', () => {
     expect(setFieldValue).toHaveBeenCalledWith('aliases', [])
   })
 
-  it('does not toggle aliases when viewOnly is set', () => {
-    const setFieldValue = jest.fn()
-    const formik = baseFormik({ setFieldValue })
+  it('shows only the selected ACRs in a read-only box when viewOnly is set', () => {
+    const formik = baseFormik({
+      values: {
+        aliases: [SAML_ACRS_OPTIONS[0]],
+        moduleProperties: [],
+      } as Partial<FormValues> as FormValues,
+    })
     setup({ formik, viewOnly: true })
-    fireEvent.mouseDown(screen.getByText(SAML_ACRS_OPTIONS[0]))
-    expect(setFieldValue).not.toHaveBeenCalled()
+    expect(screen.getByTestId('saml-acrs')).toHaveTextContent(SAML_ACRS_OPTIONS[0])
+    expect(screen.getByTestId('saml-acrs')).toHaveAttribute('data-view-only', 'true')
+    expect(screen.queryByText(SAML_ACRS_OPTIONS[1])).not.toBeInTheDocument()
   })
 
   it('forwards the selected usage type to usageTypeChange', () => {

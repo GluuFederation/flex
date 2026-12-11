@@ -28,7 +28,7 @@ const GluuRemovableSelectRow = ({
   const { t } = useTranslation()
   const { state: themeState } = useTheme()
   const themeColors = useMemo(() => getThemeColor(themeState.theme), [themeState.theme])
-  const { classes } = useStyles()
+  const { classes } = useStyles({ themeColors })
 
   return (
     <div>
@@ -56,7 +56,9 @@ const GluuRemovableSelectRow = ({
               formik.handleChange(e)
             }}
           >
-            <option value="">{t('actions.choose')}...</option>
+            <option value="">
+              {disabled ? t('messages.no_data_available') : `${t('actions.choose')}...`}
+            </option>
             {values.map((item) => (
               <option value={item.cca2} key={item.cca2}>
                 {item.name}
@@ -64,7 +66,7 @@ const GluuRemovableSelectRow = ({
             ))}
           </CustomInput>
         </InputGroup>
-        {!hideRemoveButton && (
+        {!hideRemoveButton && !disabled && (
           <button
             type="button"
             aria-label={t('actions.remove')}

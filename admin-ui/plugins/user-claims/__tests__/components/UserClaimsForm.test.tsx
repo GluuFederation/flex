@@ -303,6 +303,16 @@ describe('UserClaimsForm', () => {
       expect(screen.queryByText(/Cancel/i)).not.toBeInTheDocument()
     })
 
+    it('shows Edit, View and Usage Type as read-only values without search inputs', async () => {
+      render(
+        <UserClaimsForm item={item} customOnSubmit={handleSubmit} hideButtons={hideButtons} />,
+        { wrapper: Wrapper },
+      )
+      await screen.findByTestId('name')
+      expect(screen.queryByPlaceholderText('Search Here')).not.toBeInTheDocument()
+      expect(screen.getAllByText('Admin')).toHaveLength(2)
+    })
+
     it('disables the Name input', async () => {
       render(
         <UserClaimsForm item={item} customOnSubmit={handleSubmit} hideButtons={hideButtons} />,

@@ -1,4 +1,5 @@
 import React, { lazy, Suspense } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Col, FormGroup } from 'Components'
 import GluuLabel from '../Gluu/GluuLabel'
 import { useStyles } from './styles/GluuInputEditor.style'
@@ -27,6 +28,7 @@ const GluuInputEditor = <T extends object>({
   width = '100%',
   isDark,
 }: GluuInputEditorProps<T>): React.ReactElement => {
+  const { t } = useTranslation()
   const { classes } = useStyles()
   const aceTheme = theme ?? (isDark ? 'monokai' : 'xcode')
 
@@ -59,7 +61,7 @@ const GluuInputEditor = <T extends object>({
             value={value}
             readOnly={readOnly}
             theme={aceTheme}
-            placeholder={placeholder}
+            placeholder={readOnly ? t('messages.no_data_available') : placeholder}
             onCursorChange={onCursorChange}
             width={width}
             onChange={handleChange}

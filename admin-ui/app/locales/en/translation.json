@@ -211,7 +211,6 @@
     "kc_problem_count": "Keycloak Link Problem Count",
     "update_method": "Update Method",
     "unnamed_key": "Unnamed Key",
-    "no_value": "No value",
     "released_attributes": "Released Attributes",
     "jans_assertion_consumer_service_get_url": "Jans Assertion Consumer Service GET URL",
     "jans_assertion_consumer_service_post_url": "Jans Assertion Consumer Service POST URL",
@@ -1281,7 +1280,6 @@
     "error_adding_mapping": "Failed to add mapping",
     "error_loading_mapping": "Failed to load role-permission mappings",
     "no_role_mappings_found": "No role mappings found",
-    "no_custom_parameters": "No custom parameters",
     "permissions_count_one": "{{count}} permission",
     "permissions_count_other": "{{count}} permissions",
     "no_permissions_assigned": "No permissions assigned",
@@ -1377,7 +1375,6 @@
     "lock_trace_domain_id_invalid": "Use 1–64 letters, digits, dots, underscores, colons or hyphens",
     "lock_no_policy_sources": "No policy sources configured",
     "lock_no_client_bindings": "No client bindings configured",
-    "no_associated_clients": "No clients are associated with this scope",
     "no_creator": "No creator recorded",
     "license_expiry_warning_one": "Your Admin UI license expires on {{date}} ({{count}} day left). Please contact the Gluu sales team at <0>{{email}}</0> to renew your license subscription.",
     "license_expiry_warning_other": "Your Admin UI license expires on {{date}} ({{count}} days left). Please contact the Gluu sales team at <0>{{email}}</0> to renew your license subscription."

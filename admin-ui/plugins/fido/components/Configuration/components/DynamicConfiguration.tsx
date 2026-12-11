@@ -10,6 +10,7 @@ import GluuToggleRow from 'Routes/Apps/Gluu/GluuToggleRow'
 import GluuWebhookCommitDialog from 'Routes/Apps/Gluu/GluuWebhookCommitDialog'
 import GluuThemeFormFooter from 'Routes/Apps/Gluu/GluuThemeFormFooter'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
+import GluuNoDataText from 'Routes/Apps/Gluu/GluuNoDataText'
 import { GluuButton } from '@/components/GluuButton'
 import { getFieldPlaceholder } from '@/utils/placeholderUtils'
 import { adminUiFeatures, MOBILE_MEDIA_QUERY } from '@/constants'
@@ -168,7 +169,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               required
               showError={!!formik.errors.issuer}
               errorMessage={formik.errors.issuer}
@@ -185,7 +186,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               required
               showError={!!formik.errors.baseEndpoint}
               errorMessage={formik.errors.baseEndpoint}
@@ -202,7 +203,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               showError={!!formik.errors.cleanServiceInterval}
               errorMessage={formik.errors.cleanServiceInterval}
               type="number"
@@ -219,7 +220,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               showError={!!formik.errors.cleanServiceBatchChunkSize}
               errorMessage={formik.errors.cleanServiceBatchChunkSize}
               type="number"
@@ -236,7 +237,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               showError={!!formik.errors.loggingLayout}
               errorMessage={formik.errors.loggingLayout}
               placeholder={getFieldPlaceholder(t, fidoConstants.LABELS.LOGGING_LAYOUT)}
@@ -253,7 +254,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               showError={!!formik.errors.metricReporterInterval}
               errorMessage={formik.errors.metricReporterInterval}
               placeholder={getFieldPlaceholder(t, fidoConstants.LABELS.METRIC_REPORTER_INTERVAL)}
@@ -270,7 +271,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               showError={!!formik.errors.metricReporterKeepDataDays}
               errorMessage={formik.errors.metricReporterKeepDataDays}
               placeholder={getFieldPlaceholder(
@@ -290,7 +291,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               showError={!!formik.errors.loggingLevel}
               errorMessage={formik.errors.loggingLevel}
             />
@@ -303,7 +304,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               formik={formik}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               doc_category={fidoConstants.DOC_CATEGORY}
             />
           </div>
@@ -315,7 +316,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               formik={formik}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               doc_category={fidoConstants.DOC_CATEGORY}
             />
           </div>
@@ -327,7 +328,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               formik={formik}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               doc_category={fidoConstants.DOC_CATEGORY}
             />
           </div>
@@ -339,7 +340,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               formik={formik}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               doc_category={fidoConstants.DOC_CATEGORY}
             />
           </div>
@@ -351,7 +352,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               formik={formik}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               doc_category={fidoConstants.DOC_CATEGORY}
             />
           </div>
@@ -363,7 +364,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               formik={formik}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               doc_category={fidoConstants.DOC_CATEGORY}
             />
           </div>
@@ -375,7 +376,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               formik={formik}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               doc_category={fidoConstants.DOC_CATEGORY}
             />
           </div>
@@ -390,7 +391,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               showError={!!formik.errors.fido2MetricsRetentionDays}
               errorMessage={formik.errors.fido2MetricsRetentionDays}
               placeholder={getFieldPlaceholder(
@@ -411,7 +412,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
                   {t(fidoConstants.LABELS.PERSON_CUSTOM_OBJECT_CLASSES)}
                 </span>
               </GluuText>
-              {!isMobile && (
+              {!isReadOnly && (
                 <GluuButton
                   type="button"
                   backgroundColor={themeColors.settings.addPropertyButton.bg}
@@ -425,6 +426,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
                   {t(fidoConstants.BUTTON_TEXT.ADD_CLASSES)}
                 </GluuButton>
               )}
+              {isReadOnly && !personCustomObjectClassList.length && <GluuNoDataText />}
             </div>
             <div className={classes.propsBody}>
               {personCustomObjectClassList.map((item, index) => (
@@ -434,11 +436,13 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                       changeObjectClass(index, e.target.value)
                     }
-                    placeholder={t('placeholders.value')}
+                    placeholder={t(
+                      isReadOnly ? 'messages.no_data_available' : 'placeholders.value',
+                    )}
                     className={classes.propsInput}
-                    disabled={isMobile}
+                    disabled={isReadOnly}
                   />
-                  {!isMobile && (
+                  {!isReadOnly && (
                     <GluuButton
                       type="button"
                       backgroundColor={themeColors.settings.removeButton.bg}
@@ -461,7 +465,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
 
       <GluuThemeFormFooter
         showBack
-        showCancel={!isMobile}
+        showCancel={!isReadOnly}
         showApply={!isReadOnly}
         onApply={() => {
           const ops = buildChangedFieldOperations(
