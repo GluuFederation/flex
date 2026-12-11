@@ -210,6 +210,7 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
                       <GluuBadge
                         size="md"
                         pill
+                        wrap
                         backgroundColor={themeColors.badges.filledBadgeBg}
                         textColor={themeColors.badges.filledBadgeText}
                         borderColor="transparent"

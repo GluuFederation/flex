@@ -1,6 +1,9 @@
 import { makeStyles } from 'tss-react/mui'
 import { OPACITY } from '@/constants'
-import { createDisabledInputStyles } from '@/styles/disabledFieldStyles'
+import {
+  createDisabledInputStyles,
+  createEmptyReadOnlyTextStyles,
+} from '@/styles/disabledFieldStyles'
 
 interface GluuInputRowStyleParams {
   errorColor: string
@@ -24,6 +27,7 @@ export const useStyles = makeStyles<GluuInputRowStyleParams>()((
         borderRadius: 'inherit',
       },
       '& input:disabled': createDisabledInputStyles(fontColor ?? 'inherit'),
+      '& input[readonly]::placeholder': createEmptyReadOnlyTextStyles(fontColor ?? 'inherit'),
       '& input:-webkit-autofill, & input:-webkit-autofill:hover, & input:-webkit-autofill:focus, & input:-webkit-autofill:active':
         {
           WebkitTextFillColor: fontColor ?? 'inherit',

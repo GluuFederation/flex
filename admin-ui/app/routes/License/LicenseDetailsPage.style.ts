@@ -1,11 +1,5 @@
 import { makeStyles } from 'tss-react/mui'
-import {
-  createMobilePageTitleStyle,
-  SPACING,
-  BORDER_RADIUS,
-  OPACITY,
-  MOBILE_MEDIA_QUERY,
-} from '@/constants'
+import { createMobilePageTitleStyle, SPACING, BORDER_RADIUS, MOBILE_MEDIA_QUERY } from '@/constants'
 import type { ThemeConfig } from '@/context/theme/config'
 import { fontFamily, fontWeights, fontSizes, lineHeights } from '@/styles/fonts'
 import { createFormCardStyles } from '@/styles/formStyles'
@@ -126,14 +120,6 @@ export const useStyles = makeStyles<StylesParams>()((theme, { themeColors, isDar
       },
       '& select, & .custom-select': {
         paddingRight: SELECT_ARROW_SPACE,
-      },
-      '& input:disabled, & select:disabled': {
-        backgroundColor: `${formInputBg} !important`,
-        border: `1px solid ${inputBorderColor} !important`,
-        color: `${themeColors.fontColor} !important`,
-        WebkitTextFillColor: `${themeColors.fontColor} !important`,
-        opacity: `${OPACITY.FULL} !important`,
-        cursor: 'not-allowed',
       },
     },
     card: {

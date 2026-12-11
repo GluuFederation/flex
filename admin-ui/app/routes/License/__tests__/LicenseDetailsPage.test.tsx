@@ -69,7 +69,8 @@ it('Should render the License details page properly', () => {
   expect(screen.getByText(/Product Name/)).toBeInTheDocument()
   expect(screen.getByText(/License Type/)).toBeInTheDocument()
   expect(screen.getByText(/License Key/)).toBeInTheDocument()
-  expect(screen.getByDisplayValue(key)).toBeDisabled()
+  expect(screen.getByDisplayValue(key)).toBeEnabled()
+  expect(screen.getByDisplayValue(key)).toHaveAttribute('readonly')
 })
 
 it('does not show the fields the new license API no longer returns', () => {

@@ -111,7 +111,7 @@ const LicenseDetailsPage = () => {
                           value={formatLicenseFieldValue(field.value)}
                           lsize={12}
                           rsize={12}
-                          disabled
+                          readOnly
                           isDark={isDark}
                           doc_category="license"
                         />

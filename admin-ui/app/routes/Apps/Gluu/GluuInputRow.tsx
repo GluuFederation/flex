@@ -24,6 +24,7 @@ const GluuInputRow = <T = Record<string, JsonValue>,>({
   rsize = 9,
   doc_category,
   disabled = false,
+  readOnly = false,
   showError = false,
   errorMessage = '',
   handleChange = null,
@@ -108,7 +109,8 @@ const GluuInputRow = <T = Record<string, JsonValue>,>({
   )
 
   const displayValue = value != null ? String(value) : ''
-  const fieldPlaceholder = disabled ? t('messages.no_data_available') : placeholder
+  const isLocked = disabled || readOnly
+  const fieldPlaceholder = isLocked ? t('messages.no_data_available') : placeholder
 
   const sharedInputProps = useMemo(
     () => ({
@@ -121,6 +123,7 @@ const GluuInputRow = <T = Record<string, JsonValue>,>({
       onFocus,
       onKeyDown,
       disabled,
+      readOnly,
       'placeholder': fieldPlaceholder,
       'className': inputClassName_,
     }),
@@ -132,6 +135,7 @@ const GluuInputRow = <T = Record<string, JsonValue>,>({
       onFocus,
       onKeyDown,
       disabled,
+      readOnly,
       fieldPlaceholder,
       inputClassName_,
     ],
@@ -151,7 +155,7 @@ const GluuInputRow = <T = Record<string, JsonValue>,>({
         {type === 'number' ? (
           <div className={classes.numberWrapper}>
             <Input {...sharedInputProps} type="number" />
-            {!disabled && (
+            {!isLocked && (
               <div className={classes.numberStepper} aria-hidden>
                 <button
                   type="button"
@@ -194,6 +198,7 @@ const GluuInputRow = <T = Record<string, JsonValue>,>({
             name={name}
             value={displayValue}
             disabled={disabled}
+            readOnly={readOnly}
             placeholder={fieldPlaceholder}
             className={cx('form-control', inputClassName_)}
             rows={rows}
