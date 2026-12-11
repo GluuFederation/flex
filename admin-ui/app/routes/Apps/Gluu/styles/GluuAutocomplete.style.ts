@@ -60,7 +60,10 @@ export const useStyles = makeStyles<GluuAutocompleteStyleParams>()((
       padding: 16,
       boxSizing: 'border-box',
     },
-    readOnlyBox: createReadOnlyPillBoxStyles({ inputBg: formInputColor, inputBorderColor }),
+    readOnlyBox: createReadOnlyPillBoxStyles({
+      inputBg: surfaceColor ?? formInputColor,
+      inputBorderColor,
+    }),
     readOnlyPill: readOnlyPillStyles,
     readOnlyEmpty: createReadOnlyEmptyTextStyles(themeColors.fontColor),
     plain: {

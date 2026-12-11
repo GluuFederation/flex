@@ -436,7 +436,7 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                       changeRequestedParty(index, 'key', e.target.value)
                     }
-                    placeholder={t('placeholders.name')}
+                    placeholder={t(isReadOnly ? 'messages.no_data_available' : 'placeholders.name')}
                     className={classes.propsInput}
                     disabled={isReadOnly}
                   />
@@ -445,7 +445,9 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                       changeRequestedParty(index, 'value', e.target.value)
                     }
-                    placeholder={t('placeholders.value')}
+                    placeholder={t(
+                      isReadOnly ? 'messages.no_data_available' : 'placeholders.value',
+                    )}
                     className={classes.propsInput}
                     disabled={isReadOnly}
                   />
@@ -503,7 +505,9 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                       changeAlgorithm(index, e.target.value)
                     }
-                    placeholder={t('placeholders.value')}
+                    placeholder={t(
+                      isReadOnly ? 'messages.no_data_available' : 'placeholders.value',
+                    )}
                     className={classes.propsInput}
                     disabled={isReadOnly}
                   />
@@ -561,7 +565,9 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                       changeMetadataServer(index, 'url', e.target.value)
                     }
-                    placeholder={t('placeholders.enter_url')}
+                    placeholder={t(
+                      isReadOnly ? 'messages.no_data_available' : 'placeholders.enter_url',
+                    )}
                     className={classes.propsInput}
                     disabled={isReadOnly}
                   />
@@ -570,7 +576,11 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                       changeMetadataServer(index, 'rootCert', e.target.value)
                     }
-                    placeholder={t('placeholders.enter_root_certificate')}
+                    placeholder={t(
+                      isReadOnly
+                        ? 'messages.no_data_available'
+                        : 'placeholders.enter_root_certificate',
+                    )}
                     className={classes.propsInput}
                     disabled={isReadOnly}
                   />
@@ -603,7 +613,7 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
               onChange={(vals) => formik.setFieldValue(fidoConstants.FORM_FIELDS.HINTS, vals)}
               onBlur={() => formik.setFieldTouched(fidoConstants.FORM_FIELDS.HINTS, true)}
               options={HINT_OPTIONS}
-              disabled={isReadOnly}
+              viewOnly={isReadOnly}
               required
               showError={!!formik.errors.hints}
               errorMessage={formik.errors.hints as string}

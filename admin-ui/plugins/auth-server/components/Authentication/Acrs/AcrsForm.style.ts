@@ -178,7 +178,7 @@ export const useStyles = makeStyles<AcrsFormStylesParams>()((_, { isDark, themeC
           backgroundColor: isDark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.15)',
           color: `${themeColors.fontColor} !important`,
         },
-      '& input:not([type="checkbox"]):not(.MuiOutlinedInput-input)::placeholder, & textarea::placeholder':
+      '& input:not([type="checkbox"]):not(.MuiOutlinedInput-input):not(:disabled)::placeholder, & textarea::placeholder':
         {
           color: `${themeColors.textMuted} !important`,
           opacity: `${OPACITY.PLACEHOLDER} !important`,

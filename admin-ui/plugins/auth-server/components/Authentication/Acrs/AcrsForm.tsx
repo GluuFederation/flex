@@ -543,7 +543,9 @@ const AcrsForm = ({
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                     changeConfigProperty(prop.id, 'key', e.target.value)
                   }
-                  placeholder={t('placeholders.enter_property_key')}
+                  placeholder={t(
+                    readOnly ? 'messages.no_data_available' : 'placeholders.enter_property_key',
+                  )}
                   className={classes.propsInput}
                   disabled={readOnly}
                 />
@@ -552,7 +554,9 @@ const AcrsForm = ({
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                     changeConfigProperty(prop.id, 'value', e.target.value)
                   }
-                  placeholder={t('placeholders.enter_property_value')}
+                  placeholder={t(
+                    readOnly ? 'messages.no_data_available' : 'placeholders.enter_property_value',
+                  )}
                   className={classes.propsInput}
                   disabled={readOnly}
                 />

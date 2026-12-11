@@ -115,7 +115,7 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
 
         <GluuThemeFormFooter
           showBack
-          showCancel={!isMobile}
+          showCancel={!isReadOnly}
           showApply={!isReadOnly}
           onApply={toggle}
           onCancel={handleCancel}

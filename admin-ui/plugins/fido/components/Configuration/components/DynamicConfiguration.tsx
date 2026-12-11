@@ -436,7 +436,9 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                       changeObjectClass(index, e.target.value)
                     }
-                    placeholder={t('placeholders.value')}
+                    placeholder={t(
+                      isReadOnly ? 'messages.no_data_available' : 'placeholders.value',
+                    )}
                     className={classes.propsInput}
                     disabled={isReadOnly}
                   />

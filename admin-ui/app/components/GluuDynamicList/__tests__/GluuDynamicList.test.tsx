@@ -166,9 +166,16 @@ describe('GluuDynamicList', () => {
 
   it('shows No data available instead of an empty list when disabled', () => {
     renderList({ items: [], disabled: true })
+    expect(screen.getByText('Attributes')).toBeInTheDocument()
     expect(screen.getByText('No data available')).toBeInTheDocument()
     expect(screen.queryByPlaceholderText('Value')).not.toBeInTheDocument()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('shows No data available for an empty value in a disabled row', () => {
+    renderList({ items: [{ id: '1', key: 'k', value: '' }], disabled: true })
+    expect(screen.queryByPlaceholderText('Value')).not.toBeInTheDocument()
+    expect(screen.getAllByPlaceholderText('No data available')).toHaveLength(2)
   })
 
   it('enables the add button when every item is complete', () => {

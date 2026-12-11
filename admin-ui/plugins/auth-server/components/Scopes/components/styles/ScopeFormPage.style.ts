@@ -281,7 +281,7 @@ export const useStyles = makeStyles<ScopeFormPageStylesParams>()((_, { isDark, t
         backgroundColor: isDark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.15)',
         color: 'var(--theme-input-color) !important',
       },
-      '& input:not([type="checkbox"])::placeholder, & textarea::placeholder': {
+      '& input:not([type="checkbox"]):not(:disabled)::placeholder, & textarea::placeholder': {
         color: `${themeColors.textMuted} !important`,
         opacity: `${OPACITY.PLACEHOLDER} !important`,
       },

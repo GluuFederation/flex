@@ -1,4 +1,5 @@
 import { SPACING, BORDER_RADIUS, CEDARLING_CONFIG_SPACING, OPACITY } from '@/constants'
+import { createEmptyReadOnlyTextStyles } from '@/styles/disabledFieldStyles'
 import { fontFamily, fontWeights, fontSizes, letterSpacing } from '@/styles/fonts'
 import type { DynamicListColorOptions } from './types'
 
@@ -79,6 +80,7 @@ export const getDynamicListStyles = (colors: DynamicListColorOptions) => ({
       color: `${colors.textMuted} !important`,
       opacity: OPACITY.PLACEHOLDER,
     },
+    '&:disabled::placeholder': createEmptyReadOnlyTextStyles(colors.fontColor),
     '&:focus, &:active': {
       backgroundColor: `${colors.inputBg} !important`,
       color: colors.fontColor,

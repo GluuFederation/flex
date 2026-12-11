@@ -71,6 +71,14 @@ const GluuDynamicListBase: React.FC<GluuDynamicListProps> = ({
   )
   const isAddDisabled = disabled || hasIncompleteItem || hasInvalidItem
   const controlsHidden = hideControls || disabled
+  const emptyText = t('messages.no_data_available')
+  const keyHint = disabled ? emptyText : keyPlaceholder
+  const valueHint = disabled ? emptyText : valuePlaceholder
+  const titleText = !label && (
+    <GluuText variant="h5" disableThemeColor>
+      <span className={classes.title}>{title}</span>
+    </GluuText>
+  )
 
   const handleKeyChange = useCallback(
     (index: number) => (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -106,25 +114,24 @@ const GluuDynamicListBase: React.FC<GluuDynamicListProps> = ({
         </label>
       )}
       {disabled && isEmpty ? (
-        <div className={classes.readOnlyBox}>
-          <GluuText variant="span" className={classes.readOnlyEmpty} disableThemeColor>
-            {t('messages.no_data_available')}
-          </GluuText>
-        </div>
+        <>
+          {titleText}
+          <div className={classes.readOnlyBox}>
+            <GluuText variant="span" className={classes.readOnlyEmpty} disableThemeColor>
+              {emptyText}
+            </GluuText>
+          </div>
+        </>
       ) : (
         <div className={joinClasses(classes.box, isEmpty && classes.boxEmpty)}>
           <div
             className={joinClasses(classes.header, isEmpty && classes.headerEmpty)}
             style={label && !isEmpty ? { justifyContent: 'flex-end' } : undefined}
           >
-            {!label && (
-              <GluuText variant="h5" disableThemeColor>
-                <span className={classes.title}>{title}</span>
-              </GluuText>
-            )}
+            {titleText}
             {label && isEmpty && (
               <GluuText variant="span" className={classes.emptyState} disableThemeColor>
-                {t('messages.no_data_available')}
+                {emptyText}
               </GluuText>
             )}
             {!controlsHidden && (
@@ -152,7 +159,7 @@ const GluuDynamicListBase: React.FC<GluuDynamicListProps> = ({
                     value={item.key ?? ''}
                     disabled={disabled}
                     onChange={handleKeyChange(index)}
-                    placeholder={keyPlaceholder}
+                    placeholder={keyHint}
                     className={joinClasses(classes.input, 'gluu-dynamic-list-input')}
                   />
                 )}
@@ -163,7 +170,7 @@ const GluuDynamicListBase: React.FC<GluuDynamicListProps> = ({
                       value={item.value ?? ''}
                       disabled={disabled}
                       onChange={handleValueChange(index)}
-                      placeholder={valuePlaceholder}
+                      placeholder={valueHint}
                       className={joinClasses(
                         classes.input,
                         classes.singleInput,
@@ -181,7 +188,7 @@ const GluuDynamicListBase: React.FC<GluuDynamicListProps> = ({
                     value={item.value ?? ''}
                     disabled={disabled}
                     onChange={handleValueChange(index)}
-                    placeholder={valuePlaceholder}
+                    placeholder={valueHint}
                     className={joinClasses(
                       classes.input,
                       mode === 'single' && classes.singleInput,

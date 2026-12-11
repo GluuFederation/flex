@@ -28,7 +28,7 @@ const GluuRemovableSelectRow = ({
   const { t } = useTranslation()
   const { state: themeState } = useTheme()
   const themeColors = useMemo(() => getThemeColor(themeState.theme), [themeState.theme])
-  const { classes } = useStyles()
+  const { classes } = useStyles({ themeColors })
 
   return (
     <div>

@@ -291,7 +291,7 @@ describe('CustomScriptForm', () => {
         { wrapper: Wrapper },
       )
       await screen.findByText(/Custom Properties/)
-      expect(screen.getAllByText('No data available', { selector: 'span' })).toHaveLength(2)
+      expect(screen.getAllByText('No data available', { selector: 'span' })).toHaveLength(3)
     })
 
     it('disables Script Type dropdown', async () => {

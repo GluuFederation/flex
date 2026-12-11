@@ -151,40 +151,41 @@ const GluuInputRow = <T = Record<string, JsonValue>,>({
         {type === 'number' ? (
           <div className={classes.numberWrapper}>
             <Input {...sharedInputProps} type="number" />
-            <div className={classes.numberStepper} aria-hidden>
-              <button
-                type="button"
-                className={classes.numberStepperBtn}
-                onClick={stepUp}
-                disabled={disabled}
-                tabIndex={-1}
-              >
-                <ChevronIcon width={16} height={16} direction="up" />
-              </button>
-              <button
-                type="button"
-                className={classes.numberStepperBtn}
-                onClick={stepDown}
-                disabled={disabled || Number.isNaN(numValue) || numValue <= 0}
-                tabIndex={-1}
-              >
-                <ChevronIcon width={16} height={16} direction="down" />
-              </button>
-            </div>
+            {!disabled && (
+              <div className={classes.numberStepper} aria-hidden>
+                <button
+                  type="button"
+                  className={classes.numberStepperBtn}
+                  onClick={stepUp}
+                  tabIndex={-1}
+                >
+                  <ChevronIcon width={16} height={16} direction="up" />
+                </button>
+                <button
+                  type="button"
+                  className={classes.numberStepperBtn}
+                  onClick={stepDown}
+                  disabled={Number.isNaN(numValue) || numValue <= 0}
+                  tabIndex={-1}
+                >
+                  <ChevronIcon width={16} height={16} direction="down" />
+                </button>
+              </div>
+            )}
           </div>
         ) : type === 'password' ? (
           <div className={classes.passwordInputWrapper}>
             <Input {...sharedInputProps} type={(customType ?? 'password') as InputProps['type']} />
-            <button
-              type="button"
-              className={classes.passwordToggle}
-              onClick={setVisibility}
-              disabled={disabled && !allowPasswordToggleWhenDisabled}
-              aria-disabled={disabled && !allowPasswordToggleWhenDisabled}
-              aria-label={t(customType === 'text' ? 'password.hide' : 'password.show')}
-            >
-              {customType === 'text' ? <Visibility /> : <VisibilityOff />}
-            </button>
+            {(!disabled || allowPasswordToggleWhenDisabled) && (
+              <button
+                type="button"
+                className={classes.passwordToggle}
+                onClick={setVisibility}
+                aria-label={t(customType === 'text' ? 'password.hide' : 'password.show')}
+              >
+                {customType === 'text' ? <Visibility /> : <VisibilityOff />}
+              </button>
+            )}
           </div>
         ) : type === 'textarea' ? (
           <textarea

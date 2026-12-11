@@ -4,7 +4,7 @@ import { OPACITY } from '@/constants'
 export const createEmptyReadOnlyTextStyles = (fontColor: string) => ({
   color: `${alpha(fontColor, OPACITY.PLACEHOLDER)} !important`,
   WebkitTextFillColor: `${alpha(fontColor, OPACITY.PLACEHOLDER)} !important`,
-  opacity: OPACITY.DISABLED,
+  opacity: `${OPACITY.FULL} !important`,
 })
 
 export const createDisabledInputStyles = (fontColor: string) => ({

@@ -334,7 +334,6 @@
     "kc_problem_count": "Contagem de Problemas do Link Keycloak",
     "update_method": "Método de Atualização",
     "unnamed_key": "Chave sem nome",
-    "no_value": "Sem valor",
     "message_provider_type": "Tipo de provedor de mensagens",
     "ssl_key_store_file_path": "Caminho do arquivo de armazenamento de chaves SSL",
     "ssl_trust_store_password": "Senha do armazenamento de confiança SSL",
@@ -1374,7 +1373,6 @@
     "lock_trace_domain_id_invalid": "Use de 1 a 64 letras, dígitos, pontos, sublinhados, dois-pontos ou hifens",
     "lock_no_policy_sources": "Nenhuma fonte de políticas configurada",
     "lock_no_client_bindings": "Nenhum vínculo de cliente configurado",
-    "no_associated_clients": "Nenhum cliente está associado a este escopo",
     "no_creator": "Nenhum criador registrado",
     "license_expiry_warning_one": "Sua licença do Admin UI expira em {{date}} (resta {{count}} dia). Entre em contato com a equipe de vendas da Gluu em <0>{{email}}</0> para renovar sua assinatura.",
     "license_expiry_warning_other": "Sua licença do Admin UI expira em {{date}} (restam {{count}} dias). Entre em contato com a equipe de vendas da Gluu em <0>{{email}}</0> para renovar sua assinatura."

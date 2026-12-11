@@ -623,7 +623,9 @@ const WebhookForm: React.FC<WebhookFormProps> = ({ viewOnly = false }) => {
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                           changeHeader(index, 'key', e.target.value)
                         }
-                        placeholder={t('placeholders.enter_header_key')}
+                        placeholder={t(
+                          viewOnly ? 'messages.no_data_available' : 'placeholders.enter_header_key',
+                        )}
                         className={classes.headersInput}
                         autoComplete="off"
                         disabled={viewOnly}
@@ -634,7 +636,9 @@ const WebhookForm: React.FC<WebhookFormProps> = ({ viewOnly = false }) => {
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                           changeHeader(index, 'value', e.target.value)
                         }
-                        placeholder={t('placeholders.enter_key_value')}
+                        placeholder={t(
+                          viewOnly ? 'messages.no_data_available' : 'placeholders.enter_key_value',
+                        )}
                         className={classes.headersInput}
                         autoComplete="off"
                         disabled={viewOnly}
