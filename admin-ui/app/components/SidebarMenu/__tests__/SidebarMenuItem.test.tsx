@@ -8,6 +8,7 @@ import { ThemeContext } from '@/context/theme/themeContext'
 import type { ThemeContextType } from '@/context/theme/themeContext'
 import { THEME_DARK, THEME_LIGHT } from '@/context/theme/constants'
 import customColors from '@/customColors'
+import { getViewState, setViewState } from '@/utils/viewStateCache'
 
 type RenderOptions = {
   entries?: Record<string, SidebarMenuEntry>
@@ -70,6 +71,22 @@ describe('SidebarMenuItem', () => {
     renderItem({ title: 'Logout', to: 'logout', handleClick })
     fireEvent.click(screen.getByText('Logout').closest('a') as HTMLAnchorElement)
     expect(handleClick).toHaveBeenCalledTimes(1)
+  })
+
+  it('forgets the remembered state of the page a menu link opens, and no other', () => {
+    setViewState('tabs:/dashboard:a|b', '1')
+    setViewState('tabs:/reports:a|b', '1')
+    renderItem({ title: 'Dashboard', to: '/dashboard' })
+    fireEvent.click(screen.getByText('Dashboard'))
+    expect(getViewState('tabs:/dashboard:a|b')).toBeUndefined()
+    expect(getViewState('tabs:/reports:a|b')).toBe('1')
+  })
+
+  it('keeps them when a menu group is only expanded', () => {
+    setViewState('tabs:/child:a|b', '1')
+    renderItem({ title: 'Group', children: <SidebarMenuItem title="Child" to="/child" /> })
+    fireEvent.click(screen.getByText('Group'))
+    expect(getViewState('tabs:/child:a|b')).toBe('1')
   })
 
   it('renders nothing clickable for an empty node', () => {
