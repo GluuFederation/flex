@@ -67,10 +67,16 @@ The commands use the `gluu` namespace. If you install in another one, replace `g
 1.  Generate the transport truststore `ob-transport-truststore.p12`. `keytool` imports one certificate per call, so import each CA with its own alias. Keep the store password: it is the `trustKeyStorePassword` of the client registration script.
 
     ```bash
+    read -rsp "Truststore password: " TRUST_PW && export TRUST_PW && echo
     for ca in obrootca obissuingca obsigningca; do
-      keytool -importcert -noprompt -storetype PKCS12 -keystore ob-transport-truststore.p12 -alias $ca -file $ca.pem
+      keytool -importcert -noprompt -storetype PKCS12 -keystore ob-transport-truststore.p12 \
+        -storepass:env TRUST_PW -alias $ca -file $ca.pem
     done
+    keytool -list -storetype PKCS12 -keystore ob-transport-truststore.p12 -storepass:env TRUST_PW
+    unset TRUST_PW
     ```
+
+    The list shows three `trustedCertEntry` entries.
 
 1.  base64 encode the `ob-transport-truststore.p12`
 
@@ -114,6 +120,7 @@ controller:
     These settings apply to every Ingress served by that controller. Anyone who can create an Ingress for it can inject nginx configuration and read the controller's secrets. Do not enable them on a shared controller. Install a dedicated ingress-nginx controller for Gluu with its own IngressClass, in and limited to the `gluu` namespace so it also watches its own ConfigMap, and point the chart at it. `controller.scope.enabled` only limits what the controller watches. Without `rbac.scope=true` the chart binds a ClusterRole that lets the controller list Secrets in every namespace, so a snippet that reads its service account token exposes them all. An IngressClass does not restrict who can use it, so allow only trusted principals to create Ingresses in the `gluu` namespace:
 
     ```bash
+    helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
     helm install ingress-nginx-gluu ingress-nginx/ingress-nginx -n gluu --create-namespace \
       --set controller.ingressClassResource.name=nginx-gluu \
       --set controller.ingressClassResource.controllerValue=k8s.io/ingress-nginx-gluu \
@@ -138,6 +145,7 @@ controller:
       --serviceaccount=gluu:ingress-nginx-gluu \
       --dry-run=client -o yaml | kubectl apply -f -
     kubectl rollout restart deployment ingress-nginx-gluu-controller -n gluu
+    kubectl rollout status deployment ingress-nginx-gluu-controller -n gluu
     ```
 
     Check that the controller has no cluster-wide Secret access. This does not show that other namespaces grant it nothing; review their RoleBindings separately:
