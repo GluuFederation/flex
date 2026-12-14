@@ -15,4 +15,14 @@ describe('forgetViewState', () => {
     expect(forgotten.map(getViewState)).toEqual([undefined, undefined, undefined])
     expect(kept.map(getViewState)).toEqual(['x', 'x'])
   })
+
+  it('keeps the state of the page that is already open', () => {
+    window.history.pushState({}, '', '/admin/auth-server/scopes')
+    setViewState('toolbar:/admin/auth-server/scopes:search', 'openid')
+
+    forgetViewState('/auth-server/scopes')
+
+    expect(getViewState('toolbar:/admin/auth-server/scopes:search')).toBe('openid')
+    window.history.pushState({}, '', '/')
+  })
 })

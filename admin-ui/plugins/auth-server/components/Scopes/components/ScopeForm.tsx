@@ -590,7 +590,6 @@ const ScopeForm: React.FC<ScopeFormProps> = ({
                               : scope.creatorType || ''
                           }
                           doc_category={SCOPE}
-                          placeholder={t('messages.no_creator')}
                           disabled
                         />
                       </div>

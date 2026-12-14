@@ -1376,7 +1376,6 @@
     "lock_trace_domain_id_invalid": "Use 1–64 letters, digits, dots, underscores, colons or hyphens",
     "lock_no_policy_sources": "No policy sources configured",
     "lock_no_client_bindings": "No client bindings configured",
-    "no_creator": "No creator recorded",
     "license_expiry_warning_one": "Your Admin UI license expires on {{date}} ({{count}} day left). Please contact the Gluu sales team at <0>{{email}}</0> to renew your license subscription.",
     "license_expiry_warning_other": "Your Admin UI license expires on {{date}} ({{count}} days left). Please contact the Gluu sales team at <0>{{email}}</0> to renew your license subscription."
   },

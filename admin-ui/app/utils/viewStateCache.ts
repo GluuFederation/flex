@@ -7,6 +7,7 @@ export const setViewState = (key: string, value: string): void => {
 }
 
 export const forgetViewState = (path: string): void => {
+  if (window.location.pathname.endsWith(path)) return
   viewState.forEach((_value, key) => {
     const keyPath = key.split(':')[1] ?? ''
     if (keyPath.endsWith(path) || keyPath.includes(`${path}/`)) viewState.delete(key)

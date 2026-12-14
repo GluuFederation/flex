@@ -1376,7 +1376,6 @@
     "lock_trace_domain_id_invalid": "Use de 1 a 64 letras, dígitos, puntos, guiones bajos, dos puntos o guiones",
     "lock_no_policy_sources": "No hay fuentes de políticas configuradas",
     "lock_no_client_bindings": "No hay vínculos de cliente configurados",
-    "no_creator": "No hay creador registrado",
     "license_expiry_warning_one": "Su licencia de Admin UI vence el {{date}} (queda {{count}} día). Contacte al equipo de ventas de Gluu en <0>{{email}}</0> para renovar su suscripción.",
     "license_expiry_warning_other": "Su licencia de Admin UI vence el {{date}} (quedan {{count}} días). Contacte al equipo de ventas de Gluu en <0>{{email}}</0> para renovar su suscripción."
   },
