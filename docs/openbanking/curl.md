@@ -38,25 +38,19 @@
 1.  The curl commands to list, add, or update custom script require a token, so first call the token endpoint to get the token using:
 
     ```bash
-    curl -u $TESTCLIENT:$TESTCLIENTSECRET https://<FQDN>/jans-auth/restv1/token -d  "grant_type=client_credentials&scope=https://jans.io/oauth/config/scripts.readonly" --cert client.crt --key client.key
+    curl -u $TESTCLIENT:$TESTCLIENTSECRET https://<FQDN>/jans-auth/restv1/token -d  "grant_type=client_credentials&scope=https://jans.io/oauth/config/scripts.admin" --cert client.crt --key client.key
     ```
     
     Example:
 
     ```bash
-    curl -u '1801.bdfae945-b31d-4d60-8e47-16518153215:rjHoLfjfsv2G2qzGEasd1651813aIXvCi61NU' https://bank.gluu.org/jans-auth/restv1/token -d  "grant_type=client_credentials&scope=https://jans.io/oauth/config/scripts.readonly" --cert apr22.crt --key apr22.key
-    {"access_token":"ad34ac-8f2d-4bec-aed3-343adasda2","scope":"https://jans.io/oauth/config/scripts.readonly","token_type":"bearer","expires_in":299}
+    curl -u '1801.bdfae945-b31d-4d60-8e47-16518153215:rjHoLfjfsv2G2qzGEasd1651813aIXvCi61NU' https://bank.gluu.org/jans-auth/restv1/token -d  "grant_type=client_credentials&scope=https://jans.io/oauth/config/scripts.admin" --cert apr22.crt --key apr22.key
+    {"access_token":"ad34ac-8f2d-4bec-aed3-343adasda2","scope":"https://jans.io/oauth/config/scripts.admin","token_type":"bearer","expires_in":299}
     ```
 
 1. Save the `access_token` for use in subsequent commands.
 
-1.  Use different scope values as per the requirement:
-
-    1.  View scripts information: https://jans.io/oauth/config/scripts.readonly
-
-    1.  Manage scripts-related information: https://jans.io/oauth/config/scripts.write
-
-    1.  Delete scripts-related information: https://jans.io/oauth/config/scripts.delete
+1.  The config-api client is granted `https://jans.io/oauth/config/scripts.admin`, which covers reading and updating scripts. It is not granted `scripts.readonly`, `scripts.write` or `scripts.delete`; a token requested with only those has no scope.
 
 1.  Use the obtained access token to perform further operations on custom scripts as given in subsequent text:
 

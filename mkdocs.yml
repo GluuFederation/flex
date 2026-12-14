@@ -194,6 +194,7 @@ nav:
 - 'Open Banking':
   - Overview: openbanking/index.md
   - Installation:
+      - Test without OB certificates: openbanking/test-setup.md
       - Cloud-Native: openbanking/install-cn.md
       - VM (only recommended for development/testing): openbanking/install-vm.md
   - Operation Guide:

@@ -2,7 +2,7 @@
 
 This section covers details about setting up the keys and certificates in Cloud-Native distribution.
 
-* For the mTLS CA secret and ingress settings, see [Cloud-Native installation](install-cn.md#install-using-helmproduction-ready).
+* For the mTLS CA secret and ingress settings, see [Cloud-Native installation](install-cn.md#5-install).
 
 With `authServerProtectedTokenCertOptional: false`, every client that calls `/jans-auth/restv1/token` needs a certificate from a CA in `ca.crt`, including `jans-cli` and other clients that get tokens for the config API.
 
@@ -128,7 +128,7 @@ https://idp.example.org/authorize?client_id=ob-as&redirect_uri=https%3A%2F%2F<FQ
 
 Update the properties with `jans-cli` or `curl` as described above. The script reloads on the next script refresh.
 
-With `curl`, read the script, change only its properties and send it back. This keeps the script body and its other properties. Get a token with the `https://jans.io/oauth/config/scripts.write` scope as shown in [Managing scripts with CURL](curl.md), then set:
+With `curl`, read the script, change only its properties and send it back. This keeps the script body and its other properties. Get a token with the `https://jans.io/oauth/config/scripts.admin` scope as shown in [Managing scripts with CURL](curl.md), then set:
 
 ```bash
 TOKEN=<access_token>
