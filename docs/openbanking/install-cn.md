@@ -340,7 +340,11 @@ With NGINX Gateway Fabric, set `gateway-api.gateway.caCert` in `openbanking-valu
 ```bash
 helm upgrade gluu oci://ghcr.io/gluufederation/charts/gluu \
   --version replace-flex-version -n gluu -f openbanking-values.yaml
+kubectl rollout restart deployment gluu-gateway-nginx -n gluu
+kubectl rollout status deployment gluu-gateway-nginx -n gluu
 ```
+
+The gateway reads the CA file only at start, so restart it after every `caCert` change.
 
 ### 6. Configure the Open Banking scripts
 
