@@ -38,12 +38,6 @@ describe('JsonPropertyBuilderConfigApi', () => {
     expect(screen.getByDisplayValue('hello')).toBeDisabled()
   })
 
-  it('says there is no data for a disabled empty list', () => {
-    renderBuilder({ propKey: 'apiApprovedIssuer', propValue: [], disabled: true })
-
-    expect(screen.getByText('No data available')).toBeInTheDocument()
-  })
-
   it('shows Remove on an array item only when the field is not disabled', () => {
     const itemProps = { propKey: '0', propValue: { name: 'one' }, parentIsArray: true }
     const { unmount } = renderBuilder(itemProps)

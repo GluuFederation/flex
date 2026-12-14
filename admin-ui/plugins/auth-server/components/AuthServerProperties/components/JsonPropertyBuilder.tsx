@@ -82,7 +82,6 @@ const ArrayItemSelect = React.memo(
         options={options}
         allowCustom={allowCustom}
         disabled={disabled}
-        viewOnly={disabled}
       />
     )
   },
@@ -166,7 +165,6 @@ const StringArrayField = React.memo(
         options={options}
         allowCustom={allowCustom}
         disabled={disabled}
-        viewOnly={disabled}
       />
     )
   },

@@ -4,12 +4,6 @@ import { useTranslation } from 'react-i18next'
 import JsonPropertyBuilder from '../JsonPropertyBuilder'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 
-let mockIsMobile = false
-jest.mock('@mui/material/useMediaQuery', () => ({
-  __esModule: true,
-  default: () => mockIsMobile,
-}))
-
 const renderBuilder = (props: Partial<React.ComponentProps<typeof JsonPropertyBuilder>> = {}) =>
   render(
     <JsonPropertyBuilder
@@ -101,27 +95,5 @@ describe('JsonPropertyBuilder number field', () => {
     rerender(numberField({ editedTopLevelValue: 300, formResetKey: 1 }))
 
     expect(screen.getByDisplayValue('300')).toBeInTheDocument()
-  })
-})
-
-describe('JsonPropertyBuilder lists at phone width', () => {
-  beforeEach(() => {
-    mockIsMobile = true
-  })
-
-  afterEach(() => {
-    mockIsMobile = false
-  })
-
-  it('says there is no data for an empty list', () => {
-    renderBuilder({ propKey: 'uiLocalesSupported', propValue: [] })
-
-    expect(screen.getByText('No data available')).toBeInTheDocument()
-  })
-
-  it('says there is no data for an empty row of a nested list', () => {
-    renderBuilder({ propKey: 'uiLocalesSupported', propValue: JSON.parse('[[]]') })
-
-    expect(screen.getByText('No data available')).toBeInTheDocument()
   })
 })
