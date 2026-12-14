@@ -7,7 +7,6 @@ import { MOBILE_MEDIA_QUERY } from '@/constants'
 import { Check as CheckIcon, Close as CloseIcon, HelpOutline } from '@/components/icons'
 import { ChevronIcon } from '@/components/SVG'
 import { Col, FormGroup } from 'Components'
-import { GluuBadge } from '@/components/GluuBadge'
 import GluuLabel from './GluuLabel'
 import GluuTooltip from './GluuTooltip'
 import { useTheme } from '@/context/theme/themeContext'
@@ -66,7 +65,7 @@ const GluuAutocomplete = ({
   const themeColors = React.useMemo(() => getThemeColor(selectedTheme), [selectedTheme])
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
   const hideControls = viewOnly || disabled || isMobile
-  const { classes } = useStyles({
+  const { classes, cx } = useStyles({
     themeColors,
     allowCustom,
     surfaceColor,
@@ -206,19 +205,13 @@ const GluuAutocomplete = ({
               </GluuText>
             )}
             {selectedItems.map((item) => (
-              <GluuBadge
+              <span
                 key={item}
-                size="md"
-                pill
-                wrap
-                backgroundColor={themeColors.badges.filledBadgeBg}
-                textColor={themeColors.badges.filledBadgeText}
-                borderColor="transparent"
-                className={classes.readOnlyPill}
+                className={cx(classes.tag, classes.readOnlyPill)}
                 title={getDisplayLabel(item)}
               >
                 {getDisplayLabel(item)}
-              </GluuBadge>
+              </span>
             ))}
           </div>
         </Col>

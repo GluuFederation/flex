@@ -64,7 +64,11 @@ export const useStyles = makeStyles<GluuAutocompleteStyleParams>()((
       inputBg: surfaceColor ?? formInputColor,
       inputBorderColor,
     }),
-    readOnlyPill: readOnlyPillStyles,
+    readOnlyPill: {
+      ...readOnlyPillStyles,
+      justifyContent: 'center',
+      overflowWrap: 'anywhere',
+    },
     readOnlyEmpty: createReadOnlyEmptyTextStyles(themeColors.fontColor),
     plain: {
       display: 'flex',
