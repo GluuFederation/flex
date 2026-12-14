@@ -15,7 +15,7 @@ Install the Open Banking distribution with a self-signed test PKI and a mock OB 
     apt-get install -y openssl openjdk-17-jre-headless jq curl python3-requests python3-cryptography
     ```
 
-Run every step in one `bash` shell, from the same directory. Set `OB_TAG` to the latest [Open Banking release](https://github.com/GluuFederation/openbanking/releases):
+Run every step in one `bash` shell, from the same directory. Keep `NS` as `gluu`: the `auth-tls-secret` annotations in `openbanking-values.yaml` name that namespace. Set `OB_TAG` to the latest [Open Banking release](https://github.com/GluuFederation/openbanking/releases):
 
 ```bash
 export NS=gluu FQDN=demoexample.gluu.org OB_TAG=6.7.0-3

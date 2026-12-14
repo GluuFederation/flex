@@ -2,7 +2,7 @@
 
 This section covers details about setting up the keys and certificates in Cloud-Native distribution.
 
-* For the mTLS CA secret and ingress settings, see [Cloud-Native installation](install-cn.md#5-install).
+* For the ingress controller, see [Ingress controller](install-cn.md#3-ingress-controller); for the mTLS annotations, [Configure `openbanking-values.yaml`](install-cn.md#4-configure-openbanking-valuesyaml); for the mTLS CA secret, [Install](install-cn.md#5-install).
 
 With `authServerProtectedTokenCertOptional: false`, every client that calls `/jans-auth/restv1/token` needs a certificate from a CA in `ca.crt`, including `jans-cli` and other clients that get tokens for the config API.
 

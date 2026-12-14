@@ -91,10 +91,10 @@ The commands use the `gluu` namespace. If you install in another one, replace `g
     cat ob-ca-certs.pem | base64 | tr -d '\n' > obcacertsbase64.pem
     ```
 
-1.  base64 encode the passphrases of `obsigning.key` and `obtransport.key`, without a trailing newline:
+1.  base64 encode the passphrases of `obsigning.key` and `obtransport.key`. Run once per key; the passphrase is read without echo, so it stays out of shell history:
 
     ```bash
-    printf %s '<passphrase>' | base64
+    read -rsp "Passphrase: " PW && echo && printf %s "$PW" | base64 | tr -d '\n'; echo; unset PW
     ```
 
 1.  Configure your Signing Key IDs: You must define both the external identifier for your signing key and its internal Java Keystore label. To ensure the system correctly maps the outgoing signature to the internal private key, these two values must be identical:
@@ -181,12 +181,15 @@ gateway-api:
   gateway:
     className: nginx
     verifyClientCertProtection: true
-    # base64 of the ca.crt used for tls-ob-ca-certificates in step 5
-    caCert: <base64 ca.crt>
+    # OB CAs for the install: cat obissuingca.pem obrootca.pem obsigningca.pem | base64 | tr -d '\n'
+    # replaced by the full ca.crt after step 5
+    caCert: <base64 OB CAs>
   additionalConfig:
     nginx:
       enableClientCertSnippets: true
 ```
+
+`ca.crt` also holds the web server CA, which exists only after install. Step 5 sets `caCert` to the full `ca.crt` with a `helm upgrade`.
 
 The routes use the same `authServerProtectedToken`, `authServerProtectedRegister` and `authServerProtectedTokenCertOptional` flags as the nginx ingress. NGINX Gateway Fabric rejects a certificate from a CA outside `caCert` during the TLS handshake with `400`, on every endpoint of the FQDN.
 
@@ -330,6 +333,13 @@ Wait for the auth server:
 
 ```bash
 kubectl rollout status deploy/gluu-auth-server -n gluu --timeout=15m
+```
+
+With NGINX Gateway Fabric, set `gateway-api.gateway.caCert` in `openbanking-values.yaml` to the output of `base64 -w0 ca.crt` and apply it, so the gateway also accepts client certificates from the web server CA:
+
+```bash
+helm upgrade gluu oci://ghcr.io/gluufederation/charts/gluu \
+  --version replace-flex-version -n gluu -f openbanking-values.yaml
 ```
 
 ### 6. Configure the Open Banking scripts
