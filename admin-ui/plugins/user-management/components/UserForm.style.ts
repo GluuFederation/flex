@@ -182,6 +182,10 @@ export const useStyles = makeStyles<UserFormStylesParams>()((_, { isDark, themeC
         position: 'static',
         paddingBottom: '0 !important',
       },
+      '& .form-group [class*="col"]': {
+        ...formGroupWithErrors['& .form-group [class*="col"]'],
+        paddingBottom: 0,
+      },
     },
     changePasswordButton: {
       display: 'inline-flex',

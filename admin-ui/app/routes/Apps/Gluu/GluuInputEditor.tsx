@@ -29,7 +29,7 @@ const GluuInputEditor = <T extends object>({
   isDark,
 }: GluuInputEditorProps<T>): React.ReactElement => {
   const { t } = useTranslation()
-  const { classes } = useStyles()
+  const { classes, cx } = useStyles({ isDark })
   const aceTheme = theme ?? (isDark ? 'monokai' : 'xcode')
 
   const handleChange = (scripts: string) => {
@@ -48,7 +48,7 @@ const GluuInputEditor = <T extends object>({
         required={required}
         isDark={isDark}
       />
-      <Col sm={rsize} className={classes.colWrapper}>
+      <Col sm={rsize} className={cx(classes.colWrapper, readOnly && classes.readOnlyEditor)}>
         {shortcode}
         <Suspense
           fallback={
