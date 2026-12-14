@@ -228,9 +228,15 @@ Before it registers a TPP, the client registration script (`client_registration`
 | `keyId` | `kid` of the AS signing key at the OB Directory. |
 | `signingKey` | Path to that key as an unencrypted PKCS#8 PEM (`BEGIN PRIVATE KEY`). The passphrase-protected `cnObExtSigningJwksKey` cannot be used. |
 | `transportKeyStore` | `/etc/certs/ob-transport.pkcs12`, built from `cnObTransportCrt` and `cnObTransportKey`. |
-| `transportKeyStorePassword` | `kubectl get secret cn -n gluu --template={{.data.auth_openid_jks_pass}} \| base64 -d`. Keep it hidden. |
+| `transportKeyStorePassword` | The keystore password generated at install; read it with the command below. Keep it hidden. |
 | `trustKeyStore` | `/etc/certs/ob-transport-truststore.p12`, from `cnObTransportTrustStore`. |
 | `trustKeyStorePassword` | The password used when creating `ob-transport-truststore.p12`. Keep it hidden. |
+
+Read the `transportKeyStorePassword`:
+
+```bash
+kubectl get secret cn -n gluu --template={{.data.auth_openid_jks_pass}} | base64 -d
+```
 
 `signingCert` and `aud` are required but not used.
 
