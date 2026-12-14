@@ -365,6 +365,7 @@ const JsonPropertyBuilderConfigApi = ({
           options={selectOptions}
           allowCustom={!schema?.items?.enum}
           disabled={disabled}
+          viewOnly={disabled}
         />
         {renderError()}
       </>

@@ -222,7 +222,7 @@ const WebhookForm: React.FC<WebhookFormProps> = ({ viewOnly = false }) => {
     [formikValues.httpMethod, noHeaders],
   )
   const showHeadersError =
-    (headersError && typeof headersError === 'string') || headersRequiredAndEmpty
+    !viewOnly && ((headersError && typeof headersError === 'string') || headersRequiredAndEmpty)
   const headersErrorMessage =
     (typeof headersError === 'string' ? headersError : null) ??
     (headersRequiredAndEmpty ? t('messages.http_headers_required') : '')

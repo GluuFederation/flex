@@ -319,5 +319,27 @@ describe('WebhookForm', () => {
       await renderForm(true)
       expect(screen.getByText('No data available', { selector: 'span' })).toBeInTheDocument()
     })
+
+    it('does not ask for a header on a POST webhook saved without one', async () => {
+      useGetWebhookMock.mockReturnValue({
+        webhook: { ...mockWebhook, httpMethod: 'POST' },
+        isPending: false,
+      } as ReturnType<typeof useGetWebhook>)
+
+      await renderForm(true)
+
+      expect(screen.queryByText(/at least one http header/i)).not.toBeInTheDocument()
+    })
+
+    it('still asks for a header when that webhook is being edited', async () => {
+      useGetWebhookMock.mockReturnValue({
+        webhook: { ...mockWebhook, httpMethod: 'POST' },
+        isPending: false,
+      } as ReturnType<typeof useGetWebhook>)
+
+      await renderForm()
+
+      expect(screen.getByText(/at least one http header/i)).toBeInTheDocument()
+    })
   })
 })

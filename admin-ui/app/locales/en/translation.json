@@ -429,6 +429,7 @@
     "login_uris": "Login URIs",
     "logo_uri": "Logo URI",
     "logout_redirect_uris": "Logout Redirect URIs",
+    "file": "File",
     "file_path": "File Path",
     "level": "Level",
     "script": "Script",

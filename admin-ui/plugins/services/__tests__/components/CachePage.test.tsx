@@ -8,6 +8,12 @@ import CachePage from 'Plugins/services/components/CachePage'
 
 const mockMutate = jest.fn()
 
+let mockIsMobile = false
+jest.mock('@mui/material/useMediaQuery', () => ({
+  __esModule: true,
+  default: () => mockIsMobile,
+}))
+
 jest.mock('@/cedarling', () => ({
   useCedarling: jest.fn(() => ({
     hasCedarReadPermission: jest.fn(() => true),
@@ -143,6 +149,7 @@ const Wrapper = ({ children }: { children: React.ReactNode }) => (
 
 describe('CachePage', () => {
   beforeEach(() => {
+    mockIsMobile = false
     mockMutate.mockClear()
     queryClient.clear()
     jest.requireMock('@/cedarling').useCedarling.mockImplementation(() => ({
@@ -199,6 +206,21 @@ describe('CachePage', () => {
     const input = document.querySelector('input[name="memoryDefaultPutExpiration"]')
     expect(input).toBeInTheDocument()
     expect(input).toHaveValue(60)
+  })
+
+  it('locks the cache provider select at phone width', () => {
+    mockIsMobile = true
+
+    render(
+      <Wrapper>
+        <CachePage />
+      </Wrapper>,
+    )
+
+    expect(document.querySelector('select[name="cacheProviderType"]')).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
   })
 
   it('renders footer with Back, Cancel, and Apply buttons', () => {

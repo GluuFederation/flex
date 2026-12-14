@@ -48,14 +48,14 @@ const buildStore = () =>
     }),
   })
 
-const renderForm = (store = buildStore()) =>
+const renderForm = (store = buildStore(), viewOnly = false) =>
   render(
     <Provider store={store}>
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
         <AppTestWrapper>
-          <AssetForm />
+          <AssetForm viewOnly={viewOnly} />
         </AppTestWrapper>
       </QueryClientProvider>
     </Provider>,
@@ -113,6 +113,13 @@ describe('AssetForm', () => {
     renderForm()
     expect(document.querySelector('input[name="fileName"]')).toBeInTheDocument()
     expect(document.querySelector('select[name="service"], [name="service"]')).toBeInTheDocument()
+  })
+
+  it('labels the file field without asking for an upload in view mode', () => {
+    renderForm(buildStore(), true)
+
+    expect(screen.queryByText('Select a file to upload')).not.toBeInTheDocument()
+    expect(screen.getByText('File')).toBeInTheDocument()
   })
 
   it('reports an unsupported file instead of selecting it', () => {

@@ -609,6 +609,7 @@
     "login_uris": "URIs de login",
     "logo_uri": "URI do logotipo",
     "logout_redirect_uris": "Uris de redirecionamento de logout",
+    "file": "Arquivo",
     "file_path": "Caminho do arquivo",
     "level": "Nível",
     "local_primary_key": "Chave Primária Local",

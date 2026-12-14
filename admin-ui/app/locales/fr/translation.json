@@ -591,6 +591,7 @@
     "login_uris": "URI de connexion",
     "logo_uri": "URI du logo",
     "logout_redirect_uris": "Déconnexion redirection URIs",
+    "file": "Fichier",
     "file_path": "Chemin du fichier",
     "level": "Niveau",
     "local_primary_key": "Clé primaire locale",
