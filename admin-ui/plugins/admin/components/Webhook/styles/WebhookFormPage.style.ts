@@ -10,7 +10,7 @@ import {
   getHoverOpacity,
 } from '@/constants'
 import { fontFamily, fontWeights, fontSizes, lineHeights, letterSpacing } from '@/styles/fonts'
-import { createFormCardStyles } from '@/styles/formStyles'
+import { createFormCardStyles, createReadOnlyPillBoxStyles } from '@/styles/formStyles'
 import { getDynamicListStyles } from '@/styles/dynamicListStyles'
 import { createDisabledInputStyles } from '@/styles/disabledFieldStyles'
 import type { ThemeConfig } from '@/context/theme/config'
@@ -140,6 +140,7 @@ export const useStyles = makeStyles<WebhookFormPageStylesParams>()((
         },
     },
     headersBoxEmpty: dl.listBoxEmpty,
+    headersEmptyBox: createReadOnlyPillBoxStyles({ inputBg: formInputBg, inputBorderColor }),
     headersHeader: dl.listHeader,
     headersHeaderEmpty: dl.listHeaderEmpty,
     headersBody: dl.listBody,

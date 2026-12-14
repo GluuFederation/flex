@@ -320,6 +320,32 @@ describe('WebhookForm', () => {
       expect(screen.getByText('No data available', { selector: 'span' })).toBeInTheDocument()
     })
 
+    it('shows an empty header list in a box under its title in view mode', async () => {
+      useGetWebhookMock.mockReturnValue({
+        webhook: mockWebhook,
+        isPending: false,
+      } as ReturnType<typeof useGetWebhook>)
+
+      const { container } = await renderForm(true)
+
+      const box = container.querySelector('[class*="headersEmptyBox"]')
+      expect(box).toHaveTextContent('No data available')
+      expect(box).not.toHaveTextContent(/webhook headers/i)
+      expect(screen.getByText(/webhook headers/i)).toBeInTheDocument()
+    })
+
+    it('keeps the header bar with its add button when editing', async () => {
+      useGetWebhookMock.mockReturnValue({
+        webhook: mockWebhook,
+        isPending: false,
+      } as ReturnType<typeof useGetWebhook>)
+
+      const { container } = await renderForm()
+
+      expect(container.querySelector('[class*="headersEmptyBox"]')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /add header/i })).toBeInTheDocument()
+    })
+
     it('does not ask for a header on a POST webhook saved without one', async () => {
       useGetWebhookMock.mockReturnValue({
         webhook: { ...mockWebhook, httpMethod: 'POST' },

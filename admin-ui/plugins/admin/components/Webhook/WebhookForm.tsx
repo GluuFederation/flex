@@ -584,85 +584,103 @@ const WebhookForm: React.FC<WebhookFormProps> = ({ viewOnly = false }) => {
               </div>
             </div>
             <div className={classes.fieldItemFullWidth}>
-              <div
-                className={`${classes.headersBox} ${(formikValues.httpHeaders || []).length === 0 ? classes.headersBoxEmpty : ''}`.trim()}
-              >
-                <div
-                  className={`${classes.headersHeader} ${(formikValues.httpHeaders || []).length === 0 ? classes.headersHeaderEmpty : ''}`.trim()}
-                >
+              {viewOnly && !(formikValues.httpHeaders || []).length ? (
+                <FormGroup>
                   <GluuLabel
                     label="fields.http_headers"
-                    size={4}
-                    allowColon={false}
+                    size={12}
                     doc_category={WEBHOOK}
                     doc_entry="http_headers"
                     isDark={isDark}
                   />
-                  {!viewOnly && (
-                    <GluuButton
-                      type="button"
-                      backgroundColor={themeColors.settings.addPropertyButton.bg}
-                      textColor={themeColors.settings.addPropertyButton.text}
-                      useOpacityOnHover
-                      className={classes.headersActionBtn}
-                      onClick={addHeader}
-                      disabled={!canAddHeader}
-                    >
-                      <Add fontSize="small" />
-                      {t('actions.add_header')}
-                    </GluuButton>
+                  <div className={classes.headersEmptyBox}>
+                    <GluuNoDataText />
+                  </div>
+                </FormGroup>
+              ) : (
+                <div
+                  className={`${classes.headersBox} ${(formikValues.httpHeaders || []).length === 0 ? classes.headersBoxEmpty : ''}`.trim()}
+                >
+                  <div
+                    className={`${classes.headersHeader} ${(formikValues.httpHeaders || []).length === 0 ? classes.headersHeaderEmpty : ''}`.trim()}
+                  >
+                    <GluuLabel
+                      label="fields.http_headers"
+                      size={4}
+                      allowColon={false}
+                      doc_category={WEBHOOK}
+                      doc_entry="http_headers"
+                      isDark={isDark}
+                    />
+                    {!viewOnly && (
+                      <GluuButton
+                        type="button"
+                        backgroundColor={themeColors.settings.addPropertyButton.bg}
+                        textColor={themeColors.settings.addPropertyButton.text}
+                        useOpacityOnHover
+                        className={classes.headersActionBtn}
+                        onClick={addHeader}
+                        disabled={!canAddHeader}
+                      >
+                        <Add fontSize="small" />
+                        {t('actions.add_header')}
+                      </GluuButton>
+                    )}
+                  </div>
+                  <div className={classes.headersBody}>
+                    {(formikValues.httpHeaders || []).map((header, index) => (
+                      <div key={index} className={classes.headersRow}>
+                        <Input
+                          name={`httpHeaders.${index}.key`}
+                          value={header.key || ''}
+                          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                            changeHeader(index, 'key', e.target.value)
+                          }
+                          placeholder={t(
+                            viewOnly
+                              ? 'messages.no_data_available'
+                              : 'placeholders.enter_header_key',
+                          )}
+                          className={classes.headersInput}
+                          autoComplete="off"
+                          disabled={viewOnly}
+                        />
+                        <Input
+                          name={`httpHeaders.${index}.value`}
+                          value={header.value || ''}
+                          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                            changeHeader(index, 'value', e.target.value)
+                          }
+                          placeholder={t(
+                            viewOnly
+                              ? 'messages.no_data_available'
+                              : 'placeholders.enter_key_value',
+                          )}
+                          className={classes.headersInput}
+                          autoComplete="off"
+                          disabled={viewOnly}
+                        />
+                        {!viewOnly && (
+                          <GluuButton
+                            type="button"
+                            backgroundColor={themeColors.settings.removeButton.bg}
+                            textColor={themeColors.settings.removeButton.text}
+                            useOpacityOnHover
+                            className={classes.headersActionBtn}
+                            onClick={() => removeHeader(index)}
+                          >
+                            <DeleteOutline fontSize="small" />
+                            {t('actions.remove')}
+                          </GluuButton>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  {showHeadersError && headersErrorMessage && (
+                    <div className={classes.headersError}>{headersErrorMessage}</div>
                   )}
-                  {viewOnly && !(formikValues.httpHeaders || []).length && <GluuNoDataText />}
                 </div>
-                <div className={classes.headersBody}>
-                  {(formikValues.httpHeaders || []).map((header, index) => (
-                    <div key={index} className={classes.headersRow}>
-                      <Input
-                        name={`httpHeaders.${index}.key`}
-                        value={header.key || ''}
-                        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                          changeHeader(index, 'key', e.target.value)
-                        }
-                        placeholder={t(
-                          viewOnly ? 'messages.no_data_available' : 'placeholders.enter_header_key',
-                        )}
-                        className={classes.headersInput}
-                        autoComplete="off"
-                        disabled={viewOnly}
-                      />
-                      <Input
-                        name={`httpHeaders.${index}.value`}
-                        value={header.value || ''}
-                        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                          changeHeader(index, 'value', e.target.value)
-                        }
-                        placeholder={t(
-                          viewOnly ? 'messages.no_data_available' : 'placeholders.enter_key_value',
-                        )}
-                        className={classes.headersInput}
-                        autoComplete="off"
-                        disabled={viewOnly}
-                      />
-                      {!viewOnly && (
-                        <GluuButton
-                          type="button"
-                          backgroundColor={themeColors.settings.removeButton.bg}
-                          textColor={themeColors.settings.removeButton.text}
-                          useOpacityOnHover
-                          className={classes.headersActionBtn}
-                          onClick={() => removeHeader(index)}
-                        >
-                          <DeleteOutline fontSize="small" />
-                          {t('actions.remove')}
-                        </GluuButton>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                {showHeadersError && headersErrorMessage && (
-                  <div className={classes.headersError}>{headersErrorMessage}</div>
-                )}
-              </div>
+              )}
             </div>
             {showBodyEditor && (
               <div className={`${classes.fieldItemFullWidth} ${classes.editorTheme}`}>
