@@ -2,7 +2,7 @@
 
 This section covers details about setting up the keys and certificates in Cloud-Native distribution.
 
-* For the mTLS CA secret and ingress settings, see [Cloud-Native installation](install-cn.md#install-using-helmproduction-ready).
+* For the ingress controller, see [Ingress controller](install-cn.md#3-ingress-controller); for the mTLS annotations, [Configure `openbanking-values.yaml`](install-cn.md#4-configure-openbanking-valuesyaml); for the mTLS CA secret, [Install](install-cn.md#5-install).
 
 With `authServerProtectedTokenCertOptional: false`, every client that calls `/jans-auth/restv1/token` needs a certificate from a CA in `ca.crt`, including `jans-cli` and other clients that get tokens for the config API.
 
@@ -60,6 +60,22 @@ New VM installs get the same settings. On an existing VM install, change them wi
 
 The Admin UI's default ACR, `agama_org.gluu.agama.pw.main`, needs the Agama script and its password flow project, which this setup does not enable or deploy, and `basic` does not exist because script inum `A51E-76DA` is the Open Banking script. Set `GLUU_ADMIN_UI_AUTH_METHOD` to `simple_password_auth`, the built-in password login, or to another ACR enabled on this server. In the Helm chart, set it under `admin-ui.usrEnvs.normal`. The variable applies only when the Admin UI configuration is first created; an existing configuration keeps its stored `acrValues`. To change it there, send `acrValues` to the config-api `PUT /admin-ui/config` endpoint (scope `https://jans.io/oauth/jans-auth-server/config/adminui/properties.write`).
 
+Open Banking installs create no users, including the Admin UI `admin` user. Create a user with the `admin` Admin UI role. Get a config-api token with the `https://jans.io/oauth/config/user.admin` scope as shown in [Managing scripts with CURL](curl.md), then:
+
+```bash
+TOKEN=<access_token>
+read -rsp "Admin UI user password: " ADMIN_PW && export ADMIN_PW && echo
+jq -n '{userId: "obadmin", mail: "obadmin@example.org", displayName: "OB Admin", givenName: "OB", sn: "Admin",
+  userPassword: $ENV.ADMIN_PW, jansStatus: "active",
+  customAttributes: [{name: "jansAdminUIRole", multiValued: true, values: ["admin"]}]}' \
+| curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<FQDN>/jans-config-api/mgt/configuser \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  --cert client.crt --key client.key --data @-
+unset ADMIN_PW
+```
+
+It prints `201`.
+
 The Admin UI exchanges its authorization code in the browser, so it has no client certificate. Set `global.auth-server.ingress.authServerProtectedTokenCertOptional: true` (off in `openbanking-values.yaml`) so nginx no longer returns 403 at `/jans-auth/restv1/token` when there is no certificate. Then the OB update-token script is the only check: it refuses access tokens for OB clients without a certificate verified by nginx. Turn the flag on only after the shipped update-token script is active (not locally modified, see the upgrade notes) and attached to every TPP client (`updateTokenScriptDns` holds `inum=D3C1-2E4C,ou=scripts,o=jans`); clients registered through OB DCR get it automatically. `/jans-auth/restv1/register` still requires a certificate. This option applies to the nginx ingress and to NGINX Gateway Fabric with client certificate snippets.
 
 The auth server trusts the `X-ClientCert`, `X-Forwarded-Client-Cert` and `X-Forwarded-Tls-Client-Cert` headers as the client's certificate, so the charts drop client-supplied values:
@@ -73,7 +89,7 @@ The charts configure client certificate verification only for the nginx ingress 
 
 ### Local mode
 
-Step 1 is the server login page (`/login.xhtml`), checked against local users. Step 2 is the consent page `/ob/consent.xhtml`, which shows the TPP name and the intent id. **Allow** completes the authorization; **Deny** returns `access_denied` to the TPP.
+Step 1 is the server login page (`/login.xhtml`), checked against local users. The install creates none; add them as shown for the [Admin UI](#admin-ui) user, without `customAttributes`. Step 2 is the consent page `/ob/consent.xhtml`, which shows the TPP name and the intent id. **Allow** completes the authorization; **Deny** returns `access_denied` to the TPP.
 
 The consent page ships in the Cloud-Native auth-server image at `/opt/jans/jetty/jans-auth/custom/pages/ob/consent.xhtml`. The VM installer does not ship it. On a VM install, copy it out of the `gluufederation/openbanking-auth-server` image, which needs the same registry credentials as the Cloud-Native install, to the same path, owned by the user that runs `jans-auth`:
 
@@ -128,7 +144,7 @@ https://idp.example.org/authorize?client_id=ob-as&redirect_uri=https%3A%2F%2F<FQ
 
 Update the properties with `jans-cli` or `curl` as described above. The script reloads on the next script refresh.
 
-With `curl`, read the script, change only its properties and send it back. This keeps the script body and its other properties. Get a token with the `https://jans.io/oauth/config/scripts.write` scope as shown in [Managing scripts with CURL](curl.md), then set:
+With `curl`, read the script, change only its properties and send it back. This keeps the script body and its other properties. Get a token with the `https://jans.io/oauth/config/scripts.admin` scope as shown in [Managing scripts with CURL](curl.md), then set:
 
 ```bash
 TOKEN=<access_token>
