@@ -328,7 +328,7 @@ describe('WebhookForm', () => {
 
       const { container } = await renderForm(true)
 
-      const box = container.querySelector('[class*="headersEmptyBox"]')
+      const box = container.querySelector('[class*="emptyReadOnlyBox"]')
       expect(box).toHaveTextContent('No data available')
       expect(box).not.toHaveTextContent(/webhook headers/i)
       expect(screen.getByText(/webhook headers/i)).toBeInTheDocument()
@@ -342,7 +342,7 @@ describe('WebhookForm', () => {
 
       const { container } = await renderForm()
 
-      expect(container.querySelector('[class*="headersEmptyBox"]')).not.toBeInTheDocument()
+      expect(container.querySelector('[class*="emptyReadOnlyBox"]')).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: /add header/i })).toBeInTheDocument()
     })
 

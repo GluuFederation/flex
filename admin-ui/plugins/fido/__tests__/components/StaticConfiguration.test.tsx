@@ -206,6 +206,28 @@ describe('StaticConfiguration', () => {
       expect(screen.getAllByText('No data available', { selector: 'span' })).toHaveLength(3)
     })
 
+    it('puts each empty list in a box under its title when read-only', async () => {
+      const { container } = render(
+        <StaticConfiguration
+          {...defaultProps}
+          readOnly
+          fidoConfiguration={{
+            fido2Configuration: {
+              ...mockFidoConfig.fido2Configuration,
+              rp: [],
+              enabledFidoAlgorithms: [],
+              metadataServers: [],
+            },
+          }}
+        />,
+        { wrapper: Wrapper },
+      )
+      await screen.findAllByText('No data available', { selector: 'span' })
+      const boxes = container.querySelectorAll('[class*="emptyReadOnlyBox"]')
+      expect(boxes).toHaveLength(3)
+      boxes.forEach((box) => expect(box).toHaveTextContent(/^No data available$/))
+    })
+
     it('renders MUI delete icons for remove actions', async () => {
       await renderAndWait()
       expect(screen.getAllByTestId('DeleteIcon').length).toBeGreaterThan(0)

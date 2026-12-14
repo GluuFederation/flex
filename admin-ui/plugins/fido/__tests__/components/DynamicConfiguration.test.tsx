@@ -164,6 +164,21 @@ describe('DynamicConfiguration', () => {
       expect(screen.getByText('No data available', { selector: 'span' })).toBeInTheDocument()
     })
 
+    it('puts the empty object class list in a box under its title when read-only', async () => {
+      const { container } = render(
+        <DynamicConfiguration
+          {...defaultProps}
+          readOnly
+          fidoConfiguration={{ ...mockFidoConfig, personCustomObjectClassList: [] }}
+        />,
+        { wrapper: Wrapper },
+      )
+      await screen.findByText('No data available', { selector: 'span' })
+      const boxes = container.querySelectorAll('[class*="emptyReadOnlyBox"]')
+      expect(boxes).toHaveLength(1)
+      boxes.forEach((box) => expect(box).toHaveTextContent(/^No data available$/))
+    })
+
     it('renders use local cache toggle as unchecked', async () => {
       await renderAndWait()
       const toggle = getToggleByLabel('Use Local Cache')

@@ -19,7 +19,7 @@ import GluuAutocomplete from 'Routes/Apps/Gluu/GluuAutocomplete'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import GluuThemeFormFooter from 'Routes/Apps/Gluu/GluuThemeFormFooter'
 import GluuCommitDialog from 'Routes/Apps/Gluu/GluuCommitDialog'
-import GluuNoDataText from 'Routes/Apps/Gluu/GluuNoDataText'
+import GluuEmptyReadOnlyField from 'Routes/Apps/Gluu/GluuEmptyReadOnlyField'
 import { GluuButton } from '@/components/GluuButton'
 import { useTranslation } from 'react-i18next'
 import { useAppNavigation, ROUTES } from '@/helpers/navigation'
@@ -509,75 +509,79 @@ const AcrsForm = ({
         </div>
       </div>
 
-      {isScript && (
-        <div
-          className={`${classes.propsBox} ${!configurationProperties.length ? classes.propsBoxEmpty : ''}`}
-        >
+      {isScript &&
+        (readOnly && !configurationProperties.length ? (
+          <div className={classes.formLabels}>
+            <GluuEmptyReadOnlyField label="fields.script_properties" />
+          </div>
+        ) : (
           <div
-            className={`${classes.propsHeader} ${!configurationProperties.length ? classes.propsHeaderEmpty : ''}`}
+            className={`${classes.propsBox} ${!configurationProperties.length ? classes.propsBoxEmpty : ''}`}
           >
-            <GluuText variant="h5" disableThemeColor>
-              <span className={classes.propsTitle}>{t('fields.script_properties')}</span>
-            </GluuText>
-            {!readOnly && (
-              <GluuButton
-                type="button"
-                backgroundColor={themeColors.settings.addPropertyButton.bg}
-                textColor={themeColors.settings.addPropertyButton.text}
-                useOpacityOnHover
-                className={classes.propsActionBtn}
-                onClick={addConfigProperty}
-                disabled={!canAddProperty}
-              >
-                <Add fontSize="small" />
-                {t('actions.add_property')}
-              </GluuButton>
-            )}
-            {readOnly && !configurationProperties.length && <GluuNoDataText />}
-          </div>
-          <div className={classes.propsBody}>
-            {configurationProperties.map((prop) => (
-              <div key={prop.id} className={classes.propsRow}>
-                <Input
-                  value={prop.key || ''}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    changeConfigProperty(prop.id, 'key', e.target.value)
-                  }
-                  placeholder={t(
-                    readOnly ? 'messages.no_data_available' : 'placeholders.enter_property_key',
+            <div
+              className={`${classes.propsHeader} ${!configurationProperties.length ? classes.propsHeaderEmpty : ''}`}
+            >
+              <GluuText variant="h5" disableThemeColor>
+                <span className={classes.propsTitle}>{t('fields.script_properties')}</span>
+              </GluuText>
+              {!readOnly && (
+                <GluuButton
+                  type="button"
+                  backgroundColor={themeColors.settings.addPropertyButton.bg}
+                  textColor={themeColors.settings.addPropertyButton.text}
+                  useOpacityOnHover
+                  className={classes.propsActionBtn}
+                  onClick={addConfigProperty}
+                  disabled={!canAddProperty}
+                >
+                  <Add fontSize="small" />
+                  {t('actions.add_property')}
+                </GluuButton>
+              )}
+            </div>
+            <div className={classes.propsBody}>
+              {configurationProperties.map((prop) => (
+                <div key={prop.id} className={classes.propsRow}>
+                  <Input
+                    value={prop.key || ''}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                      changeConfigProperty(prop.id, 'key', e.target.value)
+                    }
+                    placeholder={t(
+                      readOnly ? 'messages.no_data_available' : 'placeholders.enter_property_key',
+                    )}
+                    className={classes.propsInput}
+                    disabled={readOnly}
+                  />
+                  <Input
+                    value={prop.value || ''}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                      changeConfigProperty(prop.id, 'value', e.target.value)
+                    }
+                    placeholder={t(
+                      readOnly ? 'messages.no_data_available' : 'placeholders.enter_property_value',
+                    )}
+                    className={classes.propsInput}
+                    disabled={readOnly}
+                  />
+                  {!readOnly && (
+                    <GluuButton
+                      type="button"
+                      backgroundColor={themeColors.settings.removeButton.bg}
+                      textColor={themeColors.settings.removeButton.text}
+                      useOpacityOnHover
+                      className={classes.propsActionBtn}
+                      onClick={() => removeConfigProperty(prop.id)}
+                    >
+                      <DeleteOutline fontSize="small" />
+                      {t('actions.remove')}
+                    </GluuButton>
                   )}
-                  className={classes.propsInput}
-                  disabled={readOnly}
-                />
-                <Input
-                  value={prop.value || ''}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    changeConfigProperty(prop.id, 'value', e.target.value)
-                  }
-                  placeholder={t(
-                    readOnly ? 'messages.no_data_available' : 'placeholders.enter_property_value',
-                  )}
-                  className={classes.propsInput}
-                  disabled={readOnly}
-                />
-                {!readOnly && (
-                  <GluuButton
-                    type="button"
-                    backgroundColor={themeColors.settings.removeButton.bg}
-                    textColor={themeColors.settings.removeButton.text}
-                    useOpacityOnHover
-                    className={classes.propsActionBtn}
-                    onClick={() => removeConfigProperty(prop.id)}
-                  >
-                    <DeleteOutline fontSize="small" />
-                    {t('actions.remove')}
-                  </GluuButton>
-                )}
-              </div>
-            ))}
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        ))}
 
       <GluuThemeFormFooter
         hideDivider

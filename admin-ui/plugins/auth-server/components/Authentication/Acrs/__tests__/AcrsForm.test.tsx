@@ -114,6 +114,21 @@ describe('AcrsForm', () => {
       expect(screen.getByText('No data available', { selector: 'span' })).toBeInTheDocument()
     })
 
+    it('puts empty script properties in a box under their title', () => {
+      const { container } = render(
+        <AcrsForm
+          item={{ ...scriptItem, configurationProperties: [] }}
+          handleSubmit={jest.fn()}
+          viewOnly
+        />,
+        { wrapper: Wrapper },
+      )
+      const boxes = container.querySelectorAll('[class*="emptyReadOnlyBox"]')
+      expect(boxes).toHaveLength(1)
+      boxes.forEach((box) => expect(box).toHaveTextContent(/^No data available$/))
+      expect(boxes[0]?.closest('[class*="formLabels"]')).not.toBeNull()
+    })
+
     it('shows LDAP servers and base DNs without remove buttons', () => {
       render(<AcrsForm item={ldapItem} handleSubmit={jest.fn()} viewOnly />, { wrapper: Wrapper })
       expect(screen.getByText('localhost:1636')).toBeInTheDocument()

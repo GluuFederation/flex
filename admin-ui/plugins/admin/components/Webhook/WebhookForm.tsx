@@ -33,7 +33,7 @@ import {
   isLastHeaderComplete,
 } from 'Plugins/admin/helper/webhook'
 import shortCodes from 'Plugins/admin/helper/shortCodes.json'
-import GluuNoDataText from 'Routes/Apps/Gluu/GluuNoDataText'
+import GluuEmptyReadOnlyField from 'Routes/Apps/Gluu/GluuEmptyReadOnlyField'
 import ShortcodePopover from './ShortcodePopover'
 import { useStyles as useFormPageStyles } from './styles/WebhookFormPage.style'
 import type { GluuCommitDialogOperation } from 'Routes/Apps/Gluu/types'
@@ -585,18 +585,11 @@ const WebhookForm: React.FC<WebhookFormProps> = ({ viewOnly = false }) => {
             </div>
             <div className={classes.fieldItemFullWidth}>
               {viewOnly && !(formikValues.httpHeaders || []).length ? (
-                <FormGroup>
-                  <GluuLabel
-                    label="fields.http_headers"
-                    size={12}
-                    doc_category={WEBHOOK}
-                    doc_entry="http_headers"
-                    isDark={isDark}
-                  />
-                  <div className={classes.headersEmptyBox}>
-                    <GluuNoDataText />
-                  </div>
-                </FormGroup>
+                <GluuEmptyReadOnlyField
+                  label="fields.http_headers"
+                  doc_category={WEBHOOK}
+                  doc_entry="http_headers"
+                />
               ) : (
                 <div
                   className={`${classes.headersBox} ${(formikValues.httpHeaders || []).length === 0 ? classes.headersBoxEmpty : ''}`.trim()}

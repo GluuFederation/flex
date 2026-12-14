@@ -12,7 +12,7 @@ import GluuWebhookCommitDialog from 'Routes/Apps/Gluu/GluuWebhookCommitDialog'
 import GluuThemeFormFooter from 'Routes/Apps/Gluu/GluuThemeFormFooter'
 import GluuAutocomplete from 'Routes/Apps/Gluu/GluuAutocomplete'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
-import GluuNoDataText from 'Routes/Apps/Gluu/GluuNoDataText'
+import GluuEmptyReadOnlyField from 'Routes/Apps/Gluu/GluuEmptyReadOnlyField'
 import { GluuButton } from '@/components/GluuButton'
 import { getFieldPlaceholder } from '@/utils/placeholderUtils'
 import { adminUiFeatures, MOBILE_MEDIA_QUERY } from '@/constants'
@@ -401,207 +401,224 @@ const StaticConfiguration: React.FC<StaticConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
             />
           </div>
-          <div
-            className={`${classes.fieldItemFullWidth} ${classes.propsBox} ${!requestedParties.length ? classes.propsBoxEmpty : ''}`.trim()}
-          >
+          {isReadOnly && !requestedParties.length ? (
+            <div className={classes.fieldItemFullWidth}>
+              <GluuEmptyReadOnlyField label={fidoConstants.LABELS.REQUESTED_PARTIES_ID} />
+            </div>
+          ) : (
             <div
-              className={`${classes.propsHeader} ${!requestedParties.length ? classes.propsHeaderEmpty : ''}`.trim()}
+              className={`${classes.fieldItemFullWidth} ${classes.propsBox} ${!requestedParties.length ? classes.propsBoxEmpty : ''}`.trim()}
             >
-              <GluuText variant="h5" disableThemeColor>
-                <span className={classes.propsTitle}>
-                  {t(fidoConstants.LABELS.REQUESTED_PARTIES_ID)}
-                </span>
-              </GluuText>
-              {!isReadOnly && (
-                <GluuButton
-                  type="button"
-                  backgroundColor={themeColors.settings.addPropertyButton.bg}
-                  textColor={themeColors.settings.addPropertyButton.text}
-                  useOpacityOnHover
-                  className={classes.propsActionBtn}
-                  onClick={addRequestedParty}
-                  disabled={!canAddParty}
-                >
-                  <Add fontSize="small" />
-                  {t(fidoConstants.BUTTON_TEXT.ADD_PARTY)}
-                </GluuButton>
-              )}
-              {isReadOnly && !requestedParties.length && <GluuNoDataText />}
-            </div>
-            <div className={classes.propsBody}>
-              {requestedParties.map((item, index) => (
-                <div key={index} className={classes.propsRow}>
-                  <Input
-                    value={item.key || ''}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                      changeRequestedParty(index, 'key', e.target.value)
-                    }
-                    placeholder={t(isReadOnly ? 'messages.no_data_available' : 'placeholders.name')}
-                    className={classes.propsInput}
-                    disabled={isReadOnly}
-                  />
-                  <Input
-                    value={item.value || ''}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                      changeRequestedParty(index, 'value', e.target.value)
-                    }
-                    placeholder={t(
-                      isReadOnly ? 'messages.no_data_available' : 'placeholders.value',
+              <div
+                className={`${classes.propsHeader} ${!requestedParties.length ? classes.propsHeaderEmpty : ''}`.trim()}
+              >
+                <GluuText variant="h5" disableThemeColor>
+                  <span className={classes.propsTitle}>
+                    {t(fidoConstants.LABELS.REQUESTED_PARTIES_ID)}
+                  </span>
+                </GluuText>
+                {!isReadOnly && (
+                  <GluuButton
+                    type="button"
+                    backgroundColor={themeColors.settings.addPropertyButton.bg}
+                    textColor={themeColors.settings.addPropertyButton.text}
+                    useOpacityOnHover
+                    className={classes.propsActionBtn}
+                    onClick={addRequestedParty}
+                    disabled={!canAddParty}
+                  >
+                    <Add fontSize="small" />
+                    {t(fidoConstants.BUTTON_TEXT.ADD_PARTY)}
+                  </GluuButton>
+                )}
+              </div>
+              <div className={classes.propsBody}>
+                {requestedParties.map((item, index) => (
+                  <div key={index} className={classes.propsRow}>
+                    <Input
+                      value={item.key || ''}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                        changeRequestedParty(index, 'key', e.target.value)
+                      }
+                      placeholder={t(
+                        isReadOnly ? 'messages.no_data_available' : 'placeholders.name',
+                      )}
+                      className={classes.propsInput}
+                      disabled={isReadOnly}
+                    />
+                    <Input
+                      value={item.value || ''}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                        changeRequestedParty(index, 'value', e.target.value)
+                      }
+                      placeholder={t(
+                        isReadOnly ? 'messages.no_data_available' : 'placeholders.value',
+                      )}
+                      className={classes.propsInput}
+                      disabled={isReadOnly}
+                    />
+                    {!isReadOnly && (
+                      <GluuButton
+                        type="button"
+                        backgroundColor={themeColors.settings.removeButton.bg}
+                        textColor={themeColors.settings.removeButton.text}
+                        useOpacityOnHover
+                        className={classes.propsActionBtn}
+                        onClick={() => removeRequestedParty(index)}
+                      >
+                        <DeleteIcon className={classes.propsActionIcon} />
+                        {t('actions.remove')}
+                      </GluuButton>
                     )}
-                    className={classes.propsInput}
-                    disabled={isReadOnly}
-                  />
-                  {!isReadOnly && (
-                    <GluuButton
-                      type="button"
-                      backgroundColor={themeColors.settings.removeButton.bg}
-                      textColor={themeColors.settings.removeButton.text}
-                      useOpacityOnHover
-                      className={classes.propsActionBtn}
-                      onClick={() => removeRequestedParty(index)}
-                    >
-                      <DeleteIcon className={classes.propsActionIcon} />
-                      {t('actions.remove')}
-                    </GluuButton>
-                  )}
-                </div>
-              ))}
-              {showPartiesError && <div className={classes.propsError}>{partiesError}</div>}
+                  </div>
+                ))}
+                {showPartiesError && <div className={classes.propsError}>{partiesError}</div>}
+              </div>
             </div>
-          </div>
+          )}
 
-          <div
-            className={`${classes.fieldItemFullWidth} ${classes.propsBox} ${!enabledFidoAlgorithms.length ? classes.propsBoxEmpty : ''}`.trim()}
-          >
+          {isReadOnly && !enabledFidoAlgorithms.length ? (
+            <div className={classes.fieldItemFullWidth}>
+              <GluuEmptyReadOnlyField label={fidoConstants.LABELS.ENABLED_FIDO_ALGORITHMS} />
+            </div>
+          ) : (
             <div
-              className={`${classes.propsHeader} ${!enabledFidoAlgorithms.length ? classes.propsHeaderEmpty : ''}`.trim()}
+              className={`${classes.fieldItemFullWidth} ${classes.propsBox} ${!enabledFidoAlgorithms.length ? classes.propsBoxEmpty : ''}`.trim()}
             >
-              <GluuText variant="h5" disableThemeColor>
-                <span className={classes.propsTitle}>
-                  {t(fidoConstants.LABELS.ENABLED_FIDO_ALGORITHMS)}
-                </span>
-              </GluuText>
-              {!isReadOnly && (
-                <GluuButton
-                  type="button"
-                  backgroundColor={themeColors.settings.addPropertyButton.bg}
-                  textColor={themeColors.settings.addPropertyButton.text}
-                  useOpacityOnHover
-                  className={classes.propsActionBtn}
-                  onClick={addAlgorithm}
-                  disabled={!canAddAlgorithm}
-                >
-                  <Add fontSize="small" />
-                  {t(fidoConstants.BUTTON_TEXT.ADD_ALGORITHM)}
-                </GluuButton>
-              )}
-              {isReadOnly && !enabledFidoAlgorithms.length && <GluuNoDataText />}
-            </div>
-            <div className={classes.propsBody}>
-              {enabledFidoAlgorithms.map((item, index) => (
-                <div key={index} className={classes.propsRow}>
-                  <Input
-                    value={item || ''}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                      changeAlgorithm(index, e.target.value)
-                    }
-                    placeholder={t(
-                      isReadOnly ? 'messages.no_data_available' : 'placeholders.value',
+              <div
+                className={`${classes.propsHeader} ${!enabledFidoAlgorithms.length ? classes.propsHeaderEmpty : ''}`.trim()}
+              >
+                <GluuText variant="h5" disableThemeColor>
+                  <span className={classes.propsTitle}>
+                    {t(fidoConstants.LABELS.ENABLED_FIDO_ALGORITHMS)}
+                  </span>
+                </GluuText>
+                {!isReadOnly && (
+                  <GluuButton
+                    type="button"
+                    backgroundColor={themeColors.settings.addPropertyButton.bg}
+                    textColor={themeColors.settings.addPropertyButton.text}
+                    useOpacityOnHover
+                    className={classes.propsActionBtn}
+                    onClick={addAlgorithm}
+                    disabled={!canAddAlgorithm}
+                  >
+                    <Add fontSize="small" />
+                    {t(fidoConstants.BUTTON_TEXT.ADD_ALGORITHM)}
+                  </GluuButton>
+                )}
+              </div>
+              <div className={classes.propsBody}>
+                {enabledFidoAlgorithms.map((item, index) => (
+                  <div key={index} className={classes.propsRow}>
+                    <Input
+                      value={item || ''}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                        changeAlgorithm(index, e.target.value)
+                      }
+                      placeholder={t(
+                        isReadOnly ? 'messages.no_data_available' : 'placeholders.value',
+                      )}
+                      className={classes.propsInput}
+                      disabled={isReadOnly}
+                    />
+                    {!isReadOnly && (
+                      <GluuButton
+                        type="button"
+                        backgroundColor={themeColors.settings.removeButton.bg}
+                        textColor={themeColors.settings.removeButton.text}
+                        useOpacityOnHover
+                        className={classes.propsActionBtn}
+                        onClick={() => removeAlgorithm(index)}
+                      >
+                        <DeleteIcon className={classes.propsActionIcon} />
+                        {t('actions.remove')}
+                      </GluuButton>
                     )}
-                    className={classes.propsInput}
-                    disabled={isReadOnly}
-                  />
-                  {!isReadOnly && (
-                    <GluuButton
-                      type="button"
-                      backgroundColor={themeColors.settings.removeButton.bg}
-                      textColor={themeColors.settings.removeButton.text}
-                      useOpacityOnHover
-                      className={classes.propsActionBtn}
-                      onClick={() => removeAlgorithm(index)}
-                    >
-                      <DeleteIcon className={classes.propsActionIcon} />
-                      {t('actions.remove')}
-                    </GluuButton>
-                  )}
-                </div>
-              ))}
-              {showAlgorithmsError && <div className={classes.propsError}>{algorithmsError}</div>}
+                  </div>
+                ))}
+                {showAlgorithmsError && <div className={classes.propsError}>{algorithmsError}</div>}
+              </div>
             </div>
-          </div>
+          )}
 
-          <div
-            className={`${classes.fieldItemFullWidth} ${classes.propsBox} ${!metadataServers.length ? classes.propsBoxEmpty : ''}`.trim()}
-          >
+          {isReadOnly && !metadataServers.length ? (
+            <div className={classes.fieldItemFullWidth}>
+              <GluuEmptyReadOnlyField label={fidoConstants.LABELS.METADATA_SERVERS} />
+            </div>
+          ) : (
             <div
-              className={`${classes.propsHeader} ${!metadataServers.length ? classes.propsHeaderEmpty : ''}`.trim()}
+              className={`${classes.fieldItemFullWidth} ${classes.propsBox} ${!metadataServers.length ? classes.propsBoxEmpty : ''}`.trim()}
             >
-              <GluuText variant="h5" disableThemeColor>
-                <span className={classes.propsTitle}>
-                  {t(fidoConstants.LABELS.METADATA_SERVERS)}
-                </span>
-              </GluuText>
-              {!isReadOnly && (
-                <GluuButton
-                  type="button"
-                  backgroundColor={themeColors.settings.addPropertyButton.bg}
-                  textColor={themeColors.settings.addPropertyButton.text}
-                  useOpacityOnHover
-                  className={classes.propsActionBtn}
-                  onClick={addMetadataServer}
-                  disabled={!canAddServer}
-                >
-                  <Add fontSize="small" />
-                  {t(fidoConstants.BUTTON_TEXT.ADD_METADATA_SERVER)}
-                </GluuButton>
-              )}
-              {isReadOnly && !metadataServers.length && <GluuNoDataText />}
-            </div>
-            <div className={classes.propsBody}>
-              {metadataServers.map((server, index) => (
-                <div key={index} className={classes.propsRow}>
-                  <Input
-                    value={server.url || ''}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                      changeMetadataServer(index, 'url', e.target.value)
-                    }
-                    placeholder={t(
-                      isReadOnly ? 'messages.no_data_available' : 'placeholders.enter_url',
+              <div
+                className={`${classes.propsHeader} ${!metadataServers.length ? classes.propsHeaderEmpty : ''}`.trim()}
+              >
+                <GluuText variant="h5" disableThemeColor>
+                  <span className={classes.propsTitle}>
+                    {t(fidoConstants.LABELS.METADATA_SERVERS)}
+                  </span>
+                </GluuText>
+                {!isReadOnly && (
+                  <GluuButton
+                    type="button"
+                    backgroundColor={themeColors.settings.addPropertyButton.bg}
+                    textColor={themeColors.settings.addPropertyButton.text}
+                    useOpacityOnHover
+                    className={classes.propsActionBtn}
+                    onClick={addMetadataServer}
+                    disabled={!canAddServer}
+                  >
+                    <Add fontSize="small" />
+                    {t(fidoConstants.BUTTON_TEXT.ADD_METADATA_SERVER)}
+                  </GluuButton>
+                )}
+              </div>
+              <div className={classes.propsBody}>
+                {metadataServers.map((server, index) => (
+                  <div key={index} className={classes.propsRow}>
+                    <Input
+                      value={server.url || ''}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                        changeMetadataServer(index, 'url', e.target.value)
+                      }
+                      placeholder={t(
+                        isReadOnly ? 'messages.no_data_available' : 'placeholders.enter_url',
+                      )}
+                      className={classes.propsInput}
+                      disabled={isReadOnly}
+                    />
+                    <Input
+                      value={server.rootCert || ''}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                        changeMetadataServer(index, 'rootCert', e.target.value)
+                      }
+                      placeholder={t(
+                        isReadOnly
+                          ? 'messages.no_data_available'
+                          : 'placeholders.enter_root_certificate',
+                      )}
+                      className={classes.propsInput}
+                      disabled={isReadOnly}
+                    />
+                    {!isReadOnly && (
+                      <GluuButton
+                        type="button"
+                        backgroundColor={themeColors.settings.removeButton.bg}
+                        textColor={themeColors.settings.removeButton.text}
+                        useOpacityOnHover
+                        className={classes.propsActionBtn}
+                        onClick={() => removeMetadataServer(index)}
+                      >
+                        <DeleteIcon className={classes.propsActionIcon} />
+                        {t('actions.remove')}
+                      </GluuButton>
                     )}
-                    className={classes.propsInput}
-                    disabled={isReadOnly}
-                  />
-                  <Input
-                    value={server.rootCert || ''}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                      changeMetadataServer(index, 'rootCert', e.target.value)
-                    }
-                    placeholder={t(
-                      isReadOnly
-                        ? 'messages.no_data_available'
-                        : 'placeholders.enter_root_certificate',
-                    )}
-                    className={classes.propsInput}
-                    disabled={isReadOnly}
-                  />
-                  {!isReadOnly && (
-                    <GluuButton
-                      type="button"
-                      backgroundColor={themeColors.settings.removeButton.bg}
-                      textColor={themeColors.settings.removeButton.text}
-                      useOpacityOnHover
-                      className={classes.propsActionBtn}
-                      onClick={() => removeMetadataServer(index)}
-                    >
-                      <DeleteIcon className={classes.propsActionIcon} />
-                      {t('actions.remove')}
-                    </GluuButton>
-                  )}
-                </div>
-              ))}
-              {showServersError && <div className={classes.propsError}>{serversError}</div>}
+                  </div>
+                ))}
+                {showServersError && <div className={classes.propsError}>{serversError}</div>}
+              </div>
             </div>
-          </div>
+          )}
 
           <div
             className={`${classes.fieldItemFullWidth} ${classes.formLabels} ${classes.formWithInputs} ${classes.hintsSection}`}

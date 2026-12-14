@@ -10,7 +10,7 @@ import GluuToggleRow from 'Routes/Apps/Gluu/GluuToggleRow'
 import GluuWebhookCommitDialog from 'Routes/Apps/Gluu/GluuWebhookCommitDialog'
 import GluuThemeFormFooter from 'Routes/Apps/Gluu/GluuThemeFormFooter'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
-import GluuNoDataText from 'Routes/Apps/Gluu/GluuNoDataText'
+import GluuEmptyReadOnlyField from 'Routes/Apps/Gluu/GluuEmptyReadOnlyField'
 import { GluuButton } from '@/components/GluuButton'
 import { getFieldPlaceholder } from '@/utils/placeholderUtils'
 import { adminUiFeatures, MOBILE_MEDIA_QUERY } from '@/constants'
@@ -401,65 +401,72 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
             />
           </div>
 
-          <div
-            className={`${classes.fieldItemFullWidth} ${classes.propsBox} ${!personCustomObjectClassList.length ? classes.propsBoxEmpty : ''}`.trim()}
-          >
+          {isReadOnly && !personCustomObjectClassList.length ? (
+            <div className={classes.fieldItemFullWidth}>
+              <GluuEmptyReadOnlyField label={fidoConstants.LABELS.PERSON_CUSTOM_OBJECT_CLASSES} />
+            </div>
+          ) : (
             <div
-              className={`${classes.propsHeader} ${!personCustomObjectClassList.length ? classes.propsHeaderEmpty : ''}`.trim()}
+              className={`${classes.fieldItemFullWidth} ${classes.propsBox} ${!personCustomObjectClassList.length ? classes.propsBoxEmpty : ''}`.trim()}
             >
-              <GluuText variant="h5" disableThemeColor>
-                <span className={classes.propsTitle}>
-                  {t(fidoConstants.LABELS.PERSON_CUSTOM_OBJECT_CLASSES)}
-                </span>
-              </GluuText>
-              {!isReadOnly && (
-                <GluuButton
-                  type="button"
-                  backgroundColor={themeColors.settings.addPropertyButton.bg}
-                  textColor={themeColors.settings.addPropertyButton.text}
-                  useOpacityOnHover
-                  className={classes.propsActionBtn}
-                  onClick={addObjectClass}
-                  disabled={!canAddObjectClass}
-                >
-                  <Add fontSize="small" />
-                  {t(fidoConstants.BUTTON_TEXT.ADD_CLASSES)}
-                </GluuButton>
-              )}
-              {isReadOnly && !personCustomObjectClassList.length && <GluuNoDataText />}
-            </div>
-            <div className={classes.propsBody}>
-              {personCustomObjectClassList.map((item, index) => (
-                <div key={index} className={classes.propsRow}>
-                  <Input
-                    value={item || ''}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                      changeObjectClass(index, e.target.value)
-                    }
-                    placeholder={t(
-                      isReadOnly ? 'messages.no_data_available' : 'placeholders.value',
+              <div
+                className={`${classes.propsHeader} ${!personCustomObjectClassList.length ? classes.propsHeaderEmpty : ''}`.trim()}
+              >
+                <GluuText variant="h5" disableThemeColor>
+                  <span className={classes.propsTitle}>
+                    {t(fidoConstants.LABELS.PERSON_CUSTOM_OBJECT_CLASSES)}
+                  </span>
+                </GluuText>
+                {!isReadOnly && (
+                  <GluuButton
+                    type="button"
+                    backgroundColor={themeColors.settings.addPropertyButton.bg}
+                    textColor={themeColors.settings.addPropertyButton.text}
+                    useOpacityOnHover
+                    className={classes.propsActionBtn}
+                    onClick={addObjectClass}
+                    disabled={!canAddObjectClass}
+                  >
+                    <Add fontSize="small" />
+                    {t(fidoConstants.BUTTON_TEXT.ADD_CLASSES)}
+                  </GluuButton>
+                )}
+              </div>
+              <div className={classes.propsBody}>
+                {personCustomObjectClassList.map((item, index) => (
+                  <div key={index} className={classes.propsRow}>
+                    <Input
+                      value={item || ''}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                        changeObjectClass(index, e.target.value)
+                      }
+                      placeholder={t(
+                        isReadOnly ? 'messages.no_data_available' : 'placeholders.value',
+                      )}
+                      className={classes.propsInput}
+                      disabled={isReadOnly}
+                    />
+                    {!isReadOnly && (
+                      <GluuButton
+                        type="button"
+                        backgroundColor={themeColors.settings.removeButton.bg}
+                        textColor={themeColors.settings.removeButton.text}
+                        useOpacityOnHover
+                        className={classes.propsActionBtn}
+                        onClick={() => removeObjectClass(index)}
+                      >
+                        <DeleteIcon className={classes.propsActionIcon} />
+                        {t('actions.remove')}
+                      </GluuButton>
                     )}
-                    className={classes.propsInput}
-                    disabled={isReadOnly}
-                  />
-                  {!isReadOnly && (
-                    <GluuButton
-                      type="button"
-                      backgroundColor={themeColors.settings.removeButton.bg}
-                      textColor={themeColors.settings.removeButton.text}
-                      useOpacityOnHover
-                      className={classes.propsActionBtn}
-                      onClick={() => removeObjectClass(index)}
-                    >
-                      <DeleteIcon className={classes.propsActionIcon} />
-                      {t('actions.remove')}
-                    </GluuButton>
-                  )}
-                </div>
-              ))}
-              {showObjectClassError && <div className={classes.propsError}>{objectClassError}</div>}
+                  </div>
+                ))}
+                {showObjectClassError && (
+                  <div className={classes.propsError}>{objectClassError}</div>
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
 

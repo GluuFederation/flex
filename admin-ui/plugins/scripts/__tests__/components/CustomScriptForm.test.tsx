@@ -253,6 +253,21 @@ describe('CustomScriptForm', () => {
       expect(screen.queryByText(/Cancel/i)).not.toBeInTheDocument()
     })
 
+    it('puts both empty property lists in boxes under their titles', async () => {
+      const { container } = render(
+        <CustomScriptForm
+          item={{ ...item, moduleProperties: [] }}
+          handleSubmit={handleSubmit}
+          viewOnly
+        />,
+        { wrapper: Wrapper },
+      )
+      await screen.findByText(/Name/)
+      const boxes = container.querySelectorAll('[class*="emptyReadOnlyBox"]')
+      expect(boxes).toHaveLength(2)
+      boxes.forEach((box) => expect(box).toHaveTextContent(/^No data available$/))
+    })
+
     it('disables the Enabled toggle', async () => {
       render(<CustomScriptForm item={item} handleSubmit={handleSubmit} viewOnly />, {
         wrapper: Wrapper,
