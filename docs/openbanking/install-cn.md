@@ -393,15 +393,15 @@ A `200` on any forged-header command means the gateway passes that client-suppli
     TESTCLIENTSECRET=$(kubectl get secret cn -n gluu --template={{.data.jca_client_pw}} | base64 -d)
     ```
 
-1.  Get a token. To pass the mTLS network boundary, you must use your Open Banking transport certificates (replace `obtransport.pem` and `obtransport.key` with your actual filenames):
+1.  Get a token with the `https://jans.io/oauth/config/write-all` scope. The config-api client is not granted `https://jans.io/oauth/jans-auth-server/config/properties.write`. To pass the mTLS network boundary, use a client certificate from a CA in `ca.crt`, such as the `client.crt` from [Managing scripts with CURL](curl.md). curl prompts for the passphrase of an encrypted key:
 
     ```bash
-    TOKEN=$(curl -s -k -u $TESTCLIENT:$TESTCLIENTSECRET https://demoexample.gluu.org/jans-auth/restv1/token -d "grant_type=client_credentials&scope=https://jans.io/oauth/jans-auth-server/config/properties.write" --cert obtransport.pem --key obtransport.key | grep -o '"access_token":"[^"]*' | cut -d'"' -f4)
+    TOKEN=$(curl -s -k -u $TESTCLIENT:$TESTCLIENTSECRET https://demoexample.gluu.org/jans-auth/restv1/token -d "grant_type=client_credentials&scope=https://jans.io/oauth/config/write-all" --cert client.crt --key client.key | grep -o '"access_token":"[^"]*' | cut -d'"' -f4)
 
     echo "My Token is: $TOKEN"
     ```
 
-1.  Add the entry `staticKid` to force the AS to use a specific signing key. Please modify `XhCYDfFM7UFXHfykNaLk1aLCnZM` to the kid to be used:          
+1.  Add the entry `staticKid` to force the AS to use a specific signing key. Replace `XhCYDfFM7UFXHfykNaLk1aLCnZM` with the kid to use; it must be listed at `https://<FQDN>/jans-auth/restv1/jwks`:
 
     ```bash
     curl -k -X PATCH "https://demoexample.gluu.org/jans-config-api/api/v1/jans-auth-server/config" \
@@ -417,6 +417,8 @@ A `200` on any forged-header command means the gateway passes that client-suppli
     kubectl rollout restart deployment gluu-auth-server -n gluu
     kubectl rollout restart deployment gluu-config-api -n gluu
     ```
+
+    New id_tokens carry the kid in their header.
 
 ## Known issues
 
