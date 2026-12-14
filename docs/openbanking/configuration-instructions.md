@@ -198,3 +198,43 @@ The secret is read without echo and passed through the environment and a pipe, s
     ```
 
     A Job's pod template cannot be changed. Before the upgrade that adds the variable and before the one that removes it, wait until the completed persistence Job is deleted (`jobTtlSecondsAfterFinished`, 300 seconds by default) or delete it with `kubectl delete job`.
+
+### Client registration script properties
+
+Before it registers a TPP, the client registration script (`client_registration`, inum `DAA9-B788`) checks that the AS's own software statement is active in the OB Directory. It gets a token from `tokenUrl` with an `RS256` `private_key_jwt` assertion over mTLS and queries `tppUrl`. The software statement ID is the CN of the transport certificate. The installed values are placeholders, so every DCR request is refused until these properties are set:
+
+| Property | Value |
+|---|---|
+| `tokenUrl` | OB Directory token endpoint, also used as the assertion audience. |
+| `tppUrl` | OB Directory SCIM `OBThirdPartyProviders` endpoint. |
+| `jwks_endpoint` | OB Directory JWKS, used to verify the software statement and the DCR request. |
+| `clientScopes` | Scopes requested from the OB Directory. |
+| `keyId` | `kid` of the AS signing key at the OB Directory. |
+| `signingKey` | Path to that key as an unencrypted PKCS#8 PEM (`BEGIN PRIVATE KEY`). The passphrase-protected `cnObExtSigningJwksKey` cannot be used. |
+| `transportKeyStore` | `/etc/certs/ob-transport.pkcs12`, built from `cnObTransportCrt` and `cnObTransportKey`. |
+| `transportKeyStorePassword` | `kubectl get secret cn -n gluu --template={{.data.auth_openid_jks_pass}} \| base64 -d`. Keep it hidden. |
+| `trustKeyStore` | `/etc/certs/ob-transport-truststore.p12`, from `cnObTransportTrustStore`. |
+| `trustKeyStorePassword` | The password used when creating `ob-transport-truststore.p12`. Keep it hidden. |
+
+`signingCert` and `aud` are required but not used.
+
+Mount the signing key into the auth server:
+
+```bash
+openssl pkcs8 -topk8 -nocrypt -in obsigning.key -out obsigning-pkcs8.key
+kubectl create secret generic ob-dcr-signing-key -n gluu --from-file=obsigning-pkcs8.key
+```
+
+```yaml
+auth-server:
+  volumes:
+    - name: ob-dcr-signing-key
+      secret:
+        secretName: ob-dcr-signing-key
+  volumeMounts:
+    - name: ob-dcr-signing-key
+      mountPath: /etc/certs/obdir
+      readOnly: true
+```
+
+Then set `signingKey` to `/etc/certs/obdir/obsigning-pkcs8.key` and the other properties with the `setprop` filter above, on `$API/inum/DAA9-B788`. Pass the passwords with `hide` set to `true`. A refused registration returns `invalid_client_metadata`; the reason is in `jans-auth_script.log`.

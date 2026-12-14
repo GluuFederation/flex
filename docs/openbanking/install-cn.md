@@ -285,7 +285,7 @@ Use the listing below for a detailed estimation of the minimum required resource
 
       `kubectl get secret cn -n gluu --template={{.data.auth_openid_jks_pass}} | base64 -d`
       
-      The above password is needed in custom scripts such as the `Client Registration script`
+      It is the `transportKeyStorePassword` of the client registration script; see [Client registration script properties](configuration-instructions.md#client-registration-script-properties).
 
    - Install after finishing all the tweaks to the `openbanking-values.yaml` file:
 
