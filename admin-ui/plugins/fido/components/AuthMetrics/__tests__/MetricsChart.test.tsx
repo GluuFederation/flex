@@ -1,7 +1,8 @@
 import React from 'react'
 import { render } from '@testing-library/react'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
-import { AuthActivityChart } from 'Plugins/fido/components/AuthMetrics/components'
+import { MetricsChart } from 'Plugins/fido/components/AuthMetrics/components'
+import { SUCCESS_LINE } from 'Plugins/fido/components/AuthMetrics/AuthMetricsPage.style'
 
 const row = (day: number, success: number, failure: number) => ({
   __timestamp: Date.UTC(2026, 11, day),
@@ -10,9 +11,16 @@ const row = (day: number, success: number, failure: number) => ({
   failure,
 })
 
+const SERIES = [
+  { key: 'success', label: 'Successful', color: 'green', ...SUCCESS_LINE },
+  { key: 'failure', label: 'Failed', color: 'red' },
+]
+
+const ROWS = [row(11, 2, 0), row(12, 0, 0), row(13, 0, 0), row(14, 22, 5)]
+
 const renderChart = () => {
   const { container } = render(
-    <AuthActivityChart rows={[row(11, 2, 0), row(12, 0, 0), row(13, 0, 0), row(14, 22, 0)]} />,
+    <MetricsChart title="Activity" subtitle="Per day" rows={ROWS} series={SERIES} />,
     { wrapper: AppTestWrapper },
   )
 
@@ -30,7 +38,7 @@ const renderChart = () => {
   }
 }
 
-describe('AuthActivityChart', () => {
+describe('MetricsChart', () => {
   beforeEach(() => {
     jest.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800)
     jest.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(300)
@@ -54,5 +62,15 @@ describe('AuthActivityChart', () => {
     expect(Number(successDot?.getAttribute('r'))).toBeGreaterThan(
       Number(failureDot?.getAttribute('r')),
     )
+  })
+
+  it('draws stacked areas instead of lines when asked', () => {
+    const { container } = render(
+      <MetricsChart title="ACR" subtitle="Per day" rows={ROWS} series={SERIES} isStacked />,
+      { wrapper: AppTestWrapper },
+    )
+
+    expect(container.querySelectorAll('path.recharts-area-area')).toHaveLength(2)
+    expect(container.querySelector('path.recharts-line-curve')).toBeNull()
   })
 })

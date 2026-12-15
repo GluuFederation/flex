@@ -27,7 +27,6 @@ const DateRangeSelector: React.FC<DateRangeSelectorProps> = ({
   isLoading,
   headingKey = 'titles.usage_token_analytics',
   presets = DATE_PRESETS,
-  applyLabelKey = 'actions.view',
   presetMenu,
   presetMenuAnchor,
 }) => {
@@ -101,7 +100,7 @@ const DateRangeSelector: React.FC<DateRangeSelectorProps> = ({
                 fontWeight={fontWeights.bold}
                 style={VIEW_BUTTON_STYLE}
               >
-                {t(applyLabelKey)}
+                {t('actions.view')}
               </GluuButton>
             </Box>
           </Box>

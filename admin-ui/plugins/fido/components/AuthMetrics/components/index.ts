@@ -1,5 +1,3 @@
-export { default as AcrBreakdownChart } from './AcrBreakdownChart'
-export { default as AuthActivityChart } from './AuthActivityChart'
 export { default as AuthMetricsKpiStrip } from './AuthMetricsKpiStrip'
+export { default as MetricsChart } from './MetricsChart'
 export { default as TimeWindowMenu } from './TimeWindowMenu'
-export { default as TokenIssuanceChart } from './TokenIssuanceChart'

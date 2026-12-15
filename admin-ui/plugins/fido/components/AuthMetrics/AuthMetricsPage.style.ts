@@ -60,7 +60,7 @@ export const DOT_RADIUS = 3
 
 export const SUCCESS_LINE = { strokeWidth: 3, dotRadius: 5 } as const
 
-export const FAILURE_LINE = { strokeWidth: 1, dotRadius: DOT_RADIUS } as const
+export const AREA_FILL_OPACITY = 0.35
 
 const OPTION_PADDING = '12px 16px'
 

@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react'
 import {
+  Area,
+  AreaChart,
   CartesianGrid,
   Line,
   LineChart,
@@ -17,55 +19,36 @@ import {
 } from 'Plugins/fido/shared/charts'
 import { buildCountAxis } from '../../SecurityMonitor/utils'
 import { SecurityChartCard } from '../../SecurityMonitor/components'
-import { SERIES_KEYS, useTimeChartLayout } from '../hooks'
+import { useTimeChartLayout } from '../hooks'
 import { AXIS_KEYS } from '../constants'
-import { getSeriesColors } from '../utils'
 import { useSecurityStyles } from '../../SecurityMonitor/SecurityMonitorPage.style'
-import { DOT_RADIUS, useAuthMetricsStyles } from '../AuthMetricsPage.style'
-import type { MetricChartRow } from '../types'
+import { AREA_FILL_OPACITY, DOT_RADIUS, useAuthMetricsStyles } from '../AuthMetricsPage.style'
+import type { MetricsChartProps } from '../types'
 
-type TokenIssuanceChartProps = {
-  rows: MetricChartRow[]
-}
-
-const TokenIssuanceChart: React.FC<TokenIssuanceChartProps> = ({ rows }) => {
+const MetricsChart: React.FC<MetricsChartProps> = ({
+  title,
+  subtitle,
+  rows,
+  series,
+  isStacked = false,
+}) => {
   const { t } = useTranslation()
   const { themeColors, isDark, gridProps, axisTick, renderTooltip } = useChartTheme()
   const { classes } = useSecurityStyles({ isDark, themeColors })
   const { classes: pageClasses } = useAuthMetricsStyles({ isDark, themeColors })
-  const palette = useMemo(() => getSeriesColors(themeColors), [themeColors])
-
-  const series = useMemo(
-    () => [
-      {
-        key: SERIES_KEYS.ACCESS_TOKEN,
-        label: t('fields.access_tokens'),
-        color: palette.accessToken,
-      },
-      { key: SERIES_KEYS.ID_TOKEN, label: t('fields.id_tokens'), color: palette.idToken },
-      {
-        key: SERIES_KEYS.REFRESH_TOKEN,
-        label: t('fields.refresh_tokens'),
-        color: palette.refreshToken,
-      },
-      {
-        key: SERIES_KEYS.AUTHORIZATION_CODE,
-        label: t('fields.authorization_codes'),
-        color: palette.authorizationCode,
-      },
-    ],
-    [t, palette],
-  )
 
   const countAxis = useMemo(
     () =>
       buildCountAxis(
-        rows.reduce(
-          (max, row) => Math.max(max, ...series.map((entry) => Number(row[entry.key] ?? 0))),
-          0,
-        ),
+        rows.reduce((max, row) => {
+          const counts = series.map(({ key }) => Number(row[key] ?? 0))
+          const top = isStacked
+            ? counts.reduce((total, count) => total + count, 0)
+            : Math.max(0, ...counts)
+          return Math.max(max, top)
+        }, 0),
       ),
-    [rows, series],
+    [rows, series, isStacked],
   )
 
   const layout = useTimeChartLayout(rows, countAxis.domain[1])
@@ -75,14 +58,13 @@ const TokenIssuanceChart: React.FC<TokenIssuanceChartProps> = ({ rows }) => {
   )
   const countTick = useMemo(() => <AxisStartTick {...tick} />, [tick])
 
-  const isEmpty = rows.length === 0
-
-  const dot = layout.hasDots && { r: DOT_RADIUS * layout.dotScale }
+  const isEmpty = rows.length === 0 || series.length === 0
+  const Chart = isStacked ? AreaChart : LineChart
 
   return (
     <SecurityChartCard
-      title={t('titles.token_issuance')}
-      subtitle={t('fields.token_issuance_subtitle')}
+      title={title}
+      subtitle={subtitle}
       legend={series}
       isEmpty={isEmpty}
       emptyLabel={t('fields.no_data')}
@@ -101,7 +83,7 @@ const TokenIssuanceChart: React.FC<TokenIssuanceChartProps> = ({ rows }) => {
               height="100%"
               initialDimension={RECHARTS_INITIAL_DIMENSION}
             >
-              <LineChart data={rows} margin={layout.margin}>
+              <Chart data={rows} margin={layout.margin}>
                 <CartesianGrid {...gridProps} />
                 <XAxis
                   key={layout.fontSize}
@@ -121,18 +103,36 @@ const TokenIssuanceChart: React.FC<TokenIssuanceChartProps> = ({ rows }) => {
                     content={(props) => renderTooltip(props, undefined, String(props.label ?? ''))}
                   />
                 )}
-                {series.map((entry) => (
-                  <Line
-                    key={entry.key}
-                    type="monotone"
-                    dataKey={entry.key}
-                    name={entry.label}
-                    stroke={entry.color}
-                    dot={dot}
-                    isAnimationActive={false}
-                  />
-                ))}
-              </LineChart>
+                {series.map(({ key, label, color, strokeWidth = 1, dotRadius = DOT_RADIUS }) => {
+                  const dot = layout.hasDots && { r: dotRadius * layout.dotScale, strokeWidth: 1 }
+                  return isStacked ? (
+                    <Area
+                      key={key}
+                      type="monotone"
+                      dataKey={key}
+                      name={label}
+                      stackId="stack"
+                      stroke={color}
+                      strokeWidth={strokeWidth}
+                      fill={color}
+                      fillOpacity={AREA_FILL_OPACITY}
+                      dot={dot}
+                      isAnimationActive={false}
+                    />
+                  ) : (
+                    <Line
+                      key={key}
+                      type="monotone"
+                      dataKey={key}
+                      name={label}
+                      stroke={color}
+                      strokeWidth={strokeWidth}
+                      dot={dot}
+                      isAnimationActive={false}
+                    />
+                  )
+                })}
+              </Chart>
             </ResponsiveContainer>
           </div>
         </div>
@@ -141,4 +141,4 @@ const TokenIssuanceChart: React.FC<TokenIssuanceChartProps> = ({ rows }) => {
   )
 }
 
-export default React.memo(TokenIssuanceChart)
+export default React.memo(MetricsChart)

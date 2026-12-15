@@ -57,7 +57,6 @@ export type DateRangeSelectorProps = {
   isLoading?: boolean
   headingKey?: string
   presets?: readonly DateRangePreset[]
-  applyLabelKey?: string
   presetMenu?: ReactNode
   presetMenuAnchor?: number | null
 }

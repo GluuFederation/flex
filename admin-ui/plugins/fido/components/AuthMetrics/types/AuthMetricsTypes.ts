@@ -52,6 +52,22 @@ type NamedSeries = {
 
 type MetricChartRow = Record<string, number | string>
 
+type ChartSeries = {
+  key: string
+  label: string
+  color: string
+  strokeWidth?: number
+  dotRadius?: number
+}
+
+type MetricsChartProps = {
+  title: string
+  subtitle: string
+  rows: MetricChartRow[]
+  series: ChartSeries[]
+  isStacked?: boolean
+}
+
 type TimeChartLayout = {
   margin: { top: number; right: number; bottom: number; left: number }
   fontSize: number
@@ -130,6 +146,7 @@ export type {
   AggregationType,
   AuthMetricsTotals,
   AuthMetricsView,
+  ChartSeries,
   EntriesFetcher,
   LoadedMetrics,
   MetricChartRow,
@@ -137,6 +154,7 @@ export type {
   MetricPoint,
   MetricRawData,
   MetricRange,
+  MetricsChartProps,
   MetricSeries,
   MetricSeriesResult,
   MetricSeriesState,

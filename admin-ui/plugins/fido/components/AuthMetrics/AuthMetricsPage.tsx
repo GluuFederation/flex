@@ -10,18 +10,12 @@ import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
 import type { Dayjs } from '@/utils/dayjsUtils'
 import { DateRangeSelector } from 'Plugins/admin/components/MAU/components'
 import { useSecurityTheme } from '../SecurityMonitor/hooks'
-import { useAuthMetricsCharts } from './hooks'
-import { rangeForWindow, wholeDayRange } from './utils'
-import {
-  AcrBreakdownChart,
-  AuthActivityChart,
-  AuthMetricsKpiStrip,
-  TimeWindowMenu,
-  TokenIssuanceChart,
-} from './components'
+import { SERIES_KEYS, useAuthMetricsCharts } from './hooks'
+import { acrColorAt, getSeriesColors, rangeForWindow, wholeDayRange } from './utils'
+import { AuthMetricsKpiStrip, MetricsChart, TimeWindowMenu } from './components'
 import { DATE_PRESETS, DEFAULT_SELECTED_RANGE_DAYS, TIME_WINDOW_LABEL_KEYS } from './constants'
-import { useAuthMetricsStyles } from './AuthMetricsPage.style'
-import type { MetricRange, PickedRange } from './types'
+import { SUCCESS_LINE, useAuthMetricsStyles } from './AuthMetricsPage.style'
+import type { ChartSeries, MetricRange, PickedRange } from './types'
 
 const AUTH_METRICS_RESOURCE_ID = ADMIN_UI_RESOURCES.FIDO
 
@@ -98,6 +92,53 @@ const AuthMetricsPage: React.FC = () => {
     isTruncated,
   } = useAuthMetricsCharts({ range: appliedRange })
 
+  const palette = useMemo(() => getSeriesColors(themeColors), [themeColors])
+
+  const authSeries = useMemo<ChartSeries[]>(
+    () => [
+      {
+        key: SERIES_KEYS.SUCCESS,
+        label: t('fields.auth_success'),
+        color: palette.success,
+        ...SUCCESS_LINE,
+      },
+      { key: SERIES_KEYS.FAILURE, label: t('fields.auth_failure'), color: palette.failure },
+    ],
+    [t, palette],
+  )
+
+  const acrChartSeries = useMemo<ChartSeries[]>(
+    () =>
+      acrSeries.map(({ key, label }, index) => ({
+        key,
+        label: label ?? key,
+        color: acrColorAt(themeColors, index),
+      })),
+    [acrSeries, themeColors],
+  )
+
+  const tokenSeries = useMemo<ChartSeries[]>(
+    () => [
+      {
+        key: SERIES_KEYS.ACCESS_TOKEN,
+        label: t('fields.access_tokens'),
+        color: palette.accessToken,
+      },
+      { key: SERIES_KEYS.ID_TOKEN, label: t('fields.id_tokens'), color: palette.idToken },
+      {
+        key: SERIES_KEYS.REFRESH_TOKEN,
+        label: t('fields.refresh_tokens'),
+        color: palette.refreshToken,
+      },
+      {
+        key: SERIES_KEYS.AUTHORIZATION_CODE,
+        label: t('fields.authorization_codes'),
+        color: palette.authorizationCode,
+      },
+    ],
+    [t, palette],
+  )
+
   const windowMenuAria = t('fields.select_time_window')
 
   const windowOptions = useMemo(
@@ -168,13 +209,29 @@ const AuthMetricsPage: React.FC = () => {
               <AuthMetricsKpiStrip totals={totals} />
 
               <div className={classes.fullWidthRow}>
-                <AuthActivityChart rows={authRows} />
+                <MetricsChart
+                  title={t('titles.auth_activity')}
+                  subtitle={t('fields.auth_activity_subtitle')}
+                  rows={authRows}
+                  series={authSeries}
+                />
               </div>
               <div className={classes.fullWidthRow}>
-                <AcrBreakdownChart rows={acrRows} series={acrSeries} />
+                <MetricsChart
+                  title={t('titles.auth_by_acr')}
+                  subtitle={t('fields.auth_by_acr_subtitle')}
+                  rows={acrRows}
+                  series={acrChartSeries}
+                  isStacked
+                />
               </div>
               <div className={classes.fullWidthRow}>
-                <TokenIssuanceChart rows={tokenRows} />
+                <MetricsChart
+                  title={t('titles.token_issuance')}
+                  subtitle={t('fields.token_issuance_subtitle')}
+                  rows={tokenRows}
+                  series={tokenSeries}
+                />
               </div>
             </>
           )}
