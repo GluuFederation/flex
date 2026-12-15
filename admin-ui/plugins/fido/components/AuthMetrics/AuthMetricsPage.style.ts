@@ -159,8 +159,11 @@ export const useAuthMetricsStyles = makeStyles<StylesParams>()((
     },
     mobilePageTitle: createMobilePageTitleStyle(themeColors.fontColor),
     fullWidthRow: {
-      width: '100%',
-      marginBottom: SPACING.CARD_GAP,
+      'width': '100%',
+      'marginBottom': SPACING.CARD_GAP,
+      '&:last-of-type': {
+        marginBottom: 0,
+      },
     },
   }
 })
