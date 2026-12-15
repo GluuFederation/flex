@@ -16,13 +16,12 @@ import {
   getFullscreenCanvasStyle,
 } from 'Plugins/fido/shared/charts'
 import { buildCountAxis } from '../../SecurityMonitor/utils'
-import SecurityChartCard from '../../SecurityMonitor/components/SecurityChartCard'
+import { SecurityChartCard } from '../../SecurityMonitor/components'
 import { SERIES_KEYS, useTimeChartLayout } from '../hooks'
 import { AXIS_KEYS } from '../constants'
-import { DOT_RADIUS } from '../AuthMetricsChart.style'
 import { getSeriesColors } from '../utils'
 import { useSecurityStyles } from '../../SecurityMonitor/SecurityMonitorPage.style'
-import { useAuthMetricsStyles } from '../AuthMetricsPage.style'
+import { DOT_RADIUS, useAuthMetricsStyles } from '../AuthMetricsPage.style'
 import type { MetricChartRow } from '../types'
 
 type TokenIssuanceChartProps = {
@@ -104,7 +103,12 @@ const TokenIssuanceChart: React.FC<TokenIssuanceChartProps> = ({ rows }) => {
             >
               <LineChart data={rows} margin={layout.margin}>
                 <CartesianGrid {...gridProps} />
-                <XAxis dataKey={AXIS_KEYS.LABEL} tick={tick} {...layout.xAxis} />
+                <XAxis
+                  key={layout.fontSize}
+                  dataKey={AXIS_KEYS.LABEL}
+                  tick={tick}
+                  {...layout.xAxis}
+                />
                 <YAxis
                   width={layout.yAxisWidth}
                   tick={countTick}

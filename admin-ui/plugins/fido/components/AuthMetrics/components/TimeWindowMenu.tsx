@@ -3,7 +3,7 @@ import Box from '@mui/material/Box'
 import ClickAwayListener from '@mui/material/ClickAwayListener'
 import ArrowIcon from '@/components/SVG/Arrow'
 import { useSecurityTheme } from '../../SecurityMonitor/hooks'
-import { useTimeWindowMenuStyles } from './TimeWindowMenu.style'
+import { useAuthMetricsStyles } from '../AuthMetricsPage.style'
 import type { TimeWindowMenuProps } from '../types'
 
 const TimeWindowMenu: React.FC<TimeWindowMenuProps> = ({
@@ -13,8 +13,8 @@ const TimeWindowMenu: React.FC<TimeWindowMenuProps> = ({
   onDismiss,
   ariaLabel,
 }) => {
-  const { isDark } = useSecurityTheme()
-  const { classes, cx } = useTimeWindowMenuStyles({ isDark })
+  const { themeColors, isDark } = useSecurityTheme()
+  const { classes, cx } = useAuthMetricsStyles({ isDark, themeColors })
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -36,10 +36,10 @@ const TimeWindowMenu: React.FC<TimeWindowMenuProps> = ({
   return (
     <ClickAwayListener onClickAway={onDismiss}>
       <Box className={classes.menu} role="listbox" aria-label={ariaLabel}>
-        <div className={classes.arrow}>
+        <div className={classes.menuArrow}>
           <ArrowIcon />
         </div>
-        <div className={classes.content}>
+        <div className={classes.menuContent}>
           {options.map((option) => {
             const isSelected = option.value === value
             return (
@@ -48,7 +48,7 @@ const TimeWindowMenu: React.FC<TimeWindowMenuProps> = ({
                 role="option"
                 aria-selected={isSelected}
                 tabIndex={0}
-                className={cx(classes.option, isSelected && 'selected')}
+                className={cx(classes.menuOption, isSelected && 'selected')}
                 onClick={() => handleSelect(option.value)}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' || event.key === ' ') {

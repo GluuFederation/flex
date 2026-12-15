@@ -115,7 +115,7 @@ export const useChartShellStyles = makeStyles<ChartStylesParams>()((
       marginBottom: 8,
       color: themeColors.fontColor,
       [MOBILE_QUERY]: {
-        fontSize: fontSizes.xs,
+        fontSize: fontSizes.sm,
         marginBottom: 8,
       },
     },

@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import { MEDIA_QUERY_OPTIONS, MOBILE_MEDIA_QUERY } from '@/constants'
 import { METRIC_TYPES } from '../constants'
 import {
   aggregationTypeForRange,
@@ -7,10 +9,18 @@ import {
   groupBySubType,
   plainPoints,
   sumCounts,
+  timeChartLayout,
   toUtcWallClockMs,
 } from '../utils'
 import { useMetricSeries } from './useMetricSeries'
-import type { AuthMetricsView, LoadedMetrics, MetricRange, NamedSeries } from '../types'
+import type {
+  AuthMetricsView,
+  LoadedMetrics,
+  MetricChartRow,
+  MetricRange,
+  NamedSeries,
+  TimeChartLayout,
+} from '../types'
 
 const SERIES_KEYS = {
   SUCCESS: 'success',
@@ -104,4 +114,10 @@ export const useAuthMetricsCharts = ({ range }: { range: MetricRange }) => {
   }
 }
 
-export { SERIES_KEYS }
+const useTimeChartLayout = (rows: readonly MetricChartRow[], topCount: number): TimeChartLayout => {
+  const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY, MEDIA_QUERY_OPTIONS)
+
+  return useMemo(() => timeChartLayout(rows, isMobile, topCount), [rows, isMobile, topCount])
+}
+
+export { SERIES_KEYS, useTimeChartLayout }

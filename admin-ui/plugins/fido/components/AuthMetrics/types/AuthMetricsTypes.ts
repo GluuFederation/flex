@@ -8,7 +8,7 @@ import type {
   MetricDataEntry,
   MetricEntryPagedResult,
 } from 'JansConfigApi'
-import type { MetricRawData } from './JsonTypes'
+import type { JsonValue } from 'Routes/Apps/Gluu/types/common'
 import type { AGGREGATION_TYPES } from '../constants'
 
 type AggregationType = (typeof AGGREGATION_TYPES)[keyof typeof AGGREGATION_TYPES]
@@ -29,6 +29,8 @@ type TimeWindowPreset = DateRangePreset & {
   unit: TimeWindowUnit
   windows: readonly number[]
 }
+
+type MetricRawData = JsonValue | undefined
 
 type MetricDataValues = Record<string, number>
 
@@ -57,7 +59,7 @@ type TimeChartLayout = {
   dotScale: number
   hasDots: boolean
   xAxis: {
-    interval: 'preserveStartEnd'
+    interval: 'equidistantPreserveEnd'
     padding: { left: number; right: number }
     zIndex: number
     minTickGap: number
@@ -133,6 +135,7 @@ export type {
   MetricChartRow,
   MetricDataValues,
   MetricPoint,
+  MetricRawData,
   MetricRange,
   MetricSeries,
   MetricSeriesResult,

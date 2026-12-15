@@ -54,6 +54,12 @@ export const PERIOD_LABEL_FORMATS = {
 
 export const HOURLY_MAX_SPAN_DAYS = 2
 
+export const DAILY_LABELS_MAX_DAYS = 31
+
+export const YEAR_SPAN_MS = 365 * 24 * HOUR_MS
+
+export const YEAR_LABEL_FORMAT = 'MMM-DD-YYYY'
+
 export const POINT_LABEL_FORMAT = 'MMM-DD HH:mm'
 
 export const DEFAULT_SELECTED_RANGE_DAYS = 7

@@ -194,6 +194,21 @@ describe('one point per hour or day', () => {
   })
 })
 
+const DEC_15 = Date.UTC(2026, 11, 15)
+
+const daysTo = (lastMs: number, days: number) =>
+  buildChartRows(
+    [
+      {
+        key: 'success',
+        points: toMetricPoints(dailyRowsFrom(lastMs - (days - 1) * DAY_MS, days), 'MMM-DD'),
+      },
+    ],
+    'DAILY',
+    lastMs - (days - 1) * DAY_MS,
+    lastMs,
+  )
+
 describe('timeChartLayout', () => {
   const HOURLY_LABEL = 'Dec-15 11:00'
   const rows = (count: number, label = 'Dec-15') =>
@@ -218,11 +233,17 @@ describe('timeChartLayout', () => {
     expect(timeChartLayout(rows(4, HOURLY_LABEL), true).xAxis).toHaveProperty('angle', -45)
   })
 
-  it('lets tilted labels sit closer than flat ones, so a tablet still gets all 30 days', () => {
-    const { minTickGap } = timeChartLayout(rows(30), false).xAxis
+  it('keeps the labels flat once the range is longer than a month', () => {
+    expect(timeChartLayout(daysTo(DEC_15, 31), false).xAxis).toHaveProperty('angle', -45)
+    expect(timeChartLayout(daysTo(DEC_15, 32), false).xAxis).not.toHaveProperty('angle')
+    expect(timeChartLayout(daysTo(DEC_15, 168), true).xAxis).not.toHaveProperty('angle')
+  })
 
-    expect(minTickGap).toBeLessThan(0)
-    expect(timeChartLayout(rows(7), false).xAxis.minTickGap).toBeGreaterThan(0)
+  it('gives the labels of a long range more room than those of a short one', () => {
+    const { interval, minTickGap } = timeChartLayout(daysTo(DEC_15, 168), false).xAxis
+
+    expect(interval).toBe('equidistantPreserveEnd')
+    expect(minTickGap).toBeGreaterThan(timeChartLayout(rows(7), false).xAxis.minTickGap)
   })
 
   it('starts the chart at the card text edge, with no space left of the count labels', () => {
@@ -460,6 +481,15 @@ describe('buildChartRows', () => {
       expect(rows[0]).toMatchObject({ [AXIS_KEYS.LABEL]: 'Nov-16', success: 0 })
       expect(rows[16]).toMatchObject({ [AXIS_KEYS.LABEL]: 'Dec-02', success: 1 })
       expect(rows.reduce((sum, row) => sum + Number(row.success), 0)).toBe(14)
+    })
+
+    it('adds the year once the same day can appear twice', () => {
+      const labelsOver = (days: number) =>
+        daysTo(DEC_2, days).map((row) => String(row[AXIS_KEYS.LABEL]))
+
+      expect(labelsOver(365).at(-1)).toBe('Dec-02')
+      expect(labelsOver(400).at(-1)).toBe('Dec-02-2026')
+      expect(new Set(labelsOver(400)).size).toBe(400)
     })
 
     it('stays empty when no series has any data, so the card can say so', () => {

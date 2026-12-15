@@ -7,21 +7,23 @@ import {
   type Dayjs,
 } from '@/utils/dayjsUtils'
 import type { ThemeConfig } from '@/context/theme/config'
+import type { JsonObject, JsonValue } from 'Routes/Apps/Gluu/types/common'
 import { getSecurityPalette } from '../SecurityMonitor/utils'
 import type { MetricAggregationEntry, MetricDataEntry } from 'JansConfigApi'
 import {
   AGGREGATION_TYPES,
   AXIS_KEYS,
   COUNT_KEY,
+  DAILY_LABELS_MAX_DAYS,
   HOURLY_MAX_SPAN_DAYS,
   PERIOD_LABEL_FORMATS,
   PERIOD_STEP_MS,
+  YEAR_LABEL_FORMAT,
+  YEAR_SPAN_MS,
 } from './constants'
-import { COUNT_LABEL, TILTED_LABEL, TIME_CHART_LAYOUTS } from './AuthMetricsChart.style'
+import { COUNT_LABEL, TILTED_LABEL, TIME_CHART_LAYOUTS } from './AuthMetricsPage.style'
 import type {
   AggregationType,
-  JsonObject,
-  JsonValue,
   MetricChartRow,
   MetricDataValues,
   MetricPoint,
@@ -67,6 +69,10 @@ const tiltedLabelSpan = (label: string, fontSize: number): number =>
 const countLabelSpan = (count: number, fontSize: number): number =>
   Math.ceil(String(count).length * COUNT_LABEL.CHAR_WIDTH * fontSize) + COUNT_LABEL.AXIS_SPACE
 
+const isLongerThanMonth = (rows: readonly MetricChartRow[]): boolean =>
+  Number(rows.at(-1)?.[AXIS_KEYS.TIMESTAMP]) - Number(rows[0]?.[AXIS_KEYS.TIMESTAMP]) >=
+  DAILY_LABELS_MAX_DAYS * PERIOD_STEP_MS[AGGREGATION_TYPES.DAILY]
+
 const timeChartLayout = (
   rows: readonly MetricChartRow[],
   isMobile: boolean,
@@ -75,7 +81,8 @@ const timeChartLayout = (
   const layout = isMobile ? TIME_CHART_LAYOUTS.MOBILE : TIME_CHART_LAYOUTS.DESKTOP
   const { fontSize, dotScale, margin } = layout
   const label = String(rows[0]?.[AXIS_KEYS.LABEL] ?? '')
-  const isTilted = rows.length * label.length > layout.maxFlatChars
+  const isLong = isLongerThanMonth(rows)
+  const isTilted = !isLong && rows.length * label.length > layout.maxFlatChars
   const labelSpan = tiltedLabelSpan(label, fontSize)
 
   return {
@@ -89,17 +96,17 @@ const timeChartLayout = (
     dotScale,
     hasDots: rows.length <= layout.maxDots,
     xAxis: {
-      interval: 'preserveStartEnd',
+      interval: 'equidistantPreserveEnd',
       padding: { left: 0, right: layout.endSpace },
       zIndex: 0,
       ...(isTilted
         ? {
             angle: TILTED_LABEL.ANGLE,
             textAnchor: 'end',
-            minTickGap: TILTED_LABEL.GAP,
+            minTickGap: layout.tiltedLabelGap,
             height: labelSpan + TILTED_LABEL.TICK_SPACE,
           }
-        : { minTickGap: layout.labelGap }),
+        : { minTickGap: isLong ? layout.longLabelGap : layout.labelGap }),
     },
   }
 }
@@ -237,9 +244,11 @@ const buildChartRows = (
   if (series.every(({ points }) => points.length === 0)) return []
 
   const step = PERIOD_STEP_MS[aggregationType]
+  const labelFormat =
+    endMs - anchorMs >= YEAR_SPAN_MS ? YEAR_LABEL_FORMAT : PERIOD_LABEL_FORMATS[aggregationType]
   const emptyRow = (bucket: number): MetricChartRow => ({
     [AXIS_KEYS.TIMESTAMP]: bucket,
-    [AXIS_KEYS.LABEL]: createUtcDate(bucket).format(PERIOD_LABEL_FORMATS[aggregationType]),
+    [AXIS_KEYS.LABEL]: createUtcDate(bucket).format(labelFormat),
   })
   const rows = new Map<number, MetricChartRow>()
 
