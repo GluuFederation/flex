@@ -6,19 +6,8 @@ import { useAppSelector } from '@/redux/hooks'
 import { filterMenusByHealth, filterMenusByAuth, findFirstLeafPath } from '@/utils/menuFilters'
 import { logger } from '@/utils/logger'
 import { resolveApiErrorMessage } from '@/utils/apiErrorMessage'
-import type { MenuItem, PluginMenu } from '@/components/Sidebar'
+import type { PluginMenu } from '@/components/Sidebar'
 import type { FilteredMenus } from './types'
-
-const collectPaths = (menus: readonly MenuItem[], paths: Set<string>): void => {
-  menus.forEach((menu) => {
-    if (menu.path) {
-      paths.add(menu.path)
-    }
-    if (menu.children?.length) {
-      collectPaths(menu.children, paths)
-    }
-  })
-}
 
 const useFilteredMenus = (): FilteredMenus => {
   const { allServices, isLoading: isHealthLoading } = useHealthStatus()
@@ -53,16 +42,9 @@ const useFilteredMenus = (): FilteredMenus => {
     }
   }, [isHealthLoading, initialized, allServices, authorizeHelper])
 
-  const allowedPaths = useMemo(() => {
-    if (!menus) return null
-    const paths = new Set<string>()
-    collectPaths(menus, paths)
-    return paths
-  }, [menus])
-
   const firstPath = useMemo(() => (menus ? findFirstLeafPath(menus) : null), [menus])
 
-  return { menus: menus ?? [], allowedPaths, firstPath, isReady: menus !== null }
+  return { menus: menus ?? [], firstPath, isReady: menus !== null }
 }
 
 export default useFilteredMenus
