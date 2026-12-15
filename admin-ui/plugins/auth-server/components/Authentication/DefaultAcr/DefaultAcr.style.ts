@@ -66,7 +66,7 @@ export const useStyles = makeStyles<DefaultAcrStylesParams>()((_theme, { themeCo
       },
       '& [role="combobox"][tabindex="-1"]': {
         backgroundColor: `${formInputBg} !important`,
-        opacity: OPACITY.DISABLED,
+        opacity: OPACITY.FULL,
         cursor: 'not-allowed',
       },
     },
@@ -110,7 +110,7 @@ export const useStyles = makeStyles<DefaultAcrStylesParams>()((_theme, { themeCo
         backgroundColor: `${formInputBg} !important`,
         border: `1px solid ${inputBorderColor} !important`,
         color: `${themeColors.fontColor} !important`,
-        opacity: OPACITY.DISABLED,
+        opacity: OPACITY.FULL,
         cursor: 'not-allowed',
       },
     },

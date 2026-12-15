@@ -113,7 +113,7 @@ export const useStyles = makeStyles<AttributeFormPageStylesParams>()((
       },
       '& [role="combobox"][tabindex="-1"]': {
         backgroundColor: `${formInputBg} !important`,
-        opacity: OPACITY.DISABLED,
+        opacity: OPACITY.FULL,
         cursor: 'not-allowed',
       },
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
@@ -237,7 +237,7 @@ export const useStyles = makeStyles<AttributeFormPageStylesParams>()((
         backgroundColor: isDark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.15)',
         color: 'var(--theme-input-color) !important',
       },
-      '& input:not([type="checkbox"])::placeholder, & textarea::placeholder': {
+      '& input:not([type="checkbox"]):not(:disabled)::placeholder, & textarea::placeholder': {
         color: `${themeColors.textMuted} !important`,
         opacity: `${OPACITY.PLACEHOLDER} !important`,
       },

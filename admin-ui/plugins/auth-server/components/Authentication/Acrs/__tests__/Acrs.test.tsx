@@ -91,6 +91,7 @@ describe('Acrs — Built-In ACRs tab (isBuiltIn=true)', () => {
       .mockReturnValue(makeMockCedarling({ hasCedarWritePermission: jest.fn(() => false) }))
     render(<Acrs isBuiltIn={true} />, { wrapper: Wrapper })
     expect(screen.queryByTitle(/Edit AuthN/i)).not.toBeInTheDocument()
+    expect(screen.getByTitle(/^View$/i)).toBeInTheDocument()
   })
 })
 
@@ -149,18 +150,16 @@ describe('Acrs — ACR list with Agama flows', () => {
 
   it('marks the built-in ACR as the default when it is the default', () => {
     render(<Acrs />, { wrapper: Wrapper })
-    expect(screen.getAllByTestId('CheckIcon')).toHaveLength(1)
-    expect(within(rowOf('simple_password_auth')).getByTestId('CheckIcon')).toBeInTheDocument()
+    expect(screen.getAllByText('Yes', { exact: true })).toHaveLength(1)
+    expect(within(rowOf('simple_password_auth')).getByText('Yes')).toBeInTheDocument()
   })
 
   it('marks an Agama ACR as the default when it is the default', () => {
     jest.mocked(useGetAcrs).mockReturnValue(acrsQuery('agama_org.gluu.agama.pw.main'))
     render(<Acrs />, { wrapper: Wrapper })
-    expect(screen.getAllByTestId('CheckIcon')).toHaveLength(1)
-    expect(
-      within(rowOf('agama_org.gluu.agama.pw.main')).getByTestId('CheckIcon'),
-    ).toBeInTheDocument()
-    expect(within(rowOf('simple_password_auth')).getByTestId('CloseIcon')).toBeInTheDocument()
+    expect(screen.getAllByText('Yes', { exact: true })).toHaveLength(1)
+    expect(within(rowOf('agama_org.gluu.agama.pw.main')).getByText('Yes')).toBeInTheDocument()
+    expect(within(rowOf('simple_password_auth')).getByText('No')).toBeInTheDocument()
   })
 
   it('offers edit on built-in, LDAP and script rows but not on Agama rows', () => {
@@ -171,6 +170,17 @@ describe('Acrs — ACR list with Agama flows', () => {
     expect(
       within(rowOf('agama_org.gluu.agama.pw.main')).queryByTitle(/Edit AuthN/i),
     ).not.toBeInTheDocument()
+  })
+
+  it('opens the view page for a row and keeps the tab it came from', () => {
+    render(<Acrs />, { wrapper: Wrapper })
+    fireEvent.click(within(rowOf('test_otp')).getByTitle(/^View$/i))
+    expect(mockNavigateToRoute).toHaveBeenCalledWith(
+      '/auth-server/authn/view/test-script-1',
+      expect.objectContaining({
+        state: expect.objectContaining({ authnTab: 'acrs' }),
+      }),
+    )
   })
 
   it('sends the edit page back to the ACRs tab', () => {
@@ -218,6 +228,18 @@ describe('Acrs — ACR list with Agama flows', () => {
     render(<Acrs />, { wrapper: Wrapper })
     expect(screen.queryByLabelText('Loading')).not.toBeInTheDocument()
     expect(screen.getByText('agama_org.gluu.agama.pw.main')).toBeInTheDocument()
+  })
+
+  it('shows the load error instead of only the built-in ACR when Agama projects fail to load', () => {
+    jest.mocked(useGetAgamaPrj).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isFetching: false,
+      isError: true,
+    } as Partial<ReturnType<typeof useGetAgamaPrj>> as ReturnType<typeof useGetAgamaPrj>)
+    render(<Acrs />, { wrapper: Wrapper })
+    expect(screen.queryByText('simple_password_auth')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try Again' })).toBeInTheDocument()
   })
 
   it('does not load LDAP, script or Agama data on the Built-In tab', () => {

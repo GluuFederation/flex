@@ -35,6 +35,11 @@ spec:
     match:
     - uri:
         exact: "/jans-auth/restv1/token"
+    headers:
+      request:
+        remove:
+        - X-ClientCert
+        - X-Forwarded-Tls-Client-Cert
     route:
       - destination:
           host: {{ index .Values "global" "auth-server" "authServerServiceName" }}.{{ .Release.Namespace }}.svc.cluster.local
@@ -47,6 +52,11 @@ spec:
     match:
     - uri:
         exact: "/jans-auth/restv1/register"
+    headers:
+      request:
+        remove:
+        - X-ClientCert
+        - X-Forwarded-Tls-Client-Cert
     route:
       - destination:
           host: {{ index .Values "global" "auth-server" "authServerServiceName" }}.{{ .Release.Namespace }}.svc.cluster.local

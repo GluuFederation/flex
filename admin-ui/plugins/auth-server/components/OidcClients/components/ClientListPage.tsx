@@ -6,7 +6,7 @@ import { useAppSelector } from '@/redux/hooks'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@mui/material'
 import { GluuBadge } from '@/components/GluuBadge'
-import { GluuTable } from '@/components/GluuTable'
+import { GluuTable, ROW_ACTION_KIND } from '@/components/GluuTable'
 import { GluuSearchToolbar } from '@/components/GluuSearchToolbar'
 import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
@@ -125,6 +125,7 @@ const ClientListPage: React.FC = () => {
     clients: nonExtensibleClients,
     totalCount: totalItems,
     isLoading: clientLoading,
+    isError: clientLoadFailed,
     refetch,
   } = useClients<ClientRow>(haveScopeINUMParam ? undefined : clientQueryParams)
 
@@ -412,24 +413,27 @@ const ClientListPage: React.FC = () => {
   const actions: ActionDef<ClientRow>[] = useMemo(() => {
     const list: ActionDef<ClientRow>[] = []
 
-    if (canWrite && !isMobile) {
-      list.push({
-        icon: <Edit className={classes.editIcon} />,
-        tooltip: t('messages.edit_client'),
-        id: CLIENT_ACTION_IDS.EDIT,
-        onClick: handleGoToClientEditPage,
-      })
-    }
     if (canRead) {
       list.push({
+        kind: ROW_ACTION_KIND.VIEW,
         icon: <VisibilityOutlined className={classes.viewIcon} />,
         tooltip: t('messages.view_client_details'),
         id: CLIENT_ACTION_IDS.VIEW,
         onClick: handleGoToClientViewPage,
       })
     }
+    if (canWrite && !isMobile) {
+      list.push({
+        kind: ROW_ACTION_KIND.EDIT,
+        icon: <Edit className={classes.editIcon} />,
+        tooltip: t('messages.edit_client'),
+        id: CLIENT_ACTION_IDS.EDIT,
+        onClick: handleGoToClientEditPage,
+      })
+    }
     if (canDelete && !isMobile) {
       list.push({
+        kind: ROW_ACTION_KIND.DELETE,
         icon: <DeleteOutlined className={classes.deleteIcon} />,
         tooltip: t('messages.delete_client'),
         id: CLIENT_ACTION_IDS.DELETE,
@@ -535,6 +539,8 @@ const ClientListPage: React.FC = () => {
                 actions={actions}
                 getRowKey={getRowKey}
                 emptyMessage={t('messages.no_data')}
+                loadFailed={!haveScopeINUMParam && clientLoadFailed}
+                onRetry={refetch}
               />
             )}
           </div>

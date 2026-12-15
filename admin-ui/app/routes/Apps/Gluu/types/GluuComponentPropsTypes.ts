@@ -80,6 +80,7 @@ export type ThemeContextValue = {
 
 export type GluuLabelProps = {
   label: string
+  htmlFor?: string
   required?: boolean
   size?: number
   doc_category?: string

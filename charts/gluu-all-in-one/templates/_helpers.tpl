@@ -314,3 +314,45 @@ Obfuscate configuration schema (only if configuration key is available)
 
 {{/* end of helpers */}}
 {{- end }}
+
+{{/*
+Forward only a client certificate nginx verified; drop client-supplied certificate headers.
+*/}}
+{{- define "flex-all-in-one.clientCertSnippet" -}}
+set $jans_client_cert "";
+if ($ssl_client_verify = SUCCESS) {set $jans_client_cert $ssl_client_escaped_cert;}
+proxy_set_header X-ClientCert $jans_client_cert;
+proxy_set_header X-Forwarded-Client-Cert "";
+proxy_set_header X-Forwarded-Tls-Client-Cert "";
+{{- end -}}
+
+{{/*
+Annotations from .sources (later ones win) with .snippet put before any user configuration-snippet, so the key appears once.
+*/}}
+{{- define "flex-all-in-one.mergedAnnotations" -}}
+{{- $ann := dict -}}
+{{- range .sources -}}
+{{- if . -}}
+{{- $ann = merge (deepCopy .) $ann -}}
+{{- end -}}
+{{- end -}}
+{{- $key := "nginx.ingress.kubernetes.io/configuration-snippet" -}}
+{{- if .snippet -}}
+{{- $_ := set $ann $key (trim (printf "%s\n%s" .snippet (get $ann $key | default ""))) -}}
+{{- end -}}
+{{- if $ann -}}
+{{ toYaml $ann }}
+{{- end -}}
+{{- end -}}
+
+{{/*
+403 for token/register path variants (trailing slash, ;params) without a verified client certificate. Takes the list of paths.
+*/}}
+{{- define "flex-all-in-one.certPathGuard" -}}
+{{- if . -}}
+set $jans_cert_required "";
+if ($uri ~ "^/jans-auth(;[^/]*)?/restv1(;[^/]*)?/({{ join "|" . }})(/|;|$)") {set $jans_cert_required "1";}
+if ($ssl_client_verify != SUCCESS) {set $jans_cert_required "${jans_cert_required}1";}
+if ($jans_cert_required = "11") {return 403;}
+{{- end -}}
+{{- end -}}

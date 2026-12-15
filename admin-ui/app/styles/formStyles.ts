@@ -3,10 +3,12 @@ import {
   CEDARLING_CONFIG_SPACING,
   MAPPING_SPACING,
   OPACITY,
+  READ_ONLY_PILL,
   SPACING,
 } from '@/constants'
 import { fontFamily, fontSizes, fontWeights, lineHeights, letterSpacing } from '@/styles/fonts'
 import { getCardBorderStyle } from './cardBorderStyles'
+import { createEmptyReadOnlyTextStyles } from './disabledFieldStyles'
 import type { FormCardStyleOptions } from './types'
 
 type InfoAlertColors = {
@@ -98,6 +100,32 @@ export const createFormInputStyles = (colors: InputStyleColors) => {
     paddingRight: CEDARLING_CONFIG_SPACING.INPUT_PADDING_HORIZONTAL,
   }
 }
+
+export const readOnlyPillStyles = {
+  minWidth: READ_ONLY_PILL.MIN_WIDTH,
+}
+
+export const createReadOnlyEmptyTextStyles = (fontColor: string) => ({
+  ...createEmptyReadOnlyTextStyles(fontColor),
+  fontFamily,
+  fontSize: fontSizes.base,
+})
+
+export const createReadOnlyPillBoxStyles = ({
+  inputBg,
+  inputBorderColor,
+}: Pick<InputStyleColors, 'inputBg' | 'inputBorderColor'>) => ({
+  display: 'flex',
+  flexWrap: 'wrap' as const,
+  alignItems: 'center',
+  gap: SPACING.CARD_CONTENT_GAP,
+  minHeight: CEDARLING_CONFIG_SPACING.INPUT_HEIGHT,
+  padding: `${READ_ONLY_PILL.BOX_PADDING_VERTICAL}px ${CEDARLING_CONFIG_SPACING.INPUT_PADDING_HORIZONTAL}px`,
+  backgroundColor: inputBg,
+  border: `1px solid ${inputBorderColor}`,
+  borderRadius: BORDER_RADIUS.SMALL,
+  boxSizing: 'border-box' as const,
+})
 
 export const createFormInputFocusStyles = (colors: InputStyleColors) => ({
   backgroundColor: colors.inputBg,

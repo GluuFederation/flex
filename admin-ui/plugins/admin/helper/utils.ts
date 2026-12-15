@@ -1,4 +1,4 @@
-import cloneDeep from 'lodash/cloneDeep'
+import { cloneDeep } from 'lodash-es'
 import { type Dayjs } from '@/utils/dayjsUtils'
 import {
   REGEX_AUDIT_LIST_TIMESTAMP,

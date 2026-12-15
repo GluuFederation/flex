@@ -81,5 +81,6 @@ Kubernetes: `>=v1.23.0-0`
 | routes.openidConfigEnabled | bool | `true` | Enable endpoint /.well-known/openid-configuration |
 | routes.scimConfigEnabled | bool | `false` | Enable endpoint /.well-known/scim-configuration |
 | routes.scimEnabled | bool | `false` | Enable SCIM endpoints /jans-scim |
+| routes.trustedClientCertHeaders | list | `[]` | Client certificate headers to keep on auth server routes, e.g. [X-Forwarded-Client-Cert]. X-ClientCert and unlisted X-Forwarded-Client-Cert or X-Forwarded-Tls-Client-Cert are removed. List only headers the gateway itself sets or sanitizes after verifying the client certificate; the auth server trusts them as the client's certificate. |
 | routes.uma2ConfigEnabled | bool | `true` | Enable endpoint /.well-known/uma2-configuration |
 | routes.webfingerEnabled | bool | `true` | Enable endpoint /.well-known/webfinger |

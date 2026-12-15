@@ -67,8 +67,8 @@ const UserClaimEntry = ({
   if (data.oxMultiValuedAttribute) {
     return (
       <div key={entry}>
-        <div className={classes.claimRow}>
-          <div className={classes.claimCard}>
+        <div className={viewOnly ? undefined : classes.claimRow}>
+          <div className={viewOnly ? undefined : classes.claimCard}>
             <GluuAutocomplete
               label={claimLabel}
               name={data.name}
@@ -88,6 +88,7 @@ const UserClaimEntry = ({
               doc_category={typeof data.description === 'string' ? data.description : undefined}
               isDirect
               withWrapper={false}
+              surfaceColor={themeColors.settings?.cardBackground ?? themeColors.card?.background}
             />
           </div>
           {!viewOnly && (

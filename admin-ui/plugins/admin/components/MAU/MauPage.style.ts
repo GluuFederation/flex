@@ -34,10 +34,6 @@ export const useMauStyles = makeStyles<MauStylesParams>()((
     sectionSpacing: {
       marginBottom: 24,
     },
-    alertIcon: {
-      marginRight: 8,
-      verticalAlign: 'middle',
-    },
     summaryCol: {
       marginBottom: 16,
       [theme.breakpoints.up('md')]: {

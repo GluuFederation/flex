@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
+import { ErrorOutlineOutlined } from '@/components/icons'
 import { useGetAdminuiLicense } from 'JansConfigApi'
 import { useAppSelector } from '@/redux/hooks'
 import { usePermission } from '@/cedarling/hooks/usePermission'
@@ -49,6 +50,7 @@ const LicenseExpiryNotice = () => {
   return (
     <Alert
       severity="warning"
+      icon={<ErrorOutlineOutlined fontSize="inherit" />}
       className={classes.notice}
       action={
         <Button color="inherit" size="small" onClick={handleViewLicense}>

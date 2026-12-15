@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom'
 import i18n from '../app/i18n'
+import { clearViewState } from '../app/utils/viewStateCache'
 
 const originalError = console.error.bind(console)
 
@@ -12,6 +13,10 @@ beforeAll(async () => {
       throw error
     }
   }
+})
+
+afterEach(() => {
+  clearViewState()
 })
 
 afterAll(() => {

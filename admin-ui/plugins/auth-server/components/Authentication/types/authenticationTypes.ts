@@ -111,4 +111,5 @@ export type AcrsFormProps = {
   item: AuthNItem
   handleSubmit: (values: AcrsFormValues) => void
   isSubmitting?: boolean
+  viewOnly?: boolean
 }

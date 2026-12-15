@@ -1,7 +1,7 @@
-export const SESSION_STATES = ['authenticated', 'unauthenticated'] as const
-export const [AUTHENTICATED_SESSION_STATE, UNAUTHENTICATED_SESSION_STATE] = SESSION_STATES
+const SESSION_STATES = ['authenticated', 'unauthenticated'] as const
+export const [AUTHENTICATED_SESSION_STATE] = SESSION_STATES
 
-export type SessionAttributes = {
+type SessionAttributes = {
   auth_user: string
   remote_ip: string
   client_id: string
@@ -26,9 +26,6 @@ export type SessionDetailPageProps = {
 }
 
 export type SessionState = (typeof SESSION_STATES)[number]
-
-export type SearchFilterType =
-  'client_id' | 'auth_user' | 'expirationDate' | 'authenticationTime' | null
 
 export type MutationCallbacks = {
   onSuccess?: () => void

@@ -9,8 +9,8 @@ import {
   CheckCircleOutline,
   Close,
   ErrorIcon,
+  ErrorOutlineOutlined,
   InfoOutlined,
-  WarningAmberOutlined,
 } from '@/components/icons'
 import { useWebhookDialogAction } from 'Utils/hooks'
 import { logger } from '@/utils/logger'
@@ -38,7 +38,7 @@ const USER_MESSAGE = 'user_action_message'
 
 const ALERT_ICONS = {
   error: ErrorIcon,
-  warning: WarningAmberOutlined,
+  warning: ErrorOutlineOutlined,
   info: InfoOutlined,
   success: CheckCircleOutline,
 }

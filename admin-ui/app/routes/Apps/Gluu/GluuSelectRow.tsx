@@ -67,6 +67,7 @@ const GluuSelectRow: React.FC<GluuSelectRowProps> = ({
 
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
   const isReadOnlySelect = Boolean(disabled) && isMobile
+  const emptyOptionLabel = disabled ? t('messages.no_data_available') : `${t('actions.choose')}...`
 
   const handleSelectChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -128,7 +129,7 @@ const GluuSelectRow: React.FC<GluuSelectRowProps> = ({
             <TextField
               {...params}
               name={name}
-              placeholder={`${t('actions.choose')}...`}
+              placeholder={emptyOptionLabel}
               error={showError && Boolean(errorMessage)}
               helperText={showError ? errorMessage : undefined}
               size="small"
@@ -163,7 +164,7 @@ const GluuSelectRow: React.FC<GluuSelectRowProps> = ({
             tabIndex={isReadOnlySelect ? -1 : undefined}
             className={`${classes.select} ${isReadOnlySelect ? classes.selectReadOnly : ''}`.trim()}
           >
-            {!hideChooseOption && <option value="">{t('actions.choose')}...</option>}
+            {!hideChooseOption && <option value="">{emptyOptionLabel}</option>}
             {uniqueValues.map((item) => {
               const optionValue = typeof item === 'string' ? item : item.value
               const optionLabel = typeof item === 'string' ? item : (item.label ?? item.value)

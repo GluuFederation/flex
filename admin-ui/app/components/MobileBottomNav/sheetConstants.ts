@@ -68,7 +68,7 @@ export const MORE_TILE_DEFS: readonly SheetItem[] = [
   },
   {
     key: 'jans-lock',
-    titleKey: 'menus.jans_lock',
+    titleKey: 'titles.jans_lock',
     iconKey: 'jans_lock',
     path: ROUTES.JANS_LOCK_BASE,
   },
@@ -138,7 +138,7 @@ export const SECTION_MENUS: Readonly<Record<SectionKey, SectionMenu>> = {
       { key: 'logging', titleKey: 'menus.logging', path: ROUTES.AUTH_SERVER_CONFIG_LOGGING },
       { key: 'ssa', titleKey: 'menus.ssa', path: ROUTES.AUTH_SERVER_SSA_LIST },
       { key: 'authentication', titleKey: 'menus.authentication', path: ROUTES.AUTH_SERVER_AUTHN },
-      { key: 'config-api', titleKey: 'menus.configuration', path: ROUTES.AUTH_SERVER_CONFIG_API },
+      { key: 'config-api', titleKey: 'menus.api_config', path: ROUTES.AUTH_SERVER_CONFIG_API },
       { key: 'sessions', titleKey: 'menus.sessions', path: ROUTES.AUTH_SERVER_SESSIONS },
     ],
   },

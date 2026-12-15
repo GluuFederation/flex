@@ -11,7 +11,7 @@ type AceMockProps = {
   onChange?: (value: string) => void
 }
 
-jest.mock('react-ace', () => ({
+jest.mock('react-ace/lib/ace', () => ({
   __esModule: true,
   default: ({ value, readOnly, placeholder, onChange }: AceMockProps) => (
     <textarea
@@ -144,6 +144,11 @@ describe('GluuInputEditor', () => {
   it('marks the editor read-only when readOnly is true', async () => {
     renderEditor(baseProps({ readOnly: true }))
     expect(await getEditor()).toHaveAttribute('readonly')
+  })
+
+  it('shows No data available instead of the placeholder when readOnly', async () => {
+    renderEditor(baseProps({ value: undefined, readOnly: true, placeholder: 'Type here' }))
+    expect(await getEditor()).toHaveAttribute('placeholder', 'No data available')
   })
 
   it('passes the placeholder through to the editor', async () => {

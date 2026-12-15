@@ -9,7 +9,7 @@ import { ThemeContext } from 'Context/theme/themeContext'
 import getThemeColor from 'Context/theme/config'
 import { Add, Edit, VisibilityOutlined, DeleteOutlined } from '@/components/icons'
 import GluuDialog from 'Routes/Apps/Gluu/GluuDialog'
-import { GluuTable } from '@/components/GluuTable'
+import { GluuTable, ROW_ACTION_KIND } from '@/components/GluuTable'
 import { GluuSearchToolbar } from '@/components/GluuSearchToolbar'
 import type { ColumnDef, ActionDef, PaginationConfig } from '@/components/GluuTable'
 import { adminUiFeatures } from '@/constants'
@@ -162,22 +162,25 @@ const WebsiteSsoServiceProviderList = React.memo(() => {
 
   const actions: ActionDef<TrustRelationship>[] = useMemo(() => {
     const list: ActionDef<TrustRelationship>[] = []
-    if (canWriteWebsiteSsoServiceProviders) {
-      list.push({
-        icon: <Edit className={classes.editIcon} />,
-        tooltip: t('messages.edit_service_provider'),
-        onClick: (row) => handleGoToEditPage(row),
-      })
-    }
     if (canReadWebsiteSsoServiceProviders) {
       list.push({
+        kind: ROW_ACTION_KIND.VIEW,
         icon: <VisibilityOutlined className={classes.viewIcon} />,
         tooltip: t('messages.view_service_provider'),
         onClick: (row) => handleGoToEditPage(row, true),
       })
     }
+    if (canWriteWebsiteSsoServiceProviders) {
+      list.push({
+        kind: ROW_ACTION_KIND.EDIT,
+        icon: <Edit className={classes.editIcon} />,
+        tooltip: t('messages.edit_service_provider'),
+        onClick: (row) => handleGoToEditPage(row),
+      })
+    }
     if (canDeleteWebsiteSsoServiceProviders) {
       list.push({
+        kind: ROW_ACTION_KIND.DELETE,
         icon: <DeleteOutlined className={classes.deleteIcon} />,
         tooltip: t('messages.delete_service_provider'),
         onClick: handleDelete,

@@ -43,6 +43,7 @@ import { useAppNavigation, ROUTES } from '@/helpers/navigation'
 import GluuScriptErrorModal from 'Routes/Apps/Gluu/GluuScriptErrorModal'
 import type { GluuCommitDialogOperation } from 'Routes/Apps/Gluu/types/index'
 import GluuInputEditor from 'Routes/Apps/Gluu/GluuInputEditor'
+import GluuEmptyReadOnlyField from 'Routes/Apps/Gluu/GluuEmptyReadOnlyField'
 
 const transformPropertyForApi = (
   prop: ModuleProperty | ConfigurationProperty,
@@ -483,135 +484,159 @@ const CustomScriptForm = ({ item, handleSubmit, viewOnly = false }: CustomScript
         )}
 
         <div className={cx(classes.fieldItemFullWidth, classes.propsSection)}>
-          <div
-            className={cx(classes.propsBox, {
-              [classes.propsBoxEmpty]: !formik.values.configurationProperties?.length,
-            })}
-          >
+          {viewOnly && !formik.values.configurationProperties?.length ? (
+            <GluuEmptyReadOnlyField label="fields.custom_properties" />
+          ) : (
             <div
-              className={cx(classes.propsHeader, {
-                [classes.propsHeaderEmpty]: !formik.values.configurationProperties?.length,
+              className={cx(classes.propsBox, {
+                [classes.propsBoxEmpty]: !formik.values.configurationProperties?.length,
               })}
             >
-              <GluuText variant="h5" disableThemeColor>
-                <span className={classes.propsTitle}>{t('fields.custom_properties')}</span>
-              </GluuText>
-              <GluuButton
-                type="button"
-                disabled={viewOnly}
-                backgroundColor={themeColors.settings.addPropertyButton.bg}
-                textColor={themeColors.settings.addPropertyButton.text}
-                useOpacityOnHover
-                className={classes.propsActionBtn}
-                onClick={addConfigurationProperty}
+              <div
+                className={cx(classes.propsHeader, {
+                  [classes.propsHeaderEmpty]: !formik.values.configurationProperties?.length,
+                })}
               >
-                <Add fontSize="small" />
-                {t('actions.add_property')}
-              </GluuButton>
-            </div>
-            <div className={classes.propsBody}>
-              {(formik.values.configurationProperties || []).map((prop, index) => (
-                <div key={index} className={classes.propsRow}>
-                  <Input
-                    name={`configurationProperties.${index}.value1`}
-                    value={prop.value1 || ''}
-                    onChange={formik.handleChange}
-                    onBlur={formik.handleBlur}
-                    placeholder={t('placeholders.enter_property_key')}
-                    disabled={viewOnly}
-                    className={classes.propsInput}
-                  />
-                  <Input
-                    name={`configurationProperties.${index}.value2`}
-                    value={prop.value2 || ''}
-                    onChange={formik.handleChange}
-                    onBlur={formik.handleBlur}
-                    placeholder={t('placeholders.enter_property_value')}
-                    disabled={viewOnly}
-                    className={classes.propsInput}
-                  />
+                <GluuText variant="h5" disableThemeColor>
+                  <span className={classes.propsTitle}>{t('fields.custom_properties')}</span>
+                </GluuText>
+                {!viewOnly && (
                   <GluuButton
                     type="button"
-                    disabled={viewOnly}
-                    backgroundColor={themeColors.settings.removeButton.bg}
-                    textColor={themeColors.settings.removeButton.text}
+                    backgroundColor={themeColors.settings.addPropertyButton.bg}
+                    textColor={themeColors.settings.addPropertyButton.text}
                     useOpacityOnHover
                     className={classes.propsActionBtn}
-                    onClick={() => removeConfigurationProperty(index)}
+                    onClick={addConfigurationProperty}
                   >
-                    <DeleteOutline fontSize="small" />
-                    {t('actions.remove')}
+                    <Add fontSize="small" />
+                    {t('actions.add_property')}
                   </GluuButton>
-                </div>
-              ))}
+                )}
+              </div>
+              <div className={classes.propsBody}>
+                {(formik.values.configurationProperties || []).map((prop, index) => (
+                  <div key={index} className={classes.propsRow}>
+                    <Input
+                      name={`configurationProperties.${index}.value1`}
+                      value={prop.value1 || ''}
+                      onChange={formik.handleChange}
+                      onBlur={formik.handleBlur}
+                      placeholder={t(
+                        viewOnly ? 'messages.no_data_available' : 'placeholders.enter_property_key',
+                      )}
+                      disabled={viewOnly}
+                      className={classes.propsInput}
+                    />
+                    <Input
+                      name={`configurationProperties.${index}.value2`}
+                      value={prop.value2 || ''}
+                      onChange={formik.handleChange}
+                      onBlur={formik.handleBlur}
+                      placeholder={t(
+                        viewOnly
+                          ? 'messages.no_data_available'
+                          : 'placeholders.enter_property_value',
+                      )}
+                      disabled={viewOnly}
+                      className={classes.propsInput}
+                    />
+                    {!viewOnly && (
+                      <GluuButton
+                        type="button"
+                        backgroundColor={themeColors.settings.removeButton.bg}
+                        textColor={themeColors.settings.removeButton.text}
+                        useOpacityOnHover
+                        className={classes.propsActionBtn}
+                        onClick={() => removeConfigurationProperty(index)}
+                      >
+                        <DeleteOutline fontSize="small" />
+                        {t('actions.remove')}
+                      </GluuButton>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         <div className={cx(classes.fieldItemFullWidth, classes.propsSection)}>
-          <div
-            className={cx(classes.propsBox, {
-              [classes.propsBoxEmpty]: !formik.values.moduleProperties?.length,
-            })}
-          >
+          {viewOnly && !formik.values.moduleProperties?.length ? (
+            <GluuEmptyReadOnlyField label="fields.module_properties" />
+          ) : (
             <div
-              className={cx(classes.propsHeader, {
-                [classes.propsHeaderEmpty]: !formik.values.moduleProperties?.length,
+              className={cx(classes.propsBox, {
+                [classes.propsBoxEmpty]: !formik.values.moduleProperties?.length,
               })}
             >
-              <GluuText variant="h5" disableThemeColor>
-                <span className={classes.propsTitle}>{t('fields.module_properties')}</span>
-              </GluuText>
-              <GluuButton
-                type="button"
-                disabled={viewOnly}
-                backgroundColor={themeColors.settings.addPropertyButton.bg}
-                textColor={themeColors.settings.addPropertyButton.text}
-                useOpacityOnHover
-                className={classes.propsActionBtn}
-                onClick={addModuleProperty}
+              <div
+                className={cx(classes.propsHeader, {
+                  [classes.propsHeaderEmpty]: !formik.values.moduleProperties?.length,
+                })}
               >
-                <Add fontSize="small" />
-                {t('actions.add_property')}
-              </GluuButton>
-            </div>
-            <div className={classes.propsBody}>
-              {(formik.values.moduleProperties || []).map((prop, index) => (
-                <div key={index} className={classes.propsRow}>
-                  <Input
-                    name={`moduleProperties.${index}.value1`}
-                    value={prop.value1 || ''}
-                    onChange={formik.handleChange}
-                    onBlur={formik.handleBlur}
-                    placeholder={t('placeholders.enter_property_key')}
-                    disabled={viewOnly}
-                    className={classes.propsInput}
-                  />
-                  <Input
-                    name={`moduleProperties.${index}.value2`}
-                    value={prop.value2 || ''}
-                    onChange={formik.handleChange}
-                    onBlur={formik.handleBlur}
-                    placeholder={t('placeholders.enter_property_value')}
-                    disabled={viewOnly}
-                    className={classes.propsInput}
-                  />
+                <GluuText variant="h5" disableThemeColor>
+                  <span className={classes.propsTitle}>{t('fields.module_properties')}</span>
+                </GluuText>
+                {!viewOnly && (
                   <GluuButton
                     type="button"
-                    disabled={viewOnly}
-                    backgroundColor={themeColors.settings.removeButton.bg}
-                    textColor={themeColors.settings.removeButton.text}
+                    backgroundColor={themeColors.settings.addPropertyButton.bg}
+                    textColor={themeColors.settings.addPropertyButton.text}
                     useOpacityOnHover
                     className={classes.propsActionBtn}
-                    onClick={() => removeModuleProperty(index)}
+                    onClick={addModuleProperty}
                   >
-                    <DeleteOutline fontSize="small" />
-                    {t('actions.remove')}
+                    <Add fontSize="small" />
+                    {t('actions.add_property')}
                   </GluuButton>
-                </div>
-              ))}
+                )}
+              </div>
+              <div className={classes.propsBody}>
+                {(formik.values.moduleProperties || []).map((prop, index) => (
+                  <div key={index} className={classes.propsRow}>
+                    <Input
+                      name={`moduleProperties.${index}.value1`}
+                      value={prop.value1 || ''}
+                      onChange={formik.handleChange}
+                      onBlur={formik.handleBlur}
+                      placeholder={t(
+                        viewOnly ? 'messages.no_data_available' : 'placeholders.enter_property_key',
+                      )}
+                      disabled={viewOnly}
+                      className={classes.propsInput}
+                    />
+                    <Input
+                      name={`moduleProperties.${index}.value2`}
+                      value={prop.value2 || ''}
+                      onChange={formik.handleChange}
+                      onBlur={formik.handleBlur}
+                      placeholder={t(
+                        viewOnly
+                          ? 'messages.no_data_available'
+                          : 'placeholders.enter_property_value',
+                      )}
+                      disabled={viewOnly}
+                      className={classes.propsInput}
+                    />
+                    {!viewOnly && (
+                      <GluuButton
+                        type="button"
+                        backgroundColor={themeColors.settings.removeButton.bg}
+                        textColor={themeColors.settings.removeButton.text}
+                        useOpacityOnHover
+                        className={classes.propsActionBtn}
+                        onClick={() => removeModuleProperty(index)}
+                      >
+                        <DeleteOutline fontSize="small" />
+                        {t('actions.remove')}
+                      </GluuButton>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         <div className={`${classes.fieldItemFullWidth} ${classes.editorTheme}`}>

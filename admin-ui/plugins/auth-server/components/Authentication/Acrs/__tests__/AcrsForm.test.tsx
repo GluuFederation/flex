@@ -92,6 +92,56 @@ describe('AcrsForm', () => {
     })
   })
 
+  describe('view mode', () => {
+    it('disables every field and shows only Back', () => {
+      render(<AcrsForm item={ldapItem} handleSubmit={jest.fn()} viewOnly />, { wrapper: Wrapper })
+      expect(screen.getByDisplayValue('cn=directory manager')).toBeDisabled()
+      expect(screen.getByDisplayValue('10')).toBeDisabled()
+      expect(screen.getByText(/Back/i)).toBeInTheDocument()
+      expect(screen.queryByText(/Apply/i)).not.toBeInTheDocument()
+      expect(screen.queryByText(/Cancel/i)).not.toBeInTheDocument()
+    })
+
+    it('shows No data available when a script has no properties', () => {
+      render(
+        <AcrsForm
+          item={{ ...scriptItem, configurationProperties: [] }}
+          handleSubmit={jest.fn()}
+          viewOnly
+        />,
+        { wrapper: Wrapper },
+      )
+      expect(screen.getByText('No data available', { selector: 'span' })).toBeInTheDocument()
+    })
+
+    it('puts empty script properties in a box under their title', () => {
+      const { container } = render(
+        <AcrsForm
+          item={{ ...scriptItem, configurationProperties: [] }}
+          handleSubmit={jest.fn()}
+          viewOnly
+        />,
+        { wrapper: Wrapper },
+      )
+      const boxes = container.querySelectorAll('[class*="emptyReadOnlyBox"]')
+      expect(boxes).toHaveLength(1)
+      boxes.forEach((box) => expect(box).toHaveTextContent(/^No data available$/))
+      expect(boxes[0]?.closest('[class*="formLabels"]')).not.toBeNull()
+    })
+
+    it('shows LDAP servers and base DNs without remove buttons', () => {
+      render(<AcrsForm item={ldapItem} handleSubmit={jest.fn()} viewOnly />, { wrapper: Wrapper })
+      expect(screen.getByText('localhost:1636')).toBeInTheDocument()
+      expect(screen.getByText('ou=people,o=jans')).toBeInTheDocument()
+      expect(screen.queryAllByRole('button', { name: /remove/i })).toHaveLength(0)
+    })
+
+    it('keeps the LDAP remove buttons in edit mode', () => {
+      render(<AcrsForm item={ldapItem} handleSubmit={jest.fn()} />, { wrapper: Wrapper })
+      expect(screen.getAllByRole('button', { name: /remove/i })).toHaveLength(2)
+    })
+  })
+
   describe('simple password fields', () => {
     it('renders the primary key field populated', () => {
       render(<AcrsForm item={simplePasswordItem} handleSubmit={jest.fn()} />, { wrapper: Wrapper })

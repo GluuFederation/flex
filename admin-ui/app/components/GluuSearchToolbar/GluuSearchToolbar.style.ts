@@ -73,10 +73,6 @@ export const useStyles = makeStyles<GluuSearchToolbarStyleParams>()((
         boxShadow: 'none',
         borderColor: inputBorder,
       },
-      '&:disabled': {
-        cursor: 'not-allowed',
-        opacity: OPACITY.DISABLED,
-      },
     },
     mobileTrigger: {
       'display': 'flex',
@@ -233,10 +229,6 @@ export const useStyles = makeStyles<GluuSearchToolbarStyleParams>()((
         boxShadow: 'none',
         borderColor: inputBorder,
       },
-    },
-    searchInputDisabled: {
-      opacity: OPACITY.DISABLED,
-      cursor: 'not-allowed',
     },
     searchIcon: {
       position: 'absolute',

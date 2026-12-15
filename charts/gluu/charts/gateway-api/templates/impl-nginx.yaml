@@ -42,7 +42,39 @@ spec:
         if ($ssl_client_verify != SUCCESS) {
           return 403;
         }
-        proxy_set_header X-ClientCert $ssl_client_escaped_cert;
+        set $jans_client_cert "";
+        if ($ssl_client_verify = SUCCESS) {
+          set $jans_client_cert $ssl_client_escaped_cert;
+        }
+        proxy_set_header X-ClientCert $jans_client_cert;
+        proxy_set_header X-Forwarded-Client-Cert "";
+        proxy_set_header X-Forwarded-Tls-Client-Cert "";
+---
+
+apiVersion: gateway.nginx.org/v1alpha1
+kind: SnippetsFilter
+metadata:
+{{- $tok := or .Values.routes.authServerProtectedToken (index .Values.global "auth-server" "ingress" "authServerProtectedToken") }}
+{{- $reg := or .Values.routes.authServerProtectedRegister (index .Values.global "auth-server" "ingress" "authServerProtectedRegister") }}
+{{- $certPaths := list }}
+{{- if and $tok (not ((index .Values.global "auth-server" "ingress" "authServerProtectedTokenCertOptional"))) }}{{ $certPaths = append $certPaths "token" }}{{ end }}
+{{- if $reg }}{{ $certPaths = append $certPaths "register" }}{{ end }}
+  name: {{ .Release.Name }}-nginx-client-cert
+  namespace: {{ .Release.Namespace }}
+spec:
+  snippets:
+    - context: http.server.location
+      value: |
+{{- with include "gateway-api.certPathGuard" $certPaths }}
+{{ . | indent 8 }}
+{{- end }}
+        set $jans_client_cert "";
+        if ($ssl_client_verify = SUCCESS) {
+          set $jans_client_cert $ssl_client_escaped_cert;
+        }
+        proxy_set_header X-ClientCert $jans_client_cert;
+        proxy_set_header X-Forwarded-Client-Cert "";
+        proxy_set_header X-Forwarded-Tls-Client-Cert "";
 
 {{- if .Values.gateway.caCert }}
 ---

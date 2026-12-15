@@ -3,7 +3,7 @@ import type { FormikProps } from 'formik'
 import type { Client, Scope, TokenEntity, AppConfiguration, CustomScript } from 'JansConfigApi'
 import type { Dayjs } from 'dayjs'
 import type { ThemeConfig } from '@/context/theme/config'
-import type { JsonObject, JsonValue } from '@/routes/Apps/Gluu/types/common'
+import type { JsonValue } from '@/routes/Apps/Gluu/types/common'
 
 export type UmaResourceApiError = string | { message?: string }
 
@@ -32,7 +32,7 @@ export type ClientWizardFormStyleParams = {
 
 export type DisplayValue = string | number | boolean | null | undefined
 
-export type CustomAttribute = {
+type CustomAttribute = {
   name: string
   values: string[]
 }
@@ -116,7 +116,7 @@ export type ClientShowSpontaneousScopesProps = {
   clientInum?: string
 }
 
-export type ClientActiveTokenRowData = {
+type ClientActiveTokenRowData = {
   creationDate?: string | number | Date
   expirationDate?: string | number | Date | null
   tokenType?: string
@@ -160,13 +160,11 @@ export type ClientTokenRow = {
   enabled?: boolean
 }
 
-export type ClientFormValues = JsonObject
-
 export type ClientWizardFormValues = ClientFormInitialData & { expirable: boolean }
 
 export type ClientPanelFormik = FormikProps<ClientWizardFormValues>
 
-export type SetClientModifiedFields = Dispatch<SetStateAction<ClientModifiedFields>>
+type SetClientModifiedFields = Dispatch<SetStateAction<ClientModifiedFields>>
 
 export type ClientPanelProps = {
   formik: ClientPanelFormik

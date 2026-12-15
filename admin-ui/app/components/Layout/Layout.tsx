@@ -2,12 +2,7 @@ import React, { useState, useRef, useCallback, useEffect, useLayoutEffect } from
 import clsx from 'clsx'
 import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import filter from 'lodash/filter'
-import forOwn from 'lodash/forOwn'
-import isUndefined from 'lodash/isUndefined'
-import compact from 'lodash/compact'
-import differenceBy from 'lodash/differenceBy'
-import pick from 'lodash/pick'
+import { filter, forOwn, isUndefined, compact, differenceBy, pick } from 'lodash-es'
 
 import { LayoutContent } from './LayoutContent'
 import { LayoutNavbar } from './LayoutNavbar'

@@ -8,7 +8,7 @@ import GluuCommitDialog from 'Routes/Apps/Gluu/GluuCommitDialog'
 import PolicyStoreConfirmDialog from './components/PolicyStoreConfirmDialog'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { GluuBadge } from '@/components/GluuBadge'
-import { GluuTable, COLUMN_WIDTHS } from '@/components/GluuTable'
+import { GluuTable, COLUMN_WIDTHS, ROW_ACTION_KIND } from '@/components/GluuTable'
 import { GluuDetailGrid, type GluuDetailGridField } from '@/components/GluuDetailGrid'
 import { GluuSearchToolbar } from '@/components/GluuSearchToolbar'
 import {
@@ -111,7 +111,7 @@ const PolicyStoreHistoryPage: React.FC = () => {
 
   const { setPolicyStoreActive, deletePolicyStore, isMutating } = usePolicyStoreMutations()
 
-  const { data, isLoading, isFetching, refetch } = useGetAdminuiPolicyStore(
+  const { data, isLoading, isFetching, isError, refetch } = useGetAdminuiPolicyStore(
     {
       limit,
       pattern: pattern || undefined,
@@ -340,12 +340,14 @@ const PolicyStoreHistoryPage: React.FC = () => {
     if (isLoading || !canReadSecurity) return []
     const list: ActionDef<AdminUIPolicyStore>[] = [
       {
+        kind: ROW_ACTION_KIND.VIEW,
         icon: <VisibilityOutlined className={classes.viewIcon} />,
         tooltip: t('actions.open'),
         id: 'openPolicyStore',
         onClick: handleOpen,
       },
       {
+        kind: ROW_ACTION_KIND.DOWNLOAD,
         icon: <DownloadOutlined className={classes.downloadIcon} />,
         tooltip: t('actions.download'),
         id: 'downloadPolicyStore',
@@ -357,6 +359,7 @@ const PolicyStoreHistoryPage: React.FC = () => {
     if (canWriteSecurity) {
       list.push(
         {
+          kind: ROW_ACTION_KIND.ACTIVATE,
           icon: <CheckCircleOutline className={classes.activateIcon} />,
           tooltip: t('actions.set_active'),
           id: 'activatePolicyStore',
@@ -364,6 +367,7 @@ const PolicyStoreHistoryPage: React.FC = () => {
           onClick: (row) => setPendingAction({ type: 'activate', store: row }),
         },
         {
+          kind: ROW_ACTION_KIND.DELETE,
           icon: <DeleteOutlined className={classes.deleteIcon} />,
           tooltip: t('actions.delete'),
           id: 'deletePolicyStore',
@@ -507,6 +511,8 @@ const PolicyStoreHistoryPage: React.FC = () => {
               actions={actions}
               getRowKey={getRowKey}
               emptyMessage={emptyMessage}
+              loadFailed={isError}
+              onRetry={refetch}
             />
           </div>
         </GluuViewWrapper>

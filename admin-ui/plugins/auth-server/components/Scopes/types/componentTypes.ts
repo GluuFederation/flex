@@ -5,12 +5,6 @@ export type ScopeDetailPageProps = {
   row: ScopeWithClients
 }
 
-export type ScopeListPageProps = Record<string, never>
-
-export type ScopeAddPageProps = Record<string, never>
-
-export type ScopeEditPageProps = Record<string, never>
-
 export type ScopeFormProps = {
   scope: ExtendedScope
   scripts: ScopeScript[]

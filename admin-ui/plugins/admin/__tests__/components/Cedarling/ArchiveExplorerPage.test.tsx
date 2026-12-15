@@ -43,7 +43,7 @@ jest.mock('ace-builds/src-noconflict/mode-text', () => ({}))
 jest.mock('ace-builds/src-noconflict/theme-xcode', () => ({}))
 jest.mock('ace-builds/src-noconflict/theme-monokai', () => ({}))
 
-jest.mock('react-ace', () => ({
+jest.mock('react-ace/lib/ace', () => ({
   __esModule: true,
   default: ({
     value,
@@ -190,6 +190,13 @@ describe('ArchiveExplorerPage', () => {
     expect(await screen.findByTestId('archive-editor')).toHaveAttribute('readonly')
     expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Download' })).not.toBeInTheDocument()
+  })
+
+  it('hides the edit action while the store is still loading', () => {
+    mockGetPolicyStore.mockReturnValue({ data: undefined, isLoading: true })
+    render(<ArchiveExplorerPage />, { wrapper: Wrapper })
+
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
   })
 
   it('hides the edit action for an active store', async () => {

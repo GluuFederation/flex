@@ -42,7 +42,7 @@
     "app/types/**/*",
     "__mocks__/**/*",
     "jest/**/*",
-    "vite.config.ts"
+    "vite.config.mts"
   ],
   "exclude": ["node_modules", "dist"]
 }

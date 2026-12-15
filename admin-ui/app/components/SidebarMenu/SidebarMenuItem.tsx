@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import clsx from 'clsx'
 import { MenuContext } from './MenuContext'
 import customColors from '@/customColors'
+import { forgetViewState } from '@/utils/viewStateCache'
 import { ThemeContext } from '@/context/theme/themeContext'
 import { THEME_DARK, DEFAULT_THEME } from '@/context/theme/constants'
 import { ChevronIcon } from '../SVG/Chevron'
@@ -20,6 +21,10 @@ const SidebarMenuItemLink: React.FC<SidebarMenuItemLinkProps> = (props) => {
         to={props.to as string}
         style={props.textStyle}
         className={`${props.classBase}__entry__link`}
+        onClick={(e: MouseEvent<HTMLAnchorElement>) => {
+          const opensElsewhere = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey
+          if (!opensElsewhere && props.to) forgetViewState(props.to)
+        }}
         viewTransition
       >
         {props.children}

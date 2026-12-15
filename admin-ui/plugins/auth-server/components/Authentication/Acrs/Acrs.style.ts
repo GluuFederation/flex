@@ -1,8 +1,7 @@
 import { makeStyles } from 'tss-react/mui'
 import type { ThemeConfig } from '@/context/theme/config'
-import { BORDER_RADIUS, ICON_SIZE, SPACING } from '@/constants'
-import { fontFamily, fontSizes, lineHeights } from '@/styles/fonts'
-import customColors from '@/customColors'
+import { ICON_SIZE, SPACING } from '@/constants'
+import { fontFamily, lineHeights } from '@/styles/fonts'
 
 type AcrsStylesParams = {
   themeColors: ThemeConfig
@@ -30,25 +29,12 @@ export const useStyles = makeStyles<AcrsStylesParams>()((_, { themeColors }) => 
       lineHeight: TABLE_LINE_HEIGHT,
     },
   },
-  editIcon: {
+  viewIcon: {
     fontSize: ICON_SIZE.SM,
     color: themeColors.fontColor,
   },
-  defaultIconCircle: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: ICON_SIZE.LG,
-    height: ICON_SIZE.LG,
-    borderRadius: BORDER_RADIUS.CIRCLE,
-    backgroundColor: themeColors.badges?.statusActive ?? customColors.statusActive,
-    flexShrink: 0 as const,
-  },
-  defaultInnerIcon: {
-    color: `${customColors.white} !important`,
-    fontSize: fontSizes.sm,
-    width: fontSizes.sm,
-    height: fontSizes.sm,
-    flexShrink: 0 as const,
+  editIcon: {
+    fontSize: ICON_SIZE.SM,
+    color: themeColors.fontColor,
   },
 }))

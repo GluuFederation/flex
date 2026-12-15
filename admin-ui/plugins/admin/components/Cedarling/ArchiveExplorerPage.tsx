@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMatch, useParams } from 'react-router-dom'
-import AceEditor from 'react-ace'
+import AceEditor from 'react-ace/lib/ace'
 import type { Ace } from 'ace-builds'
 import 'ace-builds/src-noconflict/mode-json'
 import 'ace-builds/src-noconflict/mode-xml'
@@ -191,8 +191,9 @@ const ArchiveExplorerPage: React.FC = () => {
       : selectedOriginalText
 
   const isActive = useMemo(() => (store ? isActivePolicyStore(store) : false), [store])
-  const canEdit = isEditRoute && canWriteSecurity && !isActive && !loadError
-  const showEditAction = !isEditRoute && canWriteSecurity && !isActive && !loadError
+  const isEditable = Boolean(store) && canWriteSecurity && !isActive && !loadError
+  const canEdit = isEditRoute && isEditable
+  const showEditAction = !isEditRoute && isEditable
   const hasEdits = Object.keys(edits).length > 0 || addedPaths.length > 0 || removedPaths.length > 0
 
   const handleEditorChange = useCallback(

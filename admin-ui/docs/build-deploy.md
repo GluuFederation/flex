@@ -30,7 +30,7 @@ Vite loads environment values from `.env`, `.env.<mode>`, and `.env.<mode>.local
 
 The mode is selected by Vite's `--mode <name>` flag, which the `build:*` npm scripts pass automatically.
 
-Values from these files are **not** exposed wholesale. [`vite.config.ts`](../vite.config.ts) loads them with `loadEnv` and then hand-picks a whitelist into the `processEnv` object - `NODE_ENV`, `BASE_PATH` and `CONFIG_API_BASE_URL` - which is what `define` substitutes for `process.env` at build time. Adding a variable to `.env.<mode>` does nothing until it is also added to `processEnv`. See [Runtime env injection](#runtime-env-injection) below for how the Config API base URL reaches the running app. Full variable list in [onboarding.md](./onboarding.md#variables).
+Values from these files are **not** exposed wholesale. [`vite.config.mts`](../vite.config.mts) loads them with `loadEnv` and then hand-picks a whitelist into the `processEnv` object - `NODE_ENV`, `BASE_PATH` and `CONFIG_API_BASE_URL` - which is what `define` substitutes for `process.env` at build time. Adding a variable to `.env.<mode>` does nothing until it is also added to `processEnv`. See [Runtime env injection](#runtime-env-injection) below for how the Config API base URL reaches the running app. Full variable list in [onboarding.md](./onboarding.md#variables).
 
 ## Preview mode
 
@@ -56,7 +56,7 @@ For a full analyze pass: `npm run preview:prod:analyze`. That builds prod with `
 
 ### Why it matters
 
-The production bundle is split into chunks so the browser can cache vendor code separately from app code. Changing one component file shouldn't invalidate the entire React download. Chunking is configured declaratively in [`vite.config.ts`](../vite.config.ts) under `build.rolldownOptions.output.codeSplitting.groups`, with the `FEATURE_GROUPS` constant listing the package buckets.
+The production bundle is split into chunks so the browser can cache vendor code separately from app code. Changing one component file shouldn't invalidate the entire React download. Chunking is configured declaratively in [`vite.config.mts`](../vite.config.mts) under `build.rolldownOptions.output.codeSplitting.groups`, with the `FEATURE_GROUPS` constant listing the package buckets.
 
 ### How groups work
 
@@ -68,7 +68,7 @@ Anything in `node_modules` that is not matched by an explicit group falls into a
 
 - **`vendor-react` must come first and stay runtime-only.** React must not be duplicated across chunks (see the warning below).
 - **Group related packages together.** Put UI libraries (`@mui/*`, Emotion, tss-react) in one group. State libraries (Redux Toolkit, TanStack Query) in another. Forms (Formik, Yup) in a third. Etc. Related packages tend to be loaded together by the same routes, so grouping them produces fewer requests.
-- **The current group list lives in code, not docs.** Read `FEATURE_GROUPS` in [`vite.config.ts`](../vite.config.ts) for the authoritative version. This doc would drift if it duplicated the list.
+- **The current group list lives in code, not docs.** Read `FEATURE_GROUPS` in [`vite.config.mts`](../vite.config.mts) for the authoritative version. This doc would drift if it duplicated the list.
 
 > [!WARNING]
 > **Don't use the `manualChunks` callback form** on Vite 8 / Rolldown. It duplicates React across chunks and produces React error #130 at runtime ("Element type is invalid"). Always use the declarative `build.rolldownOptions.output.codeSplitting.groups` form. `vendor-react` must come first in the groups list and stay runtime-only. We have hit this bug before. If a future PR proposes switching to a `manualChunks` callback for any reason, the answer is no.

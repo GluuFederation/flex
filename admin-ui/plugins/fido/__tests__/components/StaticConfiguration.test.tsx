@@ -190,6 +190,44 @@ describe('StaticConfiguration', () => {
       expect(screen.getByText(/Metadata Servers/i)).toBeInTheDocument()
     })
 
+    it('shows No data available for empty lists when read-only', async () => {
+      await renderAndWait({
+        ...defaultProps,
+        readOnly: true,
+        fidoConfiguration: {
+          fido2Configuration: {
+            ...mockFidoConfig.fido2Configuration,
+            rp: [],
+            enabledFidoAlgorithms: [],
+            metadataServers: [],
+          },
+        },
+      })
+      expect(screen.getAllByText('No data available', { selector: 'span' })).toHaveLength(3)
+    })
+
+    it('puts each empty list in a box under its title when read-only', async () => {
+      const { container } = render(
+        <StaticConfiguration
+          {...defaultProps}
+          readOnly
+          fidoConfiguration={{
+            fido2Configuration: {
+              ...mockFidoConfig.fido2Configuration,
+              rp: [],
+              enabledFidoAlgorithms: [],
+              metadataServers: [],
+            },
+          }}
+        />,
+        { wrapper: Wrapper },
+      )
+      await screen.findAllByText('No data available', { selector: 'span' })
+      const boxes = container.querySelectorAll('[class*="emptyReadOnlyBox"]')
+      expect(boxes).toHaveLength(3)
+      boxes.forEach((box) => expect(box).toHaveTextContent(/^No data available$/))
+    })
+
     it('renders MUI delete icons for remove actions', async () => {
       await renderAndWait()
       expect(screen.getAllByTestId('DeleteIcon').length).toBeGreaterThan(0)
@@ -237,12 +275,13 @@ describe('StaticConfiguration', () => {
       readOnly: true,
     }
 
-    it('hides Apply button in read-only mode', async () => {
+    it('hides Apply and Cancel buttons in read-only mode', async () => {
       await act(async () => {
         render(<StaticConfiguration {...readOnlyProps} />, { wrapper: Wrapper })
       })
       await screen.findByTestId('authenticatorCertsFolder')
       expect(screen.queryByText(/Apply/i)).not.toBeInTheDocument()
+      expect(screen.queryByText(/Cancel/i)).not.toBeInTheDocument()
     })
 
     it('renders Back button', async () => {
@@ -283,6 +322,13 @@ describe('StaticConfiguration', () => {
       await waitFor(() => {
         expect(screen.getByRole('dialog')).toBeInTheDocument()
       })
+    })
+  })
+  describe('read-only', () => {
+    it('disables fields and hides add, remove and Apply controls', async () => {
+      await renderAndWait({ ...defaultProps, readOnly: true })
+      expect(screen.getByTestId('authenticatorCertsFolder')).toBeDisabled()
+      expect(screen.queryByRole('button', { name: /add|remove|apply/i })).not.toBeInTheDocument()
     })
   })
 })

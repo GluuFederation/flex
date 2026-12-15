@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import GluuTabs from 'Routes/Apps/Gluu/GluuTabs'
@@ -8,6 +9,13 @@ const baseProps = (overrides: Partial<GluuTabsProps> = {}): GluuTabsProps => ({
   tabToShow: (id: string) => <div>Panel {id}</div>,
   ...overrides,
 })
+
+const MountProbe = ({ id, mounted }: { id: string; mounted: string[] }) => {
+  useEffect(() => {
+    mounted.push(id)
+  }, [id, mounted])
+  return <div>Panel {id}</div>
+}
 
 const renderTabs = (props: GluuTabsProps) =>
   render(
@@ -40,8 +48,7 @@ describe('GluuTabs', () => {
 
     fireEvent.click(screen.getByTestId('Advanced'))
 
-    expect(onTabChange).toHaveBeenCalledTimes(1)
-    expect(onTabChange).toHaveBeenCalledWith(1)
+    expect(onTabChange.mock.calls).toEqual([[0], [1]])
     expect(screen.getByText('Panel Advanced')).toBeInTheDocument()
   })
 
@@ -82,5 +89,74 @@ describe('GluuTabs', () => {
     renderTabs(baseProps())
     const generalTab = screen.getByTestId('General')
     expect(within(generalTab).getByText('General')).toBeInTheDocument()
+  })
+
+  it('restores the last selected tab when the page is opened again', () => {
+    window.history.pushState({}, '', '/tabs-restore')
+    const tabNames = ['Alpha', 'Beta']
+    const first = renderTabs(baseProps({ tabNames }))
+    fireEvent.click(screen.getByTestId('Beta'))
+    first.unmount()
+
+    const onTabChange = jest.fn()
+    renderTabs(baseProps({ tabNames, onTabChange }))
+
+    expect(screen.getByText('Panel Beta')).toBeInTheDocument()
+    expect(onTabChange).toHaveBeenCalledWith(1)
+  })
+
+  it('lets a requested defaultTab win over the saved tab and saves it', () => {
+    window.history.pushState({}, '', '/tabs-requested')
+    const tabNames = ['Alpha', 'Beta', 'Gamma']
+    const first = renderTabs(baseProps({ tabNames }))
+    fireEvent.click(screen.getByTestId('Gamma'))
+    first.unmount()
+
+    const requested = renderTabs(baseProps({ tabNames, defaultTab: 1 }))
+    expect(screen.getByText('Panel Beta')).toBeInTheDocument()
+    requested.unmount()
+
+    const onTabChange = jest.fn()
+    renderTabs(baseProps({ tabNames, onTabChange }))
+    expect(screen.getByText('Panel Beta')).toBeInTheDocument()
+    expect(onTabChange).toHaveBeenCalledWith(1)
+  })
+
+  it('keeps the saved tab when the same history entry is shown again', () => {
+    window.history.pushState({ key: 'entry-1', usr: null, idx: 0 }, '', '/tabs-replay')
+    const tabNames = ['Alpha', 'Beta', 'Gamma']
+    const first = renderTabs(baseProps({ tabNames, defaultTab: 1 }))
+    expect(screen.getByText('Panel Beta')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('Gamma'))
+    first.unmount()
+
+    const replay = renderTabs(baseProps({ tabNames, defaultTab: 1 }))
+    expect(screen.getByText('Panel Gamma')).toBeInTheDocument()
+    replay.unmount()
+
+    window.history.pushState({ key: 'entry-2', usr: null, idx: 1 }, '', '/tabs-replay')
+    renderTabs(baseProps({ tabNames, defaultTab: 1 }))
+    expect(screen.getByText('Panel Beta')).toBeInTheDocument()
+  })
+
+  it('lets the URL pick navigation tabs and never mounts a saved tab first', () => {
+    window.history.pushState({}, '', '/nav-one')
+    const tabNames = [
+      { name: 'NavOne', path: '/nav-one' },
+      { name: 'NavTwo', path: '/nav-two' },
+    ]
+    const mounted: string[] = []
+    const tabToShow = (id: string) => <MountProbe id={id} mounted={mounted} />
+    const first = renderTabs(baseProps({ tabNames, tabToShow, withNavigation: true }))
+    fireEvent.click(screen.getByTestId('NavTwo'))
+    expect(window.location.pathname).toBe('/nav-two')
+    first.unmount()
+
+    window.history.pushState({}, '', '/nav-one')
+    mounted.length = 0
+    renderTabs(baseProps({ tabNames, tabToShow, withNavigation: true }))
+
+    expect(screen.getByText('Panel NavOne')).toBeInTheDocument()
+    expect(mounted).toEqual(['NavOne'])
   })
 })

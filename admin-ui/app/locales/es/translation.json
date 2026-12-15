@@ -210,7 +210,6 @@
     "kc_problem_count": "Número de Problemas en Keycloak Link",
     "update_method": "Método de Actualización",
     "unnamed_key": "Clave sin nombre",
-    "no_value": "Sin valor",
     "released_attributes": "Atributos Publicados",
     "jans_assertion_consumer_service_get_url": "URL GET de Jans Assertion Consumer Service",
     "jans_assertion_consumer_service_post_url": "URL POST de Jans Assertion Consumer Service",
@@ -429,6 +428,8 @@
     "login_uris": "URIs de Login",
     "logo_uri": "URI del Logo",
     "logout_redirect_uris": "URIs de Redirección de Logout",
+    "file": "Archivo",
+    "file_path": "Ruta del archivo",
     "level": "Nivel",
     "script": "Script",
     "local_primary_key": "Clave Primaria Local",
@@ -1307,7 +1308,6 @@
     "error_adding_mapping": "Error al agregar el mapeo",
     "error_loading_mapping": "Error al cargar los mapeos de roles y permisos",
     "no_role_mappings_found": "No se encontraron mapeos de roles",
-    "no_custom_parameters": "Sin parámetros personalizados",
     "permissions_count_one": "{{count}} permiso",
     "permissions_count_other": "{{count}} permisos",
     "no_permissions_assigned": "No hay permisos asignados",
@@ -1372,6 +1372,7 @@
     "status_unknown": "Desconocido",
     "no_mau_data": "No hay datos disponibles para el período seleccionado.",
     "error_loading_data": "Ocurrió un error al cargar los datos. Por favor, inténtelo de nuevo.",
+    "load_failed_title": "No se pudieron cargar los datos",
     "client_load_failed": "No se pudo cargar este cliente. Verifique que el servidor esté disponible e inténtelo de nuevo.",
     "scope_clients_load_failed": "No se pudieron cargar los clientes de este ámbito. Verifique que el servidor esté disponible e inténtelo de nuevo.",
     "client_scopes_load_failed": "No se pudieron cargar los ámbitos de este cliente. Verifique que el servidor esté disponible e inténtelo de nuevo.",
@@ -1405,7 +1406,6 @@
     "lock_trace_domain_id_invalid": "Use de 1 a 64 letras, dígitos, puntos, guiones bajos, dos puntos o guiones",
     "lock_no_policy_sources": "No hay fuentes de políticas configuradas",
     "lock_no_client_bindings": "No hay vínculos de cliente configurados",
-    "no_associated_clients": "No hay clientes asociados a este scope",
     "license_expiry_warning_one": "Su licencia de Admin UI vence el {{date}} (queda {{count}} día). Contacte al equipo de ventas de Gluu en <0>{{email}}</0> para renovar su suscripción.",
     "license_expiry_warning_other": "Su licencia de Admin UI vence el {{date}} (quedan {{count}} días). Contacte al equipo de ventas de Gluu en <0>{{email}}</0> para renovar su suscripción."
   },
@@ -1506,6 +1506,7 @@
   "tooltips": {
     "sort_ascending": "Ordenar ascendente",
     "sort_descending": "Ordenar descendente",
+    "reset_sort": "Restablecer orden",
     "clear_filters": "Borrar todos los filtros",
     "add_user": "Agregar usuario",
     "edit_user": "Editar usuario",
@@ -1695,6 +1696,7 @@
     "view_scope": "Ver Ámbito",
     "view_webhook": "Ver Webhook",
     "edit_script": "Editar Script Personalizado",
+    "view_script": "Ver Script Personalizado",
     "authentication": "Autenticación",
     "couchbase_authentication": "Autenticación Couchbase",
     "client_advanced": "Propiedades avanzadas del cliente",
@@ -1774,6 +1776,7 @@
     "agama_project_details_title": "Detalles del proyecto {{name}}",
     "add_alias": "Añadir nuevo mapeo",
     "edit_alias": "Editar mapeo",
+    "view_alias": "Ver mapeo",
     "export_csv": "Exportar CSV",
     "filters": "Filtros",
     "expiration_date": "Fecha de expiración",
@@ -1923,7 +1926,12 @@
       "asset_name": "Nombre del archivo del recurso tal como se guarda en el servidor, incluida su extensión.",
       "jansService": "Servicio de Jans que carga y usa este recurso.",
       "description": "Breve descripción del uso de este recurso.",
-      "enabled": "Cuando está habilitado, el recurso está activo y disponible para el servicio seleccionado."
+      "enabled": "Cuando está habilitado, el recurso está activo y disponible para el servicio seleccionado.",
+      "inum": "Identificador único que el servidor asignó a este recurso.",
+      "filePath": "Carpeta del servidor desde la que el servicio lee este recurso.",
+      "level": "Valor de nivel guardado para este recurso.",
+      "revision": "Número de revisión guardado para este recurso.",
+      "creationDate": "Fecha y hora en que se creó el recurso."
     },
     "webhook": {
       "url": "URL del Webhook.",
@@ -1964,6 +1972,7 @@
       "is_expirable": "Actívelo para fijar una fecha de vencimiento. Si está desactivado, se aplica la duración predeterminada del servidor."
     },
     "authn": {
+      "default_authn_method": "Si es true, este método pasa a ser el método de autenticación predeterminado del servidor (ACR predeterminado).",
       "acr": "Referencia de Clase de Contexto de Autenticación",
       "level": "Nivel de aseguramiento de autenticación",
       "password_attribute": "Contraseña",

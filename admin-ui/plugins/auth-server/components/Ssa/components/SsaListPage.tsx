@@ -16,10 +16,10 @@ import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
 import { useAppNavigation, ROUTES } from '@/helpers/navigation'
 import { useAppDispatch } from '@/redux/hooks'
 import { updateToast } from 'Redux/features/toastSlice'
-import { GluuTable, COLUMN_WIDTHS } from '@/components/GluuTable'
+import { GluuTable, COLUMN_WIDTHS, ROW_ACTION_KIND } from '@/components/GluuTable'
 import { GluuSearchToolbar } from '@/components/GluuSearchToolbar'
 import { GluuDetailGrid, type GluuDetailGridField } from '@/components/GluuDetailGrid'
-import type { ColumnDef, PaginationConfig } from '@/components/GluuTable'
+import type { ColumnDef, PaginationConfig, ActionDef } from '@/components/GluuTable'
 import { BORDER_RADIUS, MOBILE_MEDIA_QUERY } from '@/constants'
 import { getRowsPerPageOptions, usePaginationState } from '@/utils/pagingUtils'
 import { GluuBadge } from '@/components/GluuBadge'
@@ -79,7 +79,12 @@ const SsaListPage: React.FC = () => {
   const pageTitle = t('titles.ssa_management')
   SetTitle(pageTitle)
 
-  const { data: items = [], isLoading: loading } = useGetAllSsas()
+  const {
+    data: items = [],
+    isLoading: loading,
+    isError: isSsasError,
+    refetch: refetchSsas,
+  } = useGetAllSsas()
   const downloadSsaJwtMutation = useGetSsaJwt()
   const ssaJwtQuery = useSsaJwtQuery(selectedSsaJti, ssaDialogOpen)
   const { revokeSsa, isLoading: isDeleting } = useRevokeSsaWithAudit()
@@ -265,21 +270,18 @@ const SsaListPage: React.FC = () => {
   )
 
   const actions = useMemo(() => {
-    const list: Array<{
-      icon: React.ReactNode
-      tooltip: string
-      id?: string
-      onClick: (row: SsaTableRowData) => void
-    }> = []
+    const list: ActionDef<SsaTableRowData>[] = []
 
     if (canReadSsa || canWriteSsa) {
       list.push({
+        kind: ROW_ACTION_KIND.VIEW,
         icon: <VisibilityOutlined className={classes.actionIcon} />,
         tooltip: t('tooltips.view_ssa'),
         id: 'viewSsa',
         onClick: handleViewSsa,
       })
       list.push({
+        kind: ROW_ACTION_KIND.DOWNLOAD,
         icon: <DownloadOutlined className={classes.actionIcon} />,
         tooltip: t('tooltips.download_ssa'),
         id: 'downloadSsa',
@@ -292,6 +294,7 @@ const SsaListPage: React.FC = () => {
 
     if (canDeleteSsa) {
       list.push({
+        kind: ROW_ACTION_KIND.DELETE,
         icon: <DeleteOutlined className={classes.actionIcon} />,
         tooltip: t('tooltips.delete_ssa'),
         id: 'deleteSsa',
@@ -476,6 +479,8 @@ const SsaListPage: React.FC = () => {
               actions={actions}
               getRowKey={getRowKey}
               emptyMessage={emptyMessage}
+              loadFailed={isSsasError}
+              onRetry={refetchSsas}
               expandable
               renderExpandedRow={renderExpandedRow}
             />

@@ -134,6 +134,9 @@ const ROUTES = {
   AUTH_SERVER_AUTHN_EDIT: (id: string) =>
     `${PLUGIN_BASE_PATHS.AUTH_SERVER}/authn/edit/${encodeURIComponent(id)}`,
   AUTH_SERVER_AUTHN_EDIT_TEMPLATE: `${PLUGIN_BASE_PATHS.AUTH_SERVER}/authn/edit/:id`,
+  AUTH_SERVER_AUTHN_VIEW: (id: string) =>
+    `${PLUGIN_BASE_PATHS.AUTH_SERVER}/authn/view/${encodeURIComponent(id)}`,
+  AUTH_SERVER_AUTHN_VIEW_TEMPLATE: `${PLUGIN_BASE_PATHS.AUTH_SERVER}/authn/view/:id`,
 
   // Sessions
   AUTH_SERVER_SESSIONS: `${PLUGIN_BASE_PATHS.AUTH_SERVER}/sessions`,

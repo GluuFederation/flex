@@ -155,6 +155,30 @@ describe('DynamicConfiguration', () => {
       expect(screen.getByTestId('fido2MetricsRetentionDays')).toHaveValue(30)
     })
 
+    it('shows No data available for empty object classes when read-only', async () => {
+      await renderAndWait({
+        ...defaultProps,
+        readOnly: true,
+        fidoConfiguration: { ...mockFidoConfig, personCustomObjectClassList: [] },
+      })
+      expect(screen.getByText('No data available', { selector: 'span' })).toBeInTheDocument()
+    })
+
+    it('puts the empty object class list in a box under its title when read-only', async () => {
+      const { container } = render(
+        <DynamicConfiguration
+          {...defaultProps}
+          readOnly
+          fidoConfiguration={{ ...mockFidoConfig, personCustomObjectClassList: [] }}
+        />,
+        { wrapper: Wrapper },
+      )
+      await screen.findByText('No data available', { selector: 'span' })
+      const boxes = container.querySelectorAll('[class*="emptyReadOnlyBox"]')
+      expect(boxes).toHaveLength(1)
+      boxes.forEach((box) => expect(box).toHaveTextContent(/^No data available$/))
+    })
+
     it('renders use local cache toggle as unchecked', async () => {
       await renderAndWait()
       const toggle = getToggleByLabel('Use Local Cache')
@@ -269,12 +293,13 @@ describe('DynamicConfiguration', () => {
       readOnly: true,
     }
 
-    it('hides Apply button in read-only mode', async () => {
+    it('hides Apply and Cancel buttons in read-only mode', async () => {
       await act(async () => {
         render(<DynamicConfiguration {...readOnlyProps} />, { wrapper: Wrapper })
       })
       await screen.findByTestId('issuer')
       expect(screen.queryByText(/Apply/i)).not.toBeInTheDocument()
+      expect(screen.queryByText(/Cancel/i)).not.toBeInTheDocument()
     })
 
     it('renders Back button', async () => {
@@ -324,6 +349,13 @@ describe('DynamicConfiguration', () => {
       await waitFor(() => {
         expect(screen.getByRole('dialog')).toBeInTheDocument()
       })
+    })
+  })
+  describe('read-only', () => {
+    it('disables fields and hides add, remove and Apply controls', async () => {
+      await renderAndWait({ ...defaultProps, readOnly: true })
+      expect(screen.getByTestId('issuer')).toBeDisabled()
+      expect(screen.queryByRole('button', { name: /add|remove|apply/i })).not.toBeInTheDocument()
     })
   })
 })

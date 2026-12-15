@@ -48,11 +48,25 @@ jest.mock('react-router-dom', () => ({
 
 jest.mock('../MobileNavSheet', () => ({
   __esModule: true,
-  default: ({ openKey }: { openKey: string | null }) =>
-    openKey ? <div data-testid="sheet-open">{openKey}</div> : null,
+  default: ({
+    openKey,
+    onSelect,
+  }: {
+    openKey: string | null
+    onSelect: (item: { path: string }) => void
+  }) =>
+    openKey ? (
+      <div data-testid="sheet-open">
+        {openKey}
+        <button type="button" onClick={() => onSelect({ path: '/auth-server/scopes' })}>
+          sheet-item
+        </button>
+      </div>
+    ) : null,
 }))
 
 import MobileBottomNav from '../MobileBottomNav'
+import { getViewState, setViewState } from '@/utils/viewStateCache'
 
 beforeEach(() => {
   mockIsMobile = true
@@ -150,5 +164,26 @@ describe('MobileBottomNav', () => {
       'page',
     )
     expect(screen.getByRole('button', { name: 'menus.home' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('forgets the state of the page a tab opens directly, and no other', () => {
+    setViewState('tabs:/user/usersmanagement:a|b', '1')
+    setViewState('tabs:/auth-server/authn:a|b', '1')
+    render(<MobileBottomNav />)
+    fireEvent.click(screen.getByRole('button', { name: 'menus.users' }))
+    expect(getViewState('tabs:/user/usersmanagement:a|b')).toBeUndefined()
+    expect(getViewState('tabs:/auth-server/authn:a|b')).toBe('1')
+  })
+
+  it('keeps state when a tab only opens a sheet, and forgets the picked page', () => {
+    setViewState('tabs:/auth-server/scopes:a|b', '1')
+    setViewState('tabs:/auth-server/authn:a|b', '1')
+    render(<MobileBottomNav />)
+    fireEvent.click(screen.getByRole('button', { name: 'menus.oauthserver' }))
+    expect(getViewState('tabs:/auth-server/scopes:a|b')).toBe('1')
+    fireEvent.click(screen.getByRole('button', { name: 'sheet-item' }))
+    expect(mockNavigate).toHaveBeenCalledWith('/auth-server/scopes')
+    expect(getViewState('tabs:/auth-server/scopes:a|b')).toBeUndefined()
+    expect(getViewState('tabs:/auth-server/authn:a|b')).toBe('1')
   })
 })

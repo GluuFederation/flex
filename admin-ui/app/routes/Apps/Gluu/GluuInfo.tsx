@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CheckCircleOutline, HighlightOffOutlined } from '@/components/icons'
+import { CheckCircleOutline, ErrorOutlineOutlined } from '@/components/icons'
 import { useTheme } from 'Context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { DEFAULT_THEME, THEME_DARK } from '@/context/theme/constants'
@@ -38,7 +38,7 @@ const GluuInfo = ({ item, handler }: GluuInfoProps) => {
         {item.testStatus ? (
           <CheckCircleOutline fontSize="large" style={{ color: themeColors.badges.statusActive }} />
         ) : (
-          <HighlightOffOutlined
+          <ErrorOutlineOutlined
             fontSize="large"
             style={{ color: themeColors.settings.removeButton.bg }}
           />

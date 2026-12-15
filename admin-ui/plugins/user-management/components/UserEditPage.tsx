@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 import { GluuPageContent } from '@/components'
 import Alert from '@mui/material/Alert'
+import { ErrorOutlineOutlined } from '@/components/icons'
 import type { JsonValue } from 'Routes/Apps/Gluu/types/common'
 import type {
   UserEditFormValues,
@@ -208,7 +209,11 @@ const UserEditPage = () => {
         <div className={classes.formCard}>
           <div className={classes.content}>
             {persistenceError && (
-              <Alert severity="warning" sx={{ mb: 2 }}>
+              <Alert
+                severity="warning"
+                icon={<ErrorOutlineOutlined fontSize="inherit" />}
+                sx={{ mb: 2, mx: '0.75rem' }}
+              >
                 {t('messages.persistence_config_load_failed_detail')}
               </Alert>
             )}

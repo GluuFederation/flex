@@ -273,10 +273,10 @@ it('links associated clients to the client edit page with Clients write', () => 
   )
 })
 
-it('says so when no clients are associated', () => {
+it('shows No data available when no clients are associated', () => {
   renderScopeForm(mockOpenidScope)
 
-  expect(screen.getByText('No clients are associated with this scope')).toBeInTheDocument()
+  expect(screen.getByText('No data available')).toBeInTheDocument()
 })
 
 it('hides associated clients for a scope that is not saved yet', () => {

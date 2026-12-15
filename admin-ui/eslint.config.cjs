@@ -170,8 +170,7 @@ module.exports = [
             },
             {
               name: 'lodash',
-              message:
-                "Don't barrel-import lodash — it pulls the whole library into the bundle. Import the method directly, e.g. import cloneDeep from 'lodash/cloneDeep'.",
+              message: "Use lodash-es instead, e.g. import { cloneDeep } from 'lodash-es'.",
             },
             {
               name: '@mui/icons-material',
@@ -222,6 +221,10 @@ module.exports = [
               ],
               message:
                 'Do not statically import lazy route modules. Load them only through app/utils/RouteLoader.tsx to keep HMR stable.',
+            },
+            {
+              group: ['lodash/*'],
+              message: "Use lodash-es instead, e.g. import { cloneDeep } from 'lodash-es'.",
             },
           ],
         },

@@ -38,6 +38,10 @@
 {{- $oauthServerConfigEnabled := $routes.oauthServerConfigEnabled -}}
 {{- $authServerProtectedToken := or $routes.authServerProtectedToken (index .Values "auth-server" "ingress" "authServerProtectedToken") -}}
 {{- $authServerProtectedRegister := or $routes.authServerProtectedRegister (index .Values "auth-server" "ingress" "authServerProtectedRegister") -}}
+{{- $nginxClientCert := and (eq $className "nginx") $gateway.verifyClientCertProtection (index .Values "gateway-api" "additionalConfig" "nginx" "enableClientCertSnippets") -}}
+{{- $tokenCertOptional := index .Values "auth-server" "ingress" "authServerProtectedTokenCertOptional" -}}
+{{- $trustedCertHeaders := list -}}
+{{- range ($routes.trustedClientCertHeaders | default list) }}{{ $trustedCertHeaders = append $trustedCertHeaders (lower .) }}{{ end -}}
 {{- $lockConfigEnabled := or $routes.lockConfigEnabled (index .Values "auth-server" "ingress" "lockConfigEnabled") -}}
 {{- $govopsTraceConfigEnabled := or $routes.govopsTraceConfigEnabled (index .Values "auth-server" "ingress" "govopsTraceConfigEnabled") -}}
 {{- $lockAuditEnabled := $routes.lockAuditEnabled -}}
@@ -328,6 +332,25 @@ spec:
     - path:
         type: PathPrefix
         value: /jans-auth
+    {{- if $nginxClientCert }}
+    filters:
+    - type: ExtensionRef
+      extensionRef:
+        group: gateway.nginx.org
+        kind: SnippetsFilter
+        name: {{ .Release.Name }}-nginx-client-cert
+    {{- else }}
+    filters:
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        remove:
+        - X-ClientCert
+        {{- range list "X-Forwarded-Client-Cert" "X-Forwarded-Tls-Client-Cert" }}
+        {{- if not (has (lower .) $trustedCertHeaders) }}
+        - {{ . }}
+        {{- end }}
+        {{- end }}
+    {{- end }}
     backendRefs:
     - name: {{ $svcName }}
       port: {{ $svcPort }}
@@ -398,13 +421,24 @@ spec:
     - path:
         type: PathPrefix
         value: /jans-auth/restv1/token
-    {{- if and (eq $className "nginx") (index .Values "gateway-api" "gateway" "verifyClientCertProtection") (index .Values "gateway-api" "additionalConfig" "nginx" "enableClientCertSnippets") }}
+    {{- if $nginxClientCert }}
     filters:
     - type: ExtensionRef
       extensionRef:
         group: gateway.nginx.org
         kind: SnippetsFilter
-        name: {{ .Release.Name }}-nginx-verify-client
+        name: {{ .Release.Name }}-nginx-{{ if $tokenCertOptional }}client-cert{{ else }}verify-client{{ end }}
+    {{- else }}
+    filters:
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        remove:
+        - X-ClientCert
+        {{- range list "X-Forwarded-Client-Cert" "X-Forwarded-Tls-Client-Cert" }}
+        {{- if not (has (lower .) $trustedCertHeaders) }}
+        - {{ . }}
+        {{- end }}
+        {{- end }}
     {{- end }}
     backendRefs:
     - name: {{ $svcName }}
@@ -417,13 +451,24 @@ spec:
     - path:
         type: PathPrefix
         value: /jans-auth/restv1/register
-    {{- if and (eq $className "nginx") (index .Values "gateway-api" "gateway" "verifyClientCertProtection") (index .Values "gateway-api" "additionalConfig" "nginx" "enableClientCertSnippets") }}
+    {{- if $nginxClientCert }}
     filters:
     - type: ExtensionRef
       extensionRef:
         group: gateway.nginx.org
         kind: SnippetsFilter
         name: {{ .Release.Name }}-nginx-verify-client
+    {{- else }}
+    filters:
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        remove:
+        - X-ClientCert
+        {{- range list "X-Forwarded-Client-Cert" "X-Forwarded-Tls-Client-Cert" }}
+        {{- if not (has (lower .) $trustedCertHeaders) }}
+        - {{ . }}
+        {{- end }}
+        {{- end }}
     {{- end }}
     backendRefs:
     - name: {{ $svcName }}

@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import UserClaimsListPage from 'Plugins/user-claims/components/UserClaimsListPage'
 import { Provider } from 'react-redux'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -48,7 +48,7 @@ jest.mock('JansConfigApi', () => ({
     expired: 'expired',
     register: 'register',
   },
-  getGetAttributesQueryKey: jest.fn(() => ['attributes']),
+  getGetAttributesQueryKey: jest.fn(() => ['/api/v1/attributes']),
 }))
 
 jest.mock('Plugins/user-claims/hooks', () => {
@@ -136,5 +136,23 @@ describe('UserClaimsListPage', () => {
     expect(screen.getAllByTestId('EditIcon')[0]).toBeInTheDocument()
     expect(screen.getAllByTestId('VisibilityOutlinedIcon')[0]).toBeInTheDocument()
     expect(screen.getAllByTestId('DeleteOutlinedIcon')[0]).toBeInTheDocument()
+  })
+
+  it('refetches the claim list on refresh when no filter is set', async () => {
+    const queryClient = createQueryClient()
+    const invalidateSpy = jest.spyOn(queryClient, 'invalidateQueries')
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AppTestWrapper>
+          <Provider store={store}>
+            <UserClaimsListPage />
+          </Provider>
+        </AppTestWrapper>
+      </QueryClientProvider>,
+    )
+
+    fireEvent.click(await screen.findByRole('button', { name: /refresh/i }))
+
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['/api/v1/attributes'] })
   })
 })

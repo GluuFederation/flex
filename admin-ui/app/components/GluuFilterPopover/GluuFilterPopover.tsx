@@ -7,8 +7,6 @@ import { GluuButton } from '@/components/GluuButton'
 import { ChevronIcon } from '@/components/SVG'
 import { GluuDatePicker } from '@/components/GluuDatePicker'
 import { DATE_FORMATS } from '@/utils/dayjsUtils'
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import GluuText from '@/routes/Apps/Gluu/GluuText'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { FILTER_SHEET, MOBILE_MEDIA_QUERY, OPACITY } from '@/constants'
@@ -25,16 +23,14 @@ const FilterFieldRenderer: React.FC<{
 
   if (fieldType === 'date' && field.onDateChange) {
     return (
-      <LocalizationProvider dateAdapter={AdapterDayjs}>
-        <GluuDatePicker
-          dateFormat={DATE_FORMATS.DATE_PICKER_DISPLAY_US}
-          label=""
-          value={field.dateValue ?? null}
-          onChange={field.onDateChange}
-          minDate={field.minDate}
-          inputHeight={52}
-        />
-      </LocalizationProvider>
+      <GluuDatePicker
+        dateFormat={DATE_FORMATS.DATE_PICKER_DISPLAY_US}
+        label=""
+        value={field.dateValue ?? null}
+        onChange={field.onDateChange}
+        minDate={field.minDate}
+        inputHeight={52}
+      />
     )
   }
 

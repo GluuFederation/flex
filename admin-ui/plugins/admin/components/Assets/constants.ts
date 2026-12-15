@@ -1,3 +1,5 @@
+export const EMPTY_PLACEHOLDER = '—'
+
 export const T_KEYS = {
   TITLE_ASSETS: 'titles.assets',
   TITLE_ASSET_ADD: 'titles.asset_add',
@@ -10,8 +12,13 @@ export const T_KEYS = {
   FIELD_CREATION_DATE: 'fields.creationDate',
   FIELD_ENABLED: 'fields.enabled',
   FIELD_UPLOAD: 'fields.upload',
+  FIELD_FILE: 'fields.file',
   FIELD_ASSET_NAME: 'fields.asset_name',
   FIELD_JANS_SERVICE: 'fields.jansService',
+  FIELD_INUM: 'fields.inum',
+  FIELD_FILE_PATH: 'fields.file_path',
+  FIELD_LEVEL: 'fields.level',
+  FIELD_REVISION: 'fields.revision',
   PLACEHOLDER_SEARCH_PATTERN: 'placeholders.search_pattern',
   PLACEHOLDER_ENTER_HERE: 'placeholders.enter_here',
   PLACEHOLDER_ASSET_UPLOAD: 'placeholders.asset_upload',

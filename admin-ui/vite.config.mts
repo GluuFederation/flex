@@ -4,15 +4,6 @@ import { defineConfig, loadEnv, type PluginOption } from 'vite'
 import react from '@vitejs/plugin-react'
 import wasm from 'vite-plugin-wasm'
 import { SondaVitePlugin } from 'sonda'
-import {
-  REGEX_BACKSLASH,
-  REGEX_CODE_BUILD_ASSET,
-  REGEX_FORWARD_SLASH,
-  REGEX_NODE_MODULES_PREFIX,
-  REGEX_NODE_MODULES_SEGMENT,
-  REGEX_STYLE_IMPORT_TILDE_PREFIX,
-  REGEX_VIRTUAL_MODULE_NULL_PREFIX,
-} from './app/utils/regex'
 import type { HmrContext, ViteDevServer } from 'vite'
 
 const timingPlugin = () => {
@@ -32,6 +23,12 @@ const timingPlugin = () => {
 const HTTP_STATUS_FOUND = 302
 
 const REGEX_WASM_ASSET = /\.wasm$/
+const REGEX_BACKSLASH = /\\/g
+const REGEX_STYLE_IMPORT_TILDE_PREFIX = /^~(?=.)/
+const REGEX_NODE_MODULES_SEGMENT = /\/node_modules\//
+const REGEX_NODE_MODULES_PREFIX = /^.*\/node_modules\//
+const REGEX_VIRTUAL_MODULE_NULL_PREFIX = /^\0+/
+const REGEX_CODE_BUILD_ASSET = /\.(?:m?js|css|wasm)$/
 
 const basePathRedirectPlugin = (base: string) => {
   return {
@@ -158,7 +155,7 @@ const FEATURE_GROUPS: ReadonlyArray<readonly [name: string, packages: readonly s
       'internmap',
     ],
   ],
-  ['vendor-data', ['axios', 'dayjs', 'lodash']],
+  ['vendor-data', ['axios', 'dayjs', 'lodash-es']],
   ['vendor-forms', ['formik', 'yup']],
 ]
 
@@ -188,7 +185,7 @@ const isVendorModule = (id: string): boolean => getVendorPackageName(id) !== nul
 
 const getVendorFallbackChunkName = (id: string): string | null => {
   const pkg = getVendorPackageName(id)
-  return pkg === null ? null : `vendor-${pkg.replace('@', '').replace(REGEX_FORWARD_SLASH, '-')}`
+  return pkg === null ? null : `vendor-${pkg.replace('@', '').replaceAll('/', '-')}`
 }
 
 type VendorChunkGroup = {
@@ -207,17 +204,6 @@ const VENDOR_CHUNK_GROUPS: VendorChunkGroup[] = [
     test: (id: string) => id.replace(REGEX_BACKSLASH, '/').includes('/jans_config_api_orval/src/'),
   },
   { name: getVendorFallbackChunkName, test: isVendorModule },
-  {
-    name: 'app-shared',
-    test: (id: string) => {
-      const norm = id.replace(REGEX_BACKSLASH, '/')
-      return (
-        !norm.includes('/node_modules/') &&
-        !norm.includes('/jans_config_api_orval/') &&
-        (norm.includes('/app/') || norm.includes('/plugins/'))
-      )
-    },
-  },
 ]
 
 const normalizeReportSourcePath = (sourcePath: string, sourceRoot: string): string => {
@@ -307,8 +293,10 @@ export default defineConfig(({ mode }) => {
       'process.env': JSON.stringify(processEnv),
       'process.env.NODE_ENV': JSON.stringify(nodeEnv),
     },
+    dev: {
+      sourcemap: { js: true, css: true },
+    },
     css: {
-      devSourcemap: true,
       preprocessorOptions: {
         scss: {
           silenceDeprecations: ['import', 'global-builtin', 'color-functions', 'if-function'],

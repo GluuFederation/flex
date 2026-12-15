@@ -64,7 +64,7 @@ describe('MobileNavSheet', () => {
       'menus.smtp',
       'menus.scim',
       'menus.fido',
-      'menus.jans_lock',
+      'titles.jans_lock',
       'menus.notification',
     ]) {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument()

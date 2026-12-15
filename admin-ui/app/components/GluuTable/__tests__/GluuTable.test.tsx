@@ -2,6 +2,7 @@ import React from 'react'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import GluuTable from '@/components/GluuTable/GluuTable'
 import type { ColumnDef } from '@/components/GluuTable/types'
+import { ROW_ACTION_KIND } from '@/components/GluuTable/rowActions'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 
 const Wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -54,18 +55,89 @@ describe('GluuTable', () => {
     expect(screen.getByText('Nothing here')).toBeInTheDocument()
   })
 
-  it('sorts ascending on first header click and toggles to descending on second click (never clears)', () => {
+  it('shows the load error with Try Again instead of the empty message when loading failed', () => {
+    const onRetry = jest.fn()
+    render(
+      <GluuTable
+        columns={columns}
+        data={[]}
+        emptyMessage="Nothing here"
+        loadFailed
+        onRetry={onRetry}
+      />,
+      { wrapper: Wrapper },
+    )
+    expect(screen.queryByText('Nothing here')).not.toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'An error occurred while loading data. Please try again.',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the loaded rows when a later reload fails', () => {
+    render(<GluuTable columns={columns} data={data} loadFailed onRetry={jest.fn()} />, {
+      wrapper: Wrapper,
+    })
+    expect(screen.getByText('Charlie')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try Again' })).not.toBeInTheDocument()
+  })
+
+  it('toggles a column between ascending and descending and never clears on click', () => {
     render(<GluuTable columns={columns} data={data} />, { wrapper: Wrapper })
     const nameHeader = screen.getByRole('button', { name: /Name/i })
 
     fireEvent.click(nameHeader)
     expect(getNameColumnOrder()).toEqual(['Alpha', 'Bravo', 'Charlie'])
+    expect(nameHeader.closest('th')).toHaveAttribute('aria-sort', 'ascending')
 
     fireEvent.click(nameHeader)
     expect(getNameColumnOrder()).toEqual(['Charlie', 'Bravo', 'Alpha'])
+    expect(nameHeader.closest('th')).toHaveAttribute('aria-sort', 'descending')
 
-    // third click stays sorted (2-state cycle: asc <-> desc, no clear back to insertion order)
     fireEvent.click(nameHeader)
+    expect(getNameColumnOrder()).toEqual(['Alpha', 'Bravo', 'Charlie'])
+    expect(nameHeader.closest('th')).toHaveAttribute('aria-sort', 'ascending')
+  })
+
+  it('keeps a reset button on every sortable column, enabled only on the sorted one', () => {
+    render(<GluuTable columns={columns} data={data} />, { wrapper: Wrapper })
+    const resetButtons = screen.getAllByRole('button', { name: 'Reset sort' })
+    expect(resetButtons).toHaveLength(2)
+    resetButtons.forEach((button) => expect(button).toBeDisabled())
+
+    fireEvent.click(screen.getByRole('button', { name: /Count/i }))
+    expect(getNameColumnOrder()).toEqual(['Alpha', 'Bravo', 'Charlie'])
+
+    const [nameReset, countReset] = screen.getAllByRole('button', { name: 'Reset sort' })
+    expect(nameReset).toBeDisabled()
+    expect(countReset).toBeEnabled()
+
+    fireEvent.click(countReset)
+    expect(getNameColumnOrder()).toEqual(['Charlie', 'Alpha', 'Bravo'])
+    screen
+      .getAllByRole('button', { name: 'Reset sort' })
+      .forEach((button) => expect(button).toBeDisabled())
+  })
+
+  it('puts empty values first ascending and last descending so sparse columns still flip', () => {
+    type SparseRow = { id: string; name: string; saml?: string }
+    const sparseColumns: ColumnDef<SparseRow>[] = [
+      { key: 'name', label: 'Name' },
+      { key: 'saml', label: 'SAML' },
+    ]
+    const sparseData: SparseRow[] = [
+      { id: 'a', name: 'Alpha', saml: 'urn:x' },
+      { id: 'b', name: 'Bravo' },
+      { id: 'c', name: 'Charlie', saml: '' },
+    ]
+    render(<GluuTable columns={sparseColumns} data={sparseData} />, { wrapper: Wrapper })
+    const samlHeader = screen.getByRole('button', { name: /SAML/i })
+
+    fireEvent.click(samlHeader)
+    expect(getNameColumnOrder()).toEqual(['Bravo', 'Charlie', 'Alpha'])
+
+    fireEvent.click(samlHeader)
     expect(getNameColumnOrder()).toEqual(['Alpha', 'Bravo', 'Charlie'])
   })
 
@@ -76,8 +148,27 @@ describe('GluuTable', () => {
     expect(resizeHandles).toHaveLength(columns.length - 1)
   })
 
+  it('orders row actions by kind whatever order they are passed in', () => {
+    const actions = [
+      { icon: 'i', tooltip: 'Delete', kind: ROW_ACTION_KIND.DELETE, onClick: jest.fn() },
+      { icon: 'i', tooltip: 'Download', kind: ROW_ACTION_KIND.DOWNLOAD, onClick: jest.fn() },
+      { icon: 'i', tooltip: 'Edit', kind: ROW_ACTION_KIND.EDIT, onClick: jest.fn() },
+      { icon: 'i', tooltip: 'View', kind: ROW_ACTION_KIND.VIEW, onClick: jest.fn() },
+    ]
+    render(<GluuTable columns={columns} data={data.slice(0, 1)} actions={actions} />, {
+      wrapper: Wrapper,
+    })
+    const order = within(getRows()[0]!)
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('title'))
+      .filter(Boolean)
+    expect(order).toEqual(['View', 'Edit', 'Download', 'Delete'])
+  })
+
   it('shows a resize handle on every column when actions are present', () => {
-    const actions = [{ icon: 'icon', tooltip: 'Edit', onClick: jest.fn() }]
+    const actions = [
+      { icon: 'icon', tooltip: 'Edit', kind: ROW_ACTION_KIND.EDIT, onClick: jest.fn() },
+    ]
     render(<GluuTable columns={columns} data={data} actions={actions} />, { wrapper: Wrapper })
     const resizeHandles = screen.getAllByRole('separator', { name: /Resize column/i })
     expect(resizeHandles).toHaveLength(columns.length)
@@ -86,7 +177,13 @@ describe('GluuTable', () => {
   it('renders an action disabled per row rather than removing it', () => {
     const onClick = jest.fn()
     const actions = [
-      { icon: 'icon', tooltip: 'Edit', onClick, disabled: (row: Row) => row.id === 'a' },
+      {
+        icon: 'icon',
+        tooltip: 'Edit',
+        kind: ROW_ACTION_KIND.EDIT,
+        onClick,
+        disabled: (row: Row) => row.id === 'a',
+      },
     ]
     render(<GluuTable columns={columns} data={data} actions={actions} />, { wrapper: Wrapper })
 
@@ -121,7 +218,7 @@ describe('GluuTable', () => {
     })
     const table = container.querySelector('table')!
 
-    expect(table.style.getPropertyValue('--gluu-col-min-0')).toBe('84px')
+    expect(table.style.getPropertyValue('--gluu-col-min-0')).toBe('110px')
     expect(table.style.getPropertyValue('--gluu-col-min-1')).toBe('204px')
     expect(table.style.getPropertyValue('--gluu-col-min-2')).toBe('')
     rectSpy.mockRestore()

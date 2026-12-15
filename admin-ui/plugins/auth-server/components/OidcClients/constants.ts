@@ -43,14 +43,6 @@ export const CLIENT_ACTION_IDS = {
   DELETE: 'deleteClient',
 } as const
 
-export const AUDIENCE_INPUT_ID = 'audience_id'
-export const CLAIM_URI_INPUT_ID = 'claim_uri_id'
-export const POST_URI_ID = 'post_uri_id'
-export const BACKCHANNEL_URI_ID = 'backchannel_uri_id'
-export const REQUEST_URI_INPUT_ID = 'request_uri_id'
-export const ORIGIN_INPUT_ID = 'origin_uri_id'
-export const CONTACT_INPUT_ID = 'contact_uri_id'
-
 export const CLIENT_DYNAMIC_LIST_I18N = {
   REDIRECT_URIS: {
     fieldKey: 'fields.redirect_uris',
@@ -193,11 +185,6 @@ export const CLIENT_ENCRYPTION_SIGNING_MODIFIED_FIELDS = {
 export const ACCESS_TOKEN_TYPE_OPTIONS = [
   { value: 'true', labelKey: 'options.jwt' },
   { value: 'false', labelKey: 'options.reference' },
-] as const
-
-export const BOOLEAN_SELECT_OPTIONS = [
-  { value: 'true', labelKey: 'options.true' },
-  { value: 'false', labelKey: 'options.false' },
 ] as const
 
 export const RPT_TOKEN_TYPE_OPTIONS = [

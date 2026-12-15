@@ -141,6 +141,12 @@ const pluginMetadata = {
       resourceKey: ADMIN_UI_RESOURCES.Authentication,
     },
     {
+      component: AcrsEditPage,
+      path: ROUTES.AUTH_SERVER_AUTHN_VIEW_TEMPLATE,
+      action: CEDAR_ACTIONS.READ,
+      resourceKey: ADMIN_UI_RESOURCES.Authentication,
+    },
+    {
       component: AuthNPage,
       path: ROUTES.AUTH_SERVER_AUTHN,
       action: CEDAR_ACTIONS.READ,

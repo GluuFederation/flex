@@ -472,6 +472,10 @@ html {
     content: "";
 }
 
+.MuiAlert-root.MuiAlert-standard {
+    border-radius: 16px;
+}
+
 .MuiTableCell-head:first-of-type {
     border-top-left-radius: 16px;
 }
