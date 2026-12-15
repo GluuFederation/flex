@@ -18,6 +18,8 @@ import { MetricsChart } from './components'
 import {
   DATE_PRESETS,
   DEFAULT_SELECTED_RANGE_DAYS,
+  MAX_RATE_WITH_FAILURES,
+  RATE_FORMAT,
   SERIES_KEYS,
   TIME_WINDOW_LABEL_KEYS,
 } from './constants'
@@ -30,6 +32,9 @@ const toMetricRange = ({ startDate, endDate }: PickedRange): MetricRange => ({
   startDate: startDate.toDate(),
   endDate: endDate.toDate(),
 })
+
+const isSameRange = (a: MetricRange, b: MetricRange): boolean =>
+  a.startDate.getTime() === b.startDate.getTime() && a.endDate.getTime() === b.endDate.getTime()
 
 const AuthMetricsPage: React.FC = () => {
   const { t, i18n } = useTranslation()
@@ -49,6 +54,7 @@ const AuthMetricsPage: React.FC = () => {
   const [appliedRange, setAppliedRange] = useState<MetricRange>(() => toMetricRange(pickedRange))
 
   const preset = DATE_PRESETS.find(({ value }) => value === selectedPreset)
+  const lastUtcDay = rangeForWindow('day', 1).endDate
 
   const handleStartDateChange = useCallback((date: Dayjs | null) => {
     if (!date) return
@@ -81,12 +87,6 @@ const AuthMetricsPage: React.FC = () => {
     [preset],
   )
 
-  const handleApply = useCallback(() => {
-    const range = preset ? rangeForWindow(preset.unit, selectedWindow) : pickedRange
-    setPickedRange(range)
-    setAppliedRange(toMetricRange(range))
-  }, [preset, selectedWindow, pickedRange])
-
   const {
     authRows,
     acrRows,
@@ -97,12 +97,23 @@ const AuthMetricsPage: React.FC = () => {
     isError,
     isPartial,
     isTruncated,
+    refetch,
   } = useAuthMetricsCharts({ range: appliedRange })
+
+  const handleApply = useCallback(() => {
+    const range = preset ? rangeForWindow(preset.unit, selectedWindow) : pickedRange
+    const next = toMetricRange(range)
+    setPickedRange(range)
+    if (isSameRange(next, appliedRange)) refetch()
+    else setAppliedRange(next)
+  }, [preset, selectedWindow, pickedRange, appliedRange, refetch])
 
   const palette = useMemo(() => getSeriesColors(themeColors), [themeColors])
 
   const summaryCards = useMemo(() => {
     const { format } = new Intl.NumberFormat(i18n.resolvedLanguage)
+    const { format: formatRate } = new Intl.NumberFormat(i18n.resolvedLanguage, RATE_FORMAT)
+    const { successRate, failure } = totals
 
     return [
       { text: t('fields.auth_attempts'), value: format(totals.attempts) },
@@ -118,7 +129,10 @@ const AuthMetricsPage: React.FC = () => {
       },
       {
         text: t('fields.auth_success_rate'),
-        value: totals.successRate === null ? null : `${totals.successRate.toFixed(1)}%`,
+        value:
+          successRate === null
+            ? null
+            : formatRate(Math.min(successRate, failure > 0 ? MAX_RATE_WITH_FAILURES : 100) / 100),
       },
       { text: t('fields.acr_in_use'), value: format(totals.acrCount) },
     ]
@@ -193,6 +207,7 @@ const AuthMetricsPage: React.FC = () => {
               presets={DATE_PRESETS}
               startDate={pickedRange.startDate}
               endDate={pickedRange.endDate}
+              maxDate={lastUtcDay}
               selectedPreset={selectedPreset}
               onStartDateChange={handleStartDateChange}
               onEndDateChange={handleEndDateChange}

@@ -57,6 +57,7 @@ export type GluuDatePickerRangeProps = GluuDatePickerBase & {
   mode: 'range'
   startDate: Dayjs | null
   endDate: Dayjs | null
+  maxDate?: Dayjs
   onStartDateChange: (date: Dayjs | null) => void
   onEndDateChange: (date: Dayjs | null) => void
   onStartDateAccept?: (date: Dayjs | null) => void

@@ -1,6 +1,6 @@
 import type { MetricAggregationEntry, MetricDataEntry } from 'JansConfigApi'
 import { AXIS_KEYS } from 'Plugins/fido/components/AuthMetrics/constants'
-import { createDate } from '@/utils/dayjsUtils'
+import { createUtcDate } from '@/utils/dayjsUtils'
 import {
   aggregationTypeForRange,
   buildChartRows,
@@ -14,7 +14,6 @@ import {
   wholeDayRange,
   sumCounts,
   toSeriesPoints,
-  toUtcWallClockMs,
 } from 'Plugins/fido/components/AuthMetrics/utils'
 
 const ANCHOR = Date.UTC(2026, 7, 20, 0, 0, 0)
@@ -31,14 +30,14 @@ const dailyRowsFrom = (startMs: number, days: number) =>
 const rawPoints = (entries: MetricDataEntry[]) => toSeriesPoints([], entries)
 
 describe('formatDateForApi', () => {
-  it('sends the selected wall-clock time, with no UTC conversion', () => {
-    const picked = new Date(2026, 7, 20, 0, 0, 0)
+  it('sends the UTC time, whatever the time zone of the viewer', () => {
+    const picked = new Date(Date.UTC(2026, 7, 20))
 
     expect(formatDateForApi(picked)).toBe('2026-08-20T00:00:00')
   })
 
-  it('emits no Z suffix, which would make the server read the value as UTC', () => {
-    expect(formatDateForApi(new Date(2026, 7, 20, 23, 59, 0))).toBe('2026-08-20T23:59:00')
+  it('emits no Z suffix, matching the timestamps of the server', () => {
+    expect(formatDateForApi(new Date(Date.UTC(2026, 7, 20, 23, 59)))).toBe('2026-08-20T23:59:00')
   })
 })
 
@@ -126,13 +125,23 @@ describe('rangeForWindow', () => {
       expect(sent(rangeForWindow('day', 7))).toEqual(['2026-12-09T00:00:00', '2026-12-15T23:59:59'])
     },
   )
+
+  it.each([
+    ['day', 7, Date.UTC(2026, 11, 9)],
+    ['hour', 3, Date.UTC(2026, 11, 15, 7)],
+  ] as const)('starts a %s window on a UTC instant, so clock changes cannot move it', (...args) => {
+    const [unit, amount, startMs] = args
+    at('2026-12-15T09:17:40Z')
+
+    expect(rangeForWindow(unit, amount).startDate.valueOf()).toBe(startMs)
+  })
 })
 
 describe('wholeDayRange', () => {
   it('widens both picked dates to full days', () => {
     const { startDate, endDate } = wholeDayRange(
-      createDate('2026-12-14T10:00:00'),
-      createDate('2026-12-15T09:59:59'),
+      createUtcDate('2026-12-14T10:00:00'),
+      createUtcDate('2026-12-15T09:59:59'),
     )
 
     expect(formatDateForApi(startDate.toDate())).toBe('2026-12-14T00:00:00')
@@ -143,7 +152,7 @@ describe('wholeDayRange', () => {
 describe('one point per hour or day', () => {
   const rowsFor = (amount: number, unit: 'hour' | 'day') => {
     const { startDate, endDate } = rangeForWindow(unit, amount)
-    const anchorMs = toUtcWallClockMs(startDate.toDate())
+    const anchorMs = startDate.valueOf()
     const points = rawPoints([
       { startDate: new Date(anchorMs).toISOString(), data: { intervalCount: 1 } },
     ] as MetricDataEntry[])
@@ -152,7 +161,7 @@ describe('one point per hour or day', () => {
       [{ key: 'success', points }],
       aggregationTypeForRange(startDate.toDate(), endDate.toDate()),
       anchorMs,
-      drawnEndMs(endDate.toDate()),
+      drawnEndMs(endDate.toDate(), Date.now()),
     )
   }
 
@@ -278,18 +287,18 @@ describe('timeChartLayout', () => {
 })
 
 describe('drawnEndMs', () => {
-  afterEach(() => jest.useRealTimers())
+  it('stops at the time the data was loaded when the range is still running', () => {
+    const loadedAt = Date.UTC(2026, 7, 20, 8, 52)
 
-  it('stops at the current time when the range is still running', () => {
-    jest.useFakeTimers().setSystemTime(Date.UTC(2026, 7, 20, 8, 52))
-
-    expect(drawnEndMs(new Date(2026, 7, 20, 23, 59, 0))).toBe(Date.UTC(2026, 7, 20, 8, 52))
+    expect(drawnEndMs(new Date(Date.UTC(2026, 7, 20, 23, 59)), loadedAt)).toBe(loadedAt)
   })
 
   it('uses the range end once the range is over', () => {
-    jest.useFakeTimers().setSystemTime(Date.UTC(2026, 7, 25))
+    const loadedAt = Date.UTC(2026, 7, 25)
 
-    expect(drawnEndMs(new Date(2026, 7, 20, 23, 59, 0))).toBe(Date.UTC(2026, 7, 20, 23, 59))
+    expect(drawnEndMs(new Date(Date.UTC(2026, 7, 20, 23, 59)), loadedAt)).toBe(
+      Date.UTC(2026, 7, 20, 23, 59),
+    )
   })
 })
 
@@ -442,19 +451,28 @@ describe('groupBySubType', () => {
 describe('aggregationTypeForRange', () => {
   it('uses hourly periods for a window the hourly menu covers', () => {
     expect(
-      aggregationTypeForRange(new Date(2026, 7, 20, 0, 0, 0), new Date(2026, 7, 20, 23, 59, 0)),
+      aggregationTypeForRange(
+        new Date(Date.UTC(2026, 7, 20)),
+        new Date(Date.UTC(2026, 7, 20, 23, 59)),
+      ),
     ).toBe('HOURLY')
   })
 
   it('uses daily periods once the window spans more than two days', () => {
     expect(
-      aggregationTypeForRange(new Date(2026, 7, 14, 0, 0, 0), new Date(2026, 7, 20, 23, 59, 0)),
+      aggregationTypeForRange(
+        new Date(Date.UTC(2026, 7, 14)),
+        new Date(Date.UTC(2026, 7, 20, 23, 59)),
+      ),
     ).toBe('DAILY')
   })
 
   it('uses daily periods for a thirty day window', () => {
     expect(
-      aggregationTypeForRange(new Date(2026, 6, 22, 0, 0, 0), new Date(2026, 7, 20, 23, 59, 0)),
+      aggregationTypeForRange(
+        new Date(Date.UTC(2026, 6, 22)),
+        new Date(Date.UTC(2026, 7, 20, 23, 59)),
+      ),
     ).toBe('DAILY')
   })
 })

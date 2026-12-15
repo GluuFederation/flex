@@ -26,6 +26,7 @@ const baseProps = {
   onPresetSelect: jest.fn(),
   onApply: jest.fn(),
   isLoading: false,
+  maxDate: dayjs('2024-03-31'),
 }
 
 const renderSelector = (props: Partial<typeof baseProps> = {}) =>
@@ -67,6 +68,22 @@ describe('GluuDateRangeSelector', () => {
     renderSelector({ onApply })
     fireEvent.click(screen.getByRole('button', { name: /view/i }))
     expect(onApply).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['an impossible date', { startDate: dayjs('not a date') }],
+    ['a year that is still being typed', { startDate: dayjs('0202-01-01') }],
+    ['a start after the end', { startDate: dayjs('2024-03-02') }],
+    ['an end after the last allowed day', { endDate: dayjs('2024-04-01') }],
+  ])('disables the view button for %s', (_, dates) => {
+    renderSelector(dates)
+    expect(screen.getByRole('button', { name: /view/i })).toBeDisabled()
+  })
+
+  it('allows a single day that is the last allowed one', () => {
+    const lastDay = dayjs('2024-03-31')
+    renderSelector({ startDate: lastDay.startOf('day'), endDate: lastDay.endOf('day') })
+    expect(screen.getByRole('button', { name: /view/i })).toBeEnabled()
   })
 
   it('disables the view button while loading', () => {

@@ -208,3 +208,27 @@ describe('GluuDatePicker (showTime format derivation)', () => {
     expect(getInputs(container)[0].value).toBe('01-03-2024 08:30')
   })
 })
+
+describe('GluuDatePicker last selectable day', () => {
+  it.each([
+    ['rejects an end date after today', undefined, 'true'],
+    ['accepts an end date up to the given last day', 1, 'false'],
+  ])('%s', async (_, daysAhead, isInvalid) => {
+    const tomorrow = createDate().add(1, 'day').endOf('day')
+    await renderPicker(
+      <GluuDatePicker
+        mode="range"
+        startDate={createDate().subtract(6, 'day')}
+        endDate={tomorrow}
+        maxDate={daysAhead ? tomorrow : undefined}
+        onStartDateChange={jest.fn()}
+        onEndDateChange={jest.fn()}
+      />,
+    )
+
+    expect(screen.getByRole('group', { name: /end date/i })).toHaveAttribute(
+      'aria-invalid',
+      isInvalid,
+    )
+  })
+})

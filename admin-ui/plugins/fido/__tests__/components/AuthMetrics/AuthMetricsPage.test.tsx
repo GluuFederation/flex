@@ -8,6 +8,7 @@ import type { MetricRange } from 'Plugins/fido/components/AuthMetrics/types'
 type ChartsArgs = { range: MetricRange }
 
 const mockUseAuthMetricsCharts = jest.fn()
+const mockRefetch = jest.fn()
 
 jest.mock('@/cedarling/hooks/usePermission', () => ({
   usePermission: () => ({ canRead: true }),
@@ -28,6 +29,7 @@ const chartsResult = {
   isError: false,
   isPartial: false,
   isTruncated: false,
+  refetch: mockRefetch,
 }
 
 const shownRange = () => {
@@ -44,11 +46,20 @@ const pickWindow = (name: string) => fireEvent.click(screen.getByRole('option', 
 
 const clickView = () => fireEvent.click(screen.getByRole('button', { name: 'View' }))
 
+const dateField = (name: RegExp) => screen.getByRole('group', { name })
+
+const typeDate = (name: RegExp, value: string) => {
+  const input = dateField(name).closest('.MuiFormControl-root')?.querySelector('input')
+  if (!input) throw new Error('no date input')
+  fireEvent.change(input, { target: { value } })
+}
+
 const LAST_SEVEN_DAYS = ['2026-12-09T00:00:00', '2026-12-15T23:59:59']
 
 describe('AuthMetricsPage', () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: new Date('2026-12-15T09:17:40Z') })
+    mockRefetch.mockReset()
     mockUseAuthMetricsCharts.mockReset()
     mockUseAuthMetricsCharts.mockReturnValue(chartsResult)
   })
@@ -94,6 +105,17 @@ describe('AuthMetricsPage', () => {
     expect(shownRange()).toEqual([start, end])
   })
 
+  it('loads the data again when View is clicked on the range already shown', () => {
+    renderPage()
+    clickView()
+    expect(mockRefetch).toHaveBeenCalledTimes(1)
+
+    clickPreset('7 Days')
+    pickWindow('5 Days')
+    clickView()
+    expect(mockRefetch).toHaveBeenCalledTimes(1)
+  })
+
   it('shows the full preset when no shorter option is picked', () => {
     renderPage()
     clickPreset('24 Hours')
@@ -111,6 +133,43 @@ describe('AuthMetricsPage', () => {
 
     expect(screen.getByText('1,234')).toBeInTheDocument()
     expect(screen.getByText('97.2%')).toBeInTheDocument()
+  })
+
+  it.each([
+    [9999, 1, '99.9%'],
+    [9999, 0, '100.0%'],
+  ])('shows the rate of %i successes and %i failures as %s', (success, failure, expected) => {
+    const attempts = success + failure
+    mockUseAuthMetricsCharts.mockReturnValue({
+      ...chartsResult,
+      totals: {
+        attempts,
+        success,
+        failure,
+        successRate: (success / attempts) * 100,
+        acrCount: 1,
+      },
+    })
+    renderPage()
+
+    expect(screen.getByText(expected)).toBeInTheDocument()
+  })
+
+  it('shows the typed dates as whole UTC days when View is clicked', () => {
+    renderPage()
+    typeDate(/start date/i, '12/01/2026')
+    typeDate(/end date/i, '12/05/2026')
+    clickView()
+
+    expect(shownRange()).toEqual(['2026-12-01T00:00:00', '2026-12-05T23:59:59'])
+  })
+
+  it('accepts the new day when the page stays open past midnight UTC', () => {
+    renderPage()
+    jest.setSystemTime(new Date('2026-12-16T00:05:00Z'))
+    clickPreset('7 Days')
+
+    expect(dateField(/end date/i)).toHaveAttribute('aria-invalid', 'false')
   })
 
   it('shows a dash for the success rate when nobody signed in', () => {

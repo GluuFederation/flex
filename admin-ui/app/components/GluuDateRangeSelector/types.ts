@@ -11,6 +11,7 @@ export type GluuDateRangeSelectorProps = {
   presets: readonly DateRangePreset[]
   startDate: Dayjs
   endDate: Dayjs
+  maxDate?: Dayjs
   selectedPreset: number | null
   onStartDateChange: (date: Dayjs | null) => void
   onEndDateChange: (date: Dayjs | null) => void

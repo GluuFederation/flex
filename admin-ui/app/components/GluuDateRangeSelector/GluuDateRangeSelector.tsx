@@ -15,9 +15,23 @@ import { DATE_FORMATS } from '@/utils/dayjsUtils'
 import type { GluuDateRangeSelectorProps } from './types'
 import { useStyles, VIEW_BUTTON_STYLE, getPresetButtonStyle } from './GluuDateRangeSelector.style'
 
+const FIRST_YEAR = 1900
+
+const isValidRange = ({
+  startDate,
+  endDate,
+  maxDate,
+}: Pick<GluuDateRangeSelectorProps, 'startDate' | 'endDate' | 'maxDate'>): boolean =>
+  startDate.isValid() &&
+  endDate.isValid() &&
+  startDate.year() >= FIRST_YEAR &&
+  !startDate.isAfter(endDate, 'day') &&
+  !(maxDate && endDate.isAfter(maxDate, 'day'))
+
 const GluuDateRangeSelector: React.FC<GluuDateRangeSelectorProps> = ({
   startDate,
   endDate,
+  maxDate,
   selectedPreset,
   onStartDateChange,
   onEndDateChange,
@@ -81,6 +95,7 @@ const GluuDateRangeSelector: React.FC<GluuDateRangeSelectorProps> = ({
                 format={DATE_FORMATS.DATE_PICKER_DISPLAY_US}
                 startDate={startDate}
                 endDate={endDate}
+                maxDate={maxDate}
                 onStartDateChange={onStartDateChange}
                 onEndDateChange={onEndDateChange}
                 inputBackgroundColor={unselectedBg}
@@ -93,7 +108,7 @@ const GluuDateRangeSelector: React.FC<GluuDateRangeSelectorProps> = ({
                 backgroundColor={customColors.statusActive}
                 textColor={customColors.white}
                 onClick={onApply}
-                disabled={isLoading}
+                disabled={isLoading || !isValidRange({ startDate, endDate, maxDate })}
                 disableHoverStyles
                 fontSize={fontSizes.base}
                 fontWeight={fontWeights.bold}

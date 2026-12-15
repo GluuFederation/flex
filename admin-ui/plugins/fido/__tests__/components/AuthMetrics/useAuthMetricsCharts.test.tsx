@@ -19,13 +19,13 @@ jest.mock('JansConfigApi', () => ({
 }))
 
 const WEEK: MetricRange = {
-  startDate: new Date(2026, 11, 9),
-  endDate: new Date(2026, 11, 15, 23, 59, 59),
+  startDate: new Date(Date.UTC(2026, 11, 9)),
+  endDate: new Date(Date.UTC(2026, 11, 15, 23, 59, 59)),
 }
 
 const THREE_HOURS: MetricRange = {
-  startDate: new Date(2026, 11, 15, 9),
-  endDate: new Date(2026, 11, 15, 11, 59, 59),
+  startDate: new Date(Date.UTC(2026, 11, 15, 9)),
+  endDate: new Date(Date.UTC(2026, 11, 15, 11, 59, 59)),
 }
 
 const oneRow = (
@@ -134,6 +134,31 @@ describe('useAuthMetricsCharts', () => {
 
     await arrive(open)
     expect(result.current.authRows).toHaveLength(7)
+  })
+
+  it('loads the same range again on request and draws up to the new load', async () => {
+    mockAggregations.mockImplementation(() => Promise.resolve(hourRow()))
+    const { result, rerender } = renderCharts()
+    rerender({ range: THREE_HOURS })
+    jest.setSystemTime(new Date('2026-12-15T10:30:00Z'))
+    await arrive()
+    expect(result.current.authRows).toHaveLength(2)
+
+    jest.setSystemTime(new Date('2026-12-15T11:30:00Z'))
+    rerender({ range: { ...THREE_HOURS } })
+    await arrive()
+    expect(result.current.authRows).toHaveLength(2)
+
+    const release = holdHourRequests()
+    act(() => result.current.refetch())
+    await arrive()
+    expect(release.size).toBe(6)
+
+    await arrive(release.get(METRIC_TYPES.AUTH_SUCCESS))
+    expect(result.current.authRows).toHaveLength(2)
+
+    await arrive(() => release.forEach((open) => open()))
+    expect(result.current.authRows).toHaveLength(3)
   })
 
   it('reports a partial result when one metric fails and an error when all fail', async () => {

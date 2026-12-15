@@ -63,6 +63,14 @@ export const YEAR_LABEL_FORMAT = 'MMM-DD-YYYY'
 
 export const DEFAULT_SELECTED_RANGE_DAYS = 7
 
+export const MAX_RATE_WITH_FAILURES = 99.9
+
+export const RATE_FORMAT = {
+  style: 'percent',
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+} as const
+
 export const DATE_PRESETS: readonly TimeWindowPreset[] = [
   { labelKey: 'fields.date_preset_24h', value: 1, unit: 'hour', windows: [3, 6, 12, 18, 24] },
   { labelKey: 'fields.date_preset_7d', value: 7, unit: 'day', windows: [2, 3, 5, 7] },

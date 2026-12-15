@@ -1,11 +1,4 @@
-import {
-  DATE_FORMATS,
-  createDate,
-  createUtcDate,
-  toApiDatetime,
-  toApiEndDatetime,
-  type Dayjs,
-} from '@/utils/dayjsUtils'
+import { createUtcDate, toApiDatetime, toApiEndDatetime, type Dayjs } from '@/utils/dayjsUtils'
 import type { ThemeConfig } from '@/context/theme/config'
 import type { JsonNode, MetricAggregationEntry, MetricDataEntry } from 'JansConfigApi'
 import {
@@ -29,22 +22,19 @@ import type {
   TimeWindowUnit,
 } from './types'
 
-const formatDateForApi = (date: Date): string => toApiDatetime(createDate(date))
+const formatDateForApi = (date: Date): string => toApiDatetime(createUtcDate(date))
 
-const formatEndDateForApi = (date: Date): string => toApiEndDatetime(createDate(date))
+const formatEndDateForApi = (date: Date): string => toApiEndDatetime(createUtcDate(date))
 
-const toUtcWallClockMs = (date: Date): number => createUtcDate(formatDateForApi(date)).valueOf()
-
-const drawnEndMs = (endDate: Date): number => Math.min(toUtcWallClockMs(endDate), Date.now())
-
-const toWallClock = (utcDate: Dayjs): Dayjs => createDate(utcDate.format(DATE_FORMATS.API_DATETIME))
+const drawnEndMs = (endDate: Date, loadedAt: number): number =>
+  Math.min(endDate.getTime(), loadedAt)
 
 const rangeForWindow = (unit: TimeWindowUnit, amount: number): PickedRange => {
   const now = createUtcDate()
 
   return {
-    startDate: toWallClock(now.subtract(amount - 1, unit).startOf(unit)),
-    endDate: toWallClock(now.endOf(unit)),
+    startDate: now.subtract(amount - 1, unit).startOf(unit),
+    endDate: now.endOf(unit),
   }
 }
 
@@ -54,7 +44,8 @@ const wholeDayRange = (startDate: Dayjs, endDate: Dayjs): PickedRange => ({
 })
 
 const aggregationTypeForRange = (startDate: Date, endDate: Date): AggregationType =>
-  Math.ceil(createDate(endDate).diff(createDate(startDate), 'day', true)) <= HOURLY_MAX_SPAN_DAYS
+  Math.ceil(createUtcDate(endDate).diff(createUtcDate(startDate), 'day', true)) <=
+  HOURLY_MAX_SPAN_DAYS
     ? AGGREGATION_TYPES.HOURLY
     : AGGREGATION_TYPES.DAILY
 
@@ -235,6 +226,5 @@ export {
   sumCounts,
   timeChartLayout,
   toSeriesPoints,
-  toUtcWallClockMs,
   wholeDayRange,
 }

@@ -71,6 +71,41 @@ describe('GluuDropdown', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['inside the menu', 'Apple', 'Opener'],
+    ['elsewhere', 'Other', 'Other'],
+  ])('on Escape with focus %s, leaves focus on the right element', (_, focused, expected) => {
+    const menu = (isOpen: boolean) => (
+      <>
+        <button type="button">Opener</button>
+        <button type="button">Other</button>
+        <GluuDropdown controlled isOpen={isOpen} options={options} />
+      </>
+    )
+    const { rerender } = render(menu(false), { wrapper: Wrapper })
+    screen.getByRole('button', { name: 'Opener' }).focus()
+    rerender(menu(true))
+
+    const target = screen.getByText(focused)
+    target.focus()
+    fireEvent.keyDown(target, { key: 'Escape' })
+
+    expect(screen.getByRole('button', { name: expected })).toHaveFocus()
+  })
+
+  it('returns focus to the trigger after an option is chosen with the keyboard', () => {
+    render(<GluuDropdown trigger="Choose fruit" options={options} />, { wrapper: Wrapper })
+    getTrigger().focus()
+    fireEvent.keyDown(getTrigger(), { key: 'Enter' })
+
+    const option = screen.getByRole('option', { name: 'Apple' })
+    option.focus()
+    fireEvent.keyDown(option, { key: 'Enter' })
+
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(getTrigger()).toHaveFocus()
+  })
+
   it('leaves no empty button behind when the menu is opened from outside', () => {
     render(<GluuDropdown controlled isOpen options={options} ariaLabel="Fruit" />, {
       wrapper: Wrapper,

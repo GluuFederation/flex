@@ -60,6 +60,7 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
   const dropdownRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
+  const openerRef = useRef<Element | null>(null)
   const listboxId = useId()
 
   const theme = use(ThemeContext)
@@ -143,15 +144,28 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
   }, [isOpen, closeOnOutsideClick, setIsOpen])
 
   useEffect(() => {
+    if (isOpen) openerRef.current = document.activeElement
+  }, [isOpen])
+
+  const returnFocusToOpener = useCallback(() => {
+    const opener = openerRef.current
+    if (opener instanceof HTMLElement && menuRef.current?.contains(document.activeElement)) {
+      opener.focus()
+    }
+  }, [])
+
+  useEffect(() => {
     if (!isOpen) return
 
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsOpen(false)
+      if (event.key !== 'Escape') return
+      returnFocusToOpener()
+      setIsOpen(false)
     }
 
     document.addEventListener('keydown', handleEscape)
     return () => document.removeEventListener('keydown', handleEscape)
-  }, [isOpen, setIsOpen])
+  }, [isOpen, setIsOpen, returnFocusToOpener])
 
   useEffect(() => {
     if (isOpen && searchable && searchInputRef.current) {
@@ -234,6 +248,7 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
         if (option.disabled) return
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
+          if (closeOnSelect && !option.keepOpen) returnFocusToOpener()
           handleOptionClick(option)
         }
       }
@@ -255,7 +270,16 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
         </div>
       )
     })
-  }, [filteredOptions, isSelected, renderOption, classes, emptyMessage, handleOptionClick])
+  }, [
+    filteredOptions,
+    isSelected,
+    renderOption,
+    classes,
+    emptyMessage,
+    handleOptionClick,
+    closeOnSelect,
+    returnFocusToOpener,
+  ])
 
   return (
     <div className={`${classes.dropdownWrapper} ${className || ''}`} ref={dropdownRef}>

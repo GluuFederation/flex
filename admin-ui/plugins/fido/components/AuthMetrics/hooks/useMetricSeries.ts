@@ -1,5 +1,5 @@
-import { useMemo } from 'react'
-import { useQueries, type UseQueryResult } from '@tanstack/react-query'
+import { useCallback, useMemo } from 'react'
+import { useQueries, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { useAppSelector } from '@/redux/hooks'
 import { createUtcDate, toApiDatetime, toApiEndDatetime } from '@/utils/dayjsUtils'
 import {
@@ -135,14 +135,19 @@ const toMetricSeries = ({ aggregations, entries, isTruncated }: MetricSeriesResu
   isTruncated,
 })
 
-const combineSeries = (results: UseQueryResult<MetricSeries>[]): MetricSeriesState => ({
+const QUERY_KEY = 'metric-series'
+
+const combineSeries = (
+  results: UseQueryResult<MetricSeries>[],
+): Omit<MetricSeriesState, 'refetch'> => ({
   isBusy: results.some(({ isFetching }) => isFetching),
-  loaded: results.some(({ isPending }) => isPending)
+  loaded: results.some(({ isPending, isFetching }) => isPending || isFetching)
     ? null
     : {
         points: Object.fromEntries(
           CHART_METRICS.map((metricType, index) => [metricType, results[index].data?.points ?? []]),
         ),
+        loadedAt: Math.max(...results.map(({ dataUpdatedAt }) => dataUpdatedAt)),
         isError: results.every(({ isError }) => isError),
         isPartial:
           results.some(({ isError }) => isError) && !results.every(({ isError }) => isError),
@@ -152,6 +157,7 @@ const combineSeries = (results: UseQueryResult<MetricSeries>[]): MetricSeriesSta
 
 const useMetricSeries = (range: MetricRange): MetricSeriesState => {
   const hasSession = useAppSelector((state) => state.authReducer?.hasSession)
+  const queryClient = useQueryClient()
 
   const queries = useMemo(() => {
     const aggregationType = aggregationTypeForRange(range.startDate, range.endDate)
@@ -165,7 +171,7 @@ const useMetricSeries = (range: MetricRange): MetricSeriesState => {
       }
 
       return {
-        queryKey: ['metric-series', params, aggregationType],
+        queryKey: [QUERY_KEY, params, aggregationType],
         queryFn: ({ signal }: { signal: AbortSignal }) =>
           fetchMetricSeries(params, aggregationType, signal),
         select: toMetricSeries,
@@ -176,7 +182,11 @@ const useMetricSeries = (range: MetricRange): MetricSeriesState => {
     })
   }, [range, hasSession])
 
-  return useQueries({ queries, combine: combineSeries })
+  const refetch = useCallback(() => {
+    queryClient.refetchQueries({ queryKey: [QUERY_KEY], type: 'active' })
+  }, [queryClient])
+
+  return { ...useQueries({ queries, combine: combineSeries }), refetch }
 }
 
 export { fetchMetricSeries, useMetricSeries }

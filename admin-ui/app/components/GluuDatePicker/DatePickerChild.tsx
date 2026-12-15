@@ -31,9 +31,12 @@ const rangePropsEqual = (a: GluuDatePickerRangeProps, b: GluuDatePickerRangeProp
       : a.startDate === b.startDate
   const endDateSame =
     a.endDate && b.endDate ? isSameDate(a.endDate, b.endDate, 'second') : a.endDate === b.endDate
+  const maxDateSame =
+    a.maxDate && b.maxDate ? isSameDate(a.maxDate, b.maxDate, 'second') : a.maxDate === b.maxDate
   return (
     startDateSame &&
     endDateSame &&
+    maxDateSame &&
     a.layout === b.layout &&
     a.labelAsTitle === b.labelAsTitle &&
     a.showTime === b.showTime &&
@@ -153,6 +156,7 @@ const GluuDatePickerRange = memo(
   ({
     startDate,
     endDate,
+    maxDate,
     onStartDateChange,
     onEndDateChange,
     onStartDateAccept,
@@ -170,6 +174,7 @@ const GluuDatePickerRange = memo(
   }: GluuDatePickerRangeInternalProps) => {
     const { t } = useTranslation()
     const endOfToday = useMemo(() => createDate().endOf('day').millisecond(0), [])
+    const lastDate = maxDate ?? endOfToday
 
     const pickerCommon = useMemo(
       () => ({
@@ -197,7 +202,7 @@ const GluuDatePickerRange = memo(
             onChange={isStart ? onStartDateChange : onEndDateChange}
             onAccept={isStart ? onStartDateAccept : onEndDateAccept}
             minDateTime={isStart ? undefined : (startDate ?? undefined)}
-            maxDateTime={isStart ? (endDate ?? endOfToday) : endOfToday}
+            maxDateTime={isStart ? (endDate ?? lastDate) : lastDate}
           />
         )
       }
@@ -210,7 +215,7 @@ const GluuDatePickerRange = memo(
           onChange={isStart ? onStartDateChange : onEndDateChange}
           onAccept={isStart ? onStartDateAccept : onEndDateAccept}
           minDate={isStart ? undefined : (startDate ?? undefined)}
-          maxDate={isStart ? (endDate ?? endOfToday) : endOfToday}
+          maxDate={isStart ? (endDate ?? lastDate) : lastDate}
         />
       )
     }

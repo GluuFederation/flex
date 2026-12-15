@@ -87,6 +87,7 @@ type MetricSeries = {
 
 type LoadedMetrics = {
   points: Record<string, MetricPoint[]>
+  loadedAt: number
   isError: boolean
   isPartial: boolean
   isTruncated: boolean
@@ -95,6 +96,7 @@ type LoadedMetrics = {
 type MetricSeriesState = {
   isBusy: boolean
   loaded: LoadedMetrics | null
+  refetch: () => void
 }
 
 type AuthMetricsTotals = {

@@ -10,7 +10,6 @@ import {
   plainPoints,
   sumCounts,
   timeChartLayout,
-  toUtcWallClockMs,
 } from '../utils'
 import { useMetricSeries } from './useMetricSeries'
 import type {
@@ -39,10 +38,10 @@ const EMPTY_VIEW: AuthMetricsView = {
   totals: { success: 0, failure: 0, attempts: 0, successRate: null, acrCount: 0 },
 }
 
-const buildView = (range: MetricRange, points: LoadedMetrics['points']): AuthMetricsView => {
+const buildView = (range: MetricRange, { points, loadedAt }: LoadedMetrics): AuthMetricsView => {
   const aggregationType = aggregationTypeForRange(range.startDate, range.endDate)
-  const anchorMs = toUtcWallClockMs(range.startDate)
-  const endMs = drawnEndMs(range.endDate)
+  const anchorMs = range.startDate.getTime()
+  const endMs = drawnEndMs(range.endDate, loadedAt)
   const toRows = (series: NamedSeries[]) => buildChartRows(series, aggregationType, anchorMs, endMs)
 
   const success = plainPoints(points[METRIC_TYPES.AUTH_SUCCESS])
@@ -87,18 +86,16 @@ const useLastLoaded = <T>(current: T | null): T | null => {
 }
 
 const useAuthMetricsCharts = ({ range }: { range: MetricRange }) => {
-  const { isBusy, loaded } = useMetricSeries(range)
+  const { isBusy, loaded, refetch } = useMetricSeries(range)
 
   const shown = useLastLoaded(
-    useMemo(
-      () => (loaded ? { ...loaded, view: buildView(range, loaded.points) } : null),
-      [range, loaded],
-    ),
+    useMemo(() => (loaded ? { ...loaded, view: buildView(range, loaded) } : null), [range, loaded]),
   )
 
   return {
     ...(shown?.view ?? EMPTY_VIEW),
     isBusy,
+    refetch,
     isError: shown?.isError ?? false,
     isPartial: shown?.isPartial ?? false,
     isTruncated: shown?.isTruncated ?? false,
