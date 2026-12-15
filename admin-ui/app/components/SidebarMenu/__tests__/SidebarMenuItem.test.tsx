@@ -82,6 +82,16 @@ describe('SidebarMenuItem', () => {
     expect(getViewState('tabs:/reports:a|b')).toBe('1')
   })
 
+  it.each(['metaKey', 'ctrlKey', 'shiftKey', 'altKey'])(
+    'keeps them when a menu link is clicked with %s, which leaves this tab where it is',
+    (modifier) => {
+      setViewState('tabs:/dashboard:a|b', '1')
+      renderItem({ title: 'Dashboard', to: '/dashboard' })
+      fireEvent.click(screen.getByText('Dashboard'), { [modifier]: true })
+      expect(getViewState('tabs:/dashboard:a|b')).toBe('1')
+    },
+  )
+
   it('keeps them when a menu group is only expanded', () => {
     setViewState('tabs:/child:a|b', '1')
     renderItem({ title: 'Group', children: <SidebarMenuItem title="Child" to="/child" /> })

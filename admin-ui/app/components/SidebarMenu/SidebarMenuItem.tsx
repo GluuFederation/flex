@@ -21,7 +21,10 @@ const SidebarMenuItemLink: React.FC<SidebarMenuItemLinkProps> = (props) => {
         to={props.to as string}
         style={props.textStyle}
         className={`${props.classBase}__entry__link`}
-        onClick={() => props.to && forgetViewState(props.to)}
+        onClick={(e: MouseEvent<HTMLAnchorElement>) => {
+          const opensElsewhere = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey
+          if (!opensElsewhere && props.to) forgetViewState(props.to)
+        }}
         viewTransition
       >
         {props.children}

@@ -145,6 +145,7 @@ const GluuInputRow = <T = Record<string, JsonValue>,>({
     <FormGroup row>
       <GluuLabel
         label={label}
+        htmlFor={name}
         size={lsize}
         doc_category={doc_category}
         required={required}

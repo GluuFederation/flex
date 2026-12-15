@@ -14,6 +14,7 @@ const getSize = (size: number | undefined): number => (size != null ? size : 3)
 
 const GluuLabel: React.FC<GluuLabelProps> = ({
   label,
+  htmlFor,
   required,
   size,
   doc_category,
@@ -45,7 +46,7 @@ const GluuLabel: React.FC<GluuLabelProps> = ({
   const { classes } = useStyles({ labelColor })
 
   return (
-    <Label for={labelText} sm={getSize(size)} data-for={doc_entry} style={labelStyle}>
+    <Label for={htmlFor ?? labelText} sm={getSize(size)} data-for={doc_entry} style={labelStyle}>
       <h5 className={classes.titleRow} aria-label={labelText}>
         <span className={classes.titleContent}>
           {labelText}

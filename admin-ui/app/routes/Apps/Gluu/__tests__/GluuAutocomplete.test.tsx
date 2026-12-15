@@ -150,6 +150,16 @@ it('in viewOnly shows No data available instead of the placeholder when nothing 
   expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
 })
 
+it('in viewOnly keeps showing a validation error under the read-only box', () => {
+  renderComponent({
+    viewOnly: true,
+    value: [],
+    showError: true,
+    errorMessage: 'This field is required',
+  })
+  expect(screen.getByText('This field is required')).toBeInTheDocument()
+})
+
 it('on mobile hides the tag-remove and field-remove buttons while keeping the value and input', () => {
   mockIsMobile = true
   const options: AutocompleteOption[] = [{ value: 'dn-1', label: 'First Server' }]

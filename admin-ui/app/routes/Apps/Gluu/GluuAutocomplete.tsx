@@ -184,6 +184,13 @@ const GluuAutocomplete = ({
     [allowCustom, selectedItems, getDisplayLabel],
   )
 
+  const errorText =
+    showError && errorMessage ? (
+      <GluuText disableThemeColor className={classes.error}>
+        {errorMessage}
+      </GluuText>
+    ) : null
+
   if (viewOnly) {
     return (
       <FormGroup row>
@@ -214,6 +221,7 @@ const GluuAutocomplete = ({
               </span>
             ))}
           </div>
+          {errorText}
         </Col>
       </FormGroup>
     )
@@ -407,11 +415,7 @@ const GluuAutocomplete = ({
           ))}
         </div>
       )}
-      {showError && errorMessage && (
-        <GluuText disableThemeColor className={classes.error}>
-          {errorMessage}
-        </GluuText>
-      )}
+      {errorText}
     </div>
   )
 

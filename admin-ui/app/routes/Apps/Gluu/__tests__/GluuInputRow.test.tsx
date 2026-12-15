@@ -45,3 +45,12 @@ it('keeps the prompt placeholder when the field is editable', () => {
   )
   expect(screen.getByPlaceholderText('Enter description')).toBeEnabled()
 })
+
+it('names the field from its label, so a read-only value is not left unlabelled', () => {
+  render(
+    <AppTestWrapper>
+      <GluuInputRow label="fields.description" name="description" value="Public" readOnly />
+    </AppTestWrapper>,
+  )
+  expect(screen.getByRole('textbox')).toHaveAccessibleName('Description')
+})
