@@ -11,7 +11,7 @@ import {
   parseMetricData,
   plainPoints,
   rangeForWindow,
-  timeAxisProps,
+  timeChartLayout,
   wholeDayRange,
   subTypePoints,
   sumCounts,
@@ -194,13 +194,59 @@ describe('one point per hour or day', () => {
   })
 })
 
-describe('timeAxisProps', () => {
-  it.each([3, 7, 10])('keeps the labels of %i points flat', (count) => {
-    expect(timeAxisProps(count)).not.toHaveProperty('angle')
+describe('timeChartLayout', () => {
+  const HOURLY_LABEL = 'Dec-15 11:00'
+  const rows = (count: number, label = 'Dec-15') =>
+    Array.from({ length: count }, (_, index) => ({ __timestamp: index, __label: label }))
+
+  it.each([3, 7, 10])('keeps the labels of %i points flat on a wide screen', (count) => {
+    expect(timeChartLayout(rows(count), false).xAxis).not.toHaveProperty('angle')
   })
 
   it.each([12, 24, 30])('tilts the labels of %i points so each one fits', (count) => {
-    expect(timeAxisProps(count)).toHaveProperty('angle', -45)
+    expect(timeChartLayout(rows(count), false).xAxis).toHaveProperty('angle', -45)
+  })
+
+  it('tilts sooner on a phone so a full week still gets every date', () => {
+    expect(timeChartLayout(rows(3), true).xAxis).not.toHaveProperty('angle')
+    expect(timeChartLayout(rows(7), true).xAxis).toHaveProperty('angle', -45)
+  })
+
+  it('tilts long hourly labels sooner than short daily ones', () => {
+    expect(timeChartLayout(rows(4, HOURLY_LABEL), false).xAxis).not.toHaveProperty('angle')
+    expect(timeChartLayout(rows(7, HOURLY_LABEL), false).xAxis).toHaveProperty('angle', -45)
+    expect(timeChartLayout(rows(4, HOURLY_LABEL), true).xAxis).toHaveProperty('angle', -45)
+  })
+
+  it('lets tilted labels sit closer than flat ones, so a tablet still gets all 30 days', () => {
+    const { minTickGap } = timeChartLayout(rows(30), false).xAxis
+
+    expect(minTickGap).toBeLessThan(0)
+    expect(timeChartLayout(rows(7), false).xAxis.minTickGap).toBeGreaterThan(0)
+  })
+
+  it('leaves room on a phone for the first label, which starts left of the plot', () => {
+    const daily = timeChartLayout(rows(30), true).margin.left
+    const hourly = timeChartLayout(rows(24, HOURLY_LABEL), true).margin.left
+
+    expect(daily).toBeGreaterThan(0)
+    expect(hourly).toBeGreaterThan(daily)
+  })
+
+  it('gives tilted labels only the height their text needs', () => {
+    const daily = timeChartLayout(rows(30), false).xAxis.height ?? 0
+    const hourly = timeChartLayout(rows(24, HOURLY_LABEL), false).xAxis.height ?? 0
+    const hourlyOnPhone = timeChartLayout(rows(24, HOURLY_LABEL), true).xAxis.height ?? 0
+
+    expect(daily).toBeLessThan(hourly)
+    expect(hourlyOnPhone).toBeLessThan(hourly)
+  })
+
+  it('drops the dots once they would touch each other', () => {
+    expect(timeChartLayout(rows(36), false).hasDots).toBe(true)
+    expect(timeChartLayout(rows(48), false).hasDots).toBe(false)
+    expect(timeChartLayout(rows(7), true).hasDots).toBe(true)
+    expect(timeChartLayout(rows(30), true).hasDots).toBe(false)
   })
 })
 

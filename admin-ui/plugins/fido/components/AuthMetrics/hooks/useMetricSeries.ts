@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQueries, type UseQueryResult } from '@tanstack/react-query'
 import { useAppSelector } from '@/redux/hooks'
 import { createUtcDate, toApiDatetime, toApiEndDatetime } from '@/utils/dayjsUtils'
 import {
@@ -12,9 +12,11 @@ import {
 } from 'JansConfigApi'
 import {
   AUTH_METRICS_CACHE_CONFIG,
-  POINT_LABEL_FORMAT,
+  AUTH_SERVER_APP_TYPE,
   MAX_ENTRY_PAGES,
+  METRIC_TYPES,
   PAGE_SIZE,
+  POINT_LABEL_FORMAT,
   RAW_LOOKBACK_MS,
 } from '../constants'
 import {
@@ -24,15 +26,14 @@ import {
   formatEndDateForApi,
   toSeriesPoints,
 } from '../utils'
-import { AUTH_SERVER_APP_TYPE } from '../constants'
 import type {
   AggregationsFetcher,
   AggregationType,
   EntriesFetcher,
-  MetricPoint,
-  MetricQueryOptions,
   MetricRange,
+  MetricSeries,
   MetricSeriesResult,
+  MetricSeriesState,
   PagedWalk,
 } from '../types'
 
@@ -177,63 +178,62 @@ const fetchMetricSeries = async (
   }
 }
 
-const useIsEnabled = (range: MetricRange, options?: MetricQueryOptions) => {
+const CHART_METRICS = [
+  METRIC_TYPES.AUTH_SUCCESS,
+  METRIC_TYPES.AUTH_FAILURE,
+  METRIC_TYPES.ACCESS_TOKEN,
+  METRIC_TYPES.ID_TOKEN,
+  METRIC_TYPES.REFRESH_TOKEN,
+  METRIC_TYPES.AUTHORIZATION_CODE,
+]
+
+const toMetricSeries = ({ aggregations, entries, isTruncated }: MetricSeriesResult) => ({
+  points: toSeriesPoints(aggregations, entries, POINT_LABEL_FORMAT),
+  isTruncated,
+})
+
+const combineSeries = (results: UseQueryResult<MetricSeries>[]): MetricSeriesState => ({
+  isBusy: results.some(({ isFetching }) => isFetching),
+  loaded: results.some(({ isPending }) => isPending)
+    ? null
+    : {
+        points: Object.fromEntries(
+          CHART_METRICS.map((metricType, index) => [metricType, results[index].data?.points ?? []]),
+        ),
+        isError: results.every(({ isError }) => isError),
+        isPartial:
+          results.some(({ isError }) => isError) && !results.every(({ isError }) => isError),
+        isTruncated: results.some(({ data }) => data?.isTruncated),
+      },
+})
+
+const useMetricSeries = (range: MetricRange): MetricSeriesState => {
   const hasSession = useAppSelector((state) => state.authReducer?.hasSession)
-  return (options?.enabled ?? true) && hasSession === true && !!range.startDate && !!range.endDate
+
+  const queries = useMemo(() => {
+    const aggregationType = aggregationTypeForRange(range.startDate, range.endDate)
+
+    return CHART_METRICS.map((metricType) => {
+      const params: GetMetricEntriesParams = {
+        metricType,
+        start_date: formatDateForApi(range.startDate),
+        end_date: formatEndDateForApi(range.endDate),
+        appType: AUTH_SERVER_APP_TYPE,
+      }
+
+      return {
+        queryKey: ['metric-series', params, aggregationType],
+        queryFn: ({ signal }: { signal: AbortSignal }) =>
+          fetchMetricSeries(params, aggregationType, { signal }),
+        select: toMetricSeries,
+        enabled: hasSession === true,
+        staleTime: AUTH_METRICS_CACHE_CONFIG.STALE_TIME,
+        gcTime: AUTH_METRICS_CACHE_CONFIG.GC_TIME,
+      }
+    })
+  }, [range, hasSession])
+
+  return useQueries({ queries, combine: combineSeries })
 }
 
-const sharedQueryConfig = {
-  staleTime: AUTH_METRICS_CACHE_CONFIG.STALE_TIME,
-  gcTime: AUTH_METRICS_CACHE_CONFIG.GC_TIME,
-  placeholderData: keepPreviousData,
-}
-
-const useAllMetricEntries = (
-  args: {
-    range: MetricRange
-    metricType: string
-    appType?: string
-    subType?: string
-  },
-  options?: MetricQueryOptions,
-) => {
-  const { range, metricType, appType = AUTH_SERVER_APP_TYPE, subType } = args
-  const isEnabled = useIsEnabled(range, options) && !!metricType
-
-  const params: GetMetricEntriesParams = useMemo(
-    () => ({
-      metricType,
-      start_date: formatDateForApi(range.startDate),
-      end_date: formatEndDateForApi(range.endDate),
-      ...(appType ? { appType } : {}),
-      ...(subType ? { subType } : {}),
-    }),
-    [metricType, range.startDate, range.endDate, appType, subType],
-  )
-
-  const aggregationType = useMemo(
-    () => aggregationTypeForRange(range.startDate, range.endDate),
-    [range.startDate, range.endDate],
-  )
-
-  const query = useQuery({
-    queryKey: ['metric-series', params, aggregationType],
-    queryFn: ({ signal }) => fetchMetricSeries(params, aggregationType, { signal }),
-    enabled: isEnabled,
-    ...sharedQueryConfig,
-  })
-
-  const points: MetricPoint[] = useMemo(
-    () => toSeriesPoints(query.data?.aggregations, query.data?.entries, POINT_LABEL_FORMAT),
-    [query.data],
-  )
-
-  return {
-    ...query,
-    points,
-    totalCount: query.data?.totalCount ?? 0,
-    isTruncated: query.data?.isTruncated ?? false,
-  }
-}
-
-export { fetchAllMetricEntries, fetchMetricSeries, useAllMetricEntries }
+export { fetchAllMetricEntries, fetchMetricSeries, useMetricSeries }

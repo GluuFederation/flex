@@ -117,6 +117,9 @@ const AuthMetricsPage: React.FC = () => {
     <GluuLoader blocking={isBusy}>
       <GluuViewWrapper canShow={canView}>
         <GluuPageContent>
+          <GluuText variant="h1" className={classes.mobilePageTitle}>
+            {t('titles.auth_metrics')}
+          </GluuText>
           <div className={classes.filterRow}>
             <DateRangeSelector
               headingKey="titles.auth_token_activity"

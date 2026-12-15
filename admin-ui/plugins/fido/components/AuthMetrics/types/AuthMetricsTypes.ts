@@ -42,10 +42,6 @@ type MetricPoint = {
   raw: MetricRawData
 }
 
-type MetricQueryOptions = {
-  enabled?: boolean
-}
-
 type NamedSeries = {
   key: string
   label?: string
@@ -53,6 +49,23 @@ type NamedSeries = {
 }
 
 type MetricChartRow = Record<string, number | string>
+
+type TimeChartLayout = {
+  margin: { top: number; right: number; bottom: number; left: number }
+  fontSize: number
+  yAxisWidth: number | 'auto'
+  dotScale: number
+  hasDots: boolean
+  xAxis: {
+    interval: 'preserveStartEnd'
+    padding: { left: number; right: number }
+    zIndex: number
+    minTickGap: number
+    angle?: number
+    textAnchor?: 'end'
+    height?: number
+  }
+}
 
 type EntriesFetcher = (
   params: GetMetricEntriesParams,
@@ -77,19 +90,57 @@ type MetricSeriesResult = {
   isTruncated: boolean
 }
 
+type MetricSeries = {
+  points: MetricPoint[]
+  isTruncated: boolean
+}
+
+type LoadedMetrics = {
+  points: Record<string, MetricPoint[]>
+  isError: boolean
+  isPartial: boolean
+  isTruncated: boolean
+}
+
+type MetricSeriesState = {
+  isBusy: boolean
+  loaded: LoadedMetrics | null
+}
+
+type AuthMetricsTotals = {
+  attempts: number
+  success: number
+  failure: number
+  successRate: number | null
+  acrCount: number
+}
+
+type AuthMetricsView = {
+  authRows: MetricChartRow[]
+  acrRows: MetricChartRow[]
+  acrSeries: NamedSeries[]
+  tokenRows: MetricChartRow[]
+  totals: AuthMetricsTotals
+}
+
 export type {
   AggregationsFetcher,
   AggregationType,
+  AuthMetricsTotals,
+  AuthMetricsView,
   EntriesFetcher,
+  LoadedMetrics,
   MetricChartRow,
   MetricDataValues,
   MetricPoint,
-  MetricQueryOptions,
   MetricRange,
+  MetricSeries,
   MetricSeriesResult,
+  MetricSeriesState,
   NamedSeries,
   PagedWalk,
   PickedRange,
+  TimeChartLayout,
   TimeWindowMenuProps,
   TimeWindowPreset,
   TimeWindowUnit,

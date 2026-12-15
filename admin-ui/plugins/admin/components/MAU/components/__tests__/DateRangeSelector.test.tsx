@@ -4,6 +4,11 @@ import DateRangeSelector from '../DateRangeSelector'
 import dayjs from 'dayjs'
 import { DATE_PRESETS } from '../../constants'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import { GluuDatePicker } from '@/components/GluuDatePicker'
+
+jest.mock('@mui/material/useMediaQuery', () => ({ __esModule: true, default: jest.fn() }))
+jest.mock('@/components/GluuDatePicker', () => ({ GluuDatePicker: jest.fn(() => null) }))
 
 const baseProps = {
   startDate: dayjs('2024-01-01'),
@@ -27,6 +32,20 @@ describe('DateRangeSelector', () => {
     expect(screen.getByRole('button', { name: '3 Months' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '6 Months' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '1 Year' })).toBeInTheDocument()
+  })
+
+  it.each(['3 Months', '6 Months', '1 Year'])('lets %s fill its share of the row', (name) => {
+    renderSelector()
+    const { width, minWidth } = screen.getByRole('button', { name }).style
+
+    expect({ width, minWidth }).toEqual({ width: '100%', minWidth: '' })
+  })
+
+  it.each([true, false])('asks for the calendar button only on a phone (phone: %s)', (isPhone) => {
+    jest.mocked(useMediaQuery).mockReturnValue(isPhone)
+    renderSelector()
+
+    expect(jest.mocked(GluuDatePicker).mock.lastCall?.[0]).toMatchObject({ forceIcon: isPhone })
   })
 
   it('calls onPresetSelect with the preset months when a preset is clicked', () => {

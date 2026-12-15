@@ -56,29 +56,6 @@ export const HOURLY_MAX_SPAN_DAYS = 2
 
 export const POINT_LABEL_FORMAT = 'MMM-DD HH:mm'
 
-export const MAX_FLAT_AXIS_LABELS = 10
-
-export const TIME_AXIS = {
-  interval: 'preserveStartEnd',
-  minTickGap: 24,
-  padding: { left: 0, right: 32 },
-  zIndex: 0,
-} as const
-
-export const TILTED_TIME_AXIS = {
-  ...TIME_AXIS,
-  angle: -45,
-  textAnchor: 'end',
-  minTickGap: 0,
-  height: 72,
-} as const
-
-export const SPARSE_SERIES_MAX_POINTS = 40
-
-export const SUCCESS_LINE = { strokeWidth: 3, dotRadius: 5 } as const
-
-export const FAILURE_LINE = { strokeWidth: 1, dotRadius: 3 } as const
-
 export const DEFAULT_SELECTED_RANGE_DAYS = 7
 
 export const DATE_PRESETS: readonly TimeWindowPreset[] = [

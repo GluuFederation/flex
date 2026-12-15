@@ -324,6 +324,10 @@ export const useChartShellStyles = makeStyles<ChartStylesParams>()((
         gridColumn: '1 / -1',
         justifySelf: 'center',
       },
+      '& span:last-of-type': {
+        whiteSpace: 'normal' as const,
+        overflowWrap: 'anywhere' as const,
+      },
     },
     chartLegendProbe: {
       position: 'absolute' as const,

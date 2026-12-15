@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { METRIC_TYPES } from '../constants'
 import {
   aggregationTypeForRange,
@@ -9,8 +9,8 @@ import {
   sumCounts,
   toUtcWallClockMs,
 } from '../utils'
-import { useAllMetricEntries } from './useMetricSeries'
-import type { MetricRange, NamedSeries } from '../types'
+import { useMetricSeries } from './useMetricSeries'
+import type { AuthMetricsView, LoadedMetrics, MetricRange, NamedSeries } from '../types'
 
 const SERIES_KEYS = {
   SUCCESS: 'success',
@@ -21,110 +21,86 @@ const SERIES_KEYS = {
   AUTHORIZATION_CODE: 'authorizationCode',
 } as const
 
+const TOKEN_METRICS = [
+  { key: SERIES_KEYS.ACCESS_TOKEN, metricType: METRIC_TYPES.ACCESS_TOKEN },
+  { key: SERIES_KEYS.ID_TOKEN, metricType: METRIC_TYPES.ID_TOKEN },
+  { key: SERIES_KEYS.REFRESH_TOKEN, metricType: METRIC_TYPES.REFRESH_TOKEN },
+  { key: SERIES_KEYS.AUTHORIZATION_CODE, metricType: METRIC_TYPES.AUTHORIZATION_CODE },
+]
+
 const ACR_KEY_PREFIX = 'acr__'
 
-type UseAuthMetricsChartsArgs = {
-  range: MetricRange
+const EMPTY_VIEW: AuthMetricsView = {
+  authRows: [],
+  acrRows: [],
+  acrSeries: [],
+  tokenRows: [],
+  totals: { success: 0, failure: 0, attempts: 0, successRate: null, acrCount: 0 },
 }
 
-export const useAuthMetricsCharts = ({ range }: UseAuthMetricsChartsArgs) => {
-  const success = useAllMetricEntries({ range, metricType: METRIC_TYPES.AUTH_SUCCESS })
-  const failure = useAllMetricEntries({ range, metricType: METRIC_TYPES.AUTH_FAILURE })
-  const accessToken = useAllMetricEntries({ range, metricType: METRIC_TYPES.ACCESS_TOKEN })
-  const idToken = useAllMetricEntries({ range, metricType: METRIC_TYPES.ID_TOKEN })
-  const refreshToken = useAllMetricEntries({ range, metricType: METRIC_TYPES.REFRESH_TOKEN })
-  const authorizationCode = useAllMetricEntries({
-    range,
-    metricType: METRIC_TYPES.AUTHORIZATION_CODE,
-  })
-
-  const anchorMs = useMemo(() => toUtcWallClockMs(range.startDate), [range.startDate])
-  const endMs = useMemo(() => drawnEndMs(range.endDate), [range.endDate])
+const buildView = (range: MetricRange, points: LoadedMetrics['points']): AuthMetricsView => {
   const aggregationType = aggregationTypeForRange(range.startDate, range.endDate)
+  const anchorMs = toUtcWallClockMs(range.startDate)
+  const endMs = drawnEndMs(range.endDate)
+  const toRows = (series: NamedSeries[]) => buildChartRows(series, aggregationType, anchorMs, endMs)
 
-  const successTotals = useMemo(() => plainPoints(success.points), [success.points])
-  const failureTotals = useMemo(() => plainPoints(failure.points), [failure.points])
+  const success = plainPoints(points[METRIC_TYPES.AUTH_SUCCESS])
+  const failure = plainPoints(points[METRIC_TYPES.AUTH_FAILURE])
+  const successCount = sumCounts(success)
+  const failureCount = sumCounts(failure)
+  const attempts = successCount + failureCount
 
-  const authRows = useMemo(
-    () =>
-      buildChartRows(
-        [
-          { key: SERIES_KEYS.SUCCESS, points: successTotals },
-          { key: SERIES_KEYS.FAILURE, points: failureTotals },
-        ],
-        aggregationType,
-        anchorMs,
-        endMs,
-      ),
-    [successTotals, failureTotals, aggregationType, anchorMs, endMs],
-  )
+  const acrSeries = groupBySubType(points[METRIC_TYPES.AUTH_SUCCESS]).map((series) => ({
+    ...series,
+    key: `${ACR_KEY_PREFIX}${series.key}`,
+    label: series.key,
+  }))
 
-  const acrSeries = useMemo<NamedSeries[]>(
-    () =>
-      groupBySubType(success.points).map((series) => ({
-        ...series,
-        key: `${ACR_KEY_PREFIX}${series.key}`,
-        label: series.key,
+  return {
+    authRows: toRows([
+      { key: SERIES_KEYS.SUCCESS, points: success },
+      { key: SERIES_KEYS.FAILURE, points: failure },
+    ]),
+    acrRows: toRows(acrSeries),
+    acrSeries,
+    tokenRows: toRows(
+      TOKEN_METRICS.map(({ key, metricType }) => ({
+        key,
+        points: plainPoints(points[metricType]),
       })),
-    [success.points],
-  )
-
-  const acrRows = useMemo(
-    () => buildChartRows(acrSeries, aggregationType, anchorMs, endMs),
-    [acrSeries, aggregationType, anchorMs, endMs],
-  )
-
-  const tokenRows = useMemo(
-    () =>
-      buildChartRows(
-        [
-          { key: SERIES_KEYS.ACCESS_TOKEN, points: plainPoints(accessToken.points) },
-          { key: SERIES_KEYS.ID_TOKEN, points: plainPoints(idToken.points) },
-          { key: SERIES_KEYS.REFRESH_TOKEN, points: plainPoints(refreshToken.points) },
-          { key: SERIES_KEYS.AUTHORIZATION_CODE, points: plainPoints(authorizationCode.points) },
-        ],
-        aggregationType,
-        anchorMs,
-        endMs,
-      ),
-    [
-      anchorMs,
-      endMs,
-      accessToken.points,
-      idToken.points,
-      refreshToken.points,
-      authorizationCode.points,
-      aggregationType,
-    ],
-  )
-
-  const totals = useMemo(() => {
-    const successCount = sumCounts(successTotals)
-    const failureCount = sumCounts(failureTotals)
-    const attempts = successCount + failureCount
-
-    return {
+    ),
+    totals: {
       success: successCount,
       failure: failureCount,
       attempts,
       successRate: attempts > 0 ? (successCount / attempts) * 100 : null,
       acrCount: acrSeries.length,
-    }
-  }, [successTotals, failureTotals, acrSeries])
+    },
+  }
+}
 
-  const queries = [success, failure, accessToken, idToken, refreshToken, authorizationCode]
+const useLastLoaded = <T>(current: T | null): T | null => {
+  const [last, setLast] = useState(current)
+  if (current && current !== last) setLast(current)
+  return current ?? last
+}
+
+export const useAuthMetricsCharts = ({ range }: { range: MetricRange }) => {
+  const { isBusy, loaded } = useMetricSeries(range)
+
+  const shown = useLastLoaded(
+    useMemo(
+      () => (loaded ? { ...loaded, view: buildView(range, loaded.points) } : null),
+      [range, loaded],
+    ),
+  )
 
   return {
-    authRows,
-    acrRows,
-    acrSeries,
-    tokenRows,
-    totals,
-    isBusy: queries.some((query) => query.isLoading || query.isFetching),
-    isError: queries.every((query) => query.isError),
-    isPartial: queries.some((query) => query.isError) && !queries.every((query) => query.isError),
-    isTruncated: queries.some((query) => query.isTruncated),
-    refetch: () => queries.forEach((query) => void query.refetch()),
+    ...(shown?.view ?? EMPTY_VIEW),
+    isBusy,
+    isError: shown?.isError ?? false,
+    isPartial: shown?.isPartial ?? false,
+    isTruncated: shown?.isTruncated ?? false,
   }
 }
 

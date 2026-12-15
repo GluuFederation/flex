@@ -14,12 +14,10 @@ import {
   AXIS_KEYS,
   COUNT_KEY,
   HOURLY_MAX_SPAN_DAYS,
-  MAX_FLAT_AXIS_LABELS,
   PERIOD_LABEL_FORMATS,
   PERIOD_STEP_MS,
-  TILTED_TIME_AXIS,
-  TIME_AXIS,
 } from './constants'
+import { TILTED_LABEL, TIME_CHART_LAYOUTS } from './AuthMetricsChart.style'
 import type {
   AggregationType,
   JsonObject,
@@ -30,6 +28,7 @@ import type {
   MetricRawData,
   NamedSeries,
   PickedRange,
+  TimeChartLayout,
   TimeWindowUnit,
 } from './types'
 
@@ -62,8 +61,40 @@ const aggregationTypeForRange = (startDate: Date, endDate: Date): AggregationTyp
     ? AGGREGATION_TYPES.HOURLY
     : AGGREGATION_TYPES.DAILY
 
-const timeAxisProps = (pointCount: number) =>
-  pointCount > MAX_FLAT_AXIS_LABELS ? TILTED_TIME_AXIS : TIME_AXIS
+const tiltedLabelSpan = (label: string, fontSize: number): number =>
+  Math.ceil((label.length * TILTED_LABEL.CHAR_WIDTH + 1) * fontSize * Math.SQRT1_2)
+
+const timeChartLayout = (rows: readonly MetricChartRow[], isMobile: boolean): TimeChartLayout => {
+  const layout = isMobile ? TIME_CHART_LAYOUTS.MOBILE : TIME_CHART_LAYOUTS.DESKTOP
+  const { fontSize, yAxisWidth, dotScale } = layout
+  const label = String(rows[0]?.[AXIS_KEYS.LABEL] ?? '')
+  const isTilted = rows.length * label.length > layout.maxFlatChars
+  const labelSpan = tiltedLabelSpan(label, fontSize)
+
+  return {
+    margin: {
+      ...layout.margin,
+      left: isTilted ? Math.max(0, labelSpan - layout.minYAxisWidth) : 0,
+    },
+    fontSize,
+    yAxisWidth,
+    dotScale,
+    hasDots: rows.length <= layout.maxDots,
+    xAxis: {
+      interval: 'preserveStartEnd',
+      padding: { left: 0, right: layout.endSpace },
+      zIndex: 0,
+      ...(isTilted
+        ? {
+            angle: TILTED_LABEL.ANGLE,
+            textAnchor: 'end',
+            minTickGap: TILTED_LABEL.GAP,
+            height: labelSpan + TILTED_LABEL.TICK_SPACE,
+          }
+        : { minTickGap: layout.labelGap }),
+    },
+  }
+}
 
 const isRecord = (value: JsonValue | undefined): value is JsonObject =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -260,7 +291,7 @@ export {
   subTypePoints,
   sumCounts,
   toMetricPoints,
-  timeAxisProps,
+  timeChartLayout,
   toSeriesPoints,
   toUtcWallClockMs,
   wholeDayRange,

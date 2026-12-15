@@ -13,9 +13,12 @@ import { useChartTheme } from '@/hooks/useChartTheme'
 import { RECHARTS_INITIAL_DIMENSION, getFullscreenCanvasStyle } from 'Plugins/fido/shared/charts'
 import { buildCountAxis } from '../../SecurityMonitor/utils'
 import SecurityChartCard from '../../SecurityMonitor/components/SecurityChartCard'
-import { AXIS_KEYS, SPARSE_SERIES_MAX_POINTS } from '../constants'
-import { acrColorAt, timeAxisProps } from '../utils'
+import { AXIS_KEYS } from '../constants'
+import { DOT_RADIUS } from '../AuthMetricsChart.style'
+import { useTimeChartLayout } from '../hooks'
+import { acrColorAt } from '../utils'
 import { useSecurityStyles } from '../../SecurityMonitor/SecurityMonitorPage.style'
+import { useAuthMetricsStyles } from '../AuthMetricsPage.style'
 import type { MetricChartRow, NamedSeries } from '../types'
 
 const AREA_FILL_OPACITY = 0.35
@@ -29,6 +32,12 @@ const AcrBreakdownChart: React.FC<AcrBreakdownChartProps> = ({ rows, series }) =
   const { t } = useTranslation()
   const { themeColors, isDark, gridProps, axisTick, renderTooltip } = useChartTheme()
   const { classes } = useSecurityStyles({ isDark, themeColors })
+  const { classes: pageClasses } = useAuthMetricsStyles({ isDark, themeColors })
+  const layout = useTimeChartLayout(rows)
+  const tick = useMemo(
+    () => ({ ...axisTick, fontSize: layout.fontSize }),
+    [axisTick, layout.fontSize],
+  )
 
   const legend = useMemo(
     () =>
@@ -56,7 +65,7 @@ const AcrBreakdownChart: React.FC<AcrBreakdownChartProps> = ({ rows, series }) =
 
   const isEmpty = rows.length === 0 || series.length === 0
 
-  const dot = rows.length <= SPARSE_SERIES_MAX_POINTS && { r: 3 }
+  const dot = layout.hasDots && { r: DOT_RADIUS * layout.dotScale }
 
   return (
     <SecurityChartCard
@@ -71,17 +80,21 @@ const AcrBreakdownChart: React.FC<AcrBreakdownChartProps> = ({ rows, series }) =
           className={isFullscreen ? classes.chartFullscreenFrame : undefined}
           data-chart-frame={isFullscreen ? true : undefined}
         >
-          <div className={classes.chartCanvas} style={getFullscreenCanvasStyle(isFullscreen, zoom)}>
+          <div
+            className={pageClasses.chartCanvas}
+            style={getFullscreenCanvasStyle(isFullscreen, zoom)}
+          >
             <ResponsiveContainer
               width="100%"
               height="100%"
               initialDimension={RECHARTS_INITIAL_DIMENSION}
             >
-              <AreaChart data={rows} margin={{ top: 12, right: 16, bottom: 8, left: 0 }}>
+              <AreaChart data={rows} margin={layout.margin}>
                 <CartesianGrid {...gridProps} />
-                <XAxis dataKey={AXIS_KEYS.LABEL} tick={axisTick} {...timeAxisProps(rows.length)} />
+                <XAxis dataKey={AXIS_KEYS.LABEL} tick={tick} {...layout.xAxis} />
                 <YAxis
-                  tick={axisTick}
+                  width={layout.yAxisWidth}
+                  tick={tick}
                   allowDecimals={false}
                   domain={countAxis.domain}
                   ticks={countAxis.ticks}

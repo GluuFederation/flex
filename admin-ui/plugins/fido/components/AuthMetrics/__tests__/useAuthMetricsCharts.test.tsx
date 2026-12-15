@@ -1,0 +1,171 @@
+import React from 'react'
+import { act, renderHook } from '@testing-library/react'
+import { Provider } from 'react-redux'
+import { configureStore } from '@reduxjs/toolkit'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { GetMetricAggregationsParams, MetricAggregationPagedResult } from 'JansConfigApi'
+import { useAuthMetricsCharts } from 'Plugins/fido/components/AuthMetrics/hooks'
+import { METRIC_TYPES } from 'Plugins/fido/components/AuthMetrics/constants'
+import type { MetricRange } from 'Plugins/fido/components/AuthMetrics/types'
+
+const mockAggregations = jest.fn<
+  Promise<MetricAggregationPagedResult>,
+  [GetMetricAggregationsParams]
+>()
+
+jest.mock('JansConfigApi', () => ({
+  getMetricAggregations: (params: GetMetricAggregationsParams) => mockAggregations(params),
+  getMetricEntries: () => Promise.resolve({ totalEntriesCount: 0, entries: [] }),
+}))
+
+const WEEK: MetricRange = {
+  startDate: new Date(2026, 11, 9),
+  endDate: new Date(2026, 11, 15, 23, 59, 59),
+}
+
+const THREE_HOURS: MetricRange = {
+  startDate: new Date(2026, 11, 15, 9),
+  endDate: new Date(2026, 11, 15, 11, 59, 59),
+}
+
+const oneRow = (
+  startDate: string,
+  endDate: string,
+  count: number,
+): MetricAggregationPagedResult => ({
+  totalEntriesCount: 1,
+  entries: [{ startDate, endDate, data: { count } }],
+})
+
+const weekRow = () => oneRow('2026-12-10T00:00:00', '2026-12-10T23:59:59', 100)
+
+const hourRow = () => oneRow('2026-12-15T10:00:00', '2026-12-15T10:59:59', 5)
+
+const isWeek = ({ start_date }: GetMetricAggregationsParams) => start_date.startsWith('2026-12-09')
+
+const renderCharts = () => {
+  const store = configureStore({ reducer: { authReducer: () => ({ hasSession: true }) } })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const wrapper = ({ children }: { children: React.ReactNode }) => (
+    <Provider store={store}>
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    </Provider>
+  )
+  const renders = { count: 0 }
+  const view = renderHook(
+    ({ range }) => {
+      renders.count += 1
+      return useAuthMetricsCharts({ range })
+    },
+    { wrapper, initialProps: { range: WEEK } },
+  )
+
+  return { ...view, renders }
+}
+
+const holdHourRequests = () => {
+  const release = new Map<string, () => void>()
+
+  mockAggregations.mockImplementation((params) =>
+    isWeek(params)
+      ? Promise.resolve(weekRow())
+      : new Promise((resolve) => {
+          release.set(params.metricType ?? '', () => resolve(hourRow()))
+        }),
+  )
+
+  return release
+}
+
+const arrive = (open?: () => void) =>
+  act(async () => {
+    open?.()
+    await jest.advanceTimersByTimeAsync(50)
+  })
+
+describe('useAuthMetricsCharts', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date('2026-12-15T11:30:00Z') })
+    mockAggregations.mockReset()
+  })
+
+  afterEach(() => jest.useRealTimers())
+
+  it('keeps the old range on screen until every metric of the new range has arrived', async () => {
+    const release = holdHourRequests()
+    const { result, rerender } = renderCharts()
+    await arrive()
+    expect(result.current.totals.success).toBe(100)
+    const { authRows, acrRows, tokenRows, totals } = result.current
+
+    rerender({ range: THREE_HOURS })
+    await arrive()
+    expect(release.size).toBe(6)
+    expect(result.current).toMatchObject({ isBusy: true, authRows, acrRows, tokenRows, totals })
+
+    await arrive(release.get(METRIC_TYPES.AUTH_SUCCESS))
+    expect(result.current).toMatchObject({ isBusy: true, authRows, acrRows, tokenRows, totals })
+
+    await arrive(() => release.forEach((open) => open()))
+    expect(result.current.isBusy).toBe(false)
+
+    expect(result.current.authRows.map((row) => [row.__label, row.success, row.failure])).toEqual([
+      ['Dec-15 09:00', 0, 0],
+      ['Dec-15 10:00', 5, 5],
+      ['Dec-15 11:00', 0, 0],
+    ])
+    expect(result.current.totals).toMatchObject({ success: 5, failure: 5, attempts: 10 })
+  })
+
+  it('draws nothing on first load until every metric has arrived', async () => {
+    let open = () => {}
+    mockAggregations.mockImplementation(({ metricType }) =>
+      metricType === METRIC_TYPES.AUTH_SUCCESS
+        ? new Promise((resolve) => {
+            open = () => resolve(weekRow())
+          })
+        : Promise.resolve(weekRow()),
+    )
+    const { result } = renderCharts()
+    await arrive()
+
+    expect(result.current.authRows).toEqual([])
+    expect(result.current.tokenRows).toEqual([])
+
+    await arrive(open)
+    expect(result.current.authRows).toHaveLength(7)
+  })
+
+  it('reports a partial result when one metric fails and an error when all fail', async () => {
+    mockAggregations.mockImplementation((params) =>
+      isWeek(params) && params.metricType !== METRIC_TYPES.ID_TOKEN
+        ? Promise.resolve(weekRow())
+        : Promise.reject(new Error('unavailable')),
+    )
+    const { result, rerender } = renderCharts()
+
+    await arrive()
+    expect(result.current).toMatchObject({ isPartial: true, isError: false })
+    expect(result.current.totals.success).toBe(100)
+
+    rerender({ range: THREE_HOURS })
+    await arrive()
+    expect(result.current).toMatchObject({ isPartial: false, isError: true })
+  })
+
+  it('does not render again for each metric that arrives while others are still loading', async () => {
+    const release = holdHourRequests()
+    const { rerender, renders } = renderCharts()
+    await arrive()
+    rerender({ range: THREE_HOURS })
+    await arrive()
+    const [last, ...early] = [...release.values()]
+    renders.count = 0
+
+    for (const open of early) await arrive(open)
+    expect(renders.count).toBe(0)
+
+    await arrive(last)
+    expect(renders.count).toBeGreaterThan(0)
+  })
+})

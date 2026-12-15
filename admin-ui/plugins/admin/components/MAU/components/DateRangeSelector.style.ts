@@ -3,11 +3,15 @@ import { fontFamily, fontWeights, fontSizes, lineHeights, letterSpacing } from '
 import { BORDER_RADIUS, getSegmentedButtonStyle, SEGMENTED_CONTROL, SPACING } from '@/constants'
 import { SHARED_DROPDOWN_STYLES } from '@/components/GluuDropdown/sharedDropdownStyles'
 
-const PRESET_BUTTON_MIN_WIDTH = SEGMENTED_CONTROL.BUTTON_MIN_WIDTH
+const PRESET_GROUP_WIDTH = SEGMENTED_CONTROL.BUTTON_MIN_WIDTH * 3
+const DATE_GROUP_MIN_WIDTH = 440
+const DATE_PICKERS_MIN_WIDTH = 300
 const VIEW_BUTTON_MIN_WIDTH = 96
+const FILL_ROW = 999
 
 const PRESET_MENU_Z_INDEX = SHARED_DROPDOWN_STYLES.menuZIndex
 const PRESET_MENU_GAP = SHARED_DROPDOWN_STYLES.margin
+const PRESET_MENU_EDGE = 64
 
 export const VIEW_BUTTON_STYLE = {
   minWidth: VIEW_BUTTON_MIN_WIDTH,
@@ -18,11 +22,10 @@ export const VIEW_BUTTON_STYLE = {
   letterSpacing: letterSpacing.button,
 }
 
-export const getPresetButtonStyle = (isFirst: boolean, isLast: boolean) => {
-  const segmented = getSegmentedButtonStyle(isFirst, isLast)
-
-  return { minWidth: PRESET_BUTTON_MIN_WIDTH, ...segmented, marginLeft: 0 }
-}
+export const getPresetButtonStyle = (isFirst: boolean, isLast: boolean) => ({
+  ...getSegmentedButtonStyle(isFirst, isLast),
+  marginLeft: 0,
+})
 
 const useStyles = makeStyles()((theme) => ({
   container: {
@@ -46,8 +49,11 @@ const useStyles = makeStyles()((theme) => ({
     fontSize: fontSizes['2xl'],
     fontStyle: 'normal',
     fontWeight: fontWeights.medium,
-    lineHeight: lineHeights.tight,
+    lineHeight: lineHeights.relaxed,
     margin: 0,
+    [theme.breakpoints.up('md')]: {
+      lineHeight: lineHeights.tight,
+    },
   },
   controlsCol: {
     width: '100%',
@@ -56,50 +62,36 @@ const useStyles = makeStyles()((theme) => ({
     },
   },
   controls: {
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    flexWrap: 'wrap',
-    [theme.breakpoints.up('md')]: {
-      justifyContent: 'flex-end',
-    },
-  },
-  secondaryRow: {
     display: 'flex',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    flexWrap: 'wrap' as const,
-    gap: SPACING.CARD_BUTTON_GAP,
-    marginTop: SPACING.CARD_BUTTON_GAP,
-  },
-  presetColWrap: {
-    width: '100%',
-    [theme.breakpoints.up('md')]: {
-      width: 'auto',
-    },
+    columnGap: SPACING.CARD_BUTTON_GAP,
+    rowGap: SPACING.CARD_GAP,
   },
   presetGroup: {
     'display': 'flex',
-    'gap': 0,
-    'width': '100%',
+    'flex': `1 1 ${PRESET_GROUP_WIDTH}px`,
+    'minWidth': 0,
     '& > *': {
-      flex: 1,
+      flex: '1 1 0',
       minWidth: 0,
-    },
-    '& > * > button': {
-      width: '100%',
     },
     '& > * + *': {
       marginLeft: SEGMENTED_CONTROL.BORDER_OVERLAP,
     },
-    [theme.breakpoints.up('md')]: {
-      'width': 'auto',
-      '& > *': {
-        flex: 'none',
-        minWidth: PRESET_BUTTON_MIN_WIDTH,
-      },
-    },
+  },
+  dateGroup: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: SPACING.CARD_BUTTON_GAP,
+    flex: `${FILL_ROW} 1 ${DATE_GROUP_MIN_WIDTH}px`,
+    minWidth: 0,
   },
   presetSlot: {
-    position: 'relative',
+    'position': 'relative',
+    '&:first-of-type > div': { left: `max(50%, ${PRESET_MENU_EDGE}px)` },
+    '&:last-of-type > div': { left: `min(50%, calc(100% - ${PRESET_MENU_EDGE}px))` },
   },
   presetMenu: {
     position: 'absolute',
@@ -110,17 +102,11 @@ const useStyles = makeStyles()((theme) => ({
     marginTop: PRESET_MENU_GAP,
   },
   datePickerCol: {
-    flex: 1,
+    flex: `${FILL_ROW} 1 ${DATE_PICKERS_MIN_WIDTH}px`,
     minWidth: 0,
-    [theme.breakpoints.up('md')]: {
-      flex: 'none',
-    },
   },
   viewCol: {
-    marginLeft: 'auto',
-    [theme.breakpoints.up('md')]: {
-      marginLeft: 0,
-    },
+    flex: '1 0 auto',
   },
 }))
 

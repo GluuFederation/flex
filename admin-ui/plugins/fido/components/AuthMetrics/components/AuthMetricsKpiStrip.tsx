@@ -3,15 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { useChartTheme } from '@/hooks/useChartTheme'
 import { getSeriesColors } from '../utils'
 import { useAuthMetricsStyles } from '../AuthMetricsPage.style'
+import type { AuthMetricsTotals } from '../types'
 
 type AuthMetricsKpiStripProps = {
-  totals: {
-    attempts: number
-    success: number
-    failure: number
-    successRate: number | null
-    acrCount: number
-  }
+  totals: AuthMetricsTotals
 }
 
 const AuthMetricsKpiStrip: React.FC<AuthMetricsKpiStripProps> = ({ totals }) => {
