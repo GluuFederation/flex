@@ -1,7 +1,17 @@
+import type {
+  GetMetricAggregationsParams,
+  GetMetricEntriesParams,
+  MetricAggregationEntry,
+  MetricAggregationPagedResult,
+  MetricDataEntry,
+  MetricEntryPagedResult,
+} from 'JansConfigApi'
 import type { MetricRawData } from './JsonTypes'
-import type { GRANULARITIES } from '../constants'
+import type { AGGREGATION_TYPES, GRANULARITIES } from '../constants'
 
 type Granularity = (typeof GRANULARITIES)[keyof typeof GRANULARITIES]
+
+type AggregationType = (typeof AGGREGATION_TYPES)[keyof typeof AGGREGATION_TYPES]
 
 type MetricRange = {
   startDate: Date
@@ -32,7 +42,33 @@ type NamedSeries = {
 
 type MetricChartRow = Record<string, number | string>
 
+type EntriesFetcher = (
+  params: GetMetricEntriesParams,
+  signal?: AbortSignal,
+) => Promise<MetricEntryPagedResult>
+
+type AggregationsFetcher = (
+  params: GetMetricAggregationsParams,
+  signal?: AbortSignal,
+) => Promise<MetricAggregationPagedResult>
+
+type PagedWalk<Entry> = {
+  entries: Entry[]
+  totalCount: number
+  isTruncated: boolean
+}
+
+type MetricSeriesResult = {
+  aggregations: MetricAggregationEntry[]
+  entries: MetricDataEntry[]
+  totalCount: number
+  isTruncated: boolean
+}
+
 export type {
+  AggregationsFetcher,
+  AggregationType,
+  EntriesFetcher,
   Granularity,
   GranularityMenuProps,
   MetricChartRow,
@@ -40,7 +76,9 @@ export type {
   MetricPoint,
   MetricQueryOptions,
   MetricRange,
+  MetricSeriesResult,
   NamedSeries,
+  PagedWalk,
 }
 
 type GranularityMenuOption = {

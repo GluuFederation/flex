@@ -1,0 +1,186 @@
+import type {
+  GetMetricAggregationsParams,
+  GetMetricEntriesParams,
+  MetricAggregationEntry,
+  MetricAggregationPagedResult,
+  MetricDataEntry,
+  MetricEntryPagedResult,
+} from 'JansConfigApi'
+import { fetchMetricSeries } from 'Plugins/fido/components/AuthMetrics/hooks/useMetricSeries'
+import { AGGREGATION_TYPES } from 'Plugins/fido/components/AuthMetrics/constants'
+
+const BASE_PARAMS: GetMetricEntriesParams = {
+  metricType: 'user_authentication_success',
+  appType: 'jans_auth',
+  start_date: '2026-12-08T00:00:00',
+  end_date: '2026-12-15T23:59:59',
+}
+
+const dayRow = (day: number, count: number): MetricAggregationEntry => ({
+  startDate: `2026-12-${String(day).padStart(2, '0')}T00:00:00`,
+  endDate: `2026-12-${String(day).padStart(2, '0')}T23:59:59`,
+  data: { count },
+})
+
+const rawRow = (startDate: string, intervalCount: number): MetricDataEntry => ({
+  startDate,
+  data: { intervalCount, count: 9000 },
+})
+
+const aggregationsFetcher = (entries: MetricAggregationEntry[]) => {
+  const calls: GetMetricAggregationsParams[] = []
+
+  const fetcher = (params: GetMetricAggregationsParams): Promise<MetricAggregationPagedResult> => {
+    calls.push(params)
+    const start = params.startIndex ?? 0
+    const page = entries.slice(start, start + (params.limit ?? entries.length))
+    return Promise.resolve({
+      start,
+      totalEntriesCount: entries.length,
+      entriesCount: page.length,
+      entries: page,
+    })
+  }
+
+  return { fetcher, calls }
+}
+
+const entriesFetcher = (entries: MetricDataEntry[]) => {
+  const calls: GetMetricEntriesParams[] = []
+
+  const fetcher = (params: GetMetricEntriesParams): Promise<MetricEntryPagedResult> => {
+    calls.push(params)
+    const start = params.startIndex ?? 0
+    const page = entries.slice(start, start + (params.limit ?? entries.length))
+    return Promise.resolve({
+      start,
+      totalEntriesCount: entries.length,
+      entriesCount: page.length,
+      entries: page,
+    })
+  }
+
+  return { fetcher, calls }
+}
+
+describe('fetchMetricSeries', () => {
+  it('asks for aggregates of the requested period type, sorted by start date', async () => {
+    const aggregations = aggregationsFetcher([dayRow(8, 5)])
+    const entries = entriesFetcher([])
+
+    await fetchMetricSeries(BASE_PARAMS, AGGREGATION_TYPES.DAILY, {
+      aggregationsFetcher: aggregations.fetcher,
+      entriesFetcher: entries.fetcher,
+    })
+
+    expect(aggregations.calls[0]).toMatchObject({
+      aggregationType: 'DAILY',
+      metricType: 'user_authentication_success',
+      appType: 'jans_auth',
+      start_date: '2026-12-08T00:00:00',
+      end_date: '2026-12-15T23:59:59',
+      sortBy: 'jansStartDate',
+      sortOrder: 'ascending',
+    })
+  })
+
+  it('reads raw rows only for the time after the last aggregated period', async () => {
+    const aggregations = aggregationsFetcher([dayRow(8, 5), dayRow(9, 7), dayRow(14, 22)])
+    const entries = entriesFetcher([rawRow('2026-12-15T00:05:00', 1)])
+
+    const result = await fetchMetricSeries(BASE_PARAMS, AGGREGATION_TYPES.DAILY, {
+      aggregationsFetcher: aggregations.fetcher,
+      entriesFetcher: entries.fetcher,
+    })
+
+    expect(entries.calls).toHaveLength(1)
+    expect(entries.calls[0]).toMatchObject({
+      start_date: '2026-12-15T00:00:00',
+      end_date: '2026-12-15T23:59:59',
+    })
+    expect(result.aggregations).toHaveLength(3)
+    expect(result.entries).toHaveLength(1)
+  })
+
+  it('starts the raw read on the next period boundary when the server sends end dates with milliseconds', async () => {
+    const aggregations = aggregationsFetcher([
+      { ...dayRow(14, 22), endDate: '2026-12-14T23:59:59.999' },
+    ])
+    const entries = entriesFetcher([])
+
+    await fetchMetricSeries(BASE_PARAMS, AGGREGATION_TYPES.DAILY, {
+      aggregationsFetcher: aggregations.fetcher,
+      entriesFetcher: entries.fetcher,
+    })
+
+    expect(entries.calls[entries.calls.length - 1]).toMatchObject({
+      start_date: '2026-12-15T00:00:00',
+    })
+  })
+
+  it('reads raw rows for the whole range when nothing has been aggregated', async () => {
+    const aggregations = aggregationsFetcher([])
+    const entries = entriesFetcher([rawRow('2026-12-09T10:00:00', 3)])
+
+    const result = await fetchMetricSeries(BASE_PARAMS, AGGREGATION_TYPES.DAILY, {
+      aggregationsFetcher: aggregations.fetcher,
+      entriesFetcher: entries.fetcher,
+    })
+
+    expect(entries.calls).toHaveLength(1)
+    expect(entries.calls[0]).toMatchObject({
+      start_date: '2026-12-08T00:00:00',
+      end_date: '2026-12-15T23:59:59',
+    })
+    expect(result.aggregations).toEqual([])
+    expect(result.entries).toHaveLength(1)
+  })
+
+  it('reads raw rows for the time before the first aggregated period', async () => {
+    const aggregations = aggregationsFetcher([dayRow(11, 4), dayRow(12, 6)])
+    const entries = entriesFetcher([])
+
+    await fetchMetricSeries(BASE_PARAMS, AGGREGATION_TYPES.DAILY, {
+      aggregationsFetcher: aggregations.fetcher,
+      entriesFetcher: entries.fetcher,
+    })
+
+    expect(entries.calls).toHaveLength(2)
+    expect(entries.calls[0]).toMatchObject({
+      start_date: '2026-12-08T00:00:00',
+      end_date: '2026-12-10T23:59:59',
+    })
+    expect(entries.calls[1]).toMatchObject({
+      start_date: '2026-12-13T00:00:00',
+      end_date: '2026-12-15T23:59:59',
+    })
+  })
+
+  it('skips the raw read when the aggregates reach the end of the range', async () => {
+    const aggregations = aggregationsFetcher([dayRow(8, 5), dayRow(14, 22), dayRow(15, 9)])
+    const entries = entriesFetcher([])
+
+    await fetchMetricSeries(BASE_PARAMS, AGGREGATION_TYPES.DAILY, {
+      aggregationsFetcher: aggregations.fetcher,
+      entriesFetcher: entries.fetcher,
+    })
+
+    expect(entries.calls).toHaveLength(0)
+  })
+
+  it('reports truncation when either source runs short', async () => {
+    const shortAggregations = (): Promise<MetricAggregationPagedResult> =>
+      Promise.resolve({ totalEntriesCount: 500, entries: [dayRow(8, 5)] })
+    const entries = entriesFetcher([])
+
+    const result = await fetchMetricSeries(BASE_PARAMS, AGGREGATION_TYPES.DAILY, {
+      aggregationsFetcher: (params) =>
+        (params.startIndex ?? 0) === 0
+          ? shortAggregations()
+          : Promise.resolve({ totalEntriesCount: 500, entries: [] }),
+      entriesFetcher: entries.fetcher,
+    })
+
+    expect(result.isTruncated).toBe(true)
+  })
+})

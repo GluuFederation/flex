@@ -9,13 +9,16 @@ import type { ThemeConfig } from '@/context/theme/config'
 import { getSecurityPalette } from '../SecurityMonitor/utils'
 import type { MetricAggregationEntry, MetricDataEntry } from 'JansConfigApi'
 import {
+  AGGREGATION_TYPES,
   AXIS_KEYS,
   COUNT_KEY,
+  GRANULARITIES,
   GRANULARITY_LABEL_FORMATS,
   GRANULARITY_STEP_MS,
   GRANULARITY_TIERS,
 } from './constants'
 import type {
+  AggregationType,
   Granularity,
   JsonObject,
   JsonValue,
@@ -42,6 +45,11 @@ const granularitiesForRange = (startDate: Date, endDate: Date): readonly Granula
 
   return tier.granularities
 }
+
+const aggregationTypeForRange = (startDate: Date, endDate: Date): AggregationType =>
+  granularitiesForRange(startDate, endDate)[0] === GRANULARITIES.HOURLY
+    ? AGGREGATION_TYPES.HOURLY
+    : AGGREGATION_TYPES.DAILY
 
 const resolveGranularity = (
   granularity: Granularity,
@@ -115,6 +123,24 @@ const toMetricPoints = (
   (entries ?? [])
     .map((entry) => toMetricPoint(entry, labelFormat))
     .sort((a, b) => a.timestamp - b.timestamp)
+
+const toAggregationPoints = (
+  entries: readonly MetricAggregationEntry[] | undefined,
+  labelFormat: string,
+): MetricPoint[] =>
+  toMetricPoints(entries, labelFormat).map((point) => ({
+    ...point,
+    values: { ...point.values, [COUNT_KEY]: point.values.count ?? 0 },
+  }))
+
+const toSeriesPoints = (
+  aggregations: readonly MetricAggregationEntry[] | undefined,
+  entries: readonly MetricDataEntry[] | undefined,
+  labelFormat: string,
+): MetricPoint[] =>
+  [...toAggregationPoints(aggregations, labelFormat), ...toMetricPoints(entries, labelFormat)].sort(
+    (a, b) => a.timestamp - b.timestamp,
+  )
 
 const getSeriesColors = (themeColors: ThemeConfig) => {
   const { chart } = getSecurityPalette(themeColors)
@@ -202,6 +228,7 @@ const groupBySubType = (points: readonly MetricPoint[]): NamedSeries[] => {
 
 export {
   acrColorAt,
+  aggregationTypeForRange,
   buildChartRows,
   endOfDay,
   formatDateForApi,
@@ -217,4 +244,5 @@ export {
   subTypePoints,
   sumCounts,
   toMetricPoints,
+  toSeriesPoints,
 }

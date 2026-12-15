@@ -2,6 +2,7 @@ import type { JsonNode, MetricAggregationEntry, MetricDataEntry } from 'JansConf
 import { AXIS_KEYS } from 'Plugins/fido/components/AuthMetrics/constants'
 import { createDate } from '@/utils/dayjsUtils'
 import {
+  aggregationTypeForRange,
   buildChartRows,
   endOfDay,
   formatDateForApi,
@@ -15,6 +16,7 @@ import {
   subTypePoints,
   sumCounts,
   toMetricPoints,
+  toSeriesPoints,
 } from 'Plugins/fido/components/AuthMetrics/utils'
 
 const ANCHOR = Date.UTC(2026, 7, 20, 0, 0, 0)
@@ -384,5 +386,64 @@ describe('groupBySubType', () => {
       'basic',
       'simple_password_auth',
     ])
+  })
+})
+
+describe('aggregationTypeForRange', () => {
+  it('uses hourly periods for a window the hourly menu covers', () => {
+    expect(
+      aggregationTypeForRange(new Date(2026, 7, 20, 0, 0, 0), new Date(2026, 7, 20, 23, 59, 0)),
+    ).toBe('HOURLY')
+  })
+
+  it('uses daily periods once the window spans more than two days', () => {
+    expect(
+      aggregationTypeForRange(new Date(2026, 7, 14, 0, 0, 0), new Date(2026, 7, 20, 23, 59, 0)),
+    ).toBe('DAILY')
+  })
+
+  it('uses daily periods for a thirty day window', () => {
+    expect(
+      aggregationTypeForRange(new Date(2026, 6, 22, 0, 0, 0), new Date(2026, 7, 20, 23, 59, 0)),
+    ).toBe('DAILY')
+  })
+})
+
+describe('toSeriesPoints', () => {
+  const aggregate: MetricAggregationEntry = {
+    startDate: '2026-08-19T00:00:00',
+    endDate: '2026-08-19T23:59:59.999',
+    data: { kind: 'counter', count: 22 },
+  }
+
+  const raw: MetricDataEntry = {
+    startDate: '2026-08-20T06:00:00',
+    data: { count: 9000, intervalCount: 4 },
+  }
+
+  it('reads an aggregated period count as the interval count', () => {
+    const [point] = toSeriesPoints([aggregate], [], 'MMM-DD')
+
+    expect(sumCounts([point])).toBe(22)
+  })
+
+  it('keeps the interval count of a raw row, not its running total', () => {
+    const [point] = toSeriesPoints([], [raw], 'MMM-DD')
+
+    expect(sumCounts([point])).toBe(4)
+  })
+
+  it('merges aggregated periods and raw rows in time order', () => {
+    const points = toSeriesPoints([aggregate], [raw], 'MMM-DD')
+
+    expect(points.map((point) => point.timestamp)).toEqual([
+      Date.UTC(2026, 7, 19, 0, 0, 0),
+      Date.UTC(2026, 7, 20, 6, 0, 0),
+    ])
+    expect(sumCounts(points)).toBe(26)
+  })
+
+  it('returns nothing when both sources are missing', () => {
+    expect(toSeriesPoints(undefined, undefined, 'MMM-DD')).toEqual([])
   })
 })

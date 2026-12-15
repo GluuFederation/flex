@@ -24,6 +24,11 @@ export const METRIC_TYPES = {
 
 export const COUNT_KEY = 'intervalCount'
 
+export const AGGREGATION_TYPES = {
+  HOURLY: 'HOURLY',
+  DAILY: 'DAILY',
+} as const
+
 export const AUTH_SERVER_APP_TYPE = 'jans_auth'
 
 export const AXIS_KEYS = {

@@ -1,11 +1,14 @@
 import { useMemo } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useAppSelector } from '@/redux/hooks'
+import { createUtcDate, toApiDatetime, toApiEndDatetime } from '@/utils/dayjsUtils'
 import {
+  getMetricAggregations,
   getMetricEntries,
+  type GetMetricAggregationsParams,
   type GetMetricEntriesParams,
+  type MetricAggregationEntry,
   type MetricDataEntry,
-  type MetricEntryPagedResult,
 } from 'JansConfigApi'
 import {
   AUTH_METRICS_CACHE_CONFIG,
@@ -13,42 +16,38 @@ import {
   MAX_ENTRY_PAGES,
   PAGE_SIZE,
 } from '../constants'
-import { formatDateForApi, formatEndDateForApi, toMetricPoints } from '../utils'
+import {
+  aggregationTypeForRange,
+  formatDateForApi,
+  formatEndDateForApi,
+  toSeriesPoints,
+} from '../utils'
 import { AUTH_SERVER_APP_TYPE } from '../constants'
-import type { MetricPoint, MetricQueryOptions, MetricRange } from '../types'
+import type {
+  AggregationsFetcher,
+  AggregationType,
+  EntriesFetcher,
+  MetricPoint,
+  MetricQueryOptions,
+  MetricRange,
+  MetricSeriesResult,
+  PagedWalk,
+} from '../types'
 
-type EntriesFetcher = (
-  params: GetMetricEntriesParams,
-  signal?: AbortSignal,
-) => Promise<MetricEntryPagedResult>
-
-type AllEntriesResult = {
-  entries: MetricDataEntry[]
-  totalCount: number
-  isTruncated: boolean
-}
-
-const defaultFetcher: EntriesFetcher = (params, signal) =>
+const defaultEntriesFetcher: EntriesFetcher = (params, signal) =>
   getMetricEntries(params, undefined, signal)
 
-const fetchAllMetricEntries = async (
-  baseParams: GetMetricEntriesParams,
-  { fetcher = defaultFetcher, signal }: { fetcher?: EntriesFetcher; signal?: AbortSignal } = {},
-): Promise<AllEntriesResult> => {
-  const collected: MetricDataEntry[] = []
+const defaultAggregationsFetcher: AggregationsFetcher = (params, signal) =>
+  getMetricAggregations(params, undefined, signal)
+
+const walkPages = async <Entry>(
+  fetchPage: (startIndex: number) => Promise<{ entries?: Entry[]; totalEntriesCount?: number }>,
+): Promise<PagedWalk<Entry>> => {
+  const collected: Entry[] = []
   let totalCount = 0
 
   for (let page = 0; page < MAX_ENTRY_PAGES; page += 1) {
-    const result = await fetcher(
-      {
-        ...baseParams,
-        startIndex: collected.length,
-        limit: PAGE_SIZE.SERIES,
-        sortBy: 'jansStartDate',
-        sortOrder: 'ascending',
-      },
-      signal,
-    )
+    const result = await fetchPage(collected.length)
 
     const batch = result?.entries ?? []
     collected.push(...batch)
@@ -58,6 +57,111 @@ const fetchAllMetricEntries = async (
   }
 
   return { entries: collected, totalCount, isTruncated: collected.length < totalCount }
+}
+
+const fetchAllMetricEntries = (
+  baseParams: GetMetricEntriesParams,
+  {
+    fetcher = defaultEntriesFetcher,
+    signal,
+  }: { fetcher?: EntriesFetcher; signal?: AbortSignal } = {},
+): Promise<PagedWalk<MetricDataEntry>> =>
+  walkPages((startIndex) =>
+    fetcher(
+      {
+        ...baseParams,
+        startIndex,
+        limit: PAGE_SIZE.SERIES,
+        sortBy: 'jansStartDate',
+        sortOrder: 'ascending',
+      },
+      signal,
+    ),
+  )
+
+const fetchAllMetricAggregations = (
+  baseParams: GetMetricAggregationsParams,
+  {
+    fetcher = defaultAggregationsFetcher,
+    signal,
+  }: { fetcher?: AggregationsFetcher; signal?: AbortSignal } = {},
+): Promise<PagedWalk<MetricAggregationEntry>> =>
+  walkPages((startIndex) =>
+    fetcher(
+      {
+        ...baseParams,
+        startIndex,
+        limit: PAGE_SIZE.SERIES,
+        sortBy: 'jansStartDate',
+        sortOrder: 'ascending',
+      },
+      signal,
+    ),
+  )
+
+const fetchMetricSeries = async (
+  baseParams: GetMetricEntriesParams,
+  aggregationType: AggregationType,
+  {
+    entriesFetcher,
+    aggregationsFetcher,
+    signal,
+  }: {
+    entriesFetcher?: EntriesFetcher
+    aggregationsFetcher?: AggregationsFetcher
+    signal?: AbortSignal
+  } = {},
+): Promise<MetricSeriesResult> => {
+  const aggregated = await fetchAllMetricAggregations(
+    { ...baseParams, aggregationType },
+    { fetcher: aggregationsFetcher, signal },
+  )
+
+  const rangeStartMs = createUtcDate(baseParams.start_date).valueOf()
+  const rangeEndMs = createUtcDate(baseParams.end_date).valueOf()
+  const segments: Pick<GetMetricEntriesParams, 'start_date' | 'end_date'>[] = []
+
+  if (aggregated.entries.length === 0) {
+    segments.push({ start_date: baseParams.start_date, end_date: baseParams.end_date })
+  } else {
+    const firstStartMs = aggregated.entries.reduce(
+      (earliest, entry) => Math.min(earliest, createUtcDate(entry.startDate).valueOf()),
+      Number.POSITIVE_INFINITY,
+    )
+    const lastEndMs = aggregated.entries.reduce(
+      (latest, entry) => Math.max(latest, createUtcDate(entry.endDate).valueOf()),
+      Number.NEGATIVE_INFINITY,
+    )
+
+    if (firstStartMs > rangeStartMs) {
+      segments.push({
+        start_date: baseParams.start_date,
+        end_date: toApiEndDatetime(createUtcDate(firstStartMs - 1)),
+      })
+    }
+
+    const nextStartMs = Math.floor(lastEndMs / 1000) * 1000 + 1000
+
+    if (nextStartMs <= rangeEndMs) {
+      segments.push({
+        start_date: toApiDatetime(createUtcDate(nextStartMs)),
+        end_date: baseParams.end_date,
+      })
+    }
+  }
+
+  const walks = await Promise.all(
+    segments.map((segment) =>
+      fetchAllMetricEntries({ ...baseParams, ...segment }, { fetcher: entriesFetcher, signal }),
+    ),
+  )
+
+  return {
+    aggregations: aggregated.entries,
+    entries: walks.flatMap((walk) => walk.entries),
+    totalCount: walks.reduce((total, walk) => total + walk.totalCount, aggregated.totalCount),
+    isTruncated: aggregated.isTruncated || walks.some((walk) => walk.isTruncated),
+  }
 }
 
 const useIsEnabled = (range: MetricRange, options?: MetricQueryOptions) => {
@@ -94,15 +198,20 @@ const useAllMetricEntries = (
     [metricType, range.startDate, range.endDate, appType, subType],
   )
 
+  const aggregationType = useMemo(
+    () => aggregationTypeForRange(range.startDate, range.endDate),
+    [range.startDate, range.endDate],
+  )
+
   const query = useQuery({
-    queryKey: ['metric-entries-all', params],
-    queryFn: ({ signal }) => fetchAllMetricEntries(params, { signal }),
+    queryKey: ['metric-series', params, aggregationType],
+    queryFn: ({ signal }) => fetchMetricSeries(params, aggregationType, { signal }),
     enabled: isEnabled,
     ...sharedQueryConfig,
   })
 
   const points: MetricPoint[] = useMemo(
-    () => toMetricPoints(query.data?.entries, POINT_LABEL_FORMAT),
+    () => toSeriesPoints(query.data?.aggregations, query.data?.entries, POINT_LABEL_FORMAT),
     [query.data],
   )
 
@@ -114,4 +223,4 @@ const useAllMetricEntries = (
   }
 }
 
-export { fetchAllMetricEntries, useAllMetricEntries }
+export { fetchAllMetricEntries, fetchMetricSeries, useAllMetricEntries }
