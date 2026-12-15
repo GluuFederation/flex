@@ -257,7 +257,7 @@ export const useChartShellStyles = makeStyles<ChartStylesParams>()((
       'cursor': 'pointer',
       'borderRadius': BORDER_RADIUS.SMALL,
       'fontFamily': fontFamily,
-      'fontSize': fontSizes.xs,
+      'fontSize': fontSizes.pill,
       'fontWeight': fontWeights.semiBold,
       'color': themeColors.fontColor,
       '&:hover': {

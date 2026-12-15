@@ -27,6 +27,20 @@ const rawRow = (startDate: string, intervalCount: number): MetricDataEntry => ({
   data: { intervalCount, count: 9000 },
 })
 
+const spanRow = (startDate: string, endDate: string, intervalCount: number): MetricDataEntry => ({
+  startDate,
+  endDate,
+  data: { intervalCount, count: 9000 },
+})
+
+const rowsInside = (rows: MetricDataEntry[]) => (params: GetMetricEntriesParams) => {
+  const entries = rows.filter(
+    (row) =>
+      (row.startDate ?? '') >= params.start_date && (row.endDate ?? '') <= `${params.end_date}.999`,
+  )
+  return Promise.resolve({ totalEntriesCount: entries.length, entries })
+}
+
 const aggregationsFetcher = (entries: MetricAggregationEntry[]) => {
   const calls: GetMetricAggregationsParams[] = []
 
@@ -84,7 +98,7 @@ describe('fetchMetricSeries', () => {
     })
   })
 
-  it('reads raw rows only for the time after the last aggregated period', async () => {
+  it('reads raw rows from an hour before the last aggregated period ends', async () => {
     const aggregations = aggregationsFetcher([dayRow(8, 5), dayRow(9, 7), dayRow(14, 22)])
     const entries = entriesFetcher([rawRow('2026-12-15T00:05:00', 1)])
 
@@ -95,27 +109,25 @@ describe('fetchMetricSeries', () => {
 
     expect(entries.calls).toHaveLength(1)
     expect(entries.calls[0]).toMatchObject({
-      start_date: '2026-12-15T00:00:00',
+      start_date: '2026-12-14T23:00:00',
       end_date: '2026-12-15T23:59:59',
     })
     expect(result.aggregations).toHaveLength(3)
     expect(result.entries).toHaveLength(1)
   })
 
-  it('starts the raw read on the next period boundary when the server sends end dates with milliseconds', async () => {
-    const aggregations = aggregationsFetcher([
-      { ...dayRow(14, 22), endDate: '2026-12-14T23:59:59.999' },
-    ])
-    const entries = entriesFetcher([])
-
-    await fetchMetricSeries(BASE_PARAMS, AGGREGATION_TYPES.DAILY, {
-      aggregationsFetcher: aggregations.fetcher,
-      entriesFetcher: entries.fetcher,
+  it('does not count a raw row again when the last aggregated period already holds it', async () => {
+    const result = await fetchMetricSeries(BASE_PARAMS, AGGREGATION_TYPES.DAILY, {
+      aggregationsFetcher: aggregationsFetcher([
+        { ...dayRow(14, 22), endDate: '2026-12-14T23:59:59.999' },
+      ]).fetcher,
+      entriesFetcher: rowsInside([
+        spanRow('2026-12-14T23:54:59.998', '2026-12-14T23:59:59.998', 4),
+        spanRow('2026-12-14T23:55:00.000', '2026-12-15T00:00:00.000', 3),
+      ]),
     })
 
-    expect(entries.calls[entries.calls.length - 1]).toMatchObject({
-      start_date: '2026-12-15T00:00:00',
-    })
+    expect(result.entries.map((row) => row.startDate)).toEqual(['2026-12-14T23:55:00.000'])
   })
 
   it('reads raw rows for the whole range when nothing has been aggregated', async () => {
@@ -129,7 +141,7 @@ describe('fetchMetricSeries', () => {
 
     expect(entries.calls).toHaveLength(1)
     expect(entries.calls[0]).toMatchObject({
-      start_date: '2026-12-08T00:00:00',
+      start_date: '2026-12-07T23:00:00',
       end_date: '2026-12-15T23:59:59',
     })
     expect(result.aggregations).toEqual([])
@@ -147,11 +159,11 @@ describe('fetchMetricSeries', () => {
 
     expect(entries.calls).toHaveLength(2)
     expect(entries.calls[0]).toMatchObject({
-      start_date: '2026-12-08T00:00:00',
+      start_date: '2026-12-07T23:00:00',
       end_date: '2026-12-10T23:59:59',
     })
     expect(entries.calls[1]).toMatchObject({
-      start_date: '2026-12-13T00:00:00',
+      start_date: '2026-12-12T23:00:00',
       end_date: '2026-12-15T23:59:59',
     })
   })
@@ -182,5 +194,33 @@ describe('fetchMetricSeries', () => {
     })
 
     expect(result.isTruncated).toBe(true)
+  })
+
+  it('keeps a raw row that starts before the last aggregated period ends and finishes after it', async () => {
+    const result = await fetchMetricSeries(BASE_PARAMS, AGGREGATION_TYPES.DAILY, {
+      aggregationsFetcher: aggregationsFetcher([dayRow(8, 5), dayRow(14, 22)]).fetcher,
+      entriesFetcher: rowsInside([
+        spanRow('2026-12-14T23:51:58.989', '2026-12-14T23:56:58.988', 4),
+        spanRow('2026-12-14T23:56:58.989', '2026-12-15T00:01:58.994', 2),
+        spanRow('2026-12-15T00:01:58.995', '2026-12-15T00:06:58.994', 3),
+      ]),
+    })
+
+    expect(result.entries.map((row) => row.startDate)).toEqual([
+      '2026-12-14T23:56:58.989',
+      '2026-12-15T00:01:58.995',
+    ])
+  })
+
+  it('keeps a raw row that finishes just after the range starts', async () => {
+    const result = await fetchMetricSeries(BASE_PARAMS, AGGREGATION_TYPES.DAILY, {
+      aggregationsFetcher: aggregationsFetcher([]).fetcher,
+      entriesFetcher: rowsInside([
+        spanRow('2026-12-07T23:51:58.989', '2026-12-07T23:56:58.988', 4),
+        spanRow('2026-12-07T23:56:58.989', '2026-12-08T00:01:58.994', 2),
+      ]),
+    })
+
+    expect(result.entries.map((row) => row.startDate)).toEqual(['2026-12-07T23:56:58.989'])
   })
 })

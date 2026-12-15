@@ -7,7 +7,7 @@ import {
 
 const OPTION_PADDING = '12px 16px'
 
-export const useGranularityMenuStyles = makeStyles<{ isDark: boolean }>()((_theme, { isDark }) => {
+export const useTimeWindowMenuStyles = makeStyles<{ isDark: boolean }>()((_theme, { isDark }) => {
   const dropdownBg = isDark ? customColors.darkDropdownBg : customColors.white
 
   return {

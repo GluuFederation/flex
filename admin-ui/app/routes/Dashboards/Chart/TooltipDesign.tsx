@@ -13,6 +13,7 @@ const TooltipDesignComponent: React.FC<TooltipDesignProps> = ({
   textColor = customColors.primaryDark,
   isDark = false,
   formatter,
+  title,
 }) => {
   const { t } = useTranslation()
 
@@ -45,6 +46,13 @@ const TooltipDesignComponent: React.FC<TooltipDesignProps> = ({
         boxShadow: `0px 4px 16px 0px ${shadowColor}`,
       }}
     >
+      {title ? (
+        <div className={`${classes.item} ${classes.itemSpaced}`}>
+          <GluuText variant="span" className={classes.itemLabel}>
+            {title}
+          </GluuText>
+        </div>
+      ) : null}
       {payload.map((item, idx) => {
         const dataKey = String(item.dataKey ?? '')
         const label = labelMap[dataKey] || (item.payload?.name ?? item.name) || dataKey

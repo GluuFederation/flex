@@ -2,9 +2,10 @@ import React from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import AuthMetricsPage from 'Plugins/fido/components/AuthMetrics/AuthMetricsPage'
-import type { Granularity, MetricRange } from 'Plugins/fido/components/AuthMetrics/types'
+import { formatDateForApi, formatEndDateForApi } from 'Plugins/fido/components/AuthMetrics/utils'
+import type { MetricRange } from 'Plugins/fido/components/AuthMetrics/types'
 
-type ChartsArgs = { range: MetricRange; granularity: Granularity }
+type ChartsArgs = { range: MetricRange }
 
 const mockUseAuthMetricsCharts = jest.fn()
 
@@ -29,49 +30,85 @@ const chartsResult = {
   isTruncated: false,
 }
 
-const lastArgs = () => {
+const shownRange = () => {
   const { calls } = mockUseAuthMetricsCharts.mock
-  return calls[calls.length - 1][0]
+  const { range } = calls[calls.length - 1][0]
+  return [formatDateForApi(range.startDate), formatEndDateForApi(range.endDate)]
 }
 
 const renderPage = () => render(<AuthMetricsPage />, { wrapper: AppTestWrapper })
 
+const clickPreset = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+const pickWindow = (name: string) => fireEvent.click(screen.getByRole('option', { name }))
+
+const clickView = () => fireEvent.click(screen.getByRole('button', { name: 'View' }))
+
+const LAST_SEVEN_DAYS = ['2026-12-09T00:00:00', '2026-12-15T23:59:59']
+
 describe('AuthMetricsPage', () => {
   beforeEach(() => {
+    jest.useFakeTimers({ now: new Date('2026-12-15T09:17:40Z') })
     mockUseAuthMetricsCharts.mockReset()
     mockUseAuthMetricsCharts.mockReturnValue(chartsResult)
   })
 
-  it('keeps the shown granularity until View is clicked', () => {
+  afterEach(() => jest.useRealTimers())
+
+  it('opens on the last seven days', () => {
     renderPage()
-    const initial = lastArgs()
 
-    fireEvent.click(screen.getByRole('button', { name: '7 Days' }))
-    fireEvent.click(screen.getByRole('option', { name: '3 Days' }))
-
-    expect(lastArgs().granularity).toBe(initial.granularity)
-    expect(lastArgs().range).toEqual(initial.range)
+    expect(shownRange()).toEqual(LAST_SEVEN_DAYS)
   })
 
-  it('applies the picked granularity when View is clicked', () => {
+  it.each([
+    ['24 Hours', ['3 Hours', '6 Hours', '12 Hours', '18 Hours', '24 Hours']],
+    ['7 Days', ['2 Days', '3 Days', '5 Days', '7 Days']],
+    ['30 Days', ['7 Days', '10 Days', '15 Days', '21 Days', '30 Days']],
+  ])('lists how far back %s can go, with the full length selected', (preset, expected) => {
     renderPage()
+    clickPreset(preset)
 
-    fireEvent.click(screen.getByRole('button', { name: '7 Days' }))
-    fireEvent.click(screen.getByRole('option', { name: '3 Days' }))
-    fireEvent.click(screen.getByRole('button', { name: 'View' }))
-
-    expect(lastArgs().granularity).toBe('DAYS_3')
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(expected)
+    expect(screen.getByRole('option', { selected: true })).toHaveTextContent(preset)
   })
 
-  it('applies the picked range and granularity together when View is clicked', () => {
+  it('keeps the shown range until View is clicked', () => {
     renderPage()
-    const initial = lastArgs()
+    clickPreset('7 Days')
+    pickWindow('5 Days')
 
-    fireEvent.click(screen.getByRole('button', { name: '24 Hours' }))
-    fireEvent.click(screen.getByRole('option', { name: 'Hourly' }))
-    fireEvent.click(screen.getByRole('button', { name: 'View' }))
+    expect(shownRange()).toEqual(LAST_SEVEN_DAYS)
+  })
 
-    expect(lastArgs().granularity).toBe('HOURLY')
-    expect(lastArgs().range.startDate.getTime()).toBeGreaterThan(initial.range.startDate.getTime())
+  it.each([
+    ['7 Days', '5 Days', '2026-12-11T00:00:00', '2026-12-15T23:59:59'],
+    ['30 Days', '21 Days', '2026-11-25T00:00:00', '2026-12-15T23:59:59'],
+    ['24 Hours', '6 Hours', '2026-12-15T04:00:00', '2026-12-15T09:59:59'],
+  ])('shows %s cut to %s when View is clicked', (preset, option, start, end) => {
+    renderPage()
+    clickPreset(preset)
+    pickWindow(option)
+    clickView()
+
+    expect(shownRange()).toEqual([start, end])
+  })
+
+  it('shows the full preset when no shorter option is picked', () => {
+    renderPage()
+    clickPreset('24 Hours')
+    clickView()
+
+    expect(shownRange()).toEqual(['2026-12-14T10:00:00', '2026-12-15T09:59:59'])
+  })
+
+  it('counts back from the moment View is clicked', () => {
+    renderPage()
+    clickPreset('24 Hours')
+    pickWindow('3 Hours')
+    jest.setSystemTime(new Date('2026-12-15T11:30:00Z'))
+    clickView()
+
+    expect(shownRange()).toEqual(['2026-12-15T09:00:00', '2026-12-15T11:59:59'])
   })
 })

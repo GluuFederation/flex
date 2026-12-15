@@ -15,9 +15,11 @@ import {
   POINT_LABEL_FORMAT,
   MAX_ENTRY_PAGES,
   PAGE_SIZE,
+  RAW_LOOKBACK_MS,
 } from '../constants'
 import {
   aggregationTypeForRange,
+  finishTime,
   formatDateForApi,
   formatEndDateForApi,
   toSeriesPoints,
@@ -119,10 +121,10 @@ const fetchMetricSeries = async (
 
   const rangeStartMs = createUtcDate(baseParams.start_date).valueOf()
   const rangeEndMs = createUtcDate(baseParams.end_date).valueOf()
-  const segments: Pick<GetMetricEntriesParams, 'start_date' | 'end_date'>[] = []
+  const segments: { fromMs: number; end_date: string }[] = []
 
   if (aggregated.entries.length === 0) {
-    segments.push({ start_date: baseParams.start_date, end_date: baseParams.end_date })
+    segments.push({ fromMs: rangeStartMs, end_date: baseParams.end_date })
   } else {
     const firstStartMs = aggregated.entries.reduce(
       (earliest, entry) => Math.min(earliest, createUtcDate(entry.startDate).valueOf()),
@@ -135,7 +137,7 @@ const fetchMetricSeries = async (
 
     if (firstStartMs > rangeStartMs) {
       segments.push({
-        start_date: baseParams.start_date,
+        fromMs: rangeStartMs,
         end_date: toApiEndDatetime(createUtcDate(firstStartMs - 1)),
       })
     }
@@ -143,17 +145,28 @@ const fetchMetricSeries = async (
     const nextStartMs = Math.floor(lastEndMs / 1000) * 1000 + 1000
 
     if (nextStartMs <= rangeEndMs) {
-      segments.push({
-        start_date: toApiDatetime(createUtcDate(nextStartMs)),
-        end_date: baseParams.end_date,
-      })
+      segments.push({ fromMs: nextStartMs, end_date: baseParams.end_date })
     }
   }
 
   const walks = await Promise.all(
-    segments.map((segment) =>
-      fetchAllMetricEntries({ ...baseParams, ...segment }, { fetcher: entriesFetcher, signal }),
-    ),
+    segments.map(async ({ fromMs, end_date }) => {
+      const walk = await fetchAllMetricEntries(
+        {
+          ...baseParams,
+          start_date: toApiDatetime(createUtcDate(fromMs - RAW_LOOKBACK_MS)),
+          end_date,
+        },
+        { fetcher: entriesFetcher, signal },
+      )
+
+      return {
+        ...walk,
+        entries: walk.entries.filter(
+          (entry) => createUtcDate(finishTime(entry)).valueOf() >= fromMs,
+        ),
+      }
+    }),
   )
 
   return {

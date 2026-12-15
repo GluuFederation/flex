@@ -3,10 +3,10 @@ import Box from '@mui/material/Box'
 import ClickAwayListener from '@mui/material/ClickAwayListener'
 import ArrowIcon from '@/components/SVG/Arrow'
 import { useSecurityTheme } from '../../SecurityMonitor/hooks'
-import { useGranularityMenuStyles } from './GranularityMenu.style'
-import type { Granularity, GranularityMenuProps } from '../types'
+import { useTimeWindowMenuStyles } from './TimeWindowMenu.style'
+import type { TimeWindowMenuProps } from '../types'
 
-const GranularityMenu: React.FC<GranularityMenuProps> = ({
+const TimeWindowMenu: React.FC<TimeWindowMenuProps> = ({
   options,
   value,
   onSelect,
@@ -14,7 +14,7 @@ const GranularityMenu: React.FC<GranularityMenuProps> = ({
   ariaLabel,
 }) => {
   const { isDark } = useSecurityTheme()
-  const { classes, cx } = useGranularityMenuStyles({ isDark })
+  const { classes, cx } = useTimeWindowMenuStyles({ isDark })
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -26,7 +26,7 @@ const GranularityMenu: React.FC<GranularityMenuProps> = ({
   }, [onDismiss])
 
   const handleSelect = useCallback(
-    (next: Granularity) => {
+    (next: number) => {
       onSelect(next)
       onDismiss()
     },
@@ -67,4 +67,4 @@ const GranularityMenu: React.FC<GranularityMenuProps> = ({
   )
 }
 
-export default React.memo(GranularityMenu)
+export default React.memo(TimeWindowMenu)

@@ -1,4 +1,5 @@
 import {
+  DATE_FORMATS,
   createDate,
   createUtcDate,
   toApiDatetime,
@@ -12,14 +13,15 @@ import {
   AGGREGATION_TYPES,
   AXIS_KEYS,
   COUNT_KEY,
-  GRANULARITIES,
-  GRANULARITY_LABEL_FORMATS,
-  GRANULARITY_STEP_MS,
-  GRANULARITY_TIERS,
+  HOURLY_MAX_SPAN_DAYS,
+  MAX_FLAT_AXIS_LABELS,
+  PERIOD_LABEL_FORMATS,
+  PERIOD_STEP_MS,
+  TILTED_TIME_AXIS,
+  TIME_AXIS,
 } from './constants'
 import type {
   AggregationType,
-  Granularity,
   JsonObject,
   JsonValue,
   MetricChartRow,
@@ -27,34 +29,41 @@ import type {
   MetricPoint,
   MetricRawData,
   NamedSeries,
+  PickedRange,
+  TimeWindowUnit,
 } from './types'
 
 const formatDateForApi = (date: Date): string => toApiDatetime(createDate(date))
 
 const formatEndDateForApi = (date: Date): string => toApiEndDatetime(createDate(date))
 
-const startOfDay = (date: Dayjs): Dayjs => date.startOf('day')
+const toUtcWallClockMs = (date: Date): number => createUtcDate(formatDateForApi(date)).valueOf()
 
-const endOfDay = (date: Dayjs): Dayjs => date.endOf('day')
+const drawnEndMs = (endDate: Date): number => Math.min(toUtcWallClockMs(endDate), Date.now())
 
-const granularitiesForRange = (startDate: Date, endDate: Date): readonly Granularity[] => {
-  const spanDays = Math.ceil(createDate(endDate).diff(createDate(startDate), 'day', true))
-  const tier =
-    GRANULARITY_TIERS.find((candidate) => spanDays <= candidate.maxSpanDays) ??
-    GRANULARITY_TIERS[GRANULARITY_TIERS.length - 1]
+const toWallClock = (utcDate: Dayjs): Dayjs => createDate(utcDate.format(DATE_FORMATS.API_DATETIME))
 
-  return tier.granularities
+const rangeForWindow = (unit: TimeWindowUnit, amount: number): PickedRange => {
+  const now = createUtcDate()
+
+  return {
+    startDate: toWallClock(now.subtract(amount - 1, unit).startOf(unit)),
+    endDate: toWallClock(now.endOf(unit)),
+  }
 }
 
+const wholeDayRange = (startDate: Dayjs, endDate: Dayjs): PickedRange => ({
+  startDate: startDate.startOf('day'),
+  endDate: endDate.endOf('day'),
+})
+
 const aggregationTypeForRange = (startDate: Date, endDate: Date): AggregationType =>
-  granularitiesForRange(startDate, endDate)[0] === GRANULARITIES.HOURLY
+  Math.ceil(createDate(endDate).diff(createDate(startDate), 'day', true)) <= HOURLY_MAX_SPAN_DAYS
     ? AGGREGATION_TYPES.HOURLY
     : AGGREGATION_TYPES.DAILY
 
-const resolveGranularity = (
-  granularity: Granularity,
-  allowed: readonly Granularity[],
-): Granularity => (allowed.includes(granularity) ? granularity : allowed[0])
+const timeAxisProps = (pointCount: number) =>
+  pointCount > MAX_FLAT_AXIS_LABELS ? TILTED_TIME_AXIS : TIME_AXIS
 
 const isRecord = (value: JsonValue | undefined): value is JsonObject =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -102,12 +111,13 @@ const toTimestamp = (value?: string): number => {
 const toMetricPoint = (
   entry: MetricAggregationEntry | MetricDataEntry,
   labelFormat: string,
+  time: string | undefined,
 ): MetricPoint => {
-  const timestamp = toTimestamp(entry.startDate)
+  const timestamp = toTimestamp(time)
 
   return {
     timestamp,
-    label: timestamp ? createUtcDate(entry.startDate).format(labelFormat) : '',
+    label: timestamp ? createUtcDate(time).format(labelFormat) : '',
     appType: entry.applicationType,
     metricType: entry.metricType,
     subType: entry.metricSubType,
@@ -121,8 +131,16 @@ const toMetricPoints = (
   labelFormat: string,
 ): MetricPoint[] =>
   (entries ?? [])
-    .map((entry) => toMetricPoint(entry, labelFormat))
+    .map((entry) => toMetricPoint(entry, labelFormat, entry.startDate))
     .sort((a, b) => a.timestamp - b.timestamp)
+
+const finishTime = (entry: MetricDataEntry): string | undefined => entry.endDate ?? entry.startDate
+
+const toRawPoints = (
+  entries: readonly MetricDataEntry[] | undefined,
+  labelFormat: string,
+): MetricPoint[] =>
+  (entries ?? []).map((entry) => toMetricPoint(entry, labelFormat, finishTime(entry)))
 
 const toAggregationPoints = (
   entries: readonly MetricAggregationEntry[] | undefined,
@@ -138,7 +156,7 @@ const toSeriesPoints = (
   entries: readonly MetricDataEntry[] | undefined,
   labelFormat: string,
 ): MetricPoint[] =>
-  [...toAggregationPoints(aggregations, labelFormat), ...toMetricPoints(entries, labelFormat)].sort(
+  [...toAggregationPoints(aggregations, labelFormat), ...toRawPoints(entries, labelFormat)].sort(
     (a, b) => a.timestamp - b.timestamp,
   )
 
@@ -171,30 +189,30 @@ const countOf = (point: MetricPoint): number => point.values[COUNT_KEY] ?? 0
 const sumCounts = (points: readonly MetricPoint[]): number =>
   points.reduce((total, point) => total + countOf(point), 0)
 
-const toUtcWallClockMs = (date: Date): number => createUtcDate(formatDateForApi(date)).valueOf()
-
-const bucketStart = (timestamp: number, granularity: Granularity, anchorMs: number): number => {
-  const step = GRANULARITY_STEP_MS[granularity]
-
-  return anchorMs + Math.floor((timestamp - anchorMs) / step) * step
-}
-
 const buildChartRows = (
   series: readonly NamedSeries[],
-  granularity: Granularity,
+  aggregationType: AggregationType,
   anchorMs: number,
+  endMs: number,
 ): MetricChartRow[] => {
-  const labelFormat = GRANULARITY_LABEL_FORMATS[granularity]
+  if (series.every(({ points }) => points.length === 0)) return []
+
+  const step = PERIOD_STEP_MS[aggregationType]
+  const emptyRow = (bucket: number): MetricChartRow => ({
+    [AXIS_KEYS.TIMESTAMP]: bucket,
+    [AXIS_KEYS.LABEL]: createUtcDate(bucket).format(PERIOD_LABEL_FORMATS[aggregationType]),
+  })
   const rows = new Map<number, MetricChartRow>()
+
+  for (let bucket = anchorMs; bucket <= endMs; bucket += step) {
+    rows.set(bucket, emptyRow(bucket))
+  }
 
   for (const { key, points } of series) {
     for (const point of points) {
       if (!point.timestamp) continue
-      const bucket = bucketStart(point.timestamp, granularity, anchorMs)
-      const row = rows.get(bucket) ?? {
-        [AXIS_KEYS.TIMESTAMP]: bucket,
-        [AXIS_KEYS.LABEL]: createUtcDate(bucket).format(labelFormat),
-      }
+      const bucket = anchorMs + Math.floor((point.timestamp - anchorMs) / step) * step
+      const row = rows.get(bucket) ?? emptyRow(bucket)
       row[key] = (typeof row[key] === 'number' ? row[key] : 0) + countOf(point)
       rows.set(bucket, row)
     }
@@ -230,19 +248,20 @@ export {
   acrColorAt,
   aggregationTypeForRange,
   buildChartRows,
-  endOfDay,
+  drawnEndMs,
+  finishTime,
   formatDateForApi,
   formatEndDateForApi,
   getSeriesColors,
-  granularitiesForRange,
-  toUtcWallClockMs,
   groupBySubType,
   parseMetricData,
   plainPoints,
-  resolveGranularity,
-  startOfDay,
+  rangeForWindow,
   subTypePoints,
   sumCounts,
   toMetricPoints,
+  timeAxisProps,
   toSeriesPoints,
+  toUtcWallClockMs,
+  wholeDayRange,
 }

@@ -1,8 +1,16 @@
 import { useMemo } from 'react'
 import { METRIC_TYPES } from '../constants'
-import { buildChartRows, groupBySubType, plainPoints, sumCounts, toUtcWallClockMs } from '../utils'
+import {
+  aggregationTypeForRange,
+  buildChartRows,
+  drawnEndMs,
+  groupBySubType,
+  plainPoints,
+  sumCounts,
+  toUtcWallClockMs,
+} from '../utils'
 import { useAllMetricEntries } from './useMetricSeries'
-import type { Granularity, MetricRange, NamedSeries } from '../types'
+import type { MetricRange, NamedSeries } from '../types'
 
 const SERIES_KEYS = {
   SUCCESS: 'success',
@@ -17,10 +25,9 @@ const ACR_KEY_PREFIX = 'acr__'
 
 type UseAuthMetricsChartsArgs = {
   range: MetricRange
-  granularity: Granularity
 }
 
-export const useAuthMetricsCharts = ({ range, granularity }: UseAuthMetricsChartsArgs) => {
+export const useAuthMetricsCharts = ({ range }: UseAuthMetricsChartsArgs) => {
   const success = useAllMetricEntries({ range, metricType: METRIC_TYPES.AUTH_SUCCESS })
   const failure = useAllMetricEntries({ range, metricType: METRIC_TYPES.AUTH_FAILURE })
   const accessToken = useAllMetricEntries({ range, metricType: METRIC_TYPES.ACCESS_TOKEN })
@@ -32,6 +39,8 @@ export const useAuthMetricsCharts = ({ range, granularity }: UseAuthMetricsChart
   })
 
   const anchorMs = useMemo(() => toUtcWallClockMs(range.startDate), [range.startDate])
+  const endMs = useMemo(() => drawnEndMs(range.endDate), [range.endDate])
+  const aggregationType = aggregationTypeForRange(range.startDate, range.endDate)
 
   const successTotals = useMemo(() => plainPoints(success.points), [success.points])
   const failureTotals = useMemo(() => plainPoints(failure.points), [failure.points])
@@ -43,10 +52,11 @@ export const useAuthMetricsCharts = ({ range, granularity }: UseAuthMetricsChart
           { key: SERIES_KEYS.SUCCESS, points: successTotals },
           { key: SERIES_KEYS.FAILURE, points: failureTotals },
         ],
-        granularity,
+        aggregationType,
         anchorMs,
+        endMs,
       ),
-    [successTotals, failureTotals, granularity, anchorMs],
+    [successTotals, failureTotals, aggregationType, anchorMs, endMs],
   )
 
   const acrSeries = useMemo<NamedSeries[]>(
@@ -60,8 +70,8 @@ export const useAuthMetricsCharts = ({ range, granularity }: UseAuthMetricsChart
   )
 
   const acrRows = useMemo(
-    () => buildChartRows(acrSeries, granularity, anchorMs),
-    [acrSeries, granularity, anchorMs],
+    () => buildChartRows(acrSeries, aggregationType, anchorMs, endMs),
+    [acrSeries, aggregationType, anchorMs, endMs],
   )
 
   const tokenRows = useMemo(
@@ -73,16 +83,18 @@ export const useAuthMetricsCharts = ({ range, granularity }: UseAuthMetricsChart
           { key: SERIES_KEYS.REFRESH_TOKEN, points: plainPoints(refreshToken.points) },
           { key: SERIES_KEYS.AUTHORIZATION_CODE, points: plainPoints(authorizationCode.points) },
         ],
-        granularity,
+        aggregationType,
         anchorMs,
+        endMs,
       ),
     [
       anchorMs,
+      endMs,
       accessToken.points,
       idToken.points,
       refreshToken.points,
       authorizationCode.points,
-      granularity,
+      aggregationType,
     ],
   )
 

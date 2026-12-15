@@ -14,8 +14,8 @@ import { RECHARTS_INITIAL_DIMENSION, getFullscreenCanvasStyle } from 'Plugins/fi
 import { buildCountAxis } from '../../SecurityMonitor/utils'
 import SecurityChartCard from '../../SecurityMonitor/components/SecurityChartCard'
 import { SERIES_KEYS } from '../hooks'
-import { AXIS_KEYS, SPARSE_SERIES_MAX_POINTS } from '../constants'
-import { getSeriesColors } from '../utils'
+import { AXIS_KEYS, FAILURE_LINE, SPARSE_SERIES_MAX_POINTS, SUCCESS_LINE } from '../constants'
+import { getSeriesColors, timeAxisProps } from '../utils'
 import { useSecurityStyles } from '../../SecurityMonitor/SecurityMonitorPage.style'
 import type { MetricChartRow } from '../types'
 
@@ -51,7 +51,7 @@ const AuthActivityChart: React.FC<AuthActivityChartProps> = ({ rows }) => {
 
   const isEmpty = rows.length === 0
 
-  const dot = rows.length <= SPARSE_SERIES_MAX_POINTS && { r: 3 }
+  const hasDots = rows.length <= SPARSE_SERIES_MAX_POINTS
 
   return (
     <SecurityChartCard
@@ -74,25 +74,25 @@ const AuthActivityChart: React.FC<AuthActivityChartProps> = ({ rows }) => {
             >
               <LineChart data={rows} margin={{ top: 12, right: 16, bottom: 8, left: 0 }}>
                 <CartesianGrid {...gridProps} />
-                <XAxis
-                  dataKey={AXIS_KEYS.LABEL}
-                  tick={axisTick}
-                  interval="preserveStartEnd"
-                  minTickGap={24}
-                />
+                <XAxis dataKey={AXIS_KEYS.LABEL} tick={axisTick} {...timeAxisProps(rows.length)} />
                 <YAxis
                   tick={axisTick}
                   allowDecimals={false}
                   domain={countAxis.domain}
                   ticks={countAxis.ticks}
                 />
-                {isEmpty ? null : <Tooltip content={renderTooltip} />}
+                {isEmpty ? null : (
+                  <Tooltip
+                    content={(props) => renderTooltip(props, undefined, String(props.label ?? ''))}
+                  />
+                )}
                 <Line
                   type="monotone"
                   dataKey={SERIES_KEYS.SUCCESS}
                   name={t('fields.auth_success')}
                   stroke={palette.success}
-                  dot={dot}
+                  strokeWidth={SUCCESS_LINE.strokeWidth}
+                  dot={hasDots && { r: SUCCESS_LINE.dotRadius, strokeWidth: 1 }}
                   isAnimationActive={false}
                 />
                 <Line
@@ -100,7 +100,8 @@ const AuthActivityChart: React.FC<AuthActivityChartProps> = ({ rows }) => {
                   dataKey={SERIES_KEYS.FAILURE}
                   name={t('fields.auth_failure')}
                   stroke={palette.failure}
-                  dot={dot}
+                  strokeWidth={FAILURE_LINE.strokeWidth}
+                  dot={hasDots && { r: FAILURE_LINE.dotRadius }}
                   isAnimationActive={false}
                 />
               </LineChart>

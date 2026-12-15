@@ -1,3 +1,5 @@
+import type { TimeWindowPreset } from './types'
+
 export const AUTH_METRICS_CACHE_CONFIG = {
   STALE_TIME: 5 * 60 * 1000,
   GC_TIME: 10 * 60 * 1000,
@@ -36,85 +38,56 @@ export const AXIS_KEYS = {
   LABEL: '__label',
 } as const
 
-export const GRANULARITIES = {
-  HOURLY: 'HOURLY',
-  HOURS_3: 'HOURS_3',
-  HOURS_12: 'HOURS_12',
-  HOURS_24: 'HOURS_24',
-  DAILY: 'DAILY',
-  DAYS_3: 'DAYS_3',
-  DAYS_7: 'DAYS_7',
-  DAYS_15: 'DAYS_15',
-  DAYS_21: 'DAYS_21',
-  DAYS_30: 'DAYS_30',
-} as const
-
 const HOUR_MS = 3_600_000
-const DAY_MS = 86_400_000
 
-export const GRANULARITY_STEP_MS = {
-  [GRANULARITIES.HOURLY]: HOUR_MS,
-  [GRANULARITIES.HOURS_3]: 3 * HOUR_MS,
-  [GRANULARITIES.HOURS_12]: 12 * HOUR_MS,
-  [GRANULARITIES.HOURS_24]: DAY_MS,
-  [GRANULARITIES.DAILY]: DAY_MS,
-  [GRANULARITIES.DAYS_3]: 3 * DAY_MS,
-  [GRANULARITIES.DAYS_7]: 7 * DAY_MS,
-  [GRANULARITIES.DAYS_15]: 15 * DAY_MS,
-  [GRANULARITIES.DAYS_21]: 21 * DAY_MS,
-  [GRANULARITIES.DAYS_30]: 30 * DAY_MS,
+export const RAW_LOOKBACK_MS = HOUR_MS
+
+export const PERIOD_STEP_MS = {
+  [AGGREGATION_TYPES.HOURLY]: HOUR_MS,
+  [AGGREGATION_TYPES.DAILY]: 24 * HOUR_MS,
 }
 
-export const GRANULARITY_LABEL_FORMATS = {
-  [GRANULARITIES.HOURLY]: 'MMM-DD HH:00',
-  [GRANULARITIES.HOURS_3]: 'MMM-DD HH:00',
-  [GRANULARITIES.HOURS_12]: 'MMM-DD HH:00',
-  [GRANULARITIES.HOURS_24]: 'MMM-DD',
-  [GRANULARITIES.DAILY]: 'MMM-DD',
-  [GRANULARITIES.DAYS_3]: 'MMM-DD',
-  [GRANULARITIES.DAYS_7]: 'MMM-DD',
-  [GRANULARITIES.DAYS_15]: 'MMM-DD',
-  [GRANULARITIES.DAYS_21]: 'MMM-DD',
-  [GRANULARITIES.DAYS_30]: 'MMM-DD',
+export const PERIOD_LABEL_FORMATS = {
+  [AGGREGATION_TYPES.HOURLY]: 'MMM-DD HH:00',
+  [AGGREGATION_TYPES.DAILY]: 'MMM-DD',
 }
 
-export const GRANULARITY_TIERS = [
-  {
-    maxSpanDays: 2,
-    granularities: [
-      GRANULARITIES.HOURLY,
-      GRANULARITIES.HOURS_3,
-      GRANULARITIES.HOURS_12,
-      GRANULARITIES.HOURS_24,
-    ],
-  },
-  {
-    maxSpanDays: 14,
-    granularities: [GRANULARITIES.DAILY, GRANULARITIES.DAYS_3, GRANULARITIES.DAYS_7],
-  },
-  {
-    maxSpanDays: Number.POSITIVE_INFINITY,
-    granularities: [
-      GRANULARITIES.DAILY,
-      GRANULARITIES.DAYS_3,
-      GRANULARITIES.DAYS_7,
-      GRANULARITIES.DAYS_15,
-      GRANULARITIES.DAYS_21,
-      GRANULARITIES.DAYS_30,
-    ],
-  },
-] as const
-
-export const DEFAULT_GRANULARITY = GRANULARITIES.DAILY
+export const HOURLY_MAX_SPAN_DAYS = 2
 
 export const POINT_LABEL_FORMAT = 'MMM-DD HH:mm'
 
+export const MAX_FLAT_AXIS_LABELS = 10
+
+export const TIME_AXIS = {
+  interval: 'preserveStartEnd',
+  minTickGap: 24,
+  padding: { left: 0, right: 32 },
+  zIndex: 0,
+} as const
+
+export const TILTED_TIME_AXIS = {
+  ...TIME_AXIS,
+  angle: -45,
+  textAnchor: 'end',
+  minTickGap: 0,
+  height: 72,
+} as const
+
 export const SPARSE_SERIES_MAX_POINTS = 40
+
+export const SUCCESS_LINE = { strokeWidth: 3, dotRadius: 5 } as const
+
+export const FAILURE_LINE = { strokeWidth: 1, dotRadius: 3 } as const
 
 export const DEFAULT_SELECTED_RANGE_DAYS = 7
 
-export const DATE_PRESETS = [
-  { labelKey: 'fields.date_preset_24h', value: 1 },
-  { labelKey: 'fields.date_preset_7d', value: 7 },
-  { labelKey: 'fields.date_preset_30d', value: 30 },
-] as const
+export const DATE_PRESETS: readonly TimeWindowPreset[] = [
+  { labelKey: 'fields.date_preset_24h', value: 1, unit: 'hour', windows: [3, 6, 12, 18, 24] },
+  { labelKey: 'fields.date_preset_7d', value: 7, unit: 'day', windows: [2, 3, 5, 7] },
+  { labelKey: 'fields.date_preset_30d', value: 30, unit: 'day', windows: [7, 10, 15, 21, 30] },
+]
+
+export const TIME_WINDOW_LABEL_KEYS = {
+  hour: 'fields.time_window_hours',
+  day: 'fields.time_window_days',
+} as const

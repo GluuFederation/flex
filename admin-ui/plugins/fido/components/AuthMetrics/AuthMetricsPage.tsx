@@ -7,27 +7,28 @@ import GluuViewWrapper from 'Routes/Apps/Gluu/GluuViewWrapper'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { usePermission } from '@/cedarling/hooks/usePermission'
 import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
-import dayjs, { type Dayjs } from 'dayjs'
+import type { Dayjs } from '@/utils/dayjsUtils'
 import DateRangeSelector from 'Plugins/admin/components/MAU/components/DateRangeSelector'
 import { useSecurityTheme } from '../SecurityMonitor/hooks'
 import { useAuthMetricsCharts } from './hooks'
-import { endOfDay, granularitiesForRange, resolveGranularity, startOfDay } from './utils'
+import { rangeForWindow, wholeDayRange } from './utils'
 import {
   AcrBreakdownChart,
   AuthActivityChart,
   AuthMetricsKpiStrip,
-  GranularityMenu,
+  TimeWindowMenu,
   TokenIssuanceChart,
 } from './components'
-import { DATE_PRESETS, DEFAULT_GRANULARITY, DEFAULT_SELECTED_RANGE_DAYS } from './constants'
+import { DATE_PRESETS, DEFAULT_SELECTED_RANGE_DAYS, TIME_WINDOW_LABEL_KEYS } from './constants'
 import { useAuthMetricsStyles } from './AuthMetricsPage.style'
-import type { Granularity, MetricRange } from './types'
+import type { MetricRange, PickedRange } from './types'
 
 const AUTH_METRICS_RESOURCE_ID = ADMIN_UI_RESOURCES.FIDO
 
-const startOfWindow = (days: number) => startOfDay(dayjs().subtract(days - 1, 'day'))
-
-const endOfToday = () => endOfDay(dayjs())
+const toMetricRange = ({ startDate, endDate }: PickedRange): MetricRange => ({
+  startDate: startDate.toDate(),
+  endDate: endDate.toDate(),
+})
 
 const AuthMetricsPage: React.FC = () => {
   const { t } = useTranslation()
@@ -37,50 +38,53 @@ const AuthMetricsPage: React.FC = () => {
   const { classes } = useAuthMetricsStyles({ isDark, themeColors })
   const { canRead: canView } = usePermission(AUTH_METRICS_RESOURCE_ID)
 
-  const [startDate, setStartDate] = useState<Dayjs>(() =>
-    startOfWindow(DEFAULT_SELECTED_RANGE_DAYS),
+  const [pickedRange, setPickedRange] = useState<PickedRange>(() =>
+    rangeForWindow('day', DEFAULT_SELECTED_RANGE_DAYS),
   )
-  const [endDate, setEndDate] = useState<Dayjs>(endOfToday)
   const [selectedPreset, setSelectedPreset] = useState<number | null>(DEFAULT_SELECTED_RANGE_DAYS)
-  const [granularity, setGranularity] = useState<Granularity>(DEFAULT_GRANULARITY)
-  const [isGranularityMenuOpen, setIsGranularityMenuOpen] = useState(false)
+  const [selectedWindow, setSelectedWindow] = useState(DEFAULT_SELECTED_RANGE_DAYS)
+  const [isWindowMenuOpen, setIsWindowMenuOpen] = useState(false)
 
-  const [appliedRange, setAppliedRange] = useState<MetricRange>(() => ({
-    startDate: startOfWindow(DEFAULT_SELECTED_RANGE_DAYS).toDate(),
-    endDate: endOfToday().toDate(),
-  }))
-  const [appliedGranularity, setAppliedGranularity] = useState<Granularity>(DEFAULT_GRANULARITY)
+  const [appliedRange, setAppliedRange] = useState<MetricRange>(() => toMetricRange(pickedRange))
+
+  const preset = DATE_PRESETS.find(({ value }) => value === selectedPreset)
 
   const handleStartDateChange = useCallback((date: Dayjs | null) => {
     if (!date) return
-    setStartDate(startOfDay(date))
+    setPickedRange(({ endDate }) => wholeDayRange(date, endDate))
     setSelectedPreset(null)
   }, [])
 
   const handleEndDateChange = useCallback((date: Dayjs | null) => {
     if (!date) return
-    setEndDate(endOfDay(date))
+    setPickedRange(({ startDate }) => wholeDayRange(startDate, date))
     setSelectedPreset(null)
   }, [])
 
-  const handlePresetSelect = useCallback((days: number) => {
-    setSelectedPreset(days)
-    setStartDate(startOfWindow(days))
-    setEndDate(endOfToday())
-    setIsGranularityMenuOpen(true)
+  const handlePresetSelect = useCallback((value: number) => {
+    const next = DATE_PRESETS.find((candidate) => candidate.value === value)
+    if (!next) return
+    const fullWindow = Math.max(...next.windows)
+    setSelectedPreset(value)
+    setSelectedWindow(fullWindow)
+    setPickedRange(rangeForWindow(next.unit, fullWindow))
+    setIsWindowMenuOpen(true)
   }, [])
 
-  const allowedGranularities = useMemo(
-    () => granularitiesForRange(startDate.toDate(), endDate.toDate()),
-    [startDate, endDate],
+  const handleWindowSelect = useCallback(
+    (amount: number) => {
+      if (!preset) return
+      setSelectedWindow(amount)
+      setPickedRange(rangeForWindow(preset.unit, amount))
+    },
+    [preset],
   )
 
-  const effectiveGranularity = resolveGranularity(granularity, allowedGranularities)
-
   const handleApply = useCallback(() => {
-    setAppliedRange({ startDate: startDate.toDate(), endDate: endDate.toDate() })
-    setAppliedGranularity(effectiveGranularity)
-  }, [startDate, endDate, effectiveGranularity])
+    const range = preset ? rangeForWindow(preset.unit, selectedWindow) : pickedRange
+    setPickedRange(range)
+    setAppliedRange(toMetricRange(range))
+  }, [preset, selectedWindow, pickedRange])
 
   const {
     authRows,
@@ -92,21 +96,22 @@ const AuthMetricsPage: React.FC = () => {
     isError,
     isPartial,
     isTruncated,
-  } = useAuthMetricsCharts({ range: appliedRange, granularity: appliedGranularity })
+  } = useAuthMetricsCharts({ range: appliedRange })
 
-  const granularityLabelOf = useCallback(
-    (value: Granularity) => t(`fields.granularity_${value.toLowerCase()}`),
-    [t],
+  const windowMenuAria = t('fields.select_time_window')
+
+  const windowOptions = useMemo(
+    () =>
+      preset
+        ? preset.windows.map((amount) => ({
+            value: amount,
+            label: t(TIME_WINDOW_LABEL_KEYS[preset.unit], { amount }),
+          }))
+        : [],
+    [preset, t],
   )
 
-  const granularityAria = t('fields.select_granularity')
-
-  const granularityOptions = useMemo(
-    () => allowedGranularities.map((value) => ({ value, label: granularityLabelOf(value) })),
-    [allowedGranularities, granularityLabelOf],
-  )
-
-  const closeGranularityMenu = useCallback(() => setIsGranularityMenuOpen(false), [])
+  const closeWindowMenu = useCallback(() => setIsWindowMenuOpen(false), [])
 
   return (
     <GluuLoader blocking={isBusy}>
@@ -116,22 +121,22 @@ const AuthMetricsPage: React.FC = () => {
             <DateRangeSelector
               headingKey="titles.auth_token_activity"
               presets={DATE_PRESETS}
-              startDate={startDate}
-              endDate={endDate}
+              startDate={pickedRange.startDate}
+              endDate={pickedRange.endDate}
               selectedPreset={selectedPreset}
               onStartDateChange={handleStartDateChange}
               onEndDateChange={handleEndDateChange}
               onPresetSelect={handlePresetSelect}
               onApply={handleApply}
               isLoading={isBusy}
-              presetMenuAnchor={isGranularityMenuOpen ? selectedPreset : null}
+              presetMenuAnchor={isWindowMenuOpen ? selectedPreset : null}
               presetMenu={
-                <GranularityMenu
-                  options={granularityOptions}
-                  value={effectiveGranularity}
-                  onSelect={setGranularity}
-                  onDismiss={closeGranularityMenu}
-                  ariaLabel={granularityAria}
+                <TimeWindowMenu
+                  options={windowOptions}
+                  value={selectedWindow}
+                  onSelect={handleWindowSelect}
+                  onDismiss={closeWindowMenu}
+                  ariaLabel={windowMenuAria}
                 />
               }
             />

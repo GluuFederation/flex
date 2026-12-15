@@ -61,6 +61,15 @@ describe('TooltipDesign', () => {
     expect(screen.getByText(/formatted-10/)).toBeInTheDocument()
   })
 
+  it('shows the title above the rows when one is given', () => {
+    renderTooltip({
+      active: true,
+      title: 'Nov-16 – Dec-06',
+      payload: [{ dataKey: 'mau', value: 42 }],
+    })
+    expect(screen.getByText('Nov-16 – Dec-06')).toBeInTheDocument()
+  })
+
   it('renders one row per payload item', () => {
     renderTooltip({
       active: true,

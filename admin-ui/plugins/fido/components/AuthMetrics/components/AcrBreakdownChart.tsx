@@ -14,7 +14,7 @@ import { RECHARTS_INITIAL_DIMENSION, getFullscreenCanvasStyle } from 'Plugins/fi
 import { buildCountAxis } from '../../SecurityMonitor/utils'
 import SecurityChartCard from '../../SecurityMonitor/components/SecurityChartCard'
 import { AXIS_KEYS, SPARSE_SERIES_MAX_POINTS } from '../constants'
-import { acrColorAt } from '../utils'
+import { acrColorAt, timeAxisProps } from '../utils'
 import { useSecurityStyles } from '../../SecurityMonitor/SecurityMonitorPage.style'
 import type { MetricChartRow, NamedSeries } from '../types'
 
@@ -79,19 +79,18 @@ const AcrBreakdownChart: React.FC<AcrBreakdownChartProps> = ({ rows, series }) =
             >
               <AreaChart data={rows} margin={{ top: 12, right: 16, bottom: 8, left: 0 }}>
                 <CartesianGrid {...gridProps} />
-                <XAxis
-                  dataKey={AXIS_KEYS.LABEL}
-                  tick={axisTick}
-                  interval="preserveStartEnd"
-                  minTickGap={24}
-                />
+                <XAxis dataKey={AXIS_KEYS.LABEL} tick={axisTick} {...timeAxisProps(rows.length)} />
                 <YAxis
                   tick={axisTick}
                   allowDecimals={false}
                   domain={countAxis.domain}
                   ticks={countAxis.ticks}
                 />
-                {isEmpty ? null : <Tooltip content={renderTooltip} />}
+                {isEmpty ? null : (
+                  <Tooltip
+                    content={(props) => renderTooltip(props, undefined, String(props.label ?? ''))}
+                  />
+                )}
                 {series.map((entry, index) => {
                   const color = acrColorAt(themeColors, index)
                   return (

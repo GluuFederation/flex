@@ -41,4 +41,5 @@ export type TooltipDesignProps = {
   textColor?: string
   isDark?: boolean
   formatter?: (value: JsonValue) => string
+  title?: string
 }

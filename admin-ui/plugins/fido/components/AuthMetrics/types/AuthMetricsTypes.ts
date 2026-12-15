@@ -1,3 +1,5 @@
+import type { Dayjs } from '@/utils/dayjsUtils'
+import type { DateRangePreset } from 'Plugins/admin/components/MAU/types'
 import type {
   GetMetricAggregationsParams,
   GetMetricEntriesParams,
@@ -7,15 +9,25 @@ import type {
   MetricEntryPagedResult,
 } from 'JansConfigApi'
 import type { MetricRawData } from './JsonTypes'
-import type { AGGREGATION_TYPES, GRANULARITIES } from '../constants'
-
-type Granularity = (typeof GRANULARITIES)[keyof typeof GRANULARITIES]
+import type { AGGREGATION_TYPES } from '../constants'
 
 type AggregationType = (typeof AGGREGATION_TYPES)[keyof typeof AGGREGATION_TYPES]
 
 type MetricRange = {
   startDate: Date
   endDate: Date
+}
+
+type PickedRange = {
+  startDate: Dayjs
+  endDate: Dayjs
+}
+
+type TimeWindowUnit = 'hour' | 'day'
+
+type TimeWindowPreset = DateRangePreset & {
+  unit: TimeWindowUnit
+  windows: readonly number[]
 }
 
 type MetricDataValues = Record<string, number>
@@ -69,8 +81,6 @@ export type {
   AggregationsFetcher,
   AggregationType,
   EntriesFetcher,
-  Granularity,
-  GranularityMenuProps,
   MetricChartRow,
   MetricDataValues,
   MetricPoint,
@@ -79,17 +89,21 @@ export type {
   MetricSeriesResult,
   NamedSeries,
   PagedWalk,
+  PickedRange,
+  TimeWindowMenuProps,
+  TimeWindowPreset,
+  TimeWindowUnit,
 }
 
-type GranularityMenuOption = {
-  value: Granularity
+type TimeWindowMenuOption = {
+  value: number
   label: string
 }
 
-type GranularityMenuProps = {
-  options: readonly GranularityMenuOption[]
-  value: Granularity
-  onSelect: (value: Granularity) => void
+type TimeWindowMenuProps = {
+  options: readonly TimeWindowMenuOption[]
+  value: number
+  onSelect: (value: number) => void
   onDismiss: () => void
   ariaLabel: string
 }

@@ -20,7 +20,11 @@ export type ChartTheme = {
     fill: string
     fontSize: number
   }
-  renderTooltip: (props: ChartTooltipProps, formatter?: ChartTooltipFormatter) => ReactElement
+  renderTooltip: (
+    props: ChartTooltipProps,
+    formatter?: ChartTooltipFormatter,
+    title?: string,
+  ) => ReactElement
 }
 
 export type FilteredMenus = {

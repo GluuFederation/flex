@@ -4,22 +4,32 @@ import { createDate } from '@/utils/dayjsUtils'
 import {
   aggregationTypeForRange,
   buildChartRows,
-  endOfDay,
+  drawnEndMs,
   formatDateForApi,
   formatEndDateForApi,
-  granularitiesForRange,
   groupBySubType,
   parseMetricData,
   plainPoints,
-  resolveGranularity,
-  startOfDay,
+  rangeForWindow,
+  timeAxisProps,
+  wholeDayRange,
   subTypePoints,
   sumCounts,
   toMetricPoints,
   toSeriesPoints,
+  toUtcWallClockMs,
 } from 'Plugins/fido/components/AuthMetrics/utils'
 
 const ANCHOR = Date.UTC(2026, 7, 20, 0, 0, 0)
+const DAY_MS = 86_400_000
+
+const endOfRange = (days: number, anchorMs = ANCHOR) => anchorMs + days * DAY_MS - 60_000
+
+const dailyRowsFrom = (startMs: number, days: number) =>
+  Array.from({ length: days }, (_, day) => ({
+    startDate: new Date(startMs + day * DAY_MS).toISOString(),
+    data: { intervalCount: 1 },
+  })) as MetricDataEntry[]
 
 describe('formatDateForApi', () => {
   it('sends the selected wall-clock time, with no UTC conversion', () => {
@@ -74,6 +84,7 @@ describe('UTC handling of server timestamps', () => {
       ],
       'DAILY',
       ANCHOR,
+      endOfRange(1),
     )
 
     expect(rows).toHaveLength(1)
@@ -82,135 +93,130 @@ describe('UTC handling of server timestamps', () => {
   })
 })
 
-describe('preset window boundaries', () => {
-  const now = createDate('2026-08-20T12:00:00')
-  const startOfWindow = (days: number) => startOfDay(now.subtract(days - 1, 'day'))
+describe('rangeForWindow', () => {
+  const at = (iso: string) => jest.useFakeTimers().setSystemTime(new Date(iso))
 
-  it.each([
-    ['24 Hours', 1],
-    ['7 Days', 7],
-    ['30 Days', 30],
-  ])('has the %s preset cover exactly that many calendar dates', (_name, days) => {
-    const start = startOfWindow(days)
-    const end = endOfDay(now)
-
-    expect(end.diff(start, 'day') + 1).toBe(days)
-  })
-
-  it.each([
-    ['24 Hours', 1, ['HOURLY', 'HOURS_3', 'HOURS_12', 'HOURS_24']],
-    ['7 Days', 7, ['DAILY', 'DAYS_3', 'DAYS_7']],
-    ['30 Days', 30, ['DAILY', 'DAYS_3', 'DAYS_7', 'DAYS_15', 'DAYS_21', 'DAYS_30']],
-  ])('keeps the %s preset in its own granularity tier', (_name, days, expected) => {
-    const granularities = granularitiesForRange(
-      startOfWindow(days).toDate(),
-      endOfDay(now).toDate(),
-    )
-
-    expect(granularities).toEqual(expected)
-  })
-})
-
-describe('granularitiesForRange', () => {
-  const spanOf = (days: number): [Date, Date] => [
-    new Date(2026, 7, 20 - days, 0, 0, 0),
-    new Date(2026, 7, 20, 23, 59, 0),
+  const sent = ({ startDate, endDate }: ReturnType<typeof rangeForWindow>) => [
+    formatDateForApi(startDate.toDate()),
+    formatEndDateForApi(endDate.toDate()),
   ]
 
-  it.each([
-    ['a single day', 0, ['HOURLY', 'HOURS_3', 'HOURS_12', 'HOURS_24']],
-    ['the 24 Hours preset', 1, ['HOURLY', 'HOURS_3', 'HOURS_12', 'HOURS_24']],
-    ['the 7 Days preset', 7, ['DAILY', 'DAYS_3', 'DAYS_7']],
-    ['a fortnight', 13, ['DAILY', 'DAYS_3', 'DAYS_7']],
-    ['fifteen calendar dates', 14, ['DAILY', 'DAYS_3', 'DAYS_7', 'DAYS_15', 'DAYS_21', 'DAYS_30']],
-    ['the 30 Days preset', 30, ['DAILY', 'DAYS_3', 'DAYS_7', 'DAYS_15', 'DAYS_21', 'DAYS_30']],
-  ])('offers %s the right tier', (_name, days, expected) => {
-    expect(granularitiesForRange(...spanOf(days))).toEqual(expected)
-  })
-
-  it('counts a partial last day as a whole date when choosing the tier', () => {
-    const granularities = granularitiesForRange(
-      new Date(2026, 7, 1, 0, 0, 0),
-      new Date(2026, 7, 3, 23, 59, 0),
-    )
-
-    expect(granularities).toEqual(['DAILY', 'DAYS_3', 'DAYS_7'])
-  })
-
-  it('falls back to the finest tier when the range is reversed', () => {
-    const [start, end] = spanOf(7)
-
-    expect(granularitiesForRange(end, start)).toEqual(['HOURLY', 'HOURS_3', 'HOURS_12', 'HOURS_24'])
-  })
-})
-
-describe('multi-unit bucket widths', () => {
-  const hourlyRows = Array.from({ length: 48 }, (_, hour) => ({
-    startDate: new Date(ANCHOR + hour * 3_600_000).toISOString(),
-    data: { intervalCount: 1 },
-  })) as MetricDataEntry[]
-
-  const rowsAt = (granularity: string) =>
-    buildChartRows(
-      [{ key: 'success', points: toMetricPoints(hourlyRows, 'HH:mm') }],
-      granularity as never,
-      ANCHOR,
-    )
+  afterEach(() => jest.useRealTimers())
 
   it.each([
-    ['HOURLY', 48, 1],
-    ['HOURS_3', 16, 3],
-    ['HOURS_12', 4, 12],
-    ['HOURS_24', 2, 24],
-    ['DAILY', 2, 24],
-    ['DAYS_3', 1, 48],
-    ['DAYS_7', 1, 48],
-  ])('folds 48 hourly rows into %s buckets', (granularity, expectedRows, expectedPerBucket) => {
-    const rows = rowsAt(granularity)
+    [2, '2026-12-14T00:00:00'],
+    [5, '2026-12-11T00:00:00'],
+    [7, '2026-12-09T00:00:00'],
+    [21, '2026-11-25T00:00:00'],
+    [30, '2026-11-16T00:00:00'],
+  ])('covers the last %i whole days, today included', (amount, start) => {
+    at('2026-12-15T09:17:40Z')
 
-    expect(rows).toHaveLength(expectedRows)
-    expect(rows[0].success).toBe(expectedPerBucket)
+    expect(sent(rangeForWindow('day', amount))).toEqual([start, '2026-12-15T23:59:59'])
   })
 
-  it.each(['HOURLY', 'HOURS_3', 'HOURS_12', 'HOURS_24', 'DAILY', 'DAYS_3', 'DAYS_7', 'DAYS_30'])(
-    'preserves the total at %s',
-    (granularity) => {
-      const total = rowsAt(granularity).reduce((sum, row) => sum + Number(row.success), 0)
+  it.each([
+    [3, '2026-12-15T07:00:00'],
+    [6, '2026-12-15T04:00:00'],
+    [12, '2026-12-14T22:00:00'],
+    [24, '2026-12-14T10:00:00'],
+  ])('covers the last %i hours, the running hour included', (amount, start) => {
+    at('2026-12-15T09:17:40Z')
 
-      expect(total).toBe(48)
+    expect(sent(rangeForWindow('hour', amount))).toEqual([start, '2026-12-15T09:59:59'])
+  })
+
+  it.each(['2026-12-15T00:05:00Z', '2026-12-15T19:30:00Z', '2026-12-15T23:55:00Z'])(
+    'ends on the UTC day of the server at %s, whatever the date is for the viewer',
+    (now) => {
+      at(now)
+
+      expect(sent(rangeForWindow('day', 7))).toEqual(['2026-12-09T00:00:00', '2026-12-15T23:59:59'])
     },
   )
+})
 
-  it('measures buckets from the range start rather than from the epoch', () => {
-    const [first] = rowsAt('DAYS_3')
+describe('wholeDayRange', () => {
+  it('widens both picked dates to full days', () => {
+    const { startDate, endDate } = wholeDayRange(
+      createDate('2026-12-14T10:00:00'),
+      createDate('2026-12-15T09:59:59'),
+    )
 
-    expect(first[AXIS_KEYS.TIMESTAMP]).toBe(ANCHOR)
+    expect(formatDateForApi(startDate.toDate())).toBe('2026-12-14T00:00:00')
+    expect(formatEndDateForApi(endDate.toDate())).toBe('2026-12-15T23:59:59')
   })
 })
 
-describe('resolveGranularity', () => {
-  it('keeps the choice when the range still allows it', () => {
-    expect(resolveGranularity('DAILY', ['DAILY', 'DAYS_3', 'DAYS_7'])).toBe('DAILY')
+describe('one point per hour or day', () => {
+  const rowsFor = (amount: number, unit: 'hour' | 'day') => {
+    const { startDate, endDate } = rangeForWindow(unit, amount)
+    const anchorMs = toUtcWallClockMs(startDate.toDate())
+    const points = toMetricPoints(
+      [
+        { startDate: new Date(anchorMs).toISOString(), data: { intervalCount: 1 } },
+      ] as MetricDataEntry[],
+      'HH:mm',
+    )
+
+    return buildChartRows(
+      [{ key: 'success', points }],
+      aggregationTypeForRange(startDate.toDate(), endDate.toDate()),
+      anchorMs,
+      drawnEndMs(endDate.toDate()),
+    )
+  }
+
+  beforeEach(() => jest.useFakeTimers().setSystemTime(new Date('2026-12-15T09:17:40Z')))
+
+  afterEach(() => jest.useRealTimers())
+
+  it.each([3, 6, 12, 18, 24])('draws every hour of the last %i hours', (amount) => {
+    const rows = rowsFor(amount, 'hour')
+
+    expect(rows).toHaveLength(amount)
+    expect(rows[amount - 1][AXIS_KEYS.LABEL]).toBe('Dec-15 09:00')
   })
 
-  it('falls back to the finest allowed when the choice is out of range', () => {
-    expect(resolveGranularity('HOURLY', ['DAILY', 'DAYS_3', 'DAYS_7'])).toBe('DAILY')
+  it.each([3, 5, 7, 10, 15, 21, 30])('draws every day of the last %i days', (amount) => {
+    const labels = rowsFor(amount, 'day').map((row) => row[AXIS_KEYS.LABEL])
+
+    expect(labels).toHaveLength(amount)
+    expect(new Set(labels).size).toBe(amount)
+    expect(labels[amount - 1]).toBe('Dec-15')
+  })
+
+  it('draws two days by the hour, so they are more than one straight line', () => {
+    const rows = rowsFor(2, 'day')
+
+    expect(rows).toHaveLength(34)
+    expect(rows[0][AXIS_KEYS.LABEL]).toBe('Dec-14 00:00')
   })
 })
 
-describe('startOfDay and endOfDay', () => {
-  it('widens a mid-afternoon pick to cover the whole day', () => {
-    const picked = createDate(new Date(2026, 7, 20, 14, 37, 12))
-
-    expect(formatDateForApi(startOfDay(picked).toDate())).toBe('2026-08-20T00:00:00')
-    expect(formatEndDateForApi(endOfDay(picked).toDate())).toBe('2026-08-20T23:59:59')
+describe('timeAxisProps', () => {
+  it.each([3, 7, 10])('keeps the labels of %i points flat', (count) => {
+    expect(timeAxisProps(count)).not.toHaveProperty('angle')
   })
 
-  it('keeps both ends on the date that was picked', () => {
-    const picked = createDate(new Date(2026, 7, 20, 0, 0, 0))
+  it.each([12, 24, 30])('tilts the labels of %i points so each one fits', (count) => {
+    expect(timeAxisProps(count)).toHaveProperty('angle', -45)
+  })
+})
 
-    expect(startOfDay(picked).date()).toBe(20)
-    expect(endOfDay(picked).date()).toBe(20)
+describe('drawnEndMs', () => {
+  afterEach(() => jest.useRealTimers())
+
+  it('stops at the current time when the range is still running', () => {
+    jest.useFakeTimers().setSystemTime(Date.UTC(2026, 7, 20, 8, 52))
+
+    expect(drawnEndMs(new Date(2026, 7, 20, 23, 59, 0))).toBe(Date.UTC(2026, 7, 20, 8, 52))
+  })
+
+  it('uses the range end once the range is over', () => {
+    jest.useFakeTimers().setSystemTime(Date.UTC(2026, 7, 25))
+
+    expect(drawnEndMs(new Date(2026, 7, 20, 23, 59, 0))).toBe(Date.UTC(2026, 7, 20, 23, 59))
   })
 })
 
@@ -308,6 +314,7 @@ describe('plainPoints and subTypePoints', () => {
 })
 
 describe('buildChartRows', () => {
+  const AUG_19 = Date.UTC(2026, 7, 19)
   const at = (iso: string, count: number) => toMetricPoints([entry(iso, count)], 'MMM-DD')[0]
 
   it('sums five-minute rows into the requested bucket', () => {
@@ -319,11 +326,12 @@ describe('buildChartRows', () => {
         },
       ],
       'HOURLY',
-      ANCHOR,
+      AUG_19,
+      endOfRange(1, AUG_19),
     )
 
-    expect(rows).toHaveLength(1)
-    expect(rows[0].success).toBe(5)
+    expect(rows).toHaveLength(24)
+    expect(rows[6].success).toBe(5)
   })
 
   it('zero-fills a series that has no row in a bucket, so its line stays connected', () => {
@@ -333,7 +341,8 @@ describe('buildChartRows', () => {
         { key: 'failure', points: [] },
       ],
       'HOURLY',
-      ANCHOR,
+      AUG_19,
+      endOfRange(1, AUG_19),
     )
 
     expect(rows[0].failure).toBe(0)
@@ -348,7 +357,8 @@ describe('buildChartRows', () => {
         },
       ],
       'DAILY',
-      ANCHOR,
+      AUG_19,
+      endOfRange(2, AUG_19),
     )
 
     expect(rows.map((row) => row.success)).toEqual([2, 1])
@@ -361,13 +371,50 @@ describe('buildChartRows', () => {
         { key: 'timestamp', points: [at('2026-08-19T06:00:00Z', 9)] },
       ],
       'DAILY',
-      ANCHOR,
+      AUG_19,
+      endOfRange(1, AUG_19),
     )
 
     expect(typeof rows[0]![AXIS_KEYS.LABEL]).toBe('string')
     expect(rows[0]![AXIS_KEYS.TIMESTAMP]).toBeGreaterThan(0)
     expect(rows[0]!.label).toBe(7)
     expect(rows[0]!.timestamp).toBe(9)
+  })
+
+  describe('buckets with no recorded data', () => {
+    const NOV_16 = Date.UTC(2026, 10, 16)
+    const DEC_2 = Date.UTC(2026, 11, 2)
+
+    it('draws the whole 30-day range, with zero for days the server has nothing for', () => {
+      const rows = buildChartRows(
+        [{ key: 'success', points: toMetricPoints(dailyRowsFrom(DEC_2, 14), 'HH:mm') }],
+        'DAILY',
+        NOV_16,
+        endOfRange(30, NOV_16),
+      )
+
+      expect(rows).toHaveLength(30)
+      expect(rows[0]).toMatchObject({ [AXIS_KEYS.LABEL]: 'Nov-16', success: 0 })
+      expect(rows[16]).toMatchObject({ [AXIS_KEYS.LABEL]: 'Dec-02', success: 1 })
+      expect(rows.reduce((sum, row) => sum + Number(row.success), 0)).toBe(14)
+    })
+
+    it('stays empty when no series has any data, so the card can say so', () => {
+      expect(
+        buildChartRows([{ key: 'success', points: [] }], 'DAILY', NOV_16, endOfRange(30, NOV_16)),
+      ).toEqual([])
+    })
+
+    it('keeps a point that is newer than the drawn end', () => {
+      const rows = buildChartRows(
+        [{ key: 'success', points: toMetricPoints(dailyRowsFrom(ANCHOR, 3), 'HH:mm') }],
+        'DAILY',
+        ANCHOR,
+        endOfRange(2),
+      )
+
+      expect(rows.map((row) => row.success)).toEqual([1, 1, 1])
+    })
   })
 })
 
@@ -431,6 +478,25 @@ describe('toSeriesPoints', () => {
     const [point] = toSeriesPoints([], [raw], 'MMM-DD')
 
     expect(sumCounts([point])).toBe(4)
+  })
+
+  it('places a raw row in the period it finishes in, as the server does', () => {
+    const crossing: MetricDataEntry = {
+      startDate: '2026-08-20T08:56:58.989',
+      endDate: '2026-08-20T09:01:58.994',
+      data: { intervalCount: 2 },
+    }
+
+    const [point] = toSeriesPoints([], [crossing], 'HH:mm')
+
+    expect(point.timestamp).toBe(Date.UTC(2026, 7, 20, 9, 1, 58, 994))
+    expect(point.label).toBe('09:01')
+  })
+
+  it('places an aggregated period at its start', () => {
+    const [point] = toSeriesPoints([aggregate], [], 'MMM-DD')
+
+    expect(point.timestamp).toBe(Date.UTC(2026, 7, 19, 0, 0, 0))
   })
 
   it('merges aggregated periods and raw rows in time order', () => {
