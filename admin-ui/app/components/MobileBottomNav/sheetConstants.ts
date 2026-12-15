@@ -64,6 +64,11 @@ export const MORE_TILE_DEFS: readonly SheetItem[] = [
         titleKey: 'menus.security_monitor',
         path: ROUTES.FIDO_SECURITY_MONITOR,
       },
+      {
+        key: 'fido-auth-metrics',
+        titleKey: 'menus.auth_metrics',
+        path: ROUTES.FIDO_AUTH_METRICS,
+      },
     ],
   },
   {

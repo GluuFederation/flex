@@ -1,4 +1,4 @@
-import { formatTooltipValue } from 'Routes/Dashboards/Chart/utils'
+import { formatTooltipValue } from '../utils'
 
 describe('formatTooltipValue', () => {
   it('returns an empty string for null', () => {

@@ -5,7 +5,6 @@ import { createUtcDate, toApiDatetime, toApiEndDatetime } from '@/utils/dayjsUti
 import {
   getMetricAggregations,
   getMetricEntries,
-  type GetMetricAggregationsParams,
   type GetMetricEntriesParams,
   type MetricAggregationEntry,
   type MetricDataEntry,
@@ -16,7 +15,6 @@ import {
   MAX_ENTRY_PAGES,
   METRIC_TYPES,
   PAGE_SIZE,
-  POINT_LABEL_FORMAT,
   RAW_LOOKBACK_MS,
 } from '../constants'
 import {
@@ -27,9 +25,7 @@ import {
   toSeriesPoints,
 } from '../utils'
 import type {
-  AggregationsFetcher,
   AggregationType,
-  EntriesFetcher,
   MetricRange,
   MetricSeries,
   MetricSeriesResult,
@@ -37,20 +33,21 @@ import type {
   PagedWalk,
 } from '../types'
 
-const defaultEntriesFetcher: EntriesFetcher = (params, signal) =>
-  getMetricEntries(params, undefined, signal)
-
-const defaultAggregationsFetcher: AggregationsFetcher = (params, signal) =>
-  getMetricAggregations(params, undefined, signal)
-
 const walkPages = async <Entry>(
-  fetchPage: (startIndex: number) => Promise<{ entries?: Entry[]; totalEntriesCount?: number }>,
+  fetchPage: (
+    page: Pick<GetMetricEntriesParams, 'startIndex' | 'limit' | 'sortBy' | 'sortOrder'>,
+  ) => Promise<{ entries?: Entry[]; totalEntriesCount?: number }>,
 ): Promise<PagedWalk<Entry>> => {
   const collected: Entry[] = []
   let totalCount = 0
 
   for (let page = 0; page < MAX_ENTRY_PAGES; page += 1) {
-    const result = await fetchPage(collected.length)
+    const result = await fetchPage({
+      startIndex: collected.length,
+      limit: PAGE_SIZE,
+      sortBy: 'jansStartDate',
+      sortOrder: 'ascending',
+    })
 
     const batch = result?.entries ?? []
     collected.push(...batch)
@@ -59,65 +56,16 @@ const walkPages = async <Entry>(
     if (batch.length === 0 || collected.length >= totalCount) break
   }
 
-  return { entries: collected, totalCount, isTruncated: collected.length < totalCount }
+  return { entries: collected, isTruncated: collected.length < totalCount }
 }
-
-const fetchAllMetricEntries = (
-  baseParams: GetMetricEntriesParams,
-  {
-    fetcher = defaultEntriesFetcher,
-    signal,
-  }: { fetcher?: EntriesFetcher; signal?: AbortSignal } = {},
-): Promise<PagedWalk<MetricDataEntry>> =>
-  walkPages((startIndex) =>
-    fetcher(
-      {
-        ...baseParams,
-        startIndex,
-        limit: PAGE_SIZE.SERIES,
-        sortBy: 'jansStartDate',
-        sortOrder: 'ascending',
-      },
-      signal,
-    ),
-  )
-
-const fetchAllMetricAggregations = (
-  baseParams: GetMetricAggregationsParams,
-  {
-    fetcher = defaultAggregationsFetcher,
-    signal,
-  }: { fetcher?: AggregationsFetcher; signal?: AbortSignal } = {},
-): Promise<PagedWalk<MetricAggregationEntry>> =>
-  walkPages((startIndex) =>
-    fetcher(
-      {
-        ...baseParams,
-        startIndex,
-        limit: PAGE_SIZE.SERIES,
-        sortBy: 'jansStartDate',
-        sortOrder: 'ascending',
-      },
-      signal,
-    ),
-  )
 
 const fetchMetricSeries = async (
   baseParams: GetMetricEntriesParams,
   aggregationType: AggregationType,
-  {
-    entriesFetcher,
-    aggregationsFetcher,
-    signal,
-  }: {
-    entriesFetcher?: EntriesFetcher
-    aggregationsFetcher?: AggregationsFetcher
-    signal?: AbortSignal
-  } = {},
+  signal?: AbortSignal,
 ): Promise<MetricSeriesResult> => {
-  const aggregated = await fetchAllMetricAggregations(
-    { ...baseParams, aggregationType },
-    { fetcher: aggregationsFetcher, signal },
+  const aggregated = await walkPages<MetricAggregationEntry>((page) =>
+    getMetricAggregations({ ...baseParams, ...page, aggregationType }, undefined, signal),
   )
 
   const rangeStartMs = createUtcDate(baseParams.start_date).valueOf()
@@ -152,13 +100,9 @@ const fetchMetricSeries = async (
 
   const walks = await Promise.all(
     segments.map(async ({ fromMs, end_date }) => {
-      const walk = await fetchAllMetricEntries(
-        {
-          ...baseParams,
-          start_date: toApiDatetime(createUtcDate(fromMs - RAW_LOOKBACK_MS)),
-          end_date,
-        },
-        { fetcher: entriesFetcher, signal },
+      const start_date = toApiDatetime(createUtcDate(fromMs - RAW_LOOKBACK_MS))
+      const walk = await walkPages<MetricDataEntry>((page) =>
+        getMetricEntries({ ...baseParams, ...page, start_date, end_date }, undefined, signal),
       )
 
       return {
@@ -173,7 +117,6 @@ const fetchMetricSeries = async (
   return {
     aggregations: aggregated.entries,
     entries: walks.flatMap((walk) => walk.entries),
-    totalCount: walks.reduce((total, walk) => total + walk.totalCount, aggregated.totalCount),
     isTruncated: aggregated.isTruncated || walks.some((walk) => walk.isTruncated),
   }
 }
@@ -188,7 +131,7 @@ const CHART_METRICS = [
 ]
 
 const toMetricSeries = ({ aggregations, entries, isTruncated }: MetricSeriesResult) => ({
-  points: toSeriesPoints(aggregations, entries, POINT_LABEL_FORMAT),
+  points: toSeriesPoints(aggregations, entries),
   isTruncated,
 })
 
@@ -224,7 +167,7 @@ const useMetricSeries = (range: MetricRange): MetricSeriesState => {
       return {
         queryKey: ['metric-series', params, aggregationType],
         queryFn: ({ signal }: { signal: AbortSignal }) =>
-          fetchMetricSeries(params, aggregationType, { signal }),
+          fetchMetricSeries(params, aggregationType, signal),
         select: toMetricSeries,
         enabled: hasSession === true,
         staleTime: AUTH_METRICS_CACHE_CONFIG.STALE_TIME,
@@ -236,4 +179,4 @@ const useMetricSeries = (range: MetricRange): MetricSeriesState => {
   return useQueries({ queries, combine: combineSeries })
 }
 
-export { fetchAllMetricEntries, fetchMetricSeries, useMetricSeries }
+export { fetchMetricSeries, useMetricSeries }

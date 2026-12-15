@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import i18n from '@/i18n'
 import TooltipDesign from '../TooltipDesign'
-import type { TooltipDesignProps } from '../../types'
+import type { TooltipDesignProps } from '../types'
 
 const renderTooltip = (props: TooltipDesignProps) =>
   render(

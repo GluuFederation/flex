@@ -6,15 +6,22 @@ import type {
   MetricDataEntry,
   MetricEntryPagedResult,
 } from 'JansConfigApi'
-import {
-  fetchAllMetricEntries,
-  fetchMetricSeries,
-} from 'Plugins/fido/components/AuthMetrics/hooks/useMetricSeries'
+import { fetchMetricSeries } from 'Plugins/fido/components/AuthMetrics/hooks/useMetricSeries'
 import {
   AGGREGATION_TYPES,
   MAX_ENTRY_PAGES,
   PAGE_SIZE,
 } from 'Plugins/fido/components/AuthMetrics/constants'
+
+type Source<Params, Result> = (params: Params) => Promise<Result>
+
+const mockGetAggregations = jest.fn()
+const mockGetEntries = jest.fn()
+
+jest.mock('JansConfigApi', () => ({
+  getMetricAggregations: (params: GetMetricAggregationsParams) => mockGetAggregations(params),
+  getMetricEntries: (params: GetMetricEntriesParams) => mockGetEntries(params),
+}))
 
 const BASE_PARAMS: GetMetricEntriesParams = {
   metricType: 'user_authentication_success',
@@ -84,12 +91,24 @@ const entriesFetcher = (entries: MetricDataEntry[]) => {
   return { fetcher, calls }
 }
 
+const loadSeries = (sources: {
+  aggregationsFetcher: Source<GetMetricAggregationsParams, MetricAggregationPagedResult>
+  entriesFetcher: Source<GetMetricEntriesParams, MetricEntryPagedResult>
+}) => {
+  mockGetAggregations.mockImplementation(sources.aggregationsFetcher)
+  mockGetEntries.mockImplementation(sources.entriesFetcher)
+  return fetchMetricSeries(BASE_PARAMS, AGGREGATION_TYPES.DAILY)
+}
+
+const loadEntries = (fetcher: Source<GetMetricEntriesParams, MetricEntryPagedResult>) =>
+  loadSeries({ aggregationsFetcher: aggregationsFetcher([]).fetcher, entriesFetcher: fetcher })
+
 describe('fetchMetricSeries', () => {
   it('asks for aggregates of the requested period type, sorted by start date', async () => {
     const aggregations = aggregationsFetcher([dayRow(8, 5)])
     const entries = entriesFetcher([])
 
-    await fetchMetricSeries(BASE_PARAMS, AGGREGATION_TYPES.DAILY, {
+    await loadSeries({
       aggregationsFetcher: aggregations.fetcher,
       entriesFetcher: entries.fetcher,
     })
@@ -109,7 +128,7 @@ describe('fetchMetricSeries', () => {
     const aggregations = aggregationsFetcher([dayRow(8, 5), dayRow(9, 7), dayRow(14, 22)])
     const entries = entriesFetcher([rawRow('2026-12-15T00:05:00', 1)])
 
-    const result = await fetchMetricSeries(BASE_PARAMS, AGGREGATION_TYPES.DAILY, {
+    const result = await loadSeries({
       aggregationsFetcher: aggregations.fetcher,
       entriesFetcher: entries.fetcher,
     })
@@ -124,7 +143,7 @@ describe('fetchMetricSeries', () => {
   })
 
   it('does not count a raw row again when the last aggregated period already holds it', async () => {
-    const result = await fetchMetricSeries(BASE_PARAMS, AGGREGATION_TYPES.DAILY, {
+    const result = await loadSeries({
       aggregationsFetcher: aggregationsFetcher([
         { ...dayRow(14, 22), endDate: '2026-12-14T23:59:59.999' },
       ]).fetcher,
@@ -141,7 +160,7 @@ describe('fetchMetricSeries', () => {
     const aggregations = aggregationsFetcher([])
     const entries = entriesFetcher([rawRow('2026-12-09T10:00:00', 3)])
 
-    const result = await fetchMetricSeries(BASE_PARAMS, AGGREGATION_TYPES.DAILY, {
+    const result = await loadSeries({
       aggregationsFetcher: aggregations.fetcher,
       entriesFetcher: entries.fetcher,
     })
@@ -159,7 +178,7 @@ describe('fetchMetricSeries', () => {
     const aggregations = aggregationsFetcher([dayRow(11, 4), dayRow(12, 6)])
     const entries = entriesFetcher([])
 
-    await fetchMetricSeries(BASE_PARAMS, AGGREGATION_TYPES.DAILY, {
+    await loadSeries({
       aggregationsFetcher: aggregations.fetcher,
       entriesFetcher: entries.fetcher,
     })
@@ -179,7 +198,7 @@ describe('fetchMetricSeries', () => {
     const aggregations = aggregationsFetcher([dayRow(8, 5), dayRow(14, 22), dayRow(15, 9)])
     const entries = entriesFetcher([])
 
-    await fetchMetricSeries(BASE_PARAMS, AGGREGATION_TYPES.DAILY, {
+    await loadSeries({
       aggregationsFetcher: aggregations.fetcher,
       entriesFetcher: entries.fetcher,
     })
@@ -192,7 +211,7 @@ describe('fetchMetricSeries', () => {
       Promise.resolve({ totalEntriesCount: 500, entries: [dayRow(8, 5)] })
     const entries = entriesFetcher([])
 
-    const result = await fetchMetricSeries(BASE_PARAMS, AGGREGATION_TYPES.DAILY, {
+    const result = await loadSeries({
       aggregationsFetcher: (params) =>
         (params.startIndex ?? 0) === 0
           ? shortAggregations()
@@ -204,7 +223,7 @@ describe('fetchMetricSeries', () => {
   })
 
   it('keeps a raw row that starts before the last aggregated period ends and finishes after it', async () => {
-    const result = await fetchMetricSeries(BASE_PARAMS, AGGREGATION_TYPES.DAILY, {
+    const result = await loadSeries({
       aggregationsFetcher: aggregationsFetcher([dayRow(8, 5), dayRow(14, 22)]).fetcher,
       entriesFetcher: rowsInside([
         spanRow('2026-12-14T23:51:58.989', '2026-12-14T23:56:58.988', 4),
@@ -220,7 +239,7 @@ describe('fetchMetricSeries', () => {
   })
 
   it('keeps a raw row that finishes just after the range starts', async () => {
-    const result = await fetchMetricSeries(BASE_PARAMS, AGGREGATION_TYPES.DAILY, {
+    const result = await loadSeries({
       aggregationsFetcher: aggregationsFetcher([]).fetcher,
       entriesFetcher: rowsInside([
         spanRow('2026-12-07T23:51:58.989', '2026-12-07T23:56:58.988', 4),
@@ -234,17 +253,17 @@ describe('fetchMetricSeries', () => {
 
 const row = (index: number): MetricDataEntry => ({
   id: `row-${index}`,
-  startDate: '2026-08-19T06:00:00',
+  startDate: '2026-12-09T06:00:00',
   data: { intervalCount: 1 },
 })
 
-const pagedFetcher = (total: number, serverMaxCount: number = PAGE_SIZE.SERIES) => {
+const pagedFetcher = (total: number, serverMaxCount: number = PAGE_SIZE) => {
   const calls: GetMetricEntriesParams[] = []
 
   const fetcher = (params: GetMetricEntriesParams): Promise<MetricEntryPagedResult> => {
     calls.push(params)
     const start = params.startIndex ?? 0
-    const limit = Math.min(params.limit ?? PAGE_SIZE.SERIES, serverMaxCount)
+    const limit = Math.min(params.limit ?? PAGE_SIZE, serverMaxCount)
     const entries = Array.from(
       { length: Math.max(0, Math.min(limit, total - start)) },
       (_, offset) => row(start + offset),
@@ -260,11 +279,11 @@ const pagedFetcher = (total: number, serverMaxCount: number = PAGE_SIZE.SERIES) 
   return { fetcher, calls }
 }
 
-describe('fetchAllMetricEntries', () => {
+describe('reading every page', () => {
   it('returns a single page whole when it already covers the total', async () => {
     const { fetcher, calls } = pagedFetcher(12)
 
-    const result = await fetchAllMetricEntries(BASE_PARAMS, { fetcher })
+    const result = await loadEntries(fetcher)
 
     expect(result.entries).toHaveLength(12)
     expect(result.isTruncated).toBe(false)
@@ -272,40 +291,38 @@ describe('fetchAllMetricEntries', () => {
   })
 
   it('walks every page so a multi-page window is counted in full', async () => {
-    const total = PAGE_SIZE.SERIES * 3 + 17
+    const total = PAGE_SIZE * 3 + 17
     const { fetcher, calls } = pagedFetcher(total)
 
-    const result = await fetchAllMetricEntries(BASE_PARAMS, { fetcher })
+    const result = await loadEntries(fetcher)
 
     expect(result.entries).toHaveLength(total)
-    expect(result.totalCount).toBe(total)
     expect(result.isTruncated).toBe(false)
     expect(calls).toHaveLength(4)
     expect(calls.map((call) => call.startIndex)).toEqual([
       0,
-      PAGE_SIZE.SERIES,
-      PAGE_SIZE.SERIES * 2,
-      PAGE_SIZE.SERIES * 3,
+      PAGE_SIZE,
+      PAGE_SIZE * 2,
+      PAGE_SIZE * 3,
     ])
   })
 
   it('pages in ascending start-date order', async () => {
     const { fetcher, calls } = pagedFetcher(5)
 
-    await fetchAllMetricEntries(BASE_PARAMS, { fetcher })
+    await loadEntries(fetcher)
 
     expect(calls[0]).toMatchObject({ sortBy: 'jansStartDate', sortOrder: 'ascending' })
   })
 
   it('reports truncation instead of silently returning a short series', async () => {
-    const total = PAGE_SIZE.SERIES * (MAX_ENTRY_PAGES + 5)
+    const total = PAGE_SIZE * (MAX_ENTRY_PAGES + 5)
     const { fetcher, calls } = pagedFetcher(total)
 
-    const result = await fetchAllMetricEntries(BASE_PARAMS, { fetcher })
+    const result = await loadEntries(fetcher)
 
     expect(calls).toHaveLength(MAX_ENTRY_PAGES)
     expect(result.isTruncated).toBe(true)
-    expect(result.totalCount).toBe(total)
   })
 
   it('keeps walking when the server caps the page size below the requested limit', async () => {
@@ -313,7 +330,7 @@ describe('fetchAllMetricEntries', () => {
     const total = serverMaxCount * 2 + 50
     const { fetcher, calls } = pagedFetcher(total, serverMaxCount)
 
-    const result = await fetchAllMetricEntries(BASE_PARAMS, { fetcher })
+    const result = await loadEntries(fetcher)
 
     expect(result.entries).toHaveLength(total)
     expect(result.isTruncated).toBe(false)
@@ -333,7 +350,7 @@ describe('fetchAllMetricEntries', () => {
       })
     }
 
-    const result = await fetchAllMetricEntries(BASE_PARAMS, { fetcher })
+    const result = await loadEntries(fetcher)
 
     expect(calls).toHaveLength(2)
     expect(result.entries).toHaveLength(1)
@@ -343,7 +360,7 @@ describe('fetchAllMetricEntries', () => {
   it('treats a response with no entries array as the end of the walk', async () => {
     const fetcher = () => Promise.resolve({} as MetricEntryPagedResult)
 
-    const result = await fetchAllMetricEntries(BASE_PARAMS, { fetcher })
+    const result = await loadEntries(fetcher)
 
     expect(result.entries).toEqual([])
     expect(result.isTruncated).toBe(false)

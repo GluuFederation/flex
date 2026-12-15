@@ -20,8 +20,7 @@ import {
 } from 'recharts'
 import customColors from '@/customColors'
 import { fontFamily, fontSizes } from '@/styles/fonts'
-import AxisStartTick from './AxisStartTick'
-import TooltipDesign from './TooltipDesign'
+import { AxisStartTick, TooltipDesign } from '@/components/GluuChart'
 import {
   chartGlobalStyles,
   CHART_CONSTANTS,

@@ -62,6 +62,24 @@ describe('GluuDropdown', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
 
+  it('closes the menu on Escape', () => {
+    render(<GluuDropdown trigger="Choose fruit" options={options} />, { wrapper: Wrapper })
+
+    fireEvent.click(getTrigger())
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it('leaves no empty button behind when the menu is opened from outside', () => {
+    render(<GluuDropdown controlled isOpen options={options} ariaLabel="Fruit" />, {
+      wrapper: Wrapper,
+    })
+
+    expect(screen.getByRole('listbox', { name: 'Fruit' })).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
   it('keeps the menu open after selection when closeOnSelect is false', () => {
     render(<GluuDropdown trigger="Choose fruit" options={options} closeOnSelect={false} />, {
       wrapper: Wrapper,

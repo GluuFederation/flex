@@ -1,6 +1,5 @@
 export { default as AttackPulseChart } from './AttackPulseChart'
 export { default as DeviceFingerprintChart } from './DeviceFingerprintChart'
-export { default as SecurityChartCard } from './SecurityChartCard'
 export { default as SecurityKpiStrip } from './SecurityKpiStrip'
 export { default as SecurityMonitorHeader } from './SecurityMonitorHeader'
 export { default as SessionIntegrityChart } from './SessionIntegrityChart'

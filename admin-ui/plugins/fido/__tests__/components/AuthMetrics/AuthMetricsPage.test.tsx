@@ -102,6 +102,23 @@ describe('AuthMetricsPage', () => {
     expect(shownRange()).toEqual(['2026-12-14T10:00:00', '2026-12-15T09:59:59'])
   })
 
+  it('shows the totals grouped for the language, with the rate to one decimal', () => {
+    mockUseAuthMetricsCharts.mockReturnValue({
+      ...chartsResult,
+      totals: { attempts: 1234, success: 1200, failure: 34, successRate: 97.24, acrCount: 2 },
+    })
+    renderPage()
+
+    expect(screen.getByText('1,234')).toBeInTheDocument()
+    expect(screen.getByText('97.2%')).toBeInTheDocument()
+  })
+
+  it('shows a dash for the success rate when nobody signed in', () => {
+    renderPage()
+
+    expect(screen.getByText('—')).toBeInTheDocument()
+  })
+
   it('counts back from the moment View is clicked', () => {
     renderPage()
     clickPreset('24 Hours')

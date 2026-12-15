@@ -6,7 +6,6 @@ import { MEDIA_QUERY_OPTIONS, MOBILE_MEDIA_QUERY } from '@/constants'
 import { useChartTheme } from '@/hooks/useChartTheme'
 import { CHART_EMPTY_INSET, THREAT_LEVELS } from '../constants'
 import {
-  buildCountAxis,
   buildUserScaffold,
   countByThreatLevel,
   getSecurityPalette,
@@ -20,6 +19,7 @@ import SecurityChartCard from './SecurityChartCard'
 import type { ThreatLevel, TopTargetedAccountsProps } from '../types'
 import {
   AxisStartTick,
+  buildCountAxis,
   DESKTOP_CHART_GEOMETRY,
   MOBILE_CHART_GEOMETRY,
   RECHARTS_INITIAL_DIMENSION,

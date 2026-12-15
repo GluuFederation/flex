@@ -50,6 +50,7 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
   renderTrigger,
   centerText = false,
   optionPadding,
+  ariaLabel,
 }: GluuDropdownProps<T>): React.ReactElement => {
   const [internalState, setInternalState] = useState<DropdownState>({
     isOpen: false,
@@ -140,6 +141,17 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
       document.removeEventListener('mousedown', handleClickOutside)
     }
   }, [isOpen, closeOnOutsideClick, setIsOpen])
+
+  useEffect(() => {
+    if (!isOpen) return
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsOpen(false)
+    }
+
+    document.addEventListener('keydown', handleEscape)
+    return () => document.removeEventListener('keydown', handleEscape)
+  }, [isOpen, setIsOpen])
 
   useEffect(() => {
     if (isOpen && searchable && searchInputRef.current) {
@@ -247,28 +259,31 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
 
   return (
     <div className={`${classes.dropdownWrapper} ${className || ''}`} ref={dropdownRef}>
-      <div
-        role="button"
-        tabIndex={disabled ? -1 : 0}
-        aria-expanded={isOpen}
-        aria-disabled={disabled}
-        aria-haspopup="listbox"
-        onClick={handleTriggerClick}
-        onKeyDown={handleTriggerKeyDown}
-        onMouseDown={handleTriggerMouseDown}
-        style={{
-          cursor: disabled ? 'not-allowed' : 'pointer',
-          ...NO_TEXT_SELECT,
-        }}
-      >
-        {renderTrigger ? renderTrigger(isOpen, selectedOption) : trigger || null}
-      </div>
+      {(trigger || renderTrigger) && (
+        <div
+          role="button"
+          tabIndex={disabled ? -1 : 0}
+          aria-expanded={isOpen}
+          aria-disabled={disabled}
+          aria-haspopup="listbox"
+          onClick={handleTriggerClick}
+          onKeyDown={handleTriggerKeyDown}
+          onMouseDown={handleTriggerMouseDown}
+          style={{
+            cursor: disabled ? 'not-allowed' : 'pointer',
+            ...NO_TEXT_SELECT,
+          }}
+        >
+          {renderTrigger ? renderTrigger(isOpen, selectedOption) : trigger}
+        </div>
+      )}
       {isOpen && (
         <Box
           ref={menuRef}
           className={`${classes.dropdownMenu} ${dropdownClassName || ''}`}
           style={menuStyle}
           role="listbox"
+          aria-label={ariaLabel}
           id={listboxId}
         >
           {showArrow && !arrowAnchoredToTrigger && (

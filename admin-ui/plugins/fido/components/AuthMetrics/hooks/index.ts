@@ -1,1 +1,1 @@
-export { SERIES_KEYS, useAuthMetricsCharts, useTimeChartLayout } from './useAuthMetricsCharts'
+export { useAuthMetricsCharts, useTimeChartLayout } from './useAuthMetricsCharts'

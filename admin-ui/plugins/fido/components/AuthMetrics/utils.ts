@@ -7,13 +7,10 @@ import {
   type Dayjs,
 } from '@/utils/dayjsUtils'
 import type { ThemeConfig } from '@/context/theme/config'
-import type { JsonObject, JsonValue } from 'Routes/Apps/Gluu/types/common'
-import { getSecurityPalette } from '../SecurityMonitor/utils'
-import type { MetricAggregationEntry, MetricDataEntry } from 'JansConfigApi'
+import type { JsonNode, MetricAggregationEntry, MetricDataEntry } from 'JansConfigApi'
 import {
   AGGREGATION_TYPES,
   AXIS_KEYS,
-  COUNT_KEY,
   DAILY_LABELS_MAX_DAYS,
   HOURLY_MAX_SPAN_DAYS,
   PERIOD_LABEL_FORMATS,
@@ -25,9 +22,7 @@ import { COUNT_LABEL, TILTED_LABEL, TIME_CHART_LAYOUTS } from './AuthMetricsPage
 import type {
   AggregationType,
   MetricChartRow,
-  MetricDataValues,
   MetricPoint,
-  MetricRawData,
   NamedSeries,
   PickedRange,
   TimeChartLayout,
@@ -111,42 +106,10 @@ const timeChartLayout = (
   }
 }
 
-const isRecord = (value: JsonValue | undefined): value is JsonObject =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
-const toDataObject = (data: MetricRawData): JsonValue | undefined => {
-  if (typeof data !== 'string') return data
-  try {
-    return JSON.parse(data)
-  } catch {
-    return null
-  }
+const readCount = (data: JsonNode | undefined, key: string): number => {
+  const count = Number(data?.[key])
+  return Number.isFinite(count) ? count : 0
 }
-
-const collectNumericValues = (
-  value: JsonValue | undefined,
-  prefix = '',
-  acc: MetricDataValues = {},
-): MetricDataValues => {
-  if (!isRecord(value)) return acc
-
-  for (const [key, leaf] of Object.entries(value)) {
-    const path = prefix ? `${prefix}.${key}` : key
-
-    if (typeof leaf === 'number' && Number.isFinite(leaf)) {
-      acc[path] = leaf
-    } else if (typeof leaf === 'string' && leaf.trim() !== '' && Number.isFinite(Number(leaf))) {
-      acc[path] = Number(leaf)
-    } else if (isRecord(leaf)) {
-      collectNumericValues(leaf, path, acc)
-    }
-  }
-
-  return acc
-}
-
-const parseMetricData = (data: MetricRawData): MetricDataValues =>
-  collectNumericValues(toDataObject(data))
 
 const toTimestamp = (value?: string): number => {
   if (!value) return 0
@@ -154,86 +117,54 @@ const toTimestamp = (value?: string): number => {
   return parsed.isValid() ? parsed.valueOf() : 0
 }
 
-const toMetricPoint = (
-  entry: MetricAggregationEntry | MetricDataEntry,
-  labelFormat: string,
-  time: string | undefined,
-): MetricPoint => {
-  const timestamp = toTimestamp(time)
-
-  return {
-    timestamp,
-    label: timestamp ? createUtcDate(time).format(labelFormat) : '',
-    appType: entry.applicationType,
-    metricType: entry.metricType,
-    subType: entry.metricSubType,
-    values: parseMetricData(entry.data as MetricRawData),
-    raw: entry.data as MetricRawData,
-  }
-}
-
-const toMetricPoints = (
-  entries: readonly (MetricAggregationEntry | MetricDataEntry)[] | undefined,
-  labelFormat: string,
-): MetricPoint[] =>
-  (entries ?? [])
-    .map((entry) => toMetricPoint(entry, labelFormat, entry.startDate))
-    .sort((a, b) => a.timestamp - b.timestamp)
-
 const finishTime = (entry: MetricDataEntry): string | undefined => entry.endDate ?? entry.startDate
 
-const toRawPoints = (
-  entries: readonly MetricDataEntry[] | undefined,
-  labelFormat: string,
-): MetricPoint[] =>
-  (entries ?? []).map((entry) => toMetricPoint(entry, labelFormat, finishTime(entry)))
-
-const toAggregationPoints = (
-  entries: readonly MetricAggregationEntry[] | undefined,
-  labelFormat: string,
-): MetricPoint[] =>
-  toMetricPoints(entries, labelFormat).map((point) => ({
-    ...point,
-    values: { ...point.values, [COUNT_KEY]: point.values.count ?? 0 },
-  }))
-
 const toSeriesPoints = (
-  aggregations: readonly MetricAggregationEntry[] | undefined,
-  entries: readonly MetricDataEntry[] | undefined,
-  labelFormat: string,
-): MetricPoint[] =>
-  [...toAggregationPoints(aggregations, labelFormat), ...toRawPoints(entries, labelFormat)].sort(
-    (a, b) => a.timestamp - b.timestamp,
-  )
+  aggregations: readonly MetricAggregationEntry[],
+  entries: readonly MetricDataEntry[],
+): MetricPoint[] => [
+  ...aggregations.map((entry) => ({
+    timestamp: toTimestamp(entry.startDate),
+    subType: entry.metricSubType,
+    count: readCount(entry.data, 'count'),
+  })),
+  ...entries.map((entry) => ({
+    timestamp: toTimestamp(finishTime(entry)),
+    subType: entry.metricSubType,
+    count: readCount(entry.data, 'intervalCount'),
+  })),
+]
 
-const getSeriesColors = (themeColors: ThemeConfig) => {
-  const { chart } = getSecurityPalette(themeColors)
+const getSeriesColors = ({ badges, chart }: ThemeConfig) => ({
+  success: badges.statusActive,
+  failure: badges.statusInactive,
+  accessToken: chart.blue,
+  idToken: chart.lightBlue,
+  refreshToken: chart.purple,
+  authorizationCode: chart.cyan,
+})
 
-  return {
-    success: chart.success,
-    failure: chart.failures,
-    accessToken: themeColors.chart.blue,
-    idToken: themeColors.chart.lightBlue,
-    refreshToken: themeColors.chart.purple,
-    authorizationCode: themeColors.chart.cyan,
-  }
-}
-
-const acrColorAt = (themeColors: ThemeConfig, index: number): string => {
-  const { errorCategories } = getSecurityPalette(themeColors)
-  return errorCategories[index % errorCategories.length]
+const acrColorAt = (
+  { badges, chart, textMuted, warningColor }: ThemeConfig,
+  index: number,
+): string => {
+  const colors = [
+    badges.statusInactive,
+    chart.blue,
+    warningColor,
+    textMuted,
+    chart.purple,
+    chart.cyan,
+    badges.statusActive,
+  ]
+  return colors[index % colors.length]
 }
 
 const plainPoints = (points: readonly MetricPoint[]): MetricPoint[] =>
   points.filter((point) => !point.subType)
 
-const subTypePoints = (points: readonly MetricPoint[]): MetricPoint[] =>
-  points.filter((point) => !!point.subType)
-
-const countOf = (point: MetricPoint): number => point.values[COUNT_KEY] ?? 0
-
 const sumCounts = (points: readonly MetricPoint[]): number =>
-  points.reduce((total, point) => total + countOf(point), 0)
+  points.reduce((total, { count }) => total + count, 0)
 
 const buildChartRows = (
   series: readonly NamedSeries[],
@@ -261,7 +192,7 @@ const buildChartRows = (
       if (!point.timestamp) continue
       const bucket = anchorMs + Math.floor((point.timestamp - anchorMs) / step) * step
       const row = rows.get(bucket) ?? emptyRow(bucket)
-      row[key] = (typeof row[key] === 'number' ? row[key] : 0) + countOf(point)
+      row[key] = (typeof row[key] === 'number' ? row[key] : 0) + point.count
       rows.set(bucket, row)
     }
   }
@@ -276,15 +207,12 @@ const buildChartRows = (
 const groupBySubType = (points: readonly MetricPoint[]): NamedSeries[] => {
   const groups = new Map<string, MetricPoint[]>()
 
-  for (const point of subTypePoints(points)) {
-    const key = point.subType as string
-    const group = groups.get(key)
+  for (const point of points) {
+    if (!point.subType) continue
+    const group = groups.get(point.subType)
 
-    if (group) {
-      group.push(point)
-    } else {
-      groups.set(key, [point])
-    }
+    if (group) group.push(point)
+    else groups.set(point.subType, [point])
   }
 
   return [...groups.entries()]
@@ -302,12 +230,9 @@ export {
   formatEndDateForApi,
   getSeriesColors,
   groupBySubType,
-  parseMetricData,
   plainPoints,
   rangeForWindow,
-  subTypePoints,
   sumCounts,
-  toMetricPoints,
   timeChartLayout,
   toSeriesPoints,
   toUtcWallClockMs,

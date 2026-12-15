@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import type { Dayjs } from 'dayjs'
 
 export type MauStatEntry = {
@@ -37,26 +36,6 @@ export type MauSummary = {
   tokenChange: number
 }
 
-export type DateRangePreset = {
-  labelKey: string
-  value: number
-}
-
 export type MauChartProps = {
   data: MauStatEntry[]
-}
-
-export type DateRangeSelectorProps = {
-  startDate: Dayjs
-  endDate: Dayjs
-  selectedPreset: number | null
-  onStartDateChange: (date: Dayjs | null) => void
-  onEndDateChange: (date: Dayjs | null) => void
-  onPresetSelect: (value: number) => void
-  onApply: () => void
-  isLoading?: boolean
-  headingKey?: string
-  presets?: readonly DateRangePreset[]
-  presetMenu?: ReactNode
-  presetMenuAnchor?: number | null
 }

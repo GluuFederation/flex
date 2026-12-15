@@ -59,3 +59,8 @@ export type MultiLineTickProps = ChartTickProps & {
   fill: string
   fontSize?: number
 }
+
+export type CountAxis = {
+  domain: [number, number]
+  ticks: number[]
+}

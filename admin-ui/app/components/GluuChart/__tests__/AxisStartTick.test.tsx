@@ -1,7 +1,7 @@
 import React from 'react'
 import { render } from '@testing-library/react'
 import AxisStartTick from '../AxisStartTick'
-import type { AxisStartTickProps } from '../../types'
+import type { AxisStartTickProps } from '../types'
 
 const renderTick = (props: AxisStartTickProps) =>
   render(

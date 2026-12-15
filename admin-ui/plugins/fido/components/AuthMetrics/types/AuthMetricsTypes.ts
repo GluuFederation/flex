@@ -1,14 +1,6 @@
 import type { Dayjs } from '@/utils/dayjsUtils'
-import type { DateRangePreset } from 'Plugins/admin/components/MAU/types'
-import type {
-  GetMetricAggregationsParams,
-  GetMetricEntriesParams,
-  MetricAggregationEntry,
-  MetricAggregationPagedResult,
-  MetricDataEntry,
-  MetricEntryPagedResult,
-} from 'JansConfigApi'
-import type { JsonValue } from 'Routes/Apps/Gluu/types/common'
+import type { DateRangePreset } from '@/components/GluuDateRangeSelector'
+import type { MetricAggregationEntry, MetricDataEntry } from 'JansConfigApi'
 import type { AGGREGATION_TYPES } from '../constants'
 
 type AggregationType = (typeof AGGREGATION_TYPES)[keyof typeof AGGREGATION_TYPES]
@@ -30,18 +22,10 @@ type TimeWindowPreset = DateRangePreset & {
   windows: readonly number[]
 }
 
-type MetricRawData = JsonValue | undefined
-
-type MetricDataValues = Record<string, number>
-
 type MetricPoint = {
   timestamp: number
-  label: string
-  appType?: string
-  metricType?: string
   subType?: string
-  values: MetricDataValues
-  raw: MetricRawData
+  count: number
 }
 
 type NamedSeries = {
@@ -85,26 +69,14 @@ type TimeChartLayout = {
   }
 }
 
-type EntriesFetcher = (
-  params: GetMetricEntriesParams,
-  signal?: AbortSignal,
-) => Promise<MetricEntryPagedResult>
-
-type AggregationsFetcher = (
-  params: GetMetricAggregationsParams,
-  signal?: AbortSignal,
-) => Promise<MetricAggregationPagedResult>
-
 type PagedWalk<Entry> = {
   entries: Entry[]
-  totalCount: number
   isTruncated: boolean
 }
 
 type MetricSeriesResult = {
   aggregations: MetricAggregationEntry[]
   entries: MetricDataEntry[]
-  totalCount: number
   isTruncated: boolean
 }
 
@@ -142,17 +114,12 @@ type AuthMetricsView = {
 }
 
 export type {
-  AggregationsFetcher,
   AggregationType,
-  AuthMetricsTotals,
   AuthMetricsView,
   ChartSeries,
-  EntriesFetcher,
   LoadedMetrics,
   MetricChartRow,
-  MetricDataValues,
   MetricPoint,
-  MetricRawData,
   MetricRange,
   MetricsChartProps,
   MetricSeries,
@@ -162,20 +129,6 @@ export type {
   PagedWalk,
   PickedRange,
   TimeChartLayout,
-  TimeWindowMenuProps,
   TimeWindowPreset,
   TimeWindowUnit,
-}
-
-type TimeWindowMenuOption = {
-  value: number
-  label: string
-}
-
-type TimeWindowMenuProps = {
-  options: readonly TimeWindowMenuOption[]
-  value: number
-  onSelect: (value: number) => void
-  onDismiss: () => void
-  ariaLabel: string
 }

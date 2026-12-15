@@ -1,4 +1,4 @@
-import type { JsonNode, MetricAggregationEntry, MetricDataEntry } from 'JansConfigApi'
+import type { MetricAggregationEntry, MetricDataEntry } from 'JansConfigApi'
 import { AXIS_KEYS } from 'Plugins/fido/components/AuthMetrics/constants'
 import { createDate } from '@/utils/dayjsUtils'
 import {
@@ -8,14 +8,11 @@ import {
   formatDateForApi,
   formatEndDateForApi,
   groupBySubType,
-  parseMetricData,
   plainPoints,
   rangeForWindow,
   timeChartLayout,
   wholeDayRange,
-  subTypePoints,
   sumCounts,
-  toMetricPoints,
   toSeriesPoints,
   toUtcWallClockMs,
 } from 'Plugins/fido/components/AuthMetrics/utils'
@@ -30,6 +27,8 @@ const dailyRowsFrom = (startMs: number, days: number) =>
     startDate: new Date(startMs + day * DAY_MS).toISOString(),
     data: { intervalCount: 1 },
   })) as MetricDataEntry[]
+
+const rawPoints = (entries: MetricDataEntry[]) => toSeriesPoints([], entries)
 
 describe('formatDateForApi', () => {
   it('sends the selected wall-clock time, with no UTC conversion', () => {
@@ -51,21 +50,17 @@ describe('UTC handling of server timestamps', () => {
   ] as const
 
   it.each(shapes)('reads a %s timestamp as UTC', (_name, startDate) => {
-    const [point] = toMetricPoints(
-      [{ startDate, data: { intervalCount: 1 } } as MetricDataEntry],
-      'HH:mm',
-    )
+    const [point] = rawPoints([{ startDate, data: { intervalCount: 1 } }])
 
-    expect(point.label).toBe('06:50')
+    expect(point.timestamp).toBe(Date.UTC(2026, 7, 20, 6, 50))
   })
 
   it('converts a non-UTC offset rather than dropping it, matching the server', () => {
-    const [point] = toMetricPoints(
-      [{ startDate: '2026-08-20T06:50:00+05:00', data: { intervalCount: 1 } } as MetricDataEntry],
-      'HH:mm',
-    )
+    const [point] = rawPoints([
+      { startDate: '2026-08-20T06:50:00+05:00', data: { intervalCount: 1 } },
+    ])
 
-    expect(point.label).toBe('01:50')
+    expect(point.timestamp).toBe(Date.UTC(2026, 7, 20, 1, 50))
   })
 
   it('cuts daily buckets at UTC midnight, not the viewer local midnight', () => {
@@ -73,13 +68,10 @@ describe('UTC handling of server timestamps', () => {
       [
         {
           key: 'success',
-          points: toMetricPoints(
-            [
-              { startDate: '2026-08-20T00:30:00Z', data: { intervalCount: 1 } } as MetricDataEntry,
-              { startDate: '2026-08-20T23:30:00Z', data: { intervalCount: 2 } } as MetricDataEntry,
-            ],
-            'HH:mm',
-          ),
+          points: rawPoints([
+            { startDate: '2026-08-20T00:30:00Z', data: { intervalCount: 1 } } as MetricDataEntry,
+            { startDate: '2026-08-20T23:30:00Z', data: { intervalCount: 2 } } as MetricDataEntry,
+          ]),
         },
       ],
       'DAILY',
@@ -152,12 +144,9 @@ describe('one point per hour or day', () => {
   const rowsFor = (amount: number, unit: 'hour' | 'day') => {
     const { startDate, endDate } = rangeForWindow(unit, amount)
     const anchorMs = toUtcWallClockMs(startDate.toDate())
-    const points = toMetricPoints(
-      [
-        { startDate: new Date(anchorMs).toISOString(), data: { intervalCount: 1 } },
-      ] as MetricDataEntry[],
-      'HH:mm',
-    )
+    const points = rawPoints([
+      { startDate: new Date(anchorMs).toISOString(), data: { intervalCount: 1 } },
+    ] as MetricDataEntry[])
 
     return buildChartRows(
       [{ key: 'success', points }],
@@ -201,7 +190,7 @@ const daysTo = (lastMs: number, days: number) =>
     [
       {
         key: 'success',
-        points: toMetricPoints(dailyRowsFrom(lastMs - (days - 1) * DAY_MS, days), 'MMM-DD'),
+        points: rawPoints(dailyRowsFrom(lastMs - (days - 1) * DAY_MS, days)),
       },
     ],
     'DAILY',
@@ -304,102 +293,26 @@ describe('drawnEndMs', () => {
   })
 })
 
-describe('parseMetricData', () => {
-  it('parses a JSON string payload', () => {
-    expect(parseMetricData('{"success":10,"failure":2}')).toEqual({ success: 10, failure: 2 })
-  })
-
-  it('reads an object payload directly', () => {
-    expect(parseMetricData({ success: 10 })).toEqual({ success: 10 })
-  })
-
-  it('addresses nested values by dotted path', () => {
-    expect(parseMetricData({ auth: { success: 3, nested: { latency: 12.5 } } })).toEqual({
-      'auth.success': 3,
-      'auth.nested.latency': 12.5,
-    })
-  })
-
-  it('coerces quoted numbers, since counters often arrive as strings', () => {
-    expect(parseMetricData('{"success":"42"}')).toEqual({ success: 42 })
-  })
-
-  it('skips non-numeric and non-finite values instead of emitting NaN', () => {
-    expect(parseMetricData({ label: 'basic', ok: true, bad: 'abc', empty: '' })).toEqual({})
-  })
-
-  it.each([['{not json'], [null], [undefined], ['']])('returns no values for %p', (input) => {
-    expect(parseMetricData(input)).toEqual({})
-  })
-})
-
-describe('toMetricPoints', () => {
-  const entry = (startDate: string, data: JsonNode): MetricAggregationEntry => ({
-    startDate,
-    applicationType: 'jans_auth',
-    metricType: 'user_authentication_success',
-    metricSubType: 'basic',
-    data,
-  })
-
-  it('sorts chronologically regardless of response order', () => {
-    const points = toMetricPoints(
-      [entry('2026-08-03T00:00:00Z', { n: 3 }), entry('2026-08-01T00:00:00Z', { n: 1 })],
-      'MMM-DD',
-    )
-
-    expect(points.map((p) => p.values.n)).toEqual([1, 3])
-  })
-
-  it('carries the identifying fields and retains the raw payload', () => {
-    const [point] = toMetricPoints([entry('2026-08-01T00:00:00Z', { n: 1 })], 'MMM-DD')
-
-    expect(point).toMatchObject({
-      appType: 'jans_auth',
-      metricType: 'user_authentication_success',
-      subType: 'basic',
-      values: { n: 1 },
-      raw: { n: 1 },
-    })
-  })
-
-  it('keeps an entry with no numeric values rather than dropping it silently', () => {
-    const points = toMetricPoints([entry('2026-08-01T00:00:00Z', { label: 'basic' })], 'MMM-DD')
-
-    expect(points).toHaveLength(1)
-    expect(points[0]!.values).toEqual({})
-    expect(points[0]!.raw).toEqual({ label: 'basic' })
-  })
-
-  it('returns nothing for a missing entry list', () => {
-    expect(toMetricPoints(undefined, 'MMM-DD')).toEqual([])
-  })
-})
-
 const entry = (startDate: string, count: number, metricSubType?: string): MetricDataEntry => ({
   startDate,
   metricSubType,
   data: { count: count * 10, intervalCount: count },
 })
 
-describe('plainPoints and subTypePoints', () => {
-  const points = toMetricPoints(
-    [entry('2026-08-19T06:00:00Z', 6), entry('2026-08-19T06:00:00Z', 6, 'basic')],
-    'MMM-DD',
-  )
+describe('plainPoints', () => {
+  const points = rawPoints([
+    entry('2026-08-19T06:00:00Z', 6),
+    entry('2026-08-19T06:00:00Z', 6, 'basic'),
+  ])
 
   it('keeps only the untagged rows for a total', () => {
     expect(sumCounts(plainPoints(points))).toBe(6)
-  })
-
-  it('keeps only the tagged rows for a breakdown', () => {
-    expect(subTypePoints(points).map((point) => point.subType)).toEqual(['basic'])
   })
 })
 
 describe('buildChartRows', () => {
   const AUG_19 = Date.UTC(2026, 7, 19)
-  const at = (iso: string, count: number) => toMetricPoints([entry(iso, count)], 'MMM-DD')[0]
+  const at = (iso: string, count: number) => rawPoints([entry(iso, count)])[0]
 
   it('sums five-minute rows into the requested bucket', () => {
     const rows = buildChartRows(
@@ -471,7 +384,7 @@ describe('buildChartRows', () => {
 
     it('draws the whole 30-day range, with zero for days the server has nothing for', () => {
       const rows = buildChartRows(
-        [{ key: 'success', points: toMetricPoints(dailyRowsFrom(DEC_2, 14), 'HH:mm') }],
+        [{ key: 'success', points: rawPoints(dailyRowsFrom(DEC_2, 14)) }],
         'DAILY',
         NOV_16,
         endOfRange(30, NOV_16),
@@ -500,7 +413,7 @@ describe('buildChartRows', () => {
 
     it('keeps a point that is newer than the drawn end', () => {
       const rows = buildChartRows(
-        [{ key: 'success', points: toMetricPoints(dailyRowsFrom(ANCHOR, 3), 'HH:mm') }],
+        [{ key: 'success', points: rawPoints(dailyRowsFrom(ANCHOR, 3)) }],
         'DAILY',
         ANCHOR,
         endOfRange(2),
@@ -513,14 +426,11 @@ describe('buildChartRows', () => {
 
 describe('groupBySubType', () => {
   it('splits each acr into its own series, sorted so colours stay stable', () => {
-    const points = toMetricPoints(
-      [
-        entry('2026-08-19T06:00:00Z', 1, 'simple_password_auth'),
-        entry('2026-08-19T06:00:00Z', 2, 'basic'),
-        entry('2026-08-19T06:00:00Z', 3),
-      ],
-      'MMM-DD',
-    )
+    const points = rawPoints([
+      entry('2026-08-19T06:00:00Z', 1, 'simple_password_auth'),
+      entry('2026-08-19T06:00:00Z', 2, 'basic'),
+      entry('2026-08-19T06:00:00Z', 3),
+    ])
 
     expect(groupBySubType(points).map((series) => series.key)).toEqual([
       'basic',
@@ -562,13 +472,13 @@ describe('toSeriesPoints', () => {
   }
 
   it('reads an aggregated period count as the interval count', () => {
-    const [point] = toSeriesPoints([aggregate], [], 'MMM-DD')
+    const [point] = toSeriesPoints([aggregate], [])
 
     expect(sumCounts([point])).toBe(22)
   })
 
   it('keeps the interval count of a raw row, not its running total', () => {
-    const [point] = toSeriesPoints([], [raw], 'MMM-DD')
+    const [point] = toSeriesPoints([], [raw])
 
     expect(sumCounts([point])).toBe(4)
   })
@@ -580,29 +490,22 @@ describe('toSeriesPoints', () => {
       data: { intervalCount: 2 },
     }
 
-    const [point] = toSeriesPoints([], [crossing], 'HH:mm')
+    const [point] = toSeriesPoints([], [crossing])
 
     expect(point.timestamp).toBe(Date.UTC(2026, 7, 20, 9, 1, 58, 994))
-    expect(point.label).toBe('09:01')
   })
 
   it('places an aggregated period at its start', () => {
-    const [point] = toSeriesPoints([aggregate], [], 'MMM-DD')
+    const [point] = toSeriesPoints([aggregate], [])
 
     expect(point.timestamp).toBe(Date.UTC(2026, 7, 19, 0, 0, 0))
   })
 
-  it('merges aggregated periods and raw rows in time order', () => {
-    const points = toSeriesPoints([aggregate], [raw], 'MMM-DD')
-
-    expect(points.map((point) => point.timestamp)).toEqual([
-      Date.UTC(2026, 7, 19, 0, 0, 0),
-      Date.UTC(2026, 7, 20, 6, 0, 0),
-    ])
-    expect(sumCounts(points)).toBe(26)
+  it('merges aggregated periods and raw rows', () => {
+    expect(sumCounts(toSeriesPoints([aggregate], [raw]))).toBe(26)
   })
 
-  it('returns nothing when both sources are missing', () => {
-    expect(toSeriesPoints(undefined, undefined, 'MMM-DD')).toEqual([])
+  it.each([undefined, {}, { intervalCount: 'abc' }])('counts %p as zero', (data) => {
+    expect(sumCounts(rawPoints([{ ...raw, data }]))).toBe(0)
   })
 })

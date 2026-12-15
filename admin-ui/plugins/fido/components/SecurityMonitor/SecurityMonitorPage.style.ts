@@ -4,7 +4,6 @@ import {
   BORDER_RADIUS,
   createMobilePageTitleStyle,
   FILTER_SHEET,
-  getScrollbarStyles,
   ICON_SIZE,
   KPI_DELTA_BADGE,
   MOBILE_QUERY,
@@ -22,13 +21,11 @@ import type { SecurityStylesParams } from './types'
 import {
   CHART_HEIGHT,
   CHART_SCROLLBAR_GUTTER,
-  getCompactFullscreenFrameHeight,
+  createChartFrameStyles,
 } from 'Plugins/fido/shared/charts'
 
-const SCROLLBAR_THUMB_INSET = 3
 const MOBILE_VELOCITY_CELL_MIN_WIDTH = 44
 const MOBILE_VELOCITY_LABEL_WIDTH = 120
-const FULLSCREEN_FRAME_COMPACT_HEIGHT = getCompactFullscreenFrameHeight(CHART_HEIGHT.MOBILE)
 
 const KPI_VALUE_UNIT_GAP = 2
 
@@ -221,7 +218,7 @@ const useSecurityStyles = makeStyles<SecurityStylesParams>()((_, { isDark, theme
         fontSize: fontSizes.md,
       },
     },
-    // Mirrors the chart tooltip (Dashboards/Chart/TooltipDesign) so both read as one control.
+    // Mirrors the chart tooltip (GluuChart/TooltipDesign) so both read as one control.
     infoTooltip: {
       fontFamily,
       fontSize: fontSizes.sm,
@@ -377,37 +374,7 @@ const useSecurityStyles = makeStyles<SecurityStylesParams>()((_, { isDark, theme
       flexDirection: 'column' as const,
       height: '100%',
     },
-    chartFullscreenFrame: {
-      ...getScrollbarStyles(themeColors),
-      '&::-webkit-scrollbar': {
-        width: CHART_SCROLLBAR_GUTTER,
-        height: CHART_SCROLLBAR_GUTTER,
-      },
-      '&::-webkit-scrollbar-thumb': {
-        backgroundColor: themeColors.borderColor,
-        borderRadius: CHART_SCROLLBAR_GUTTER,
-        border: `${SCROLLBAR_THUMB_INSET}px solid transparent`,
-        backgroundClip: 'content-box' as const,
-      },
-      'width': '100%',
-      'paddingBottom': CHART_SCROLLBAR_GUTTER,
-      'marginBottom': CHART_SCROLLBAR_GUTTER,
-      'height': CHART_HEIGHT.FULLSCREEN,
-      'minHeight': CHART_HEIGHT.FULLSCREEN,
-      'maxHeight': CHART_HEIGHT.FULLSCREEN,
-      'overflow': 'auto' as const,
-      'overscrollBehavior': 'contain' as const,
-      'scrollbarGutter': 'stable' as const,
-      'display': 'flex',
-      'flexDirection': 'column' as const,
-      'justifyContent': 'safe center',
-      'flexShrink': 0,
-      [TABLET_MAX_QUERY]: {
-        height: FULLSCREEN_FRAME_COMPACT_HEIGHT,
-        minHeight: FULLSCREEN_FRAME_COMPACT_HEIGHT,
-        maxHeight: FULLSCREEN_FRAME_COMPACT_HEIGHT,
-      },
-    },
+    ...createChartFrameStyles(themeColors),
     chartCanvas: {
       width: '100%',
       height: CHART_HEIGHT.DESKTOP,
@@ -416,31 +383,6 @@ const useSecurityStyles = makeStyles<SecurityStylesParams>()((_, { isDark, theme
       },
       [MOBILE_QUERY]: {
         height: CHART_HEIGHT.MOBILE,
-      },
-    },
-    chartBody: {
-      position: 'relative' as const,
-      display: 'flex',
-      flexDirection: 'column' as const,
-      justifyContent: 'center',
-      flex: '0 0 auto',
-      minWidth: 0,
-    },
-    emptyState: {
-      position: 'absolute' as const,
-      inset: 0,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      pointerEvents: 'none' as const,
-      zIndex: 1,
-      fontFamily,
-      fontSize: fontSizes.lg,
-      fontWeight: fontWeights.medium,
-      color: themeColors.fontColor,
-      borderRadius: BORDER_RADIUS.SMALL_MEDIUM,
-      [MOBILE_QUERY]: {
-        fontSize: fontSizes.md,
       },
     },
   }

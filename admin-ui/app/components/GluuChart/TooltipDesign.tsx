@@ -2,7 +2,7 @@ import React, { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import customColors, { hexToRgb } from '@/customColors'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
-import type { TooltipDesignProps } from '../types'
+import type { TooltipDesignProps } from './types'
 import { formatTooltipValue } from './utils'
 import { useStyles } from './TooltipDesign.style'
 

@@ -1,4 +1,4 @@
-import type { DateRangePreset } from './types'
+import type { DateRangePreset } from '@/components/GluuDateRangeSelector'
 import customColors from '@/customColors'
 import { THEME_LIGHT, THEME_DARK } from '@/context/theme/constants'
 

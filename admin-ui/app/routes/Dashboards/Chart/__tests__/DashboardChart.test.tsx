@@ -31,7 +31,10 @@ jest.mock('recharts', () => ({
   CartesianGrid: () => <div data-testid="grid" />,
 }))
 
-jest.mock('../TooltipDesign', () => ({ __esModule: true, default: () => null }))
+jest.mock('@/components/GluuChart', () => ({
+  ...jest.requireActual('@/components/GluuChart'),
+  TooltipDesign: () => null,
+}))
 jest.mock('@mui/material', () => ({ GlobalStyles: () => null }))
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
 

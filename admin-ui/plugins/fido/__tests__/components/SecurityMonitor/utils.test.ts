@@ -1,7 +1,7 @@
+import { buildCountAxis } from 'Plugins/fido/shared/charts'
 import {
   aggregateIpFailures,
   buildAnomalySummary,
-  buildCountAxis,
   buildDeviceScaffold,
   buildDeviceTrend,
   buildSecurityExportRows,

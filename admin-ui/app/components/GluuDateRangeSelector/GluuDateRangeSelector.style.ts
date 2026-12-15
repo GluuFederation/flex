@@ -10,7 +10,6 @@ const VIEW_BUTTON_MIN_WIDTH = 96
 const FILL_ROW = 999
 
 const PRESET_MENU_Z_INDEX = SHARED_DROPDOWN_STYLES.menuZIndex
-const PRESET_MENU_GAP = SHARED_DROPDOWN_STYLES.margin
 const PRESET_MENU_EDGE = 64
 
 export const VIEW_BUTTON_STYLE = {
@@ -99,7 +98,8 @@ const useStyles = makeStyles()((theme) => ({
     left: '50%',
     transform: 'translateX(-50%)',
     zIndex: PRESET_MENU_Z_INDEX,
-    marginTop: PRESET_MENU_GAP,
+    display: 'flex',
+    whiteSpace: 'nowrap',
   },
   datePickerCol: {
     flex: `${FILL_ROW} 1 ${DATE_PICKERS_MIN_WIDTH}px`,

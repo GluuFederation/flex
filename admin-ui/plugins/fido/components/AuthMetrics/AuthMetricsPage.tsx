@@ -7,14 +7,21 @@ import GluuViewWrapper from 'Routes/Apps/Gluu/GluuViewWrapper'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { usePermission } from '@/cedarling/hooks/usePermission'
 import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
+import { useChartTheme } from '@/hooks/useChartTheme'
+import { GluuDropdown } from '@/components/GluuDropdown'
+import { GluuDateRangeSelector } from '@/components/GluuDateRangeSelector'
+import { GluuSummaryCard } from '@/components/GluuSummaryCard'
 import type { Dayjs } from '@/utils/dayjsUtils'
-import { DateRangeSelector } from 'Plugins/admin/components/MAU/components'
-import { useSecurityTheme } from '../SecurityMonitor/hooks'
-import { SERIES_KEYS, useAuthMetricsCharts } from './hooks'
+import { useAuthMetricsCharts } from './hooks'
 import { acrColorAt, getSeriesColors, rangeForWindow, wholeDayRange } from './utils'
-import { AuthMetricsKpiStrip, MetricsChart, TimeWindowMenu } from './components'
-import { DATE_PRESETS, DEFAULT_SELECTED_RANGE_DAYS, TIME_WINDOW_LABEL_KEYS } from './constants'
-import { SUCCESS_LINE, useAuthMetricsStyles } from './AuthMetricsPage.style'
+import { MetricsChart } from './components'
+import {
+  DATE_PRESETS,
+  DEFAULT_SELECTED_RANGE_DAYS,
+  SERIES_KEYS,
+  TIME_WINDOW_LABEL_KEYS,
+} from './constants'
+import { OPTION_PADDING, SUCCESS_LINE, useAuthMetricsStyles } from './AuthMetricsPage.style'
 import type { ChartSeries, MetricRange, PickedRange } from './types'
 
 const AUTH_METRICS_RESOURCE_ID = ADMIN_UI_RESOURCES.FIDO
@@ -25,10 +32,10 @@ const toMetricRange = ({ startDate, endDate }: PickedRange): MetricRange => ({
 })
 
 const AuthMetricsPage: React.FC = () => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   SetTitle(t('titles.auth_metrics'))
 
-  const { themeColors, isDark } = useSecurityTheme()
+  const { themeColors, isDark } = useChartTheme()
   const { classes } = useAuthMetricsStyles({ isDark, themeColors })
   const { canRead: canView } = usePermission(AUTH_METRICS_RESOURCE_ID)
 
@@ -94,6 +101,29 @@ const AuthMetricsPage: React.FC = () => {
 
   const palette = useMemo(() => getSeriesColors(themeColors), [themeColors])
 
+  const summaryCards = useMemo(() => {
+    const { format } = new Intl.NumberFormat(i18n.resolvedLanguage)
+
+    return [
+      { text: t('fields.auth_attempts'), value: format(totals.attempts) },
+      {
+        text: t('fields.auth_success'),
+        value: format(totals.success),
+        valueColor: palette.success,
+      },
+      {
+        text: t('fields.auth_failure'),
+        value: format(totals.failure),
+        valueColor: totals.failure > 0 ? palette.failure : undefined,
+      },
+      {
+        text: t('fields.auth_success_rate'),
+        value: totals.successRate === null ? null : `${totals.successRate.toFixed(1)}%`,
+      },
+      { text: t('fields.acr_in_use'), value: format(totals.acrCount) },
+    ]
+  }, [t, i18n.resolvedLanguage, totals, palette])
+
   const authSeries = useMemo<ChartSeries[]>(
     () => [
       {
@@ -139,8 +169,6 @@ const AuthMetricsPage: React.FC = () => {
     [t, palette],
   )
 
-  const windowMenuAria = t('fields.select_time_window')
-
   const windowOptions = useMemo(
     () =>
       preset
@@ -152,8 +180,6 @@ const AuthMetricsPage: React.FC = () => {
     [preset, t],
   )
 
-  const closeWindowMenu = useCallback(() => setIsWindowMenuOpen(false), [])
-
   return (
     <GluuLoader blocking={isBusy}>
       <GluuViewWrapper canShow={canView}>
@@ -162,7 +188,7 @@ const AuthMetricsPage: React.FC = () => {
             {t('titles.auth_metrics')}
           </GluuText>
           <div className={classes.filterRow}>
-            <DateRangeSelector
+            <GluuDateRangeSelector
               headingKey="titles.auth_token_activity"
               presets={DATE_PRESETS}
               startDate={pickedRange.startDate}
@@ -175,12 +201,15 @@ const AuthMetricsPage: React.FC = () => {
               isLoading={isBusy}
               presetMenuAnchor={isWindowMenuOpen ? selectedPreset : null}
               presetMenu={
-                <TimeWindowMenu
+                <GluuDropdown
+                  controlled
+                  isOpen={isWindowMenuOpen}
+                  onOpenChange={setIsWindowMenuOpen}
                   options={windowOptions}
-                  value={selectedWindow}
+                  selectedValue={selectedWindow}
                   onSelect={handleWindowSelect}
-                  onDismiss={closeWindowMenu}
-                  ariaLabel={windowMenuAria}
+                  optionPadding={OPTION_PADDING}
+                  ariaLabel={t('fields.select_time_window')}
                 />
               }
             />
@@ -206,7 +235,11 @@ const AuthMetricsPage: React.FC = () => {
 
           {isError ? null : (
             <>
-              <AuthMetricsKpiStrip totals={totals} />
+              <div className={classes.summaryGrid}>
+                {summaryCards.map((card) => (
+                  <GluuSummaryCard key={card.text} {...card} classes={classes} />
+                ))}
+              </div>
 
               <div className={classes.fullWidthRow}>
                 <MetricsChart

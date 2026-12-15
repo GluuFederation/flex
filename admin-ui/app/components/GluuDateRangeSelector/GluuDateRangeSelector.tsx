@@ -12,11 +12,10 @@ import { GluuDatePicker } from '@/components/GluuDatePicker'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { fontWeights, fontSizes } from '@/styles/fonts'
 import { DATE_FORMATS } from '@/utils/dayjsUtils'
-import type { DateRangeSelectorProps } from '../types'
-import { DATE_PRESETS } from '../constants'
-import { useStyles, VIEW_BUTTON_STYLE, getPresetButtonStyle } from './DateRangeSelector.style'
+import type { GluuDateRangeSelectorProps } from './types'
+import { useStyles, VIEW_BUTTON_STYLE, getPresetButtonStyle } from './GluuDateRangeSelector.style'
 
-const DateRangeSelector: React.FC<DateRangeSelectorProps> = ({
+const GluuDateRangeSelector: React.FC<GluuDateRangeSelectorProps> = ({
   startDate,
   endDate,
   selectedPreset,
@@ -25,8 +24,8 @@ const DateRangeSelector: React.FC<DateRangeSelectorProps> = ({
   onPresetSelect,
   onApply,
   isLoading,
-  headingKey = 'titles.usage_token_analytics',
-  presets = DATE_PRESETS,
+  headingKey,
+  presets,
   presetMenu,
   presetMenuAnchor,
 }) => {
@@ -110,4 +109,4 @@ const DateRangeSelector: React.FC<DateRangeSelectorProps> = ({
   )
 }
 
-export default DateRangeSelector
+export default GluuDateRangeSelector

@@ -1,5 +1,5 @@
 import React from 'react'
-import type { AxisStartTickProps } from '../types'
+import type { AxisStartTickProps } from './types'
 
 const AXIS_TICK_MIDDLE_SHIFT = '0.355em'
 

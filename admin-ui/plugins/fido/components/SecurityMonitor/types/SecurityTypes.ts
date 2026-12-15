@@ -58,11 +58,6 @@ type ChartEmptyInset = {
   left?: number
 }
 
-type CountAxis = {
-  domain: [number, number]
-  ticks: number[]
-}
-
 type UserBarScaffoldPoint = {
   username: string
   failures: number
@@ -325,7 +320,6 @@ export type {
   AnomalySummary,
   AttackPattern,
   BucketUnit,
-  CountAxis,
   DeviceShiftChartProps,
   DeviceSplit,
   DeviceTrend,

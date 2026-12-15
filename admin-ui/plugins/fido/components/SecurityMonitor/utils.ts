@@ -7,7 +7,6 @@ import {
   ATTACK_PATTERNS,
   BASELINE_WINDOW_DAYS,
   CHART_SCAFFOLD,
-  CHART_TICK_COUNT,
   CRITICAL_IP_FAILURE_RATIO,
   CRITICAL_IP_RATIO_THRESHOLD,
   DEVICE_TREND_DAYS,
@@ -37,7 +36,6 @@ import type {
   AnomalySummary,
   AttackPattern,
   BucketUnit,
-  CountAxis,
   DeviceSplit,
   DeviceTrend,
   DeviceTrendPoint,
@@ -1081,17 +1079,6 @@ const measureLabelColumn = (
   return Math.min(maxWidth, Math.ceil(widest) + gutter)
 }
 
-const buildCountAxis = (maxValue: number, tickCount: number = CHART_TICK_COUNT): CountAxis => {
-  const intervals = Math.max(1, tickCount - 1)
-  const top = maxValue > 0 ? maxValue : CHART_SCAFFOLD.EMPTY_COUNT_MAX
-  const step = Math.ceil(top / intervals)
-
-  return {
-    domain: [0, step * intervals],
-    ticks: Array.from({ length: intervals + 1 }, (_, index) => index * step),
-  }
-}
-
 const buildDayLabels = (count: number, format: string, base?: number): string[] =>
   Array.from({ length: count }, (_, index) =>
     createDate(base)
@@ -1136,7 +1123,6 @@ const buildVelocityScaffoldRows = (): string[] =>
 export {
   aggregateIpFailures,
   buildAnomalySummary,
-  buildCountAxis,
   buildDeviceScaffold,
   buildDropOffScaffold,
   buildHourScaffold,

@@ -2,6 +2,7 @@ import { makeStyles } from 'tss-react/mui'
 import customColors, { getLoadingOverlayRgba, hexToRgb } from '@/customColors'
 import {
   BORDER_RADIUS,
+  getScrollbarStyles,
   MOBILE_PAGE_PADDING_X,
   MOBILE_QUERY,
   OPACITY,
@@ -11,10 +12,18 @@ import {
 import { SHEET } from '@/components/MobileBottomNav/sheetConstants'
 import { fontFamily, fontWeights, fontSizes, lineHeights } from '@/styles/fonts'
 import { getCardBorderStyle } from '@/styles/cardBorderStyles'
-import { CHART_SCROLLBAR_GUTTER, MODAL_COMPACT_MAX_HEIGHT } from './constants'
+import type { ThemeConfig } from '@/context/theme/config'
+import {
+  CHART_HEIGHT,
+  CHART_SCROLLBAR_GUTTER,
+  getCompactFullscreenFrameHeight,
+  MODAL_COMPACT_MAX_HEIGHT,
+} from './constants'
 import type { ChartStylesParams } from './types'
 
 const MOBILE_CARD_PADDING = 18
+const SCROLLBAR_THUMB_INSET = 3
+const FULLSCREEN_FRAME_COMPACT_HEIGHT = getCompactFullscreenFrameHeight(CHART_HEIGHT.MOBILE)
 const MOBILE_CARD_PADDING_BOTTOM = 10
 const CHART_EXPAND_BUTTON_RESERVE = 44
 const CHART_HEADER_MAIN_BASIS = 260
@@ -38,6 +47,65 @@ export const getFullscreenCanvasStyle = (isFullscreen: boolean, zoom: number) =>
 export const getZoomWidthStyle = (isFullscreen: boolean, zoom: number) =>
   isFullscreen ? { width: `${zoom * 100}%` } : undefined
 
+export const createChartFrameStyles = (themeColors: ThemeConfig) => ({
+  chartFullscreenFrame: {
+    ...getScrollbarStyles(themeColors),
+    '&::-webkit-scrollbar': {
+      width: CHART_SCROLLBAR_GUTTER,
+      height: CHART_SCROLLBAR_GUTTER,
+    },
+    '&::-webkit-scrollbar-thumb': {
+      backgroundColor: themeColors.borderColor,
+      borderRadius: CHART_SCROLLBAR_GUTTER,
+      border: `${SCROLLBAR_THUMB_INSET}px solid transparent`,
+      backgroundClip: 'content-box' as const,
+    },
+    'width': '100%',
+    'paddingBottom': CHART_SCROLLBAR_GUTTER,
+    'marginBottom': CHART_SCROLLBAR_GUTTER,
+    'height': CHART_HEIGHT.FULLSCREEN,
+    'minHeight': CHART_HEIGHT.FULLSCREEN,
+    'maxHeight': CHART_HEIGHT.FULLSCREEN,
+    'overflow': 'auto' as const,
+    'overscrollBehavior': 'contain' as const,
+    'scrollbarGutter': 'stable' as const,
+    'display': 'flex',
+    'flexDirection': 'column' as const,
+    'justifyContent': 'safe center',
+    'flexShrink': 0,
+    [TABLET_MAX_QUERY]: {
+      height: FULLSCREEN_FRAME_COMPACT_HEIGHT,
+      minHeight: FULLSCREEN_FRAME_COMPACT_HEIGHT,
+      maxHeight: FULLSCREEN_FRAME_COMPACT_HEIGHT,
+    },
+  },
+  chartBody: {
+    position: 'relative' as const,
+    display: 'flex',
+    flexDirection: 'column' as const,
+    justifyContent: 'center',
+    flex: '0 0 auto',
+    minWidth: 0,
+  },
+  emptyState: {
+    position: 'absolute' as const,
+    inset: 0,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    pointerEvents: 'none' as const,
+    zIndex: 1,
+    fontFamily,
+    fontSize: fontSizes.lg,
+    fontWeight: fontWeights.medium,
+    color: themeColors.fontColor,
+    borderRadius: BORDER_RADIUS.SMALL_MEDIUM,
+    [MOBILE_QUERY]: {
+      fontSize: fontSizes.md,
+    },
+  },
+})
+
 export const useChartShellStyles = makeStyles<ChartStylesParams>()((
   theme,
   { isDark, themeColors },
@@ -46,6 +114,7 @@ export const useChartShellStyles = makeStyles<ChartStylesParams>()((
   const cardBg = themeColors.settings?.cardBackground ?? themeColors.card?.background
 
   return {
+    ...createChartFrameStyles(themeColors),
     chartCard: {
       'width': '100%',
       'backgroundColor': cardBg,

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { MEDIA_QUERY_OPTIONS, MOBILE_MEDIA_QUERY } from '@/constants'
-import { METRIC_TYPES } from '../constants'
+import { METRIC_TYPES, SERIES_KEYS } from '../constants'
 import {
   aggregationTypeForRange,
   buildChartRows,
@@ -21,15 +21,6 @@ import type {
   NamedSeries,
   TimeChartLayout,
 } from '../types'
-
-const SERIES_KEYS = {
-  SUCCESS: 'success',
-  FAILURE: 'failure',
-  ACCESS_TOKEN: 'accessToken',
-  ID_TOKEN: 'idToken',
-  REFRESH_TOKEN: 'refreshToken',
-  AUTHORIZATION_CODE: 'authorizationCode',
-} as const
 
 const TOKEN_METRICS = [
   { key: SERIES_KEYS.ACCESS_TOKEN, metricType: METRIC_TYPES.ACCESS_TOKEN },
@@ -95,7 +86,7 @@ const useLastLoaded = <T>(current: T | null): T | null => {
   return current ?? last
 }
 
-export const useAuthMetricsCharts = ({ range }: { range: MetricRange }) => {
+const useAuthMetricsCharts = ({ range }: { range: MetricRange }) => {
   const { isBusy, loaded } = useMetricSeries(range)
 
   const shown = useLastLoaded(
@@ -120,4 +111,4 @@ const useTimeChartLayout = (rows: readonly MetricChartRow[], topCount: number): 
   return useMemo(() => timeChartLayout(rows, isMobile, topCount), [rows, isMobile, topCount])
 }
 
-export { SERIES_KEYS, useTimeChartLayout }
+export { useAuthMetricsCharts, useTimeChartLayout }

@@ -3,7 +3,7 @@ import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { THEME_DARK } from '@/context/theme/constants'
 import { CHART_AXIS } from '@/constants'
-import TooltipDesign from '@/routes/Dashboards/Chart/TooltipDesign'
+import { TooltipDesign } from '@/components/GluuChart'
 import type { ChartTheme, ChartTooltipFormatter, ChartTooltipProps } from './types'
 
 const useChartTheme = (): ChartTheme => {

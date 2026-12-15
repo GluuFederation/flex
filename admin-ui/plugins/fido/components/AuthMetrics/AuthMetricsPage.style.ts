@@ -1,9 +1,4 @@
 import { makeStyles } from 'tss-react/mui'
-import customColors, { hexToRgb } from '@/customColors'
-import {
-  SHARED_DROPDOWN_STYLES,
-  createBaseOptionStyles,
-} from '@/components/GluuDropdown/sharedDropdownStyles'
 import type { ThemeConfig } from '@/context/theme/config'
 import {
   BORDER_RADIUS,
@@ -62,7 +57,7 @@ export const SUCCESS_LINE = { strokeWidth: 3, dotRadius: 5 } as const
 
 export const AREA_FILL_OPACITY = 0.35
 
-const OPTION_PADDING = '12px 16px'
+export const OPTION_PADDING = '12px 16px'
 
 type StylesParams = {
   isDark: boolean
@@ -75,7 +70,6 @@ export const useAuthMetricsStyles = makeStyles<StylesParams>()((
 ) => {
   const cardBorderStyle = getCardBorderStyle({ isDark, borderRadius: BORDER_RADIUS.DEFAULT })
   const cardBg = themeColors.settings?.cardBackground ?? themeColors.card?.background
-  const dropdownBg = isDark ? customColors.darkDropdownBg : customColors.white
 
   return {
     notice: {
@@ -88,7 +82,7 @@ export const useAuthMetricsStyles = makeStyles<StylesParams>()((
       width: '100%',
       marginBottom: SPACING.CARD_GAP,
     },
-    kpiGrid: {
+    summaryGrid: {
       display: 'grid',
       gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
       gap: SPACING.CARD_BUTTON_GAP,
@@ -105,7 +99,7 @@ export const useAuthMetricsStyles = makeStyles<StylesParams>()((
         '& > :first-of-type': { gridColumn: '1 / -1' },
       },
     },
-    kpiCard: {
+    summary: {
       backgroundColor: cardBg,
       ...cardBorderStyle,
       borderRadius: BORDER_RADIUS.DEFAULT,
@@ -128,7 +122,7 @@ export const useAuthMetricsStyles = makeStyles<StylesParams>()((
         justifyContent: 'space-between',
       },
     },
-    kpiLabel: {
+    summaryText: {
       fontFamily,
       fontSize: `clamp(${fontSizes.md}, 12cqi, ${fontSizes.xl})`,
       fontWeight: fontWeights.medium,
@@ -142,7 +136,7 @@ export const useAuthMetricsStyles = makeStyles<StylesParams>()((
         fontSize: `clamp(${fontSizes.pill}, 13cqi, ${fontSizes.md})`,
       },
     },
-    kpiValue: {
+    summaryValue: {
       fontFamily,
       fontSize: `clamp(${fontSizes['2xl']}, 22cqi, ${fontSizes['4xl']})`,
       fontWeight: fontWeights.semiBold,
@@ -164,45 +158,6 @@ export const useAuthMetricsStyles = makeStyles<StylesParams>()((
       },
     },
     mobilePageTitle: createMobilePageTitleStyle(themeColors.fontColor),
-    menu: {
-      backgroundColor: dropdownBg,
-      border: 'none',
-      borderRadius: SHARED_DROPDOWN_STYLES.borderRadius,
-      boxShadow: `0px 4px 11px 0px rgba(${hexToRgb(customColors.black)}, 0.05)`,
-      padding: 0,
-      width: 'max-content',
-      minWidth: SHARED_DROPDOWN_STYLES.minWidth,
-      maxHeight: SHARED_DROPDOWN_STYLES.maxHeight,
-      overflow: 'visible',
-      position: 'relative',
-    },
-    menuContent: {
-      padding: SHARED_DROPDOWN_STYLES.padding,
-      maxHeight: SHARED_DROPDOWN_STYLES.maxHeight,
-      overflowY: 'auto',
-      overflowX: 'hidden',
-    },
-    menuArrow: {
-      'position': 'absolute',
-      'top': '-15px',
-      'left': '50%',
-      'transform': 'translateX(-50%)',
-      'width': SHARED_DROPDOWN_STYLES.arrowWidth,
-      'height': SHARED_DROPDOWN_STYLES.arrowHeight,
-      'zIndex': SHARED_DROPDOWN_STYLES.arrowZIndex,
-      'pointerEvents': 'none',
-      '& svg': {
-        width: '100%',
-        height: '100%',
-        fill: dropdownBg,
-        color: dropdownBg,
-        filter: `drop-shadow(0px -1px 2px rgba(${hexToRgb(customColors.black)}, 0.1))`,
-      },
-    },
-    menuOption: {
-      ...createBaseOptionStyles({ isDark, optionPadding: OPTION_PADDING }),
-      whiteSpace: 'nowrap' as const,
-    },
     fullWidthRow: {
       width: '100%',
       marginBottom: SPACING.CARD_GAP,

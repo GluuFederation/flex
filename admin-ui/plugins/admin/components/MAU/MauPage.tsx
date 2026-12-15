@@ -12,19 +12,15 @@ import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
 import { useTheme } from '@/context/theme/themeContext'
 import customColors, { hexToRgb } from '@/customColors'
 import { THEME_DARK, DEFAULT_THEME } from '@/context/theme/constants'
-import { SummaryCard as DashboardSummaryCard } from '@/routes/Dashboards/components'
+import { GluuDateRangeSelector } from '@/components/GluuDateRangeSelector'
+import { GluuSummaryCard } from '@/components/GluuSummaryCard'
 import { useMauStyles } from './MauPage.style'
 import type { Dayjs } from 'dayjs'
 import { createDate, subtractDate } from '@/utils/dayjsUtils'
 import { useMauStats } from './hooks'
-import { DEFAULT_DATE_RANGE_MONTHS } from './constants'
+import { DATE_PRESETS, DEFAULT_DATE_RANGE_MONTHS } from './constants'
 import type { MauDateRange } from './types'
-import {
-  DateRangeSelector,
-  MauTrendChart,
-  TokenDistributionChart,
-  TokenTrendChart,
-} from './components'
+import { MauTrendChart, TokenDistributionChart, TokenTrendChart } from './components'
 
 const mauResourceId = ADMIN_UI_RESOURCES.MAU
 
@@ -130,7 +126,9 @@ const MauPage: React.FC = () => {
               </GluuText>
             )}
             <div className={mauClasses.sectionSpacing}>
-              <DateRangeSelector
+              <GluuDateRangeSelector
+                headingKey="titles.usage_token_analytics"
+                presets={DATE_PRESETS}
                 startDate={startDate}
                 endDate={endDate}
                 selectedPreset={selectedPreset}
@@ -167,7 +165,7 @@ const MauPage: React.FC = () => {
                           md={3}
                           className={mauClasses.summaryCol}
                         >
-                          <DashboardSummaryCard
+                          <GluuSummaryCard
                             text={card.text}
                             value={card.value}
                             classes={mauClasses}

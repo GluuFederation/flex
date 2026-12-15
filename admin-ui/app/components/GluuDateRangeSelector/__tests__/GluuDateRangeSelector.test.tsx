@@ -1,8 +1,7 @@
 import React from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
-import DateRangeSelector from '../DateRangeSelector'
+import { GluuDateRangeSelector } from '@/components/GluuDateRangeSelector'
 import dayjs from 'dayjs'
-import { DATE_PRESETS } from '../../constants'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { GluuDatePicker } from '@/components/GluuDatePicker'
@@ -10,7 +9,15 @@ import { GluuDatePicker } from '@/components/GluuDatePicker'
 jest.mock('@mui/material/useMediaQuery', () => ({ __esModule: true, default: jest.fn() }))
 jest.mock('@/components/GluuDatePicker', () => ({ GluuDatePicker: jest.fn(() => null) }))
 
+const PRESETS = [
+  { labelKey: 'fields.date_preset_3m', value: 3 },
+  { labelKey: 'fields.date_preset_6m', value: 6 },
+  { labelKey: 'fields.date_preset_1y', value: 12 },
+]
+
 const baseProps = {
+  headingKey: 'titles.usage_token_analytics',
+  presets: PRESETS,
   startDate: dayjs('2024-01-01'),
   endDate: dayjs('2024-03-01'),
   selectedPreset: 3,
@@ -22,9 +29,9 @@ const baseProps = {
 }
 
 const renderSelector = (props: Partial<typeof baseProps> = {}) =>
-  render(<DateRangeSelector {...baseProps} {...props} />, { wrapper: AppTestWrapper })
+  render(<GluuDateRangeSelector {...baseProps} {...props} />, { wrapper: AppTestWrapper })
 
-describe('DateRangeSelector', () => {
+describe('GluuDateRangeSelector', () => {
   beforeEach(() => jest.clearAllMocks())
 
   it('renders a button for every preset', () => {
@@ -52,7 +59,7 @@ describe('DateRangeSelector', () => {
     const onPresetSelect = jest.fn()
     renderSelector({ onPresetSelect })
     fireEvent.click(screen.getByRole('button', { name: '6 Months' }))
-    expect(onPresetSelect).toHaveBeenCalledWith(DATE_PRESETS[1].value)
+    expect(onPresetSelect).toHaveBeenCalledWith(PRESETS[1].value)
   })
 
   it('calls onApply when the view button is clicked', () => {

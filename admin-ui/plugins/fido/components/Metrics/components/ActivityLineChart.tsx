@@ -12,8 +12,7 @@ import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { THEME_DARK } from '@/context/theme/constants'
-import TooltipDesign from '@/routes/Dashboards/Chart/TooltipDesign'
-import type { TooltipPayloadItem } from '@/routes/Dashboards/types'
+import { TooltipDesign, type TooltipPayloadItem } from '@/components/GluuChart'
 import { getScrollCanvasStyle, useMetricsStyles } from '../MetricsPage.style'
 import {
   ACTIVITY_LINE_AXIS_PADDING,

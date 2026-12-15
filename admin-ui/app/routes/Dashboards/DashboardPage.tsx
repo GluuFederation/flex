@@ -33,7 +33,8 @@ import { useDashboardLockStats } from './hooks'
 import { TABLET_MAX_MEDIA_QUERY } from '@/constants'
 import { useStyles, MOBILE_MEDIA_QUERY } from './DashboardPage.style'
 import { GluuPageContent } from '@/components'
-import { StatusIndicator, SummaryCard, UserInfoItem } from './components'
+import { GluuSummaryCard } from '@/components/GluuSummaryCard'
+import { StatusIndicator, UserInfoItem } from './components'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { usePageTitle } from 'Routes/Apps/Gluu/hooks/usePageTitle'
 import {
@@ -400,7 +401,7 @@ const DashboardPage = () => {
             <div className={classes.dashboardSections}>
               <div className={classes.summaryCards}>
                 {summaryData.map((data) => (
-                  <SummaryCard
+                  <GluuSummaryCard
                     key={data.text}
                     text={data.text}
                     value={data.value}
