@@ -63,14 +63,14 @@ export const useStyles = makeStyles<AcrsFormStylesParams>()((_, { isDark, themeC
         paddingRight: 0,
         paddingTop: '0 !important',
         paddingBottom: '0 !important',
-        marginBottom: 2,
+        marginBottom: '2px !important',
       },
       '& .input-group': {
         margin: 0,
       },
       '& [role="combobox"][tabindex="-1"]': {
         backgroundColor: `${formInputBg} !important`,
-        opacity: OPACITY.DISABLED,
+        opacity: OPACITY.FULL,
         cursor: 'not-allowed',
       },
     },
@@ -91,7 +91,7 @@ export const useStyles = makeStyles<AcrsFormStylesParams>()((_, { isDark, themeC
         paddingRight: 0,
         paddingTop: '0 !important',
         paddingBottom: '0 !important',
-        marginBottom: 2,
+        marginBottom: '2px !important',
       },
       '& .react-toggle--disabled': {
         opacity: `${OPACITY.DISABLED} !important`,
@@ -152,7 +152,7 @@ export const useStyles = makeStyles<AcrsFormStylesParams>()((_, { isDark, themeC
           backgroundColor: `${formInputBg} !important`,
           border: `1px solid ${inputBorderColor} !important`,
           color: `${themeColors.fontColor} !important`,
-          opacity: OPACITY.DISABLED,
+          opacity: OPACITY.FULL,
           cursor: 'not-allowed',
         },
       '& input:not([type="checkbox"]):not(.MuiOutlinedInput-input).is-valid, & input:not([type="checkbox"]):not(.MuiOutlinedInput-input).is-invalid, & select.is-valid, & select.is-invalid, & textarea.is-valid, & textarea.is-invalid':
@@ -178,7 +178,7 @@ export const useStyles = makeStyles<AcrsFormStylesParams>()((_, { isDark, themeC
           backgroundColor: isDark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.15)',
           color: `${themeColors.fontColor} !important`,
         },
-      '& input:not([type="checkbox"]):not(.MuiOutlinedInput-input)::placeholder, & textarea::placeholder':
+      '& input:not([type="checkbox"]):not(.MuiOutlinedInput-input):not(:disabled)::placeholder, & textarea::placeholder':
         {
           color: `${themeColors.textMuted} !important`,
           opacity: `${OPACITY.PLACEHOLDER} !important`,

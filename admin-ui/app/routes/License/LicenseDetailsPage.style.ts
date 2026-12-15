@@ -1,139 +1,131 @@
 import { makeStyles } from 'tss-react/mui'
-import { createMobilePageTitleStyle } from '@/constants'
+import { createMobilePageTitleStyle, SPACING, BORDER_RADIUS, MOBILE_MEDIA_QUERY } from '@/constants'
 import type { ThemeConfig } from '@/context/theme/config'
-import customColors from '@/customColors'
-import { SPACING, MOBILE_MEDIA_QUERY } from '@/constants'
-import { fontFamily, fontWeights, fontSizes, lineHeights, letterSpacing } from '@/styles/fonts'
-import { getCardBorderStyle } from '@/styles/cardBorderStyles'
-import { createTextWrapStyles, createShrinkableGridStyles } from '@/styles/textWrapStyles'
+import { fontFamily, fontWeights, fontSizes, lineHeights } from '@/styles/fonts'
+import { createFormCardStyles } from '@/styles/formStyles'
 
-interface StylesParams {
+type StylesParams = {
   themeColors: ThemeConfig
   isDark: boolean
 }
 
-export const useStyles = makeStyles<StylesParams>()((theme, { themeColors, isDark }) => {
-  const cardBorderStyle = getCardBorderStyle({ isDark })
+const INPUT_HEIGHT = 52
+const INPUT_PADDING_VERTICAL = 14
+const INPUT_PADDING_HORIZONTAL = 21
+const SELECT_ARROW_SPACE = 44
+const LABEL_MARGIN_BOTTOM = 2
+const ERROR_SPACE = 12
 
-  const cardBg = themeColors.settings?.cardBackground ?? themeColors.card.background
-  const dividerColor = themeColors.card.border
+export const useStyles = makeStyles<StylesParams>()((theme, { themeColors, isDark }) => {
+  const settings = themeColors.settings
+  const formCardStyles = createFormCardStyles({
+    isDark,
+    cardBg: settings?.cardBackground ?? themeColors.card.background,
+  })
+  const formInputBg = settings?.formInputBackground ?? themeColors.inputBackground
+  const inputBorderColor = settings?.inputBorder ?? themeColors.borderColor
 
   return {
-    mobileContentPad: {
-      [`@media ${MOBILE_MEDIA_QUERY}`]: {
-        marginTop: `-${SPACING.PAGE / 2}px`,
-        boxSizing: 'border-box',
-      },
-    },
     mobilePageTitle: createMobilePageTitleStyle(themeColors.fontColor),
-    licenseCard: {
-      backgroundColor: cardBg,
-      borderRadius: '16px',
-      padding: `${SPACING.CONTENT_PADDING}px`,
-      width: '100%',
-      boxSizing: 'border-box',
-      position: 'relative',
-      ...cardBorderStyle,
-      [`@media ${MOBILE_MEDIA_QUERY}`]: {
-        paddingLeft: '28.5px',
-        paddingRight: '28.5px',
-        paddingTop: 0,
-        paddingBottom: '32px',
-      },
-    },
-    licenseContent: {
+    licenseCard: formCardStyles.formCard,
+    content: formCardStyles.content,
+    fieldsGrid: {
       display: 'grid',
-      ...createShrinkableGridStyles(4),
-      gap: `${SPACING.CARD_GAP}px`,
-      [theme.breakpoints.down('lg')]: {
-        ...createShrinkableGridStyles(2),
-      },
-      // Figma stacks the fields, separating each with a full-width rule.
-      [theme.breakpoints.down('md')]: {
-        gridTemplateColumns: '1fr',
-        gap: 0,
-      },
-    },
-    fieldWrapper: {
-      display: 'flex',
-      flexDirection: 'column',
-      gap: `${SPACING.CARD_CONTENT_GAP}px`,
+      gridTemplateColumns: '1fr 1fr',
+      columnGap: SPACING.SECTION_GAP,
+      rowGap: SPACING.CARD_CONTENT_GAP,
+      width: '100%',
+      alignItems: 'start',
       minWidth: 0,
       [theme.breakpoints.down('md')]: {
-        'gap': 0,
-        'boxSizing': 'border-box',
-        'paddingTop': '15px',
-        'paddingBottom': '15px',
-        'borderBottom': `1px solid ${dividerColor}`,
-        '&:first-of-type': {
-          paddingTop: '19px',
+        gridTemplateColumns: '1fr',
+      },
+    },
+    fieldItem: {
+      'width': '100%',
+      'minWidth': 0,
+      'boxSizing': 'border-box' as const,
+      '& .form-group': {
+        display: 'flex',
+        flexDirection: 'column',
+        margin: 0,
+        padding: 0,
+      },
+      '& .form-group.row': {
+        marginLeft: 0,
+        marginRight: 0,
+        flexDirection: 'column' as const,
+        flexWrap: 'nowrap' as const,
+      },
+      '& .form-group > label': {
+        flex: '0 0 auto',
+        width: '100%',
+        maxWidth: '100%',
+        paddingLeft: 0,
+        paddingRight: 0,
+        paddingTop: '0 !important',
+        paddingBottom: '0 !important',
+        marginBottom: `${LABEL_MARGIN_BOTTOM}px !important`,
+      },
+      '& .form-group > label h5, & .form-group > label h5 span': {
+        margin: '0 !important',
+      },
+      '& .form-group [class*="col"]': {
+        flex: '0 0 100%',
+        width: '100%',
+        maxWidth: '100%',
+        paddingLeft: 0,
+        paddingRight: 0,
+        position: 'relative',
+        paddingBottom: ERROR_SPACE,
+        minWidth: 0,
+        boxSizing: 'border-box',
+      },
+      '& .input-group': {
+        margin: 0,
+      },
+      '& [data-field-error]': {
+        position: 'absolute',
+        fontSize: `${fontSizes.sm} !important`,
+      },
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        '& .form-group [class*="col"]': {
+          paddingBottom: 0,
         },
-        '&:last-of-type': {
-          borderBottom: 'none',
-        },
       },
     },
-    label: {
-      fontFamily,
-      fontSize: fontSizes.md,
-      fontWeight: fontWeights.medium,
-      lineHeight: lineHeights.loose,
-      color: themeColors.textMuted,
-      margin: 0,
-      padding: 0,
-      ...createTextWrapStyles(),
-      [`@media ${MOBILE_MEDIA_QUERY}`]: {
-        fontSize: fontSizes.base,
-        lineHeight: lineHeights.relaxed,
-      },
-    },
-    value: {
-      fontFamily,
-      fontSize: fontSizes.lg,
-      fontWeight: fontWeights.bold,
-      lineHeight: lineHeights.loose,
-      color: themeColors.fontColor,
-      margin: 0,
-      padding: 0,
-      ...createTextWrapStyles(),
-      [`@media ${MOBILE_MEDIA_QUERY}`]: {
-        fontSize: fontSizes.content,
-        lineHeight: lineHeights.relaxed,
-        wordBreak: 'break-word',
-      },
-    },
-    buttonContainer: {
-      marginTop: `${SPACING.CARD_GAP}px`,
-      display: 'flex',
-      justifyContent: 'flex-start',
-      [`@media ${MOBILE_MEDIA_QUERY}`]: {
-        marginTop: '25px',
-      },
-    },
-    resetButton: {
-      gap: `${SPACING.CARD_CONTENT_GAP}px`,
-      minWidth: 130,
-      // Figma: full-width 40px green pill, 6px radius, 14px bold label.
-      [`@media ${MOBILE_MEDIA_QUERY}`]: {
-        width: '100% !important',
-        minWidth: '0 !important',
-        height: '40px !important',
-        minHeight: '40px !important',
-        borderRadius: '6px !important',
-        backgroundColor: `${customColors.mobileNavActive} !important`,
-        borderColor: `${customColors.mobileNavActive} !important`,
-        justifyContent: 'center !important',
+    formLabels: {
+      '& label, & label h5, & label h5 span, & label .MuiSvgIcon-root': {
+        color: `${themeColors.fontColor} !important`,
+        fontFamily: `${fontFamily} !important`,
         fontSize: `${fontSizes.base} !important`,
-        fontWeight: `${fontWeights.bold} !important`,
-        letterSpacing: `${letterSpacing.button} !important`,
+        fontStyle: 'normal',
+        fontWeight: `${fontWeights.semiBold} !important`,
+        lineHeight: `${lineHeights.normal} !important`,
+        margin: '0 !important',
+      },
+    },
+    formWithInputs: {
+      '& input, & select, & .custom-select': {
+        backgroundColor: `${formInputBg} !important`,
+        border: `1px solid ${inputBorderColor}`,
+        borderRadius: BORDER_RADIUS.SMALL,
+        color: `${themeColors.fontColor} !important`,
+        minHeight: INPUT_HEIGHT,
+        height: 'auto',
+        paddingTop: INPUT_PADDING_VERTICAL,
+        paddingBottom: INPUT_PADDING_VERTICAL,
+        paddingLeft: INPUT_PADDING_HORIZONTAL,
+        paddingRight: INPUT_PADDING_HORIZONTAL,
+      },
+      '& select, & .custom-select': {
+        paddingRight: SELECT_ARROW_SPACE,
       },
     },
     card: {
-      backgroundColor: cardBg,
+      backgroundColor: settings?.cardBackground ?? themeColors.card.background,
       borderRadius: '16px',
       border: `1px solid ${themeColors.card.border}`,
-      boxShadow: 'none',
-      padding: 0,
     },
     cardBody: {
       padding: '15px',

@@ -191,8 +191,9 @@ const ArchiveExplorerPage: React.FC = () => {
       : selectedOriginalText
 
   const isActive = useMemo(() => (store ? isActivePolicyStore(store) : false), [store])
-  const canEdit = isEditRoute && canWriteSecurity && !isActive && !loadError
-  const showEditAction = !isEditRoute && canWriteSecurity && !isActive && !loadError
+  const isEditable = Boolean(store) && canWriteSecurity && !isActive && !loadError
+  const canEdit = isEditRoute && isEditable
+  const showEditAction = !isEditRoute && isEditable
   const hasEdits = Object.keys(edits).length > 0 || addedPaths.length > 0 || removedPaths.length > 0
 
   const handleEditorChange = useCallback(

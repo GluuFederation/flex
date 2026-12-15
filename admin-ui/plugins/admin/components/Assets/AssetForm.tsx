@@ -189,7 +189,7 @@ const AssetForm: React.FC<AssetFormProps> = ({ viewOnly = false }) => {
             className={`${classes.fieldItem} ${classes.fieldItemFullWidth} ${classes.uploadField}`}
           >
             <GluuLabel
-              label={T_KEYS.FIELD_UPLOAD}
+              label={viewOnly ? T_KEYS.FIELD_FILE : T_KEYS.FIELD_UPLOAD}
               size={12}
               doc_category={ASSET}
               doc_entry="upload"

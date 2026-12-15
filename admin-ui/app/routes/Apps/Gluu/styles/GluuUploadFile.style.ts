@@ -7,8 +7,7 @@ import customColors from '@/customColors'
 export const useStyles = makeStyles<{
   fontColor: string
   removeColor: string
-  removeDisabled: boolean
-}>()((theme: Theme, { fontColor, removeColor, removeDisabled }) => ({
+}>()((theme: Theme, { fontColor, removeColor }) => ({
   root: {
     'width': '100%',
     '& .dropzone': {
@@ -66,17 +65,17 @@ export const useStyles = makeStyles<{
     flexShrink: 0,
   },
   removeButton: {
-    'backgroundColor': removeDisabled ? customColors.darkGray : removeColor,
+    'backgroundColor': removeColor,
     'color': customColors.white,
     'border': 'none',
     'borderRadius': BORDER_RADIUS.SMALL,
     'boxShadow': 'none',
-    'cursor': removeDisabled ? 'not-allowed' : 'pointer',
-    'opacity': removeDisabled ? OPACITY.PLACEHOLDER : OPACITY.FULL,
+    'cursor': 'pointer',
+    'opacity': OPACITY.FULL,
     'padding': `${theme.spacing(0.75)} ${theme.spacing(1.5)}`,
     'minHeight': 36,
     '&:hover': {
-      backgroundColor: removeDisabled ? customColors.darkGray : alpha(removeColor, 0.88),
+      backgroundColor: alpha(removeColor, 0.88),
       boxShadow: 'none',
     },
     '&:focus, &:active': {

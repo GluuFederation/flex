@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo } from 'react'
 import { Col, FormGroup } from 'Components'
 import { Input } from 'Components'
+import GluuAutocomplete from 'Routes/Apps/Gluu/GluuAutocomplete'
 import GluuLabel from 'Routes/Apps/Gluu/GluuLabel'
 import GluuSelectRow from 'Routes/Apps/Gluu/GluuSelectRow'
 import { SCRIPT } from 'Utils/ApiResources'
@@ -47,39 +48,50 @@ export const PersonAuthenticationFields: React.FC<PersonAuthenticationFieldsProp
 
   return (
     <>
-      <FormGroup row>
-        <GluuLabel
+      {viewOnly ? (
+        <GluuAutocomplete
           label="fields.saml_acrs"
-          size={12}
+          name="aliases"
+          value={formik.values.aliases || []}
+          options={SAML_ACRS_OPTIONS}
+          onChange={(acrs) => formik.setFieldValue('aliases', acrs)}
+          viewOnly
           doc_category={SCRIPT}
-          doc_entry="aliases"
-          isDark={isDark}
         />
-        <Col sm={12}>
-          <Input
-            type="select"
-            multiple
-            name="aliases"
-            id="aliases"
-            value={formik.values.aliases || []}
-            disabled={viewOnly}
-            onChange={() => {}}
-          >
-            {SAML_ACRS_OPTIONS.map((acr) => (
-              <option
-                key={acr}
-                value={acr}
-                onMouseDown={(e) => {
-                  e.preventDefault()
-                  if (!viewOnly) handleAliasToggle(acr)
-                }}
-              >
-                {acr}
-              </option>
-            ))}
-          </Input>
-        </Col>
-      </FormGroup>
+      ) : (
+        <FormGroup row>
+          <GluuLabel
+            label="fields.saml_acrs"
+            size={12}
+            doc_category={SCRIPT}
+            doc_entry="aliases"
+            isDark={isDark}
+          />
+          <Col sm={12}>
+            <Input
+              type="select"
+              multiple
+              name="aliases"
+              id="aliases"
+              value={formik.values.aliases || []}
+              onChange={() => {}}
+            >
+              {SAML_ACRS_OPTIONS.map((acr) => (
+                <option
+                  key={acr}
+                  value={acr}
+                  onMouseDown={(e) => {
+                    e.preventDefault()
+                    handleAliasToggle(acr)
+                  }}
+                >
+                  {acr}
+                </option>
+              ))}
+            </Input>
+          </Col>
+        </FormGroup>
+      )}
 
       <GluuSelectRow
         label="fields.interactive"

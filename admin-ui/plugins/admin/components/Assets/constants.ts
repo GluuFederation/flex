@@ -12,6 +12,7 @@ export const T_KEYS = {
   FIELD_CREATION_DATE: 'fields.creationDate',
   FIELD_ENABLED: 'fields.enabled',
   FIELD_UPLOAD: 'fields.upload',
+  FIELD_FILE: 'fields.file',
   FIELD_ASSET_NAME: 'fields.asset_name',
   FIELD_JANS_SERVICE: 'fields.jansService',
   FIELD_INUM: 'fields.inum',

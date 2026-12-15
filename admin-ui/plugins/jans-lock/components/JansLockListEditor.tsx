@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo } from 'react'
 import { getIn } from 'formik'
 import { useTranslation } from 'react-i18next'
+import GluuNoDataText from 'Routes/Apps/Gluu/GluuNoDataText'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { GluuButton } from '@/components/GluuButton'
 import { Add as AddIcon, Delete as DeleteIcon } from '@/components/icons'
@@ -75,11 +76,14 @@ const JansLockListEditor: React.FC<JansLockListEditorProps> = ({
         )}
       </div>
       <div className={classes.listBody}>
-        {isEmpty && (
-          <GluuText variant="span" className={classes.listEmpty} disableThemeColor>
-            {t(emptyText)}
-          </GluuText>
-        )}
+        {isEmpty &&
+          (viewOnly ? (
+            <GluuNoDataText />
+          ) : (
+            <GluuText variant="span" className={classes.listEmpty} disableThemeColor>
+              {t(emptyText)}
+            </GluuText>
+          ))}
         {rows.map((rowFields, index) => (
           <div key={`${name}.${index}`} className={classes.listRow}>
             <div className={rowFieldsClassName}>

@@ -6,6 +6,8 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import { MOBILE_MEDIA_QUERY } from '@/constants'
 import { Check as CheckIcon, Close as CloseIcon, HelpOutline } from '@/components/icons'
 import { ChevronIcon } from '@/components/SVG'
+import { Col, FormGroup } from 'Components'
+import GluuLabel from './GluuLabel'
 import GluuTooltip from './GluuTooltip'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
@@ -62,8 +64,8 @@ const GluuAutocomplete = ({
   const selectedTheme = themeState?.theme ?? DEFAULT_THEME
   const themeColors = React.useMemo(() => getThemeColor(selectedTheme), [selectedTheme])
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
-  const hideControls = viewOnly || isMobile
-  const { classes } = useStyles({
+  const hideControls = viewOnly || disabled || isMobile
+  const { classes, cx } = useStyles({
     themeColors,
     allowCustom,
     surfaceColor,
@@ -181,6 +183,49 @@ const GluuAutocomplete = ({
     },
     [allowCustom, selectedItems, getDisplayLabel],
   )
+
+  const errorText =
+    showError && errorMessage ? (
+      <GluuText disableThemeColor className={classes.error}>
+        {errorMessage}
+      </GluuText>
+    ) : null
+
+  if (viewOnly) {
+    return (
+      <FormGroup row>
+        {!hideLabel && (
+          <GluuLabel
+            label={label}
+            size={12}
+            required={required}
+            doc_category={doc_category}
+            doc_entry={docEntry}
+            isDirect={isDirect}
+          />
+        )}
+        <Col sm={12}>
+          <div className={classes.readOnlyBox}>
+            {selectedItems.length === 0 && (
+              <GluuText variant="span" className={classes.readOnlyEmpty} disableThemeColor>
+                {t('messages.no_data_available')}
+              </GluuText>
+            )}
+            {selectedItems.map((item) => (
+              <span
+                key={item}
+                className={cx(classes.tag, classes.readOnlyPill)}
+                title={getDisplayLabel(item)}
+              >
+                {getDisplayLabel(item)}
+              </span>
+            ))}
+          </div>
+          {errorText}
+        </Col>
+      </FormGroup>
+    )
+  }
 
   const content = (
     <div className={withWrapper ? classes.card : classes.plain}>
@@ -370,11 +415,7 @@ const GluuAutocomplete = ({
           ))}
         </div>
       )}
-      {showError && errorMessage && (
-        <GluuText disableThemeColor className={classes.error}>
-          {errorMessage}
-        </GluuText>
-      )}
+      {errorText}
     </div>
   )
 

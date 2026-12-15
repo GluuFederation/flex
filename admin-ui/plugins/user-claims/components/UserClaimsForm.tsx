@@ -325,6 +325,7 @@ const UserClaimsForm = memo(function UserClaimsForm(props: AttributeFormProps) {
                     hideHelperWhenSelected
                     compactSelectionSpacing
                     disabled={isViewMode}
+                    viewOnly={isViewMode}
                   />
                 </div>
                 <div className={cx(classes.fieldItem, classes.autocompleteField)}>
@@ -348,6 +349,7 @@ const UserClaimsForm = memo(function UserClaimsForm(props: AttributeFormProps) {
                     hideHelperWhenSelected
                     compactSelectionSpacing
                     disabled={isViewMode}
+                    viewOnly={isViewMode}
                   />
                 </div>
                 <div
@@ -378,6 +380,7 @@ const UserClaimsForm = memo(function UserClaimsForm(props: AttributeFormProps) {
                     hideHelperWhenSelected
                     compactSelectionSpacing
                     disabled={isViewMode}
+                    viewOnly={isViewMode}
                   />
                 </div>
                 <div className={classes.fieldItem}>

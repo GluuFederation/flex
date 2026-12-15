@@ -9,6 +9,7 @@ import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { mockLoggingConfig, AUTH_STATE_FOR_LOGGING } from '../fixtures/loggingTestData'
 import type { JsonValue } from 'Routes/Apps/Gluu/types/common'
+import { usePermission } from '@/cedarling/hooks/usePermission'
 
 interface WrapperProps {
   children: React.ReactNode
@@ -61,6 +62,10 @@ jest.mock('@/cedarling', () => {
     CEDAR_RESOURCE_SCOPES,
   }
 })
+
+jest.mock('@/cedarling/hooks/usePermission', () => ({
+  usePermission: jest.fn(() => ({ canRead: true, canWrite: true, canDelete: true })),
+}))
 
 jest.mock('@/cedarling/utility', () => ({
   ADMIN_UI_RESOURCES: {
@@ -121,6 +126,11 @@ const setupMocks = () => {
 describe('LoggingPage', () => {
   beforeEach(() => {
     commitDialogProps = null
+    ;(usePermission as jest.Mock).mockReturnValue({
+      canRead: true,
+      canWrite: true,
+      canDelete: true,
+    })
   })
 
   it('renders the Logging page with initial values from config', () => {
@@ -132,6 +142,23 @@ describe('LoggingPage', () => {
     expect(screen.getByTestId('httpLoggingEnabled')).toBeChecked()
     expect(screen.getByTestId('disableJdkLogger')).not.toBeChecked()
     expect(screen.getByTestId('enabledOAuthAuditLogging')).not.toBeChecked()
+  })
+
+  it('disables every field and hides Apply without write permission', () => {
+    setupMocks()
+    ;(usePermission as jest.Mock).mockReturnValue({
+      canRead: true,
+      canWrite: false,
+      canDelete: false,
+    })
+    render(<LoggingPage />, { wrapper: Wrapper })
+
+    expect(screen.getByTestId('loggingLevel')).toBeDisabled()
+    expect(screen.getByTestId('loggingLayout')).toBeDisabled()
+    expect(screen.getByTestId('httpLoggingEnabled')).toBeDisabled()
+    expect(screen.getByTestId('disableJdkLogger')).toBeDisabled()
+    expect(screen.getByTestId('enabledOAuthAuditLogging')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /apply/i })).not.toBeInTheDocument()
   })
 
   it('does not open commit dialog when submitted values match initial config', async () => {

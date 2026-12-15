@@ -2,6 +2,7 @@ import { makeStyles } from 'tss-react/mui'
 import type { ThemeConfig } from '@/context/theme/config'
 import { BORDER_RADIUS, OPACITY, SPACING } from '@/constants'
 import { fontSizes, lineHeights } from '@/styles/fonts'
+import { createFormLabelStyles } from '@/styles/formStyles'
 
 type ClientScriptPanelStyleParams = {
   themeColors: ThemeConfig
@@ -9,6 +10,7 @@ type ClientScriptPanelStyleParams = {
 
 export const useStyles = makeStyles<ClientScriptPanelStyleParams>()((_, { themeColors }) => ({
   root: {
+    ...createFormLabelStyles(themeColors.fontColor),
     'display': 'grid',
     'gridTemplateColumns': 'repeat(2, minmax(0, 1fr))',
     'gap': SPACING.SECTION_GAP,

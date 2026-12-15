@@ -522,7 +522,6 @@ const SettingsPage: React.FC = () => {
                     mode="pair"
                     disabled={isMobile || !isSettingsEditable}
                     hideControls={isMobile || !isSettingsEditable}
-                    emptyStateText={t('messages.no_custom_parameters')}
                     keyPlaceholder={t('placeholders.enter_property_key')}
                     valuePlaceholder={t('placeholders.enter_property_value')}
                     addButtonLabel={t('actions.add_property')}

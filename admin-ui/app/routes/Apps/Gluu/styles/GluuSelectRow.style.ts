@@ -6,6 +6,7 @@ import type { ThemeConfig } from '@/context/theme/config'
 import {
   createDisabledInputStyles,
   createDisabledSelectInputStyles,
+  createEmptyReadOnlyTextStyles,
   createReadOnlySelectStyles,
 } from '@/styles/disabledFieldStyles'
 
@@ -49,12 +50,16 @@ export const useStyles = makeStyles<GluuSelectRowStyleParams>()((
         boxShadow: 'none',
       },
       '&:disabled': createDisabledInputStyles(fontColor),
+      '&:disabled:has(option[value=""]:checked)': createEmptyReadOnlyTextStyles(fontColor),
       '& option': {
         color: fontColor,
         WebkitTextFillColor: fontColor,
       },
     },
-    selectReadOnly: createReadOnlySelectStyles(fontColor),
+    selectReadOnly: {
+      ...createReadOnlySelectStyles(fontColor),
+      '&:has(option[value=""]:checked)': createEmptyReadOnlyTextStyles(fontColor),
+    },
     chevronWrapper: {
       position: 'absolute',
       right: 20,

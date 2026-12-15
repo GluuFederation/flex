@@ -5,6 +5,7 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import MoreVertIcon from '@mui/icons-material/MoreVert'
 import { useAppNavigation } from '@/helpers/navigation'
 import customColors from '@/customColors'
+import { forgetViewState } from '@/utils/viewStateCache'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { THEME_LIGHT } from '@/context/theme/constants'
@@ -69,6 +70,7 @@ const MobileBottomNav = (): JSX.Element | null => {
   const handleTabClick = (tab: MobileNavTab): void => {
     if (tab.directNav && tab.path) {
       setOpenSheet(null)
+      forgetViewState(tab.path)
       navigateToRoute(tab.path)
       return
     }
@@ -83,6 +85,7 @@ const MobileBottomNav = (): JSX.Element | null => {
     (item: SheetItem): void => {
       if (!item.path) return
       setOpenSheet(null)
+      forgetViewState(item.path)
       navigateToRoute(item.path)
     },
     [navigateToRoute],

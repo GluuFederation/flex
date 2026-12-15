@@ -415,7 +415,7 @@ const CachePage: React.FC = () => {
                       rsize={12}
                       doc_category={CACHE}
                       doc_entry="cacheProviderType"
-                      disabled={!canWriteCache}
+                      disabled={isReadOnly}
                       isDark={isDark}
                     />
                   </div>

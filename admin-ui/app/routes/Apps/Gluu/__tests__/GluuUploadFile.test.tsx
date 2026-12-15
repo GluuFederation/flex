@@ -87,8 +87,9 @@ describe('GluuUploadFile', () => {
     expect(screen.queryByRole('button', { name: /remove/i })).not.toBeInTheDocument()
   })
 
-  it('disables the remove button when disabled is true', () => {
+  it('keeps the file name but hides the remove button when disabled is true', () => {
     renderUploadFile(baseProps({ fileName: 'cert.jwt', disabled: true }))
-    expect(screen.getByRole('button', { name: /remove/i })).toBeDisabled()
+    expect(screen.getByText('cert.jwt')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /remove/i })).not.toBeInTheDocument()
   })
 })

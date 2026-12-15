@@ -11,7 +11,7 @@ import GluuThemeFormFooter from 'Routes/Apps/Gluu/GluuThemeFormFooter'
 import GluuTooltip from 'Routes/Apps/Gluu/GluuTooltip'
 import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 import { GluuButton } from '@/components/GluuButton'
-import { useFormik } from 'formik'
+import { useFormik, type FormikErrors } from 'formik'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
@@ -113,6 +113,8 @@ const SmtpForm = (props: Readonly<SmtpFormProps>) => {
     validateOnMount: true,
     enableReinitialize: true,
   })
+
+  const visibleErrors: FormikErrors<SmtpFormValues> = isReadOnly ? {} : formik.errors
 
   const handleApply = useCallback(() => {
     formik.handleSubmit()
@@ -239,8 +241,8 @@ const SmtpForm = (props: Readonly<SmtpFormProps>) => {
               formik={formik}
               lsize={12}
               rsize={12}
-              showError={!!formik.errors.host}
-              errorMessage={formik.errors.host as string}
+              showError={!!visibleErrors.host}
+              errorMessage={visibleErrors.host as string}
               required
               disabled={isReadOnly}
               isDark={isDark}
@@ -257,8 +259,8 @@ const SmtpForm = (props: Readonly<SmtpFormProps>) => {
               formik={formik}
               lsize={12}
               rsize={12}
-              showError={!!formik.errors.port}
-              errorMessage={formik.errors.port as string}
+              showError={!!visibleErrors.port}
+              errorMessage={visibleErrors.port as string}
               type="number"
               required
               disabled={isReadOnly}
@@ -278,8 +280,8 @@ const SmtpForm = (props: Readonly<SmtpFormProps>) => {
               formik={formik}
               lsize={12}
               rsize={12}
-              showError={!!formik.errors.connect_protection}
-              errorMessage={formik.errors.connect_protection as string}
+              showError={!!visibleErrors.connect_protection}
+              errorMessage={visibleErrors.connect_protection as string}
               required
               disabled={isReadOnly}
               isDark={isDark}
@@ -295,8 +297,8 @@ const SmtpForm = (props: Readonly<SmtpFormProps>) => {
               formik={formik}
               lsize={12}
               rsize={12}
-              showError={!!formik.errors.from_name}
-              errorMessage={formik.errors.from_name as string}
+              showError={!!visibleErrors.from_name}
+              errorMessage={visibleErrors.from_name as string}
               required
               disabled={isReadOnly}
               isDark={isDark}
@@ -314,8 +316,8 @@ const SmtpForm = (props: Readonly<SmtpFormProps>) => {
               formik={formik}
               lsize={12}
               rsize={12}
-              showError={!!formik.errors.from_email_address}
-              errorMessage={formik.errors.from_email_address as string}
+              showError={!!visibleErrors.from_email_address}
+              errorMessage={visibleErrors.from_email_address as string}
               required
               disabled={isReadOnly}
               isDark={isDark}
@@ -332,8 +334,8 @@ const SmtpForm = (props: Readonly<SmtpFormProps>) => {
               formik={formik}
               lsize={12}
               rsize={12}
-              showError={!!formik.errors.key_store}
-              errorMessage={formik.errors.key_store as string}
+              showError={!!visibleErrors.key_store}
+              errorMessage={visibleErrors.key_store as string}
               disabled={isReadOnly || !optimisticKeystoreEdit}
               isDark={isDark}
               doc_category={smtpConstants.DOC_CATEGORY}
@@ -356,8 +358,8 @@ const SmtpForm = (props: Readonly<SmtpFormProps>) => {
               formik={formik}
               lsize={12}
               rsize={12}
-              showError={!!formik.errors.key_store_password}
-              errorMessage={formik.errors.key_store_password as string}
+              showError={!!visibleErrors.key_store_password}
+              errorMessage={visibleErrors.key_store_password as string}
               type="password"
               disabled={isReadOnly || !optimisticKeystoreEdit}
               isDark={isDark}
@@ -380,8 +382,8 @@ const SmtpForm = (props: Readonly<SmtpFormProps>) => {
               formik={formik}
               lsize={12}
               rsize={12}
-              showError={!!formik.errors.key_store_alias}
-              errorMessage={formik.errors.key_store_alias as string}
+              showError={!!visibleErrors.key_store_alias}
+              errorMessage={visibleErrors.key_store_alias as string}
               disabled={isReadOnly || !optimisticKeystoreEdit}
               isDark={isDark}
               doc_category={smtpConstants.DOC_CATEGORY}
@@ -404,8 +406,8 @@ const SmtpForm = (props: Readonly<SmtpFormProps>) => {
               formik={formik}
               lsize={12}
               rsize={12}
-              showError={!!formik.errors.signing_algorithm}
-              errorMessage={formik.errors.signing_algorithm as string}
+              showError={!!visibleErrors.signing_algorithm}
+              errorMessage={visibleErrors.signing_algorithm as string}
               disabled={isReadOnly || !optimisticKeystoreEdit}
               isDark={isDark}
               doc_category={smtpConstants.DOC_CATEGORY}
@@ -499,8 +501,8 @@ const SmtpForm = (props: Readonly<SmtpFormProps>) => {
               formik={formik}
               lsize={12}
               rsize={12}
-              showError={!!formik.errors.smtp_authentication_account_username}
-              errorMessage={formik.errors.smtp_authentication_account_username as string}
+              showError={!!visibleErrors.smtp_authentication_account_username}
+              errorMessage={visibleErrors.smtp_authentication_account_username as string}
               required={formik.values.requires_authentication}
               disabled={isReadOnly}
               isDark={isDark}
@@ -518,8 +520,8 @@ const SmtpForm = (props: Readonly<SmtpFormProps>) => {
               formik={formik}
               lsize={12}
               rsize={12}
-              showError={!!formik.errors.smtp_authentication_account_password}
-              errorMessage={formik.errors.smtp_authentication_account_password as string}
+              showError={!!visibleErrors.smtp_authentication_account_password}
+              errorMessage={visibleErrors.smtp_authentication_account_password as string}
               type="password"
               required={formik.values.requires_authentication}
               disabled={isReadOnly}

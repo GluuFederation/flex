@@ -11,8 +11,6 @@ const MAX_TEXTAREA_ROWS = 8
 const MIN_TEXTAREA_ROWS = 2
 const CHARS_PER_LINE = 80
 
-const EMPTY_FIELD_PLACEHOLDER = 'No value'
-
 const getTextareaRows = (value: string): number => {
   const lineCount = Math.ceil(value.length / CHARS_PER_LINE) + value.split('\n').length - 1
   return Math.min(Math.max(lineCount, MIN_TEXTAREA_ROWS), MAX_TEXTAREA_ROWS)
@@ -22,7 +20,7 @@ const ReadOnlyField = React.memo<ReadOnlyFieldProps>(
   ({ label, value, type = 'text', lsize = 12, rsize = 12, emptyPlaceholder }) => {
     const hasValue = value != null && value !== ''
     const displayValue = value ?? ''
-    const placeholder = hasValue ? undefined : (emptyPlaceholder ?? EMPTY_FIELD_PLACEHOLDER)
+    const placeholder = hasValue ? undefined : emptyPlaceholder
     return (
       <FormGroup row>
         <GluuLabel label={label} size={lsize} />
@@ -48,7 +46,7 @@ ReadOnlyField.displayName = 'ReadOnlyField'
 
 const JwkItem = React.memo<JwkItemWithClassesProps>(({ item, classes }) => {
   const { t } = useTranslation()
-  const emptyPlaceholder = t('fields.no_value')
+  const emptyPlaceholder = t('messages.no_data_available')
   const [isOpen, setIsOpen] = useState(false)
 
   const toggle = useCallback(() => {

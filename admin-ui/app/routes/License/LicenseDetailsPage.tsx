@@ -3,13 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { DEFAULT_THEME, THEME_DARK } from '@/context/theme/constants'
-import { Card, CardBody, GluuPageContent } from 'Components'
+import { GluuPageContent } from 'Components'
 import { useLicenseDetails } from './hooks/useLicenseDetails'
 import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 import GluuViewWrapper from 'Routes/Apps/Gluu/GluuViewWrapper'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
-import { GluuRefreshButton } from '@/components/GluuSearchToolbar'
-import Alert from '@mui/material/Alert'
+import GluuInputRow from 'Routes/Apps/Gluu/GluuInputRow'
+import GluuThemeFormFooter from 'Routes/Apps/Gluu/GluuThemeFormFooter'
 import SetTitle from 'Utils/SetTitle'
 import { formatDate } from 'Utils/Util'
 import { formatLicenseFieldValue } from '@/utils/licenseUtils'
@@ -74,23 +74,6 @@ const LicenseDetailsPage = () => {
     [loading, item, t],
   )
 
-  const renderLicenseField = useCallback(
-    (field: LicenseField) => {
-      const displayValue = formatLicenseFieldValue(field.value)
-      return (
-        <div key={field.key} className={classes.fieldWrapper}>
-          <GluuText variant="div" className={classes.label}>
-            {t(field.label)}:
-          </GluuText>
-          <GluuText variant="div" className={classes.value}>
-            {displayValue}
-          </GluuText>
-        </div>
-      )
-    },
-    [classes.fieldWrapper, classes.label, classes.value, t],
-  )
-
   const handleReset = useCallback(
     (message: string) => {
       setModal((prev) => !prev)
@@ -111,38 +94,52 @@ const LicenseDetailsPage = () => {
       <GluuViewWrapper canShow={canReadLicense}>
         <GluuPageContent>
           {showLicenseCard ? (
-            <div className={classes.mobileContentPad}>
+            <>
               <GluuText variant="h1" className={classes.mobilePageTitle}>
                 {t('menus.licenseDetails')}
               </GluuText>
               <div className={classes.licenseCard}>
-                <div className={classes.licenseContent}>
-                  {licenseFields?.map((field) => renderLicenseField(field))}
-                </div>
-                {canWriteLicense && (
-                  <div className={classes.buttonContainer}>
-                    <GluuRefreshButton
-                      className={classes.resetButton}
-                      variant="primary"
-                      onClick={toggle}
-                      disabled={loading || isResetting}
-                      label={t('fields.resetLicense')}
-                    />
+                <div
+                  className={`${classes.content} ${classes.formLabels} ${classes.formWithInputs}`}
+                >
+                  <div className={classes.fieldsGrid}>
+                    {licenseFields.map((field) => (
+                      <div key={field.key} className={classes.fieldItem}>
+                        <GluuInputRow
+                          label={field.label}
+                          name={field.key}
+                          value={formatLicenseFieldValue(field.value)}
+                          lsize={12}
+                          rsize={12}
+                          readOnly
+                          isDark={isDark}
+                          doc_category="license"
+                        />
+                      </div>
+                    ))}
                   </div>
-                )}
+                  <GluuThemeFormFooter
+                    showBack
+                    showApply={canWriteLicense}
+                    applyButtonType="button"
+                    applyButtonLabel={t('fields.resetLicense')}
+                    onApply={toggle}
+                    disableApply={loading || isResetting}
+                  />
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className={classes.card}>
+              <div className={classes.cardBody}>
+                <GluuText variant="div">{t('messages.license_api_not_enabled')}</GluuText>
               </div>
             </div>
-          ) : (
-            <Card className={classes.card}>
-              <CardBody className={classes.cardBody}>
-                <Alert severity="error">{t('messages.license_api_not_enabled')}</Alert>
-              </CardBody>
-            </Card>
           )}
           <GluuCommitDialog
             handler={toggle}
             modal={modal}
-            onAccept={(userMessage) => handleReset(userMessage)}
+            onAccept={handleReset}
             isLicenseLabel={true}
           />
         </GluuPageContent>

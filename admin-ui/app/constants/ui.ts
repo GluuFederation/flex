@@ -328,6 +328,11 @@ export const KPI_DELTA_BADGE = {
   ICON_GAP: 4,
 } as const
 
+export const READ_ONLY_PILL = {
+  MIN_WIDTH: 64,
+  BOX_PADDING_VERTICAL: 8,
+} as const
+
 export const SUMMARY_CARD = {
   MIN_HEIGHT: 180,
   PADDING_VERTICAL: 32,

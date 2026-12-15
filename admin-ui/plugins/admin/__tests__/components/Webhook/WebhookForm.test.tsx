@@ -141,13 +141,13 @@ const mockWebhook: WebhookEntry = {
   auiFeatureIds: ['feature-1'],
 }
 
-const renderForm = async () => {
+const renderForm = async (viewOnly = false) => {
   const queryClient = createWebhookTestQueryClient()
   const store = createWebhookTestStore()
   const Wrapper = createWebhookTestWrapper(store, queryClient)
   let result: ReturnType<typeof render>
   await act(async () => {
-    result = render(<WebhookForm />, { wrapper: Wrapper })
+    result = render(<WebhookForm viewOnly={viewOnly} />, { wrapper: Wrapper })
   })
   await screen.findByTestId('displayName')
   return result!
@@ -293,6 +293,79 @@ describe('WebhookForm', () => {
       ) as HTMLInputElement
       expect(toggle).toBeTruthy()
       expect(toggle.checked).toBe(true)
+    })
+
+    it('shows the shortcode button in edit mode', async () => {
+      await renderForm()
+      expect(document.querySelector('[data-tooltip-id="shortcode-icon-tooltip"]')).toBeTruthy()
+    })
+  })
+
+  describe('view mode', () => {
+    beforeEach(() => {
+      useParamsMock.mockReturnValue({ id: 'wh-123' })
+      useGetWebhookMock.mockReturnValue({
+        webhook: mockWebhook,
+        isPending: false,
+      } as ReturnType<typeof useGetWebhook>)
+    })
+
+    it('hides the shortcode buttons', async () => {
+      await renderForm(true)
+      expect(document.querySelector('[data-tooltip-id="shortcode-icon-tooltip"]')).toBeNull()
+    })
+
+    it('shows No data available when the webhook has no headers', async () => {
+      await renderForm(true)
+      expect(screen.getByText('No data available', { selector: 'span' })).toBeInTheDocument()
+    })
+
+    it('shows an empty header list in a box under its title in view mode', async () => {
+      useGetWebhookMock.mockReturnValue({
+        webhook: mockWebhook,
+        isPending: false,
+      } as ReturnType<typeof useGetWebhook>)
+
+      const { container } = await renderForm(true)
+
+      const box = container.querySelector('[class*="emptyReadOnlyBox"]')
+      expect(box).toHaveTextContent('No data available')
+      expect(box).not.toHaveTextContent(/webhook headers/i)
+      expect(screen.getByText(/webhook headers/i)).toBeInTheDocument()
+    })
+
+    it('keeps the header bar with its add button when editing', async () => {
+      useGetWebhookMock.mockReturnValue({
+        webhook: mockWebhook,
+        isPending: false,
+      } as ReturnType<typeof useGetWebhook>)
+
+      const { container } = await renderForm()
+
+      expect(container.querySelector('[class*="emptyReadOnlyBox"]')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /add header/i })).toBeInTheDocument()
+    })
+
+    it('does not ask for a header on a POST webhook saved without one', async () => {
+      useGetWebhookMock.mockReturnValue({
+        webhook: { ...mockWebhook, httpMethod: 'POST' },
+        isPending: false,
+      } as ReturnType<typeof useGetWebhook>)
+
+      await renderForm(true)
+
+      expect(screen.queryByText(/at least one http header/i)).not.toBeInTheDocument()
+    })
+
+    it('still asks for a header when that webhook is being edited', async () => {
+      useGetWebhookMock.mockReturnValue({
+        webhook: { ...mockWebhook, httpMethod: 'POST' },
+        isPending: false,
+      } as ReturnType<typeof useGetWebhook>)
+
+      await renderForm()
+
+      expect(screen.getByText(/at least one http header/i)).toBeInTheDocument()
     })
   })
 })

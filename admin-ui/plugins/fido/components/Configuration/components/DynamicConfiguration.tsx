@@ -10,6 +10,7 @@ import GluuToggleRow from 'Routes/Apps/Gluu/GluuToggleRow'
 import GluuWebhookCommitDialog from 'Routes/Apps/Gluu/GluuWebhookCommitDialog'
 import GluuThemeFormFooter from 'Routes/Apps/Gluu/GluuThemeFormFooter'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
+import GluuEmptyReadOnlyField from 'Routes/Apps/Gluu/GluuEmptyReadOnlyField'
 import { GluuButton } from '@/components/GluuButton'
 import { getFieldPlaceholder } from '@/utils/placeholderUtils'
 import { adminUiFeatures, MOBILE_MEDIA_QUERY } from '@/constants'
@@ -168,7 +169,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               required
               showError={!!formik.errors.issuer}
               errorMessage={formik.errors.issuer}
@@ -185,7 +186,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               required
               showError={!!formik.errors.baseEndpoint}
               errorMessage={formik.errors.baseEndpoint}
@@ -202,7 +203,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               showError={!!formik.errors.cleanServiceInterval}
               errorMessage={formik.errors.cleanServiceInterval}
               type="number"
@@ -219,7 +220,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               showError={!!formik.errors.cleanServiceBatchChunkSize}
               errorMessage={formik.errors.cleanServiceBatchChunkSize}
               type="number"
@@ -236,7 +237,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               showError={!!formik.errors.loggingLayout}
               errorMessage={formik.errors.loggingLayout}
               placeholder={getFieldPlaceholder(t, fidoConstants.LABELS.LOGGING_LAYOUT)}
@@ -253,7 +254,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               showError={!!formik.errors.metricReporterInterval}
               errorMessage={formik.errors.metricReporterInterval}
               placeholder={getFieldPlaceholder(t, fidoConstants.LABELS.METRIC_REPORTER_INTERVAL)}
@@ -270,7 +271,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               showError={!!formik.errors.metricReporterKeepDataDays}
               errorMessage={formik.errors.metricReporterKeepDataDays}
               placeholder={getFieldPlaceholder(
@@ -290,7 +291,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               showError={!!formik.errors.loggingLevel}
               errorMessage={formik.errors.loggingLevel}
             />
@@ -303,7 +304,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               formik={formik}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               doc_category={fidoConstants.DOC_CATEGORY}
             />
           </div>
@@ -315,7 +316,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               formik={formik}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               doc_category={fidoConstants.DOC_CATEGORY}
             />
           </div>
@@ -327,7 +328,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               formik={formik}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               doc_category={fidoConstants.DOC_CATEGORY}
             />
           </div>
@@ -339,7 +340,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               formik={formik}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               doc_category={fidoConstants.DOC_CATEGORY}
             />
           </div>
@@ -351,7 +352,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               formik={formik}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               doc_category={fidoConstants.DOC_CATEGORY}
             />
           </div>
@@ -363,7 +364,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               formik={formik}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               doc_category={fidoConstants.DOC_CATEGORY}
             />
           </div>
@@ -375,7 +376,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               formik={formik}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               doc_category={fidoConstants.DOC_CATEGORY}
             />
           </div>
@@ -390,7 +391,7 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
               doc_category={fidoConstants.DOC_CATEGORY}
               lsize={LABEL_SIZE}
               rsize={INPUT_SIZE}
-              disabled={isMobile}
+              disabled={isReadOnly}
               showError={!!formik.errors.fido2MetricsRetentionDays}
               errorMessage={formik.errors.fido2MetricsRetentionDays}
               placeholder={getFieldPlaceholder(
@@ -400,68 +401,78 @@ const DynamicConfiguration: React.FC<DynamicConfigurationProps> = ({
             />
           </div>
 
-          <div
-            className={`${classes.fieldItemFullWidth} ${classes.propsBox} ${!personCustomObjectClassList.length ? classes.propsBoxEmpty : ''}`.trim()}
-          >
+          {isReadOnly && !personCustomObjectClassList.length ? (
+            <div className={classes.fieldItemFullWidth}>
+              <GluuEmptyReadOnlyField label={fidoConstants.LABELS.PERSON_CUSTOM_OBJECT_CLASSES} />
+            </div>
+          ) : (
             <div
-              className={`${classes.propsHeader} ${!personCustomObjectClassList.length ? classes.propsHeaderEmpty : ''}`.trim()}
+              className={`${classes.fieldItemFullWidth} ${classes.propsBox} ${!personCustomObjectClassList.length ? classes.propsBoxEmpty : ''}`.trim()}
             >
-              <GluuText variant="h5" disableThemeColor>
-                <span className={classes.propsTitle}>
-                  {t(fidoConstants.LABELS.PERSON_CUSTOM_OBJECT_CLASSES)}
-                </span>
-              </GluuText>
-              {!isMobile && (
-                <GluuButton
-                  type="button"
-                  backgroundColor={themeColors.settings.addPropertyButton.bg}
-                  textColor={themeColors.settings.addPropertyButton.text}
-                  useOpacityOnHover
-                  className={classes.propsActionBtn}
-                  onClick={addObjectClass}
-                  disabled={!canAddObjectClass}
-                >
-                  <Add fontSize="small" />
-                  {t(fidoConstants.BUTTON_TEXT.ADD_CLASSES)}
-                </GluuButton>
-              )}
+              <div
+                className={`${classes.propsHeader} ${!personCustomObjectClassList.length ? classes.propsHeaderEmpty : ''}`.trim()}
+              >
+                <GluuText variant="h5" disableThemeColor>
+                  <span className={classes.propsTitle}>
+                    {t(fidoConstants.LABELS.PERSON_CUSTOM_OBJECT_CLASSES)}
+                  </span>
+                </GluuText>
+                {!isReadOnly && (
+                  <GluuButton
+                    type="button"
+                    backgroundColor={themeColors.settings.addPropertyButton.bg}
+                    textColor={themeColors.settings.addPropertyButton.text}
+                    useOpacityOnHover
+                    className={classes.propsActionBtn}
+                    onClick={addObjectClass}
+                    disabled={!canAddObjectClass}
+                  >
+                    <Add fontSize="small" />
+                    {t(fidoConstants.BUTTON_TEXT.ADD_CLASSES)}
+                  </GluuButton>
+                )}
+              </div>
+              <div className={classes.propsBody}>
+                {personCustomObjectClassList.map((item, index) => (
+                  <div key={index} className={classes.propsRow}>
+                    <Input
+                      value={item || ''}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                        changeObjectClass(index, e.target.value)
+                      }
+                      placeholder={t(
+                        isReadOnly ? 'messages.no_data_available' : 'placeholders.value',
+                      )}
+                      className={classes.propsInput}
+                      disabled={isReadOnly}
+                    />
+                    {!isReadOnly && (
+                      <GluuButton
+                        type="button"
+                        backgroundColor={themeColors.settings.removeButton.bg}
+                        textColor={themeColors.settings.removeButton.text}
+                        useOpacityOnHover
+                        className={classes.propsActionBtn}
+                        onClick={() => removeObjectClass(index)}
+                      >
+                        <DeleteIcon className={classes.propsActionIcon} />
+                        {t('actions.remove')}
+                      </GluuButton>
+                    )}
+                  </div>
+                ))}
+                {showObjectClassError && (
+                  <div className={classes.propsError}>{objectClassError}</div>
+                )}
+              </div>
             </div>
-            <div className={classes.propsBody}>
-              {personCustomObjectClassList.map((item, index) => (
-                <div key={index} className={classes.propsRow}>
-                  <Input
-                    value={item || ''}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                      changeObjectClass(index, e.target.value)
-                    }
-                    placeholder={t('placeholders.value')}
-                    className={classes.propsInput}
-                    disabled={isMobile}
-                  />
-                  {!isMobile && (
-                    <GluuButton
-                      type="button"
-                      backgroundColor={themeColors.settings.removeButton.bg}
-                      textColor={themeColors.settings.removeButton.text}
-                      useOpacityOnHover
-                      className={classes.propsActionBtn}
-                      onClick={() => removeObjectClass(index)}
-                    >
-                      <DeleteIcon className={classes.propsActionIcon} />
-                      {t('actions.remove')}
-                    </GluuButton>
-                  )}
-                </div>
-              ))}
-              {showObjectClassError && <div className={classes.propsError}>{objectClassError}</div>}
-            </div>
-          </div>
+          )}
         </div>
       </div>
 
       <GluuThemeFormFooter
         showBack
-        showCancel={!isMobile}
+        showCancel={!isReadOnly}
         showApply={!isReadOnly}
         onApply={() => {
           const ops = buildChangedFieldOperations(

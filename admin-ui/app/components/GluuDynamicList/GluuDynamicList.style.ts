@@ -3,6 +3,7 @@ import customColors from '@/customColors'
 import { ICON_SIZE, OPACITY, SMALL_MAX_MEDIA_QUERY } from '@/constants'
 import type { ThemeConfig } from '@/context/theme/config'
 import { getDynamicListStyles } from '@/styles/dynamicListStyles'
+import { createReadOnlyEmptyTextStyles, createReadOnlyPillBoxStyles } from '@/styles/formStyles'
 import { fontSizes, fontWeights, lineHeights, letterSpacing, fontFamily } from '@/styles/fonts'
 
 // Below this width the pair rows stack (title/inputs/buttons full-width); at or
@@ -44,6 +45,11 @@ export const useStyles = makeStyles<GluuDynamicListStyleParams>()((
       margin: '0 !important',
     },
     box: dl.listBox,
+    readOnlyBox: createReadOnlyPillBoxStyles({
+      inputBg: themeColors.settings?.formInputBackground ?? themeColors.inputBackground,
+      inputBorderColor: themeColors.settings?.inputBorder ?? themeColors.borderColor,
+    }),
+    readOnlyEmpty: createReadOnlyEmptyTextStyles(themeColors.fontColor),
     boxEmpty: dl.listBoxEmpty,
     header: {
       ...dl.listHeader,

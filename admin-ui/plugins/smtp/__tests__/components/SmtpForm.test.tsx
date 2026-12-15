@@ -229,6 +229,16 @@ describe('SmtpForm', () => {
       expect(screen.queryByText(/Cancel/i)).not.toBeInTheDocument()
     })
 
+    it('shows no validation errors for an empty config', async () => {
+      await renderAndWait(<SmtpForm item={{}} {...defaultProps} readOnly />)
+      expect(screen.queryByText(/is required|must be between/i)).not.toBeInTheDocument()
+    })
+
+    it('still shows validation errors for an empty config when editable', async () => {
+      await renderAndWait(<SmtpForm item={{}} {...defaultProps} />)
+      expect(screen.getByText('Host name is required.')).toBeInTheDocument()
+    })
+
     it('disables host input field', async () => {
       await renderAndWait(<SmtpForm item={mockSmtpConfig} {...defaultProps} readOnly />)
       expect(screen.getByTestId('host')).toBeDisabled()
