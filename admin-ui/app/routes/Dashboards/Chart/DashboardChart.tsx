@@ -20,6 +20,7 @@ import {
 } from 'recharts'
 import customColors from '@/customColors'
 import { fontFamily, fontSizes } from '@/styles/fonts'
+import AxisStartTick from './AxisStartTick'
 import TooltipDesign from './TooltipDesign'
 import {
   chartGlobalStyles,
@@ -120,6 +121,8 @@ const DashboardChart = memo(
       [textColor],
     )
 
+    const countTick = useMemo(() => <AxisStartTick {...axisTickStyle} />, [axisTickStyle])
+
     return (
       <>
         <GlobalStyles styles={chartGlobalStyles} />
@@ -139,7 +142,7 @@ const DashboardChart = memo(
             />
             <YAxis
               width={CHART_CONSTANTS.Y_AXIS_WIDTH}
-              tick={axisTickStyle}
+              tick={countTick}
               style={Y_AXIS_LABEL_STYLE}
               domain={[0, maxValue]}
               ticks={yAxisTicks}

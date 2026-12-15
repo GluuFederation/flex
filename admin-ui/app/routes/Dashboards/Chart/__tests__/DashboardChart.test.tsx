@@ -1,4 +1,4 @@
-import React, { type PropsWithChildren } from 'react'
+import React, { type PropsWithChildren, type ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import DashboardChart from '../DashboardChart'
 import { CHART_CONSTANTS } from '../DashboardChart.style'
@@ -18,12 +18,14 @@ jest.mock('recharts', () => ({
   ),
   Area: ({ dataKey }: { dataKey: string }) => <div data-testid="area" data-key={dataKey} />,
   XAxis: () => <div data-testid="xaxis" />,
-  YAxis: ({ domain, ticks }: { domain: number[]; ticks: number[] }) => (
+  YAxis: ({ domain, ticks, tick }: { domain: number[]; ticks: number[]; tick: ReactNode }) => (
     <div
       data-testid="yaxis"
       data-domain={JSON.stringify(domain)}
       data-ticks={JSON.stringify(ticks)}
-    />
+    >
+      <svg>{tick}</svg>
+    </div>
   ),
   Tooltip: () => <div data-testid="tooltip" />,
   CartesianGrid: () => <div data-testid="grid" />,
@@ -68,6 +70,14 @@ describe('DashboardChart', () => {
   it('renders no data points when the start month is after the end month', () => {
     renderChart({ statData: [entry(202401)], startMonth: '202403', endMonth: '202401' })
     expect(getData()).toEqual([])
+  })
+
+  it('starts the count labels at the left edge of the chart, under the title', () => {
+    renderChart({ statData: [entry(202401)] })
+    const label = screen.getByTestId('yaxis').querySelector('text')
+
+    expect(label?.getAttribute('x')).toBe('0')
+    expect(label?.getAttribute('text-anchor')).toBe('start')
   })
 
   it('produces one point per month across the inclusive range', () => {

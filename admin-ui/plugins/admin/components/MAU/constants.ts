@@ -13,6 +13,13 @@ export const CHART_MARGIN = { top: 10, right: 40, left: 0, bottom: 0 } as const
 
 export const MOBILE_CHART_MARGIN = { top: 10, right: 40, left: 0, bottom: 0 } as const
 
+export const MOBILE_TITLE_INSET = 20
+
+export const COUNT_AXIS = {
+  DESKTOP: { width: 54, fontSize: 12, inset: 0 },
+  MOBILE: { width: 64, fontSize: 10, inset: MOBILE_TITLE_INSET },
+} as const
+
 export const DATE_PRESETS: DateRangePreset[] = [
   { labelKey: 'fields.date_preset_3m', value: 3 },
   { labelKey: 'fields.date_preset_6m', value: 6 },

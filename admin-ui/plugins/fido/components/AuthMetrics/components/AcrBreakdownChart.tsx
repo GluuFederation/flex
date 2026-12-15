@@ -10,7 +10,11 @@ import {
 } from 'recharts'
 import { useTranslation } from 'react-i18next'
 import { useChartTheme } from '@/hooks/useChartTheme'
-import { RECHARTS_INITIAL_DIMENSION, getFullscreenCanvasStyle } from 'Plugins/fido/shared/charts'
+import {
+  AxisStartTick,
+  RECHARTS_INITIAL_DIMENSION,
+  getFullscreenCanvasStyle,
+} from 'Plugins/fido/shared/charts'
 import { buildCountAxis } from '../../SecurityMonitor/utils'
 import SecurityChartCard from '../../SecurityMonitor/components/SecurityChartCard'
 import { AXIS_KEYS } from '../constants'
@@ -33,11 +37,6 @@ const AcrBreakdownChart: React.FC<AcrBreakdownChartProps> = ({ rows, series }) =
   const { themeColors, isDark, gridProps, axisTick, renderTooltip } = useChartTheme()
   const { classes } = useSecurityStyles({ isDark, themeColors })
   const { classes: pageClasses } = useAuthMetricsStyles({ isDark, themeColors })
-  const layout = useTimeChartLayout(rows)
-  const tick = useMemo(
-    () => ({ ...axisTick, fontSize: layout.fontSize }),
-    [axisTick, layout.fontSize],
-  )
 
   const legend = useMemo(
     () =>
@@ -62,6 +61,13 @@ const AcrBreakdownChart: React.FC<AcrBreakdownChartProps> = ({ rows, series }) =
       ),
     [rows, series],
   )
+
+  const layout = useTimeChartLayout(rows, countAxis.domain[1])
+  const tick = useMemo(
+    () => ({ ...axisTick, fontSize: layout.fontSize }),
+    [axisTick, layout.fontSize],
+  )
+  const countTick = useMemo(() => <AxisStartTick {...tick} />, [tick])
 
   const isEmpty = rows.length === 0 || series.length === 0
 
@@ -94,7 +100,7 @@ const AcrBreakdownChart: React.FC<AcrBreakdownChartProps> = ({ rows, series }) =
                 <XAxis dataKey={AXIS_KEYS.LABEL} tick={tick} {...layout.xAxis} />
                 <YAxis
                   width={layout.yAxisWidth}
-                  tick={tick}
+                  tick={countTick}
                   allowDecimals={false}
                   domain={countAxis.domain}
                   ticks={countAxis.ticks}

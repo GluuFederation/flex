@@ -4,6 +4,7 @@ import type { Theme } from '@mui/material/styles'
 import { BORDER_RADIUS, SPACING, MOBILE_MEDIA_QUERY, TABLET_BAND_MEDIA_QUERY } from '@/constants'
 import { fontFamily, fontWeights, fontSizes, lineHeights } from '@/styles/fonts'
 import { getCardBorderStyle } from '@/styles/cardBorderStyles'
+import { MOBILE_TITLE_INSET } from './constants'
 
 interface MauThemeColors {
   cardBg: string
@@ -125,7 +126,7 @@ export const useMauStyles = makeStyles<MauStylesParams>()((
       marginTop: 0,
       marginBottom: 16,
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
-        paddingLeft: 20,
+        paddingLeft: MOBILE_TITLE_INSET,
       },
     },
     emptyState: {

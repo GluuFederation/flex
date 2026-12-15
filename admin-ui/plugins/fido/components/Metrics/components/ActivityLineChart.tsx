@@ -25,6 +25,7 @@ import {
 import { formatCompactNumber } from '../utils'
 import type { ActivityChartProps, ActivityDataPoint } from '../types'
 import {
+  AxisStartTick,
   CHART_HEIGHT,
   ChartCard,
   ChartLegend,
@@ -68,6 +69,8 @@ const ActivityLineChart: React.FC<ActivityChartProps> = ({
     axisTick,
     scrollWidth,
   } = useActivityChartGeometry(data.length, axisColor)
+
+  const countTick = useMemo(() => <AxisStartTick {...axisTick} />, [axisTick])
 
   const series = useMemo(
     () =>
@@ -125,7 +128,7 @@ const ActivityLineChart: React.FC<ActivityChartProps> = ({
               )}
             />
             <YAxis
-              tick={axisTick}
+              tick={countTick}
               axisLine={false}
               tickLine={false}
               width={chartGeometry.AXIS_WIDTH}

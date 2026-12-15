@@ -14,8 +14,8 @@ export const CHART_CONSTANTS = {
   DOT_RADIUS: 3.5,
   ACTIVE_DOT_RADIUS: 5,
   FILL_OPACITY: OPACITY.PLACEHOLDER,
-  MARGIN: { top: 10, right: 30, left: -20, bottom: 20 },
-  Y_AXIS_WIDTH: 60,
+  MARGIN: { top: 10, right: 30, left: 0, bottom: 20 },
+  Y_AXIS_WIDTH: 48,
 } as const
 
 export const chartGlobalStyles = {

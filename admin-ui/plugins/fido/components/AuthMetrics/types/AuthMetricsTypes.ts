@@ -53,7 +53,7 @@ type MetricChartRow = Record<string, number | string>
 type TimeChartLayout = {
   margin: { top: number; right: number; bottom: number; left: number }
   fontSize: number
-  yAxisWidth: number | 'auto'
+  yAxisWidth: number
   dotScale: number
   hasDots: boolean
   xAxis: {

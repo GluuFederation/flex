@@ -1,4 +1,5 @@
 import { CHART_AXIS } from '@/constants'
+import { DESKTOP_CHART_GEOMETRY, MOBILE_CHART_GEOMETRY } from 'Plugins/fido/shared/charts/constants'
 
 export const TIME_CHART_LAYOUTS = {
   DESKTOP: {
@@ -8,9 +9,8 @@ export const TIME_CHART_LAYOUTS = {
     fontSize: CHART_AXIS.TICK_FONT_SIZE,
     labelGap: 12,
     endSpace: 32,
-    yAxisWidth: 60,
-    minYAxisWidth: 60,
-    margin: { top: 12, right: 16, bottom: 8 },
+    minYAxisWidth: DESKTOP_CHART_GEOMETRY.AXIS_WIDTH,
+    margin: { top: 12, right: 16, bottom: 8, left: 0 },
   },
   MOBILE: {
     maxFlatChars: 24,
@@ -19,13 +19,14 @@ export const TIME_CHART_LAYOUTS = {
     fontSize: 10,
     labelGap: 8,
     endSpace: 16,
-    yAxisWidth: 'auto',
-    minYAxisWidth: 14,
-    margin: { top: 12, right: 16, bottom: 4 },
+    minYAxisWidth: MOBILE_CHART_GEOMETRY.AXIS_WIDTH,
+    margin: { top: 12, right: 16, bottom: 4, left: 0 },
   },
 } as const
 
 export const TILTED_LABEL = { ANGLE: -45, CHAR_WIDTH: 0.52, TICK_SPACE: 8, GAP: -8 } as const
+
+export const COUNT_LABEL = { CHAR_WIDTH: 0.65, AXIS_SPACE: 10 } as const
 
 export const AUTH_CHART_HEIGHT_MOBILE = 240
 

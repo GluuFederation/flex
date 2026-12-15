@@ -225,11 +225,28 @@ describe('timeChartLayout', () => {
     expect(timeChartLayout(rows(7), false).xAxis.minTickGap).toBeGreaterThan(0)
   })
 
-  it('leaves room on a phone for the first label, which starts left of the plot', () => {
-    const daily = timeChartLayout(rows(30), true).margin.left
-    const hourly = timeChartLayout(rows(24, HOURLY_LABEL), true).margin.left
+  it('starts the chart at the card text edge, with no space left of the count labels', () => {
+    expect(timeChartLayout(rows(30), false).margin.left).toBe(0)
+    expect(timeChartLayout(rows(24, HOURLY_LABEL), true).margin.left).toBe(0)
+  })
 
-    expect(daily).toBeGreaterThan(0)
+  it('lines the plots of stacked cards up while the counts are short', () => {
+    const small = timeChartLayout(rows(7), false, 5).yAxisWidth
+
+    expect(timeChartLayout(rows(7), false, 335).yAxisWidth).toBe(small)
+  })
+
+  it('widens the count axis for long counts so they stay clear of the line', () => {
+    const short = timeChartLayout(rows(7), false, 115).yAxisWidth
+    const long = timeChartLayout(rows(7), false, 1_250_000).yAxisWidth
+
+    expect(long).toBeGreaterThan(short)
+  })
+
+  it('widens the count axis for the first slanted label, which starts left of the plot', () => {
+    const daily = timeChartLayout(rows(30), true).yAxisWidth
+    const hourly = timeChartLayout(rows(24, HOURLY_LABEL), true).yAxisWidth
+
     expect(hourly).toBeGreaterThan(daily)
   })
 

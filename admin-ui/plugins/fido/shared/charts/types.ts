@@ -21,15 +21,6 @@ export type ChartLegendProps = {
   renderHint?: (hint: ReactNode, content: ReactNode) => ReactNode
 }
 
-export type AxisStartTickProps = {
-  y?: number
-  payload?: { value: string | number }
-  tickFormatter?: (value: never, index: number) => string
-  index?: number
-  fill?: string
-  fontSize?: number
-}
-
 export type ChartScrollAnchor = {
   x: number
   y: number

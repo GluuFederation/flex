@@ -590,7 +590,7 @@ const useStyles = makeStyles<{ themeColors: DashboardThemeColors; isDark: boolea
     chartBackground: {
       position: 'absolute',
       top: '10px',
-      left: '40px',
+      left: CHART_CONSTANTS.Y_AXIS_WIDTH,
       right: '30px',
       bottom: '40px',
       opacity: OPACITY.HOVER_LIGHT,
@@ -623,7 +623,7 @@ const useStyles = makeStyles<{ themeColors: DashboardThemeColors; isDark: boolea
       gap: '12px',
       width: '100%',
       marginTop: '8px',
-      padding: `0 ${CHART_CONSTANTS.MARGIN.right}px 0 ${CHART_CONSTANTS.Y_AXIS_WIDTH + CHART_CONSTANTS.MARGIN.left}px`,
+      padding: `0 ${CHART_CONSTANTS.MARGIN.right}px 0 ${CHART_CONSTANTS.Y_AXIS_WIDTH}px`,
       boxSizing: 'border-box',
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
         display: 'flex',

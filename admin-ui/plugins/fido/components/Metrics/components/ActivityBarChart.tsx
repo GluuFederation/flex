@@ -20,6 +20,7 @@ import { AGGREGATION_SERIES_COLORS } from '../constants'
 import { formatCompactNumber, formatNonZeroChartValue } from '../utils'
 import type { ActivityBarChartProps, ActivityDataPoint } from '../types'
 import {
+  AxisStartTick,
   CHART_HEIGHT,
   ChartCard,
   ChartLegend,
@@ -66,6 +67,8 @@ const ActivityBarChart: React.FC<ActivityBarChartProps> = ({
     axisTick,
     scrollWidth,
   } = useActivityChartGeometry(data.length, axisColor)
+
+  const countTick = useMemo(() => <AxisStartTick {...axisTick} />, [axisTick])
 
   const legendItems = useMemo(
     () =>
@@ -116,7 +119,7 @@ const ActivityBarChart: React.FC<ActivityBarChartProps> = ({
               )}
             />
             <YAxis
-              tick={axisTick}
+              tick={countTick}
               axisLine={false}
               tickLine={false}
               width={chartGeometry.AXIS_WIDTH}

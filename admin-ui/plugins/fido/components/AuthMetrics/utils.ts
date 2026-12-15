@@ -17,7 +17,7 @@ import {
   PERIOD_LABEL_FORMATS,
   PERIOD_STEP_MS,
 } from './constants'
-import { TILTED_LABEL, TIME_CHART_LAYOUTS } from './AuthMetricsChart.style'
+import { COUNT_LABEL, TILTED_LABEL, TIME_CHART_LAYOUTS } from './AuthMetricsChart.style'
 import type {
   AggregationType,
   JsonObject,
@@ -64,20 +64,28 @@ const aggregationTypeForRange = (startDate: Date, endDate: Date): AggregationTyp
 const tiltedLabelSpan = (label: string, fontSize: number): number =>
   Math.ceil((label.length * TILTED_LABEL.CHAR_WIDTH + 1) * fontSize * Math.SQRT1_2)
 
-const timeChartLayout = (rows: readonly MetricChartRow[], isMobile: boolean): TimeChartLayout => {
+const countLabelSpan = (count: number, fontSize: number): number =>
+  Math.ceil(String(count).length * COUNT_LABEL.CHAR_WIDTH * fontSize) + COUNT_LABEL.AXIS_SPACE
+
+const timeChartLayout = (
+  rows: readonly MetricChartRow[],
+  isMobile: boolean,
+  topCount = 0,
+): TimeChartLayout => {
   const layout = isMobile ? TIME_CHART_LAYOUTS.MOBILE : TIME_CHART_LAYOUTS.DESKTOP
-  const { fontSize, yAxisWidth, dotScale } = layout
+  const { fontSize, dotScale, margin } = layout
   const label = String(rows[0]?.[AXIS_KEYS.LABEL] ?? '')
   const isTilted = rows.length * label.length > layout.maxFlatChars
   const labelSpan = tiltedLabelSpan(label, fontSize)
 
   return {
-    margin: {
-      ...layout.margin,
-      left: isTilted ? Math.max(0, labelSpan - layout.minYAxisWidth) : 0,
-    },
+    margin,
     fontSize,
-    yAxisWidth,
+    yAxisWidth: Math.max(
+      layout.minYAxisWidth,
+      countLabelSpan(topCount, fontSize),
+      isTilted ? labelSpan : 0,
+    ),
     dotScale,
     hasDots: rows.length <= layout.maxDots,
     xAxis: {

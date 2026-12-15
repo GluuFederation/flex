@@ -20,8 +20,9 @@ import { THEME_DARK } from '@/context/theme/constants'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { useMauStyles, getLegendWrapperStyle } from '../MauPage.style'
 import type { MauChartProps } from '../types'
+import AxisStartTick from '@/routes/Dashboards/Chart/AxisStartTick'
 import TooltipDesign from '@/routes/Dashboards/Chart/TooltipDesign'
-import { getChartColors, CHART_MARGIN, MOBILE_CHART_MARGIN } from '../constants'
+import { getChartColors, CHART_MARGIN, COUNT_AXIS, MOBILE_CHART_MARGIN } from '../constants'
 import { formatMonth, formatNumber } from '../utils'
 
 const TokenTrendChart: React.FC<MauChartProps> = ({ data }) => {
@@ -38,6 +39,7 @@ const TokenTrendChart: React.FC<MauChartProps> = ({ data }) => {
   })
   const chartColors = useMemo(() => getChartColors(state.theme), [state.theme])
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
+  const countAxis = isMobile ? COUNT_AXIS.MOBILE : COUNT_AXIS.DESKTOP
 
   const chartData = data.map((entry) => ({
     monthLabel: formatMonth(entry.month),
@@ -57,7 +59,14 @@ const TokenTrendChart: React.FC<MauChartProps> = ({ data }) => {
             <CartesianGrid strokeDasharray="3 3" stroke={themeColors.borderColor} />
             <XAxis dataKey="monthLabel" tick={{ fill: themeColors.fontColor, fontSize: 12 }} />
             <YAxis
-              tick={{ fill: themeColors.fontColor, fontSize: 12 }}
+              width={countAxis.width}
+              tick={
+                <AxisStartTick
+                  fill={themeColors.fontColor}
+                  fontSize={countAxis.fontSize}
+                  inset={countAxis.inset}
+                />
+              }
               tickFormatter={formatNumber}
             />
             <Tooltip

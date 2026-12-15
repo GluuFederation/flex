@@ -34,6 +34,17 @@ export type TooltipPayloadItem = {
   name?: string | number
 }
 
+export type AxisStartTickProps = {
+  y?: number
+  payload?: { value: string | number }
+  tickFormatter?: (value: never, index: number) => string
+  index?: number
+  fill?: string
+  fontSize?: number
+  fontFamily?: string
+  inset?: number
+}
+
 export type TooltipDesignProps = {
   payload?: ReadonlyArray<TooltipPayloadItem>
   active?: boolean
