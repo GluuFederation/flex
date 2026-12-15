@@ -49,6 +49,7 @@ const AuthMetricsPage: React.FC = () => {
     startDate: startOfWindow(DEFAULT_SELECTED_RANGE_DAYS).toDate(),
     endDate: endOfToday().toDate(),
   }))
+  const [appliedGranularity, setAppliedGranularity] = useState<Granularity>(DEFAULT_GRANULARITY)
 
   const handleStartDateChange = useCallback((date: Dayjs | null) => {
     if (!date) return
@@ -69,10 +70,6 @@ const AuthMetricsPage: React.FC = () => {
     setIsGranularityMenuOpen(true)
   }, [])
 
-  const handleApply = useCallback(() => {
-    setAppliedRange({ startDate: startDate.toDate(), endDate: endDate.toDate() })
-  }, [startDate, endDate])
-
   const allowedGranularities = useMemo(
     () => granularitiesForRange(startDate.toDate(), endDate.toDate()),
     [startDate, endDate],
@@ -80,14 +77,10 @@ const AuthMetricsPage: React.FC = () => {
 
   const effectiveGranularity = resolveGranularity(granularity, allowedGranularities)
 
-  const appliedGranularity = useMemo(
-    () =>
-      resolveGranularity(
-        granularity,
-        granularitiesForRange(appliedRange.startDate, appliedRange.endDate),
-      ),
-    [granularity, appliedRange],
-  )
+  const handleApply = useCallback(() => {
+    setAppliedRange({ startDate: startDate.toDate(), endDate: endDate.toDate() })
+    setAppliedGranularity(effectiveGranularity)
+  }, [startDate, endDate, effectiveGranularity])
 
   const {
     authRows,
