@@ -34,7 +34,6 @@ type MetricChartRow = Record<string, number | string>
 
 export type {
   Granularity,
-  GranularityMenuOption,
   GranularityMenuProps,
   MetricChartRow,
   MetricDataValues,

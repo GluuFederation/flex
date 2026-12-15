@@ -6,4 +6,4 @@ type JsonObject = { [key: string]: JsonValue }
 
 type MetricRawData = JsonValue | undefined
 
-export type { JsonObject, JsonPrimitive, JsonValue, MetricRawData }
+export type { JsonObject, JsonValue, MetricRawData }

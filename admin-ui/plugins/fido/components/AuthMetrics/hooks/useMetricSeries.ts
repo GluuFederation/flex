@@ -13,7 +13,7 @@ import {
   MAX_ENTRY_PAGES,
   PAGE_SIZE,
 } from '../constants'
-import { formatDateForApi, toMetricPoints } from '../utils'
+import { formatDateForApi, formatEndDateForApi, toMetricPoints } from '../utils'
 import { AUTH_SERVER_APP_TYPE } from '../constants'
 import type { MetricPoint, MetricQueryOptions, MetricRange } from '../types'
 
@@ -42,7 +42,7 @@ const fetchAllMetricEntries = async (
     const result = await fetcher(
       {
         ...baseParams,
-        startIndex: page * PAGE_SIZE.SERIES,
+        startIndex: collected.length,
         limit: PAGE_SIZE.SERIES,
         sortBy: 'jansStartDate',
         sortOrder: 'ascending',
@@ -54,9 +54,7 @@ const fetchAllMetricEntries = async (
     collected.push(...batch)
     totalCount = result?.totalEntriesCount ?? collected.length
 
-    if (batch.length < PAGE_SIZE.SERIES || collected.length >= totalCount) {
-      return { entries: collected, totalCount, isTruncated: false }
-    }
+    if (batch.length === 0 || collected.length >= totalCount) break
   }
 
   return { entries: collected, totalCount, isTruncated: collected.length < totalCount }
@@ -89,7 +87,7 @@ const useAllMetricEntries = (
     () => ({
       metricType,
       start_date: formatDateForApi(range.startDate),
-      end_date: formatDateForApi(range.endDate),
+      end_date: formatEndDateForApi(range.endDate),
       ...(appType ? { appType } : {}),
       ...(subType ? { subType } : {}),
     }),

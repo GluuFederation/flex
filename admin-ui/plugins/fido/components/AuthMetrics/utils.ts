@@ -1,4 +1,10 @@
-import { createDate, createUtcDate, toApiDatetime, type Dayjs } from '@/utils/dayjsUtils'
+import {
+  createDate,
+  createUtcDate,
+  toApiDatetime,
+  toApiEndDatetime,
+  type Dayjs,
+} from '@/utils/dayjsUtils'
 import type { ThemeConfig } from '@/context/theme/config'
 import { getSecurityPalette } from '../SecurityMonitor/utils'
 import type { MetricAggregationEntry, MetricDataEntry } from 'JansConfigApi'
@@ -22,12 +28,14 @@ import type {
 
 const formatDateForApi = (date: Date): string => toApiDatetime(createDate(date))
 
+const formatEndDateForApi = (date: Date): string => toApiEndDatetime(createDate(date))
+
 const startOfDay = (date: Dayjs): Dayjs => date.startOf('day')
 
-const endOfDay = (date: Dayjs): Dayjs => date.hour(23).minute(59).second(0).millisecond(0)
+const endOfDay = (date: Dayjs): Dayjs => date.endOf('day')
 
 const granularitiesForRange = (startDate: Date, endDate: Date): readonly Granularity[] => {
-  const spanDays = createDate(endDate).diff(createDate(startDate), 'day')
+  const spanDays = Math.ceil(createDate(endDate).diff(createDate(startDate), 'day', true))
   const tier =
     GRANULARITY_TIERS.find((candidate) => spanDays <= candidate.maxSpanDays) ??
     GRANULARITY_TIERS[GRANULARITY_TIERS.length - 1]
@@ -178,7 +186,13 @@ const groupBySubType = (points: readonly MetricPoint[]): NamedSeries[] => {
 
   for (const point of subTypePoints(points)) {
     const key = point.subType as string
-    groups.set(key, [...(groups.get(key) ?? []), point])
+    const group = groups.get(key)
+
+    if (group) {
+      group.push(point)
+    } else {
+      groups.set(key, [point])
+    }
   }
 
   return [...groups.entries()]
@@ -191,6 +205,7 @@ export {
   buildChartRows,
   endOfDay,
   formatDateForApi,
+  formatEndDateForApi,
   getSeriesColors,
   granularitiesForRange,
   toUtcWallClockMs,

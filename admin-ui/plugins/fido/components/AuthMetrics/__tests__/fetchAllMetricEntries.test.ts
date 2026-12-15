@@ -14,13 +14,13 @@ const row = (index: number): MetricDataEntry => ({
   data: { intervalCount: 1 },
 })
 
-const pagedFetcher = (total: number) => {
+const pagedFetcher = (total: number, serverMaxCount: number = PAGE_SIZE.SERIES) => {
   const calls: GetMetricEntriesParams[] = []
 
   const fetcher = (params: GetMetricEntriesParams): Promise<MetricEntryPagedResult> => {
     calls.push(params)
     const start = params.startIndex ?? 0
-    const limit = params.limit ?? PAGE_SIZE.SERIES
+    const limit = Math.min(params.limit ?? PAGE_SIZE.SERIES, serverMaxCount)
     const entries = Array.from(
       { length: Math.max(0, Math.min(limit, total - start)) },
       (_, offset) => row(start + offset),
@@ -84,7 +84,19 @@ describe('fetchAllMetricEntries', () => {
     expect(result.totalCount).toBe(total)
   })
 
-  it('stops on a short page even when the reported total is larger', async () => {
+  it('keeps walking when the server caps the page size below the requested limit', async () => {
+    const serverMaxCount = 200
+    const total = serverMaxCount * 2 + 50
+    const { fetcher, calls } = pagedFetcher(total, serverMaxCount)
+
+    const result = await fetchAllMetricEntries(BASE_PARAMS, { fetcher })
+
+    expect(result.entries).toHaveLength(total)
+    expect(result.isTruncated).toBe(false)
+    expect(calls.map((call) => call.startIndex)).toEqual([0, 200, 400])
+  })
+
+  it('reports truncation when the rows run out before the reported total', async () => {
     const calls: GetMetricEntriesParams[] = []
     const fetcher = (params: GetMetricEntriesParams): Promise<MetricEntryPagedResult> => {
       calls.push(params)
@@ -99,9 +111,9 @@ describe('fetchAllMetricEntries', () => {
 
     const result = await fetchAllMetricEntries(BASE_PARAMS, { fetcher })
 
-    expect(calls).toHaveLength(1)
+    expect(calls).toHaveLength(2)
     expect(result.entries).toHaveLength(1)
-    expect(result.isTruncated).toBe(false)
+    expect(result.isTruncated).toBe(true)
   })
 
   it('treats a response with no entries array as the end of the walk', async () => {

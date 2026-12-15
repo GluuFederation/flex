@@ -5,6 +5,7 @@ import {
   buildChartRows,
   endOfDay,
   formatDateForApi,
+  formatEndDateForApi,
   granularitiesForRange,
   groupBySubType,
   parseMetricData,
@@ -118,10 +119,20 @@ describe('granularitiesForRange', () => {
     ['a single day', 0, ['HOURLY', 'HOURS_3', 'HOURS_12', 'HOURS_24']],
     ['the 24 Hours preset', 1, ['HOURLY', 'HOURS_3', 'HOURS_12', 'HOURS_24']],
     ['the 7 Days preset', 7, ['DAILY', 'DAYS_3', 'DAYS_7']],
-    ['a fortnight', 14, ['DAILY', 'DAYS_3', 'DAYS_7']],
+    ['a fortnight', 13, ['DAILY', 'DAYS_3', 'DAYS_7']],
+    ['fifteen calendar dates', 14, ['DAILY', 'DAYS_3', 'DAYS_7', 'DAYS_15', 'DAYS_21', 'DAYS_30']],
     ['the 30 Days preset', 30, ['DAILY', 'DAYS_3', 'DAYS_7', 'DAYS_15', 'DAYS_21', 'DAYS_30']],
   ])('offers %s the right tier', (_name, days, expected) => {
     expect(granularitiesForRange(...spanOf(days))).toEqual(expected)
+  })
+
+  it('counts a partial last day as a whole date when choosing the tier', () => {
+    const granularities = granularitiesForRange(
+      new Date(2026, 7, 1, 0, 0, 0),
+      new Date(2026, 7, 3, 23, 59, 0),
+    )
+
+    expect(granularities).toEqual(['DAILY', 'DAYS_3', 'DAYS_7'])
   })
 
   it('falls back to the finest tier when the range is reversed', () => {
@@ -190,7 +201,7 @@ describe('startOfDay and endOfDay', () => {
     const picked = createDate(new Date(2026, 7, 20, 14, 37, 12))
 
     expect(formatDateForApi(startOfDay(picked).toDate())).toBe('2026-08-20T00:00:00')
-    expect(formatDateForApi(endOfDay(picked).toDate())).toBe('2026-08-20T23:59:00')
+    expect(formatEndDateForApi(endOfDay(picked).toDate())).toBe('2026-08-20T23:59:59')
   })
 
   it('keeps both ends on the date that was picked', () => {
