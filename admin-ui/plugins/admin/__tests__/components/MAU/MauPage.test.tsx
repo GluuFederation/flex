@@ -1,5 +1,5 @@
 import React from 'react'
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import MauPage from 'Plugins/admin/components/MAU/MauPage'
 import { useMauStats } from 'Plugins/admin/components/MAU/hooks'
@@ -15,6 +15,8 @@ jest.mock('@/cedarling', () => ({
   })),
 }))
 
+const mockRefetch = jest.fn()
+
 jest.mock('Plugins/admin/components/MAU/hooks', () => ({
   useMauStats: jest.fn(() => ({
     data: [],
@@ -28,7 +30,7 @@ jest.mock('Plugins/admin/components/MAU/hooks', () => ({
     isFetching: false,
     isError: false,
     error: null,
-    refetch: jest.fn(),
+    refetch: mockRefetch,
   })),
 }))
 
@@ -66,6 +68,23 @@ describe('MauPage', () => {
     }
 
     expect(requestedStarts()).toEqual([...before, '2026-01-15'])
+    jest.useRealTimers()
+  })
+
+  it('does not reload the old range when View is clicked before the new one is taken', () => {
+    jest.useFakeTimers()
+    mockRefetch.mockClear()
+    render(<MauPage />, { wrapper: Wrapper })
+    const picker = jest.mocked(GluuDatePicker).mock.lastCall?.[0]
+    if (!picker || !('onStartDateChange' in picker)) throw new Error('date range not rendered')
+    act(() => picker.onStartDateChange(createDate('2026-01-15')))
+
+    fireEvent.click(screen.getByRole('button', { name: /view/i }))
+    expect(mockRefetch).not.toHaveBeenCalled()
+
+    act(() => jest.advanceTimersByTime(1000))
+    fireEvent.click(screen.getByRole('button', { name: /view/i }))
+    expect(mockRefetch).toHaveBeenCalledTimes(1)
     jest.useRealTimers()
   })
 })

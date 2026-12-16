@@ -102,8 +102,8 @@ const MauPage: React.FC = () => {
   }, [])
 
   const handleApply = useCallback(() => {
-    if (canViewMau) refetch()
-  }, [canViewMau, refetch])
+    if (canViewMau && pickedRange === dateRange) refetch()
+  }, [canViewMau, pickedRange, dateRange, refetch])
 
   const hasData = mauData.length > 0
 

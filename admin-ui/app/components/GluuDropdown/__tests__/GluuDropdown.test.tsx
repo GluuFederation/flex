@@ -154,6 +154,22 @@ describe('GluuDropdown', () => {
     expect(other).toHaveFocus()
   })
 
+  it('leaves the arrow keys alone in a text field that kept focus while the menu opened', () => {
+    render(
+      <>
+        <input aria-label="Other" />
+        <GluuDropdown trigger="Choose fruit" options={options} />
+      </>,
+      { wrapper: Wrapper },
+    )
+    const other = screen.getByRole('textbox', { name: 'Other' })
+    other.focus()
+    fireEvent.click(getTrigger())
+    fireEvent.keyDown(other, { key: 'ArrowDown' })
+
+    expect(other).toHaveFocus()
+  })
+
   it('keeps Home and End for the text of the search box', () => {
     render(<GluuDropdown trigger="Choose fruit" options={options} searchable />, {
       wrapper: Wrapper,

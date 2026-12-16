@@ -182,7 +182,9 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
 
       const focused = document.activeElement
       const menu = menuRef.current
-      if (!menu || (focused !== openerRef.current && !menu.contains(focused))) return
+      const onOpenerButton =
+        focused === openerRef.current && focused?.matches('button, [role="button"]')
+      if (!menu || (!onOpenerButton && !menu.contains(focused))) return
 
       const enabled = [...menu.querySelectorAll<HTMLElement>('[role="option"][tabindex="0"]')]
       const next = nextOption(enabled, event.key)
