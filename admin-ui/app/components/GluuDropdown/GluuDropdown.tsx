@@ -24,6 +24,22 @@ const extractTextFromReactNode = (node: React.ReactNode): string => {
   return ''
 }
 
+const nextOption = (enabled: HTMLElement[], key: string): HTMLElement | undefined => {
+  const current = enabled.findIndex((option) => option === document.activeElement)
+
+  if (current === -1) {
+    if (key === 'ArrowUp') return enabled.at(-1)
+    if (key !== 'ArrowDown') return undefined
+    return enabled.find((option) => option.getAttribute('aria-selected') === 'true') ?? enabled[0]
+  }
+
+  if (key === 'ArrowDown') return enabled[Math.min(current + 1, enabled.length - 1)]
+  if (key === 'ArrowUp') return enabled[Math.max(current - 1, 0)]
+  if (key === 'Home') return enabled[0]
+  if (key === 'End') return enabled.at(-1)
+  return undefined
+}
+
 export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
   trigger,
   options,
@@ -157,14 +173,26 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
   useEffect(() => {
     if (!isOpen) return
 
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      returnFocusToOpener()
-      setIsOpen(false)
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        returnFocusToOpener()
+        setIsOpen(false)
+        return
+      }
+
+      const focused = document.activeElement
+      const menu = menuRef.current
+      if (!menu || (focused !== openerRef.current && !menu.contains(focused))) return
+
+      const enabled = [...menu.querySelectorAll<HTMLElement>('[role="option"][tabindex="0"]')]
+      const next = nextOption(enabled, event.key)
+      if (!next) return
+      event.preventDefault()
+      next.focus()
     }
 
-    document.addEventListener('keydown', handleEscape)
-    return () => document.removeEventListener('keydown', handleEscape)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
   }, [isOpen, setIsOpen, returnFocusToOpener])
 
   useEffect(() => {

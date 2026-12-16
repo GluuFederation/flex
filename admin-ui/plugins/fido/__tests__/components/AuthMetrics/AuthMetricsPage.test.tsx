@@ -178,6 +178,45 @@ describe('AuthMetricsPage', () => {
     expect(screen.getByText('—')).toBeInTheDocument()
   })
 
+  it('shows a dash for every figure that could not be loaded', () => {
+    mockUseAuthMetricsCharts.mockReturnValue({
+      ...chartsResult,
+      isPartial: true,
+      totals: { attempts: null, success: 42, failure: null, successRate: null, acrCount: 1 },
+    })
+    renderPage()
+
+    expect(screen.getAllByText('—')).toHaveLength(3)
+    expect(screen.getByText('42')).toBeInTheDocument()
+  })
+
+  it('tells assistive tools which preset is selected and whether its menu is open', () => {
+    renderPage()
+    const preset = (name: string) => screen.getByRole('button', { name })
+    expect(preset('7 Days')).toHaveAttribute('aria-pressed', 'true')
+    expect(preset('7 Days')).toHaveAttribute('aria-expanded', 'false')
+
+    clickPreset('30 Days')
+
+    expect(preset('7 Days')).toHaveAttribute('aria-pressed', 'false')
+    expect(preset('30 Days')).toHaveAttribute('aria-pressed', 'true')
+    expect(preset('30 Days')).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('names each expand button after its chart', () => {
+    renderPage()
+
+    expect(
+      screen
+        .getAllByRole('button', { name: /^Expand/ })
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual([
+      'Expand: Authentication Activity',
+      'Expand: Authentications by ACR',
+      'Expand: Token Issuance',
+    ])
+  })
+
   it('counts back from the moment View is clicked', () => {
     renderPage()
     clickPreset('24 Hours')

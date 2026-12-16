@@ -16,7 +16,7 @@ import GluuViewWrapper from 'Routes/Apps/Gluu/GluuViewWrapper'
 import GluuLoadError from 'Routes/Apps/Gluu/GluuLoadError'
 import { isFourZeroThreeError } from 'Utils/TokenController'
 import { formatDate } from 'Utils/Util'
-import { useDebounce } from 'Utils/hooks'
+import { useSettledDateRange } from 'Utils/hooks'
 import SetTitle from 'Utils/SetTitle'
 import { useMauStats } from 'Plugins/admin/components/MAU/hooks'
 import { useHealthStatus } from 'Plugins/admin/components/Health/hooks'
@@ -24,8 +24,7 @@ import { DEFAULT_STATUS, JANS_SERVICES } from '@/constants'
 import type { MauDateRange } from 'Plugins/admin/components/MAU/types'
 import type { GenericResponse } from 'JansConfigApi'
 import DashboardChart from './Chart/DashboardChart'
-import { CHART_LEGEND_CONFIG, STATUS_DETAILS, DATE_RANGE_TYPE } from './constants'
-import type { DateRangeType } from './types'
+import { CHART_LEGEND_CONFIG, STATUS_DETAILS } from './constants'
 import { GluuDatePicker } from '@/components/GluuDatePicker'
 import { useLicenseDetails } from '@/routes/License/hooks/useLicenseDetails'
 import { useClients } from 'Plugins/auth-server/components/OidcClients/hooks'
@@ -38,8 +37,6 @@ import { StatusIndicator, UserInfoItem } from './components'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { usePageTitle } from 'Routes/Apps/Gluu/hooks/usePageTitle'
 import {
-  isAfterDate,
-  isBeforeDate,
   createDate,
   subtractDate,
   formatDate as formatDayjsDate,
@@ -96,8 +93,8 @@ const DashboardPage = () => {
   const [startDate, setStartDate] = useState<Dayjs>(() => subtractDate(createDate(), 3, 'months'))
   const [endDate, setEndDate] = useState<Dayjs>(() => createDate())
 
-  const debouncedStartDate = useDebounce(startDate, 400)
-  const debouncedEndDate = useDebounce(endDate, 400)
+  const pickedRange: MauDateRange = useMemo(() => ({ startDate, endDate }), [startDate, endDate])
+  const dateRange = useSettledDateRange(pickedRange)
 
   const { hasSession } = useAppSelector((state) => state.authReducer)
 
@@ -147,14 +144,6 @@ const DashboardPage = () => {
     enabled: isLockServiceAvailable && canReadLock,
   })
 
-  const dateRange: MauDateRange = useMemo(
-    () => ({
-      startDate: debouncedStartDate,
-      endDate: debouncedEndDate,
-    }),
-    [debouncedStartDate, debouncedEndDate],
-  )
-
   const {
     data: mauData,
     isLoading: mauLoading,
@@ -191,8 +180,8 @@ const DashboardPage = () => {
       return { mauCount: null, tokenCount: null }
     }
 
-    const selectedYear = endDate.year()
-    const selectedMonth = endDate.month() + 1
+    const selectedYear = dateRange.endDate.year()
+    const selectedMonth = dateRange.endDate.month() + 1
     const yearMonth = selectedYear * 100 + selectedMonth
 
     const selectedMonthData = mauData.find((item) => item.month === yearMonth)
@@ -203,7 +192,7 @@ const DashboardPage = () => {
       (selectedMonthData?.client_credentials_access_token_count || 0)
 
     return { mauCount: mau || null, tokenCount: token || null }
-  }, [mauData, endDate])
+  }, [mauData, dateRange.endDate])
 
   const summaryData = useMemo(() => {
     const baseData = [
@@ -309,41 +298,20 @@ const DashboardPage = () => {
     hasAnyDashboardData,
   ])
 
-  const handleDateChange = useCallback(
-    (type: DateRangeType, date: Dayjs | null) => {
-      if (!date) return
+  const handleStartDateChange = useCallback((date: Dayjs | null) => {
+    if (date) setStartDate(date)
+  }, [])
 
-      if (type === DATE_RANGE_TYPE.START) {
-        setStartDate(date)
-        if (isAfterDate(date, endDate)) {
-          setEndDate(date)
-        }
-      } else {
-        setEndDate(date)
-        if (isBeforeDate(date, startDate)) {
-          setStartDate(date)
-        }
-      }
-    },
-    [startDate, endDate],
-  )
-
-  const handleStartDateChange = useCallback(
-    (date: Dayjs | null) => handleDateChange(DATE_RANGE_TYPE.START, date),
-    [handleDateChange],
-  )
-
-  const handleEndDateChange = useCallback(
-    (date: Dayjs | null) => handleDateChange(DATE_RANGE_TYPE.END, date),
-    [handleDateChange],
-  )
+  const handleEndDateChange = useCallback((date: Dayjs | null) => {
+    if (date) setEndDate(date)
+  }, [])
 
   const dateMonths = useMemo(
     () => ({
-      start: formatDayjsDate(debouncedStartDate, DATE_FORMATS.MONTH_KEY),
-      end: formatDayjsDate(debouncedEndDate, DATE_FORMATS.MONTH_KEY),
+      start: formatDayjsDate(dateRange.startDate, DATE_FORMATS.MONTH_KEY),
+      end: formatDayjsDate(dateRange.endDate, DATE_FORMATS.MONTH_KEY),
     }),
-    [debouncedStartDate, debouncedEndDate],
+    [dateRange],
   )
 
   return (

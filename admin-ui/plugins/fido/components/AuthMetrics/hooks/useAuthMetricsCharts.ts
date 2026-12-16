@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import useMediaQuery from '@mui/material/useMediaQuery'
+import { useTranslation } from 'react-i18next'
 import { MEDIA_QUERY_OPTIONS, MOBILE_MEDIA_QUERY } from '@/constants'
 import { METRIC_TYPES, SERIES_KEYS } from '../constants'
 import {
@@ -21,6 +22,11 @@ import type {
   TimeChartLayout,
 } from '../types'
 
+const AUTH_METRICS = [
+  { key: SERIES_KEYS.SUCCESS, metricType: METRIC_TYPES.AUTH_SUCCESS },
+  { key: SERIES_KEYS.FAILURE, metricType: METRIC_TYPES.AUTH_FAILURE },
+]
+
 const TOKEN_METRICS = [
   { key: SERIES_KEYS.ACCESS_TOKEN, metricType: METRIC_TYPES.ACCESS_TOKEN },
   { key: SERIES_KEYS.ID_TOKEN, metricType: METRIC_TYPES.ID_TOKEN },
@@ -38,43 +44,54 @@ const EMPTY_VIEW: AuthMetricsView = {
   totals: { success: 0, failure: 0, attempts: 0, successRate: null, acrCount: 0 },
 }
 
-const buildView = (range: MetricRange, { points, loadedAt }: LoadedMetrics): AuthMetricsView => {
+const loadedSeries = (
+  metrics: readonly { key: string; metricType: string }[],
+  points: LoadedMetrics['points'],
+): NamedSeries[] =>
+  metrics.flatMap(({ key, metricType }) => {
+    const loaded = points[metricType]
+    return loaded ? [{ key, points: plainPoints(loaded) }] : []
+  })
+
+const totalOf = (series: readonly NamedSeries[], key: string): number | null => {
+  const found = series.find((candidate) => candidate.key === key)
+  return found ? sumCounts(found.points) : null
+}
+
+const buildView = (
+  range: MetricRange,
+  { points, loadedAt }: LoadedMetrics,
+  language?: string,
+): AuthMetricsView => {
   const aggregationType = aggregationTypeForRange(range.startDate, range.endDate)
   const anchorMs = range.startDate.getTime()
   const endMs = drawnEndMs(range.endDate, loadedAt)
-  const toRows = (series: NamedSeries[]) => buildChartRows(series, aggregationType, anchorMs, endMs)
+  const toRows = (series: NamedSeries[]) =>
+    buildChartRows(series, aggregationType, anchorMs, endMs, language)
 
-  const success = plainPoints(points[METRIC_TYPES.AUTH_SUCCESS])
-  const failure = plainPoints(points[METRIC_TYPES.AUTH_FAILURE])
-  const successCount = sumCounts(success)
-  const failureCount = sumCounts(failure)
-  const attempts = successCount + failureCount
+  const authSeries = loadedSeries(AUTH_METRICS, points)
+  const success = totalOf(authSeries, SERIES_KEYS.SUCCESS)
+  const failure = totalOf(authSeries, SERIES_KEYS.FAILURE)
+  const attempts = success === null || failure === null ? null : success + failure
 
-  const acrSeries = groupBySubType(points[METRIC_TYPES.AUTH_SUCCESS]).map((series) => ({
+  const acrPoints = points[METRIC_TYPES.AUTH_SUCCESS]
+  const acrSeries = groupBySubType(acrPoints ?? []).map((series) => ({
     ...series,
     key: `${ACR_KEY_PREFIX}${series.key}`,
     label: series.key,
   }))
 
   return {
-    authRows: toRows([
-      { key: SERIES_KEYS.SUCCESS, points: success },
-      { key: SERIES_KEYS.FAILURE, points: failure },
-    ]),
+    authRows: toRows(authSeries),
     acrRows: toRows(acrSeries),
     acrSeries,
-    tokenRows: toRows(
-      TOKEN_METRICS.map(({ key, metricType }) => ({
-        key,
-        points: plainPoints(points[metricType]),
-      })),
-    ),
+    tokenRows: toRows(loadedSeries(TOKEN_METRICS, points)),
     totals: {
-      success: successCount,
-      failure: failureCount,
+      success,
+      failure,
       attempts,
-      successRate: attempts > 0 ? (successCount / attempts) * 100 : null,
-      acrCount: acrSeries.length,
+      successRate: success !== null && attempts ? (success / attempts) * 100 : null,
+      acrCount: acrPoints ? acrSeries.length : null,
     },
   }
 }
@@ -86,10 +103,15 @@ const useLastLoaded = <T>(current: T | null): T | null => {
 }
 
 const useAuthMetricsCharts = ({ range }: { range: MetricRange }) => {
+  const { i18n } = useTranslation()
+  const language = i18n.resolvedLanguage
   const { isBusy, loaded, refetch } = useMetricSeries(range)
 
   const shown = useLastLoaded(
-    useMemo(() => (loaded ? { ...loaded, view: buildView(range, loaded) } : null), [range, loaded]),
+    useMemo(
+      () => (loaded ? { ...loaded, view: buildView(range, loaded, language) } : null),
+      [range, loaded, language],
+    ),
   )
 
   return {

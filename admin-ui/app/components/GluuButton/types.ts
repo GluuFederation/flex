@@ -29,5 +29,7 @@ export type GluuButtonProps = {
   'type'?: 'button' | 'submit' | 'reset'
   'title'?: string
   'aria-expanded'?: boolean
+  'aria-haspopup'?: 'listbox'
+  'aria-pressed'?: boolean
   'aria-label'?: string
 }

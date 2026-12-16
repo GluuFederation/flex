@@ -26,7 +26,7 @@ export const getPresetButtonStyle = (isFirst: boolean, isLast: boolean) => ({
   marginLeft: 0,
 })
 
-const useStyles = makeStyles()((theme) => ({
+const useStyles = makeStyles<{ errorColor: string }>()((theme, { errorColor }) => ({
   container: {
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -104,6 +104,21 @@ const useStyles = makeStyles()((theme) => ({
   datePickerCol: {
     flex: `${FILL_ROW} 1 ${DATE_PICKERS_MIN_WIDTH}px`,
     minWidth: 0,
+  },
+  invalidDates: {
+    '&& .Mui-error .MuiPickersOutlinedInput-notchedOutline': {
+      borderColor: errorColor,
+    },
+  },
+  dateError: {
+    fontFamily,
+    fontSize: fontSizes.base,
+    color: errorColor,
+    margin: 0,
+    marginTop: SPACING.CARD_BUTTON_GAP,
+    [theme.breakpoints.up('md')]: {
+      textAlign: 'right',
+    },
   },
   viewCol: {
     flex: '1 0 auto',

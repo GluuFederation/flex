@@ -17,6 +17,7 @@ import { GluuSummaryCard } from '@/components/GluuSummaryCard'
 import { useMauStyles } from './MauPage.style'
 import type { Dayjs } from 'dayjs'
 import { createDate, subtractDate } from '@/utils/dayjsUtils'
+import { useSettledDateRange } from '@/utils/hooks'
 import { useMauStats } from './hooks'
 import { DATE_PRESETS, DEFAULT_DATE_RANGE_MONTHS } from './constants'
 import type { MauDateRange } from './types'
@@ -66,7 +67,8 @@ const MauPage: React.FC = () => {
 
   const { canRead: canViewMau } = usePermission(mauResourceId)
 
-  const dateRange: MauDateRange = useMemo(() => ({ startDate, endDate }), [startDate, endDate])
+  const pickedRange: MauDateRange = useMemo(() => ({ startDate, endDate }), [startDate, endDate])
+  const dateRange = useSettledDateRange(pickedRange)
 
   const {
     data: mauData,

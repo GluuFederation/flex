@@ -1,7 +1,12 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import MauPage from 'Plugins/admin/components/MAU/MauPage'
+import { useMauStats } from 'Plugins/admin/components/MAU/hooks'
+import { GluuDatePicker } from '@/components/GluuDatePicker'
+import { createDate, formatDate } from '@/utils/dayjsUtils'
+
+jest.mock('@/components/GluuDatePicker', () => ({ GluuDatePicker: jest.fn(() => null) }))
 
 jest.mock('@/cedarling', () => ({
   useCedarling: jest.fn(() => ({
@@ -40,5 +45,27 @@ describe('MauPage', () => {
   it('renders the MAU dashboard page', () => {
     render(<MauPage />, { wrapper: Wrapper })
     expect(screen.getByText(/Usage & Token Analytics/i)).toBeInTheDocument()
+  })
+
+  it('asks for data only when the typed date is complete', () => {
+    jest.useFakeTimers()
+    jest.mocked(useMauStats).mockClear()
+    render(<MauPage />, { wrapper: Wrapper })
+    const requestedStarts = () => [
+      ...new Set(
+        jest.mocked(useMauStats).mock.calls.map(([{ startDate }]) => formatDate(startDate)),
+      ),
+    ]
+    const before = requestedStarts()
+
+    for (const typed of ['not a date', '0202-01-15', '2026-01-15']) {
+      const picker = jest.mocked(GluuDatePicker).mock.lastCall?.[0]
+      if (!picker || !('onStartDateChange' in picker)) throw new Error('date range not rendered')
+      act(() => picker.onStartDateChange(createDate(typed)))
+      act(() => jest.advanceTimersByTime(1000))
+    }
+
+    expect(requestedStarts()).toEqual([...before, '2026-01-15'])
+    jest.useRealTimers()
   })
 })

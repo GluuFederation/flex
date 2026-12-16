@@ -6,10 +6,10 @@ import {
   AXIS_KEYS,
   DAILY_LABELS_MAX_DAYS,
   HOURLY_MAX_SPAN_DAYS,
+  MONTHS_PER_YEAR,
   PERIOD_LABEL_FORMATS,
   PERIOD_STEP_MS,
   YEAR_LABEL_FORMAT,
-  YEAR_SPAN_MS,
 } from './constants'
 import { COUNT_LABEL, TILTED_LABEL, TIME_CHART_LAYOUTS } from './AuthMetricsPage.style'
 import type {
@@ -66,7 +66,10 @@ const timeChartLayout = (
 ): TimeChartLayout => {
   const layout = isMobile ? TIME_CHART_LAYOUTS.MOBILE : TIME_CHART_LAYOUTS.DESKTOP
   const { fontSize, dotScale, margin } = layout
-  const label = String(rows[0]?.[AXIS_KEYS.LABEL] ?? '')
+  const label = rows.reduce((longest, row) => {
+    const current = String(row[AXIS_KEYS.LABEL] ?? '')
+    return current.length > longest.length ? current : longest
+  }, '')
   const isLong = isLongerThanMonth(rows)
   const isTilted = !isLong && rows.length * label.length > layout.maxFlatChars
   const labelSpan = tiltedLabelSpan(label, fontSize)
@@ -140,13 +143,13 @@ const acrColorAt = (
   index: number,
 ): string => {
   const colors = [
-    badges.statusInactive,
     chart.blue,
     warningColor,
     textMuted,
     chart.purple,
     chart.cyan,
     badges.statusActive,
+    badges.statusInactive,
   ]
   return colors[index % colors.length]
 }
@@ -157,20 +160,38 @@ const plainPoints = (points: readonly MetricPoint[]): MetricPoint[] =>
 const sumCounts = (points: readonly MetricPoint[]): number =>
   points.reduce((total, { count }) => total + count, 0)
 
+const shortMonths = (language: string): string[] => {
+  const { format } = new Intl.DateTimeFormat(language, { month: 'short', timeZone: 'UTC' })
+  return Array.from({ length: MONTHS_PER_YEAR }, (_, month) =>
+    format(Date.UTC(2000, month)).replace('.', ''),
+  )
+}
+
+const monthRepeats = (startMs: number, endMs: number): boolean =>
+  createUtcDate(endMs).startOf('month').diff(createUtcDate(startMs).startOf('month'), 'month') >=
+  MONTHS_PER_YEAR
+
 const buildChartRows = (
   series: readonly NamedSeries[],
   aggregationType: AggregationType,
   anchorMs: number,
   endMs: number,
+  language = 'en',
 ): MetricChartRow[] => {
   if (series.every(({ points }) => points.length === 0)) return []
 
   const step = PERIOD_STEP_MS[aggregationType]
-  const labelFormat =
-    endMs - anchorMs >= YEAR_SPAN_MS ? YEAR_LABEL_FORMAT : PERIOD_LABEL_FORMATS[aggregationType]
+  const labelFormat = monthRepeats(anchorMs, endMs)
+    ? YEAR_LABEL_FORMAT
+    : PERIOD_LABEL_FORMATS[aggregationType]
+  const months = shortMonths(language)
+  const labelFor = (bucket: number): string => {
+    const date = createUtcDate(bucket)
+    return date.format(labelFormat.replace('MMM', `[${months[date.month()]}]`))
+  }
   const emptyRow = (bucket: number): MetricChartRow => ({
     [AXIS_KEYS.TIMESTAMP]: bucket,
-    [AXIS_KEYS.LABEL]: createUtcDate(bucket).format(labelFormat),
+    [AXIS_KEYS.LABEL]: labelFor(bucket),
   })
   const rows = new Map<number, MetricChartRow>()
 

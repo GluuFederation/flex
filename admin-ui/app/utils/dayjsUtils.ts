@@ -62,6 +62,10 @@ export const isValidDate = (date: string | number | Date | Dayjs | null | undefi
   return dayjs(date).isValid()
 }
 
+const FIRST_YEAR = 1900
+
+export const isCompleteDate = (date: Dayjs): boolean => date.isValid() && date.year() >= FIRST_YEAR
+
 export const createDate = (
   date?: string | number | Date | Dayjs | null,
   format?: string,

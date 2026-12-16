@@ -30,13 +30,18 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
   title,
   subtitle,
   rows,
-  series,
+  series: allSeries,
   isStacked = false,
 }) => {
   const { t } = useTranslation()
   const { themeColors, isDark, gridProps, axisTick, renderTooltip } = useChartTheme()
   const { classes } = useChartShellStyles({ isDark, themeColors })
   const { classes: pageClasses } = useAuthMetricsStyles({ isDark, themeColors })
+
+  const series = useMemo(
+    () => (rows.length ? allSeries.filter(({ key }) => key in rows[0]) : allSeries),
+    [rows, allSeries],
+  )
 
   const countAxis = useMemo(
     () =>

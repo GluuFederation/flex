@@ -4,11 +4,6 @@ export { BORDER_RADIUS, STATUS_DETAILS } from '@/constants'
 
 export const USER_INFO_CHART_BREAKPOINT = 1370
 
-export const DATE_RANGE_TYPE = {
-  START: 'start',
-  END: 'end',
-} as const
-
 export const CHART_LEGEND_CONFIG = [
   {
     dataKey: 'authz_code_idtoken_count',

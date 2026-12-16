@@ -161,6 +161,64 @@ describe('useAuthMetricsCharts', () => {
     expect(result.current.authRows).toHaveLength(3)
   })
 
+  it('loads a range again when it is chosen a second time', async () => {
+    mockAggregations.mockImplementation((params) =>
+      Promise.resolve(isWeek(params) ? weekRow() : hourRow()),
+    )
+    const { rerender } = renderCharts()
+    await arrive()
+    rerender({ range: THREE_HOURS })
+    await arrive()
+    mockAggregations.mockClear()
+
+    rerender({ range: { ...WEEK } })
+    await arrive()
+
+    expect(mockAggregations).toHaveBeenCalledTimes(6)
+  })
+
+  it.each([
+    [
+      METRIC_TYPES.AUTH_FAILURE,
+      { success: 100, failure: null, attempts: null, successRate: null },
+      { success: 100 },
+      'failure',
+    ],
+    [
+      METRIC_TYPES.AUTH_SUCCESS,
+      { success: null, failure: 100, attempts: null, successRate: null, acrCount: null },
+      { failure: 100 },
+      'success',
+    ],
+  ])('leaves out the figures that need %s when it fails', async (failed, totals, row, missing) => {
+    mockAggregations.mockImplementation(({ metricType }) =>
+      metricType === failed ? Promise.reject(new Error('unavailable')) : Promise.resolve(weekRow()),
+    )
+    const { result } = renderCharts()
+    await arrive()
+
+    expect(result.current.totals).toMatchObject(totals)
+    expect(result.current.authRows[1]).toMatchObject(row)
+    expect(result.current.authRows[1]).not.toHaveProperty(missing)
+  })
+
+  it('does not keep the old figure of a metric that fails on reload', async () => {
+    mockAggregations.mockImplementation(() => Promise.resolve(weekRow()))
+    const { result } = renderCharts()
+    await arrive()
+    expect(result.current.totals.failure).toBe(100)
+
+    mockAggregations.mockImplementation(({ metricType }) =>
+      metricType === METRIC_TYPES.AUTH_FAILURE
+        ? Promise.reject(new Error('unavailable'))
+        : Promise.resolve(weekRow()),
+    )
+    act(() => result.current.refetch())
+    await arrive()
+
+    expect(result.current.totals).toMatchObject({ success: 100, failure: null })
+  })
+
   it('reports a partial result when one metric fails and an error when all fail', async () => {
     mockAggregations.mockImplementation((params) =>
       isWeek(params) && params.metricType !== METRIC_TYPES.ID_TOKEN

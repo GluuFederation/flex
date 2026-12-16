@@ -1,10 +1,5 @@
 import type { TimeWindowPreset } from './types'
 
-export const AUTH_METRICS_CACHE_CONFIG = {
-  STALE_TIME: 5 * 60 * 1000,
-  GC_TIME: 10 * 60 * 1000,
-} as const
-
 export const PAGE_SIZE = 500
 
 export const MAX_ENTRY_PAGES = 200
@@ -57,7 +52,7 @@ export const HOURLY_MAX_SPAN_DAYS = 2
 
 export const DAILY_LABELS_MAX_DAYS = 31
 
-export const YEAR_SPAN_MS = 365 * 24 * HOUR_MS
+export const MONTHS_PER_YEAR = 12
 
 export const YEAR_LABEL_FORMAT = 'MMM-DD-YYYY'
 

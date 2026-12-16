@@ -71,13 +71,27 @@ describe('GluuDateRangeSelector', () => {
   })
 
   it.each([
-    ['an impossible date', { startDate: dayjs('not a date') }],
-    ['a year that is still being typed', { startDate: dayjs('0202-01-01') }],
-    ['a start after the end', { startDate: dayjs('2024-03-02') }],
-    ['an end after the last allowed day', { endDate: dayjs('2024-04-01') }],
-  ])('disables the view button for %s', (_, dates) => {
+    ['an impossible date', { startDate: dayjs('not a date') }, 'Enter a valid date.'],
+    ['a year that is still being typed', { startDate: dayjs('0202-01-01') }, 'Enter a valid date.'],
+    [
+      'a start after the end',
+      { startDate: dayjs('2024-03-02') },
+      'The start date must not be after the end date.',
+    ],
+    [
+      'an end after the last allowed day',
+      { endDate: dayjs('2024-04-01') },
+      'The latest date you can choose is 03/31/2024.',
+    ],
+  ])('disables the view button and says why for %s', (_, dates, message) => {
     renderSelector(dates)
     expect(screen.getByRole('button', { name: /view/i })).toBeDisabled()
+    expect(screen.getByRole('alert')).toHaveTextContent(message)
+  })
+
+  it('shows no message for a valid range', () => {
+    renderSelector()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('allows a single day that is the last allowed one', () => {

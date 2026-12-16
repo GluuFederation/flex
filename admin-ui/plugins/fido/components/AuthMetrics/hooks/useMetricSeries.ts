@@ -10,7 +10,6 @@ import {
   type MetricDataEntry,
 } from 'JansConfigApi'
 import {
-  AUTH_METRICS_CACHE_CONFIG,
   AUTH_SERVER_APP_TYPE,
   MAX_ENTRY_PAGES,
   METRIC_TYPES,
@@ -145,7 +144,10 @@ const combineSeries = (
     ? null
     : {
         points: Object.fromEntries(
-          CHART_METRICS.map((metricType, index) => [metricType, results[index].data?.points ?? []]),
+          CHART_METRICS.flatMap((metricType, index) => {
+            const { data, isError } = results[index]
+            return data && !isError ? [[metricType, data.points]] : []
+          }),
         ),
         loadedAt: Math.max(...results.map(({ dataUpdatedAt }) => dataUpdatedAt)),
         isError: results.every(({ isError }) => isError),
@@ -176,8 +178,7 @@ const useMetricSeries = (range: MetricRange): MetricSeriesState => {
           fetchMetricSeries(params, aggregationType, signal),
         select: toMetricSeries,
         enabled: hasSession === true,
-        staleTime: AUTH_METRICS_CACHE_CONFIG.STALE_TIME,
-        gcTime: AUTH_METRICS_CACHE_CONFIG.GC_TIME,
+        staleTime: 0,
       }
     })
   }, [range, hasSession])

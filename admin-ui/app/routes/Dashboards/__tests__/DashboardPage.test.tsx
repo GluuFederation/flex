@@ -1,5 +1,5 @@
 import React from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
@@ -8,9 +8,14 @@ import { useHealthStatus } from 'Plugins/admin/components/Health/hooks'
 import { useClients } from 'Plugins/auth-server/components/OidcClients/hooks'
 import { useLicenseDetails } from '@/routes/License/hooks/useLicenseDetails'
 import { useDashboardLockStats } from 'Routes/Dashboards/hooks'
+import { useMauStats } from 'Plugins/admin/components/MAU/hooks'
+import { GluuDatePicker } from '@/components/GluuDatePicker'
+import { createDate, formatDate } from '@/utils/dayjsUtils'
 import { JANS_SERVICES } from '@/constants/jansServices'
 
 const mockUsePermission = jest.fn()
+
+jest.mock('@/components/GluuDatePicker', () => ({ GluuDatePicker: jest.fn(() => null) }))
 
 jest.mock('@/cedarling', () => ({
   useCedarling: jest.fn(() => ({
@@ -124,6 +129,38 @@ describe('DashboardPage', () => {
     render(<DashboardPage />, { wrapper: Wrapper })
     expect(screen.getByText(/System Status/i)).toBeInTheDocument()
     expect(screen.getByText(/OIDC Clients Count/i)).toBeInTheDocument()
+  })
+
+  it('leaves the start date alone and asks for no data while the end date is typed', () => {
+    jest.useFakeTimers()
+    jest.mocked(useMauStats).mockClear()
+    render(<DashboardPage />, { wrapper: Wrapper })
+    const picker = () => {
+      const props = jest.mocked(GluuDatePicker).mock.lastCall?.[0]
+      if (!props || !('onEndDateChange' in props)) throw new Error('date range not rendered')
+      return props
+    }
+    const requested = () => [
+      ...new Set(
+        jest
+          .mocked(useMauStats)
+          .mock.calls.map(([{ startDate, endDate }]) =>
+            [startDate, endDate].map((date) => formatDate(date)).join(' '),
+          ),
+      ),
+    ]
+    act(() => picker().onStartDateChange(createDate('2025-03-10')))
+    act(() => jest.advanceTimersByTime(1000))
+    const before = requested()
+
+    for (const typed of ['not a date', '2025-01-20', '0202-11-20', '2025-11-20']) {
+      act(() => picker().onEndDateChange(createDate(typed)))
+      act(() => jest.advanceTimersByTime(1000))
+    }
+
+    expect(formatDate(picker().startDate)).toBe('2025-03-10')
+    expect(requested()).toEqual([...before, '2025-03-10 2025-11-20'])
+    jest.useRealTimers()
   })
 
   it('shows a status-unavailable message when no services are reported', () => {

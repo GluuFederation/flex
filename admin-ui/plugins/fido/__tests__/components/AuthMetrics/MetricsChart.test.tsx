@@ -64,6 +64,17 @@ describe('MetricsChart', () => {
     )
   })
 
+  it('leaves out a series that could not be loaded instead of drawing it at zero', () => {
+    const rows = ROWS.map(({ failure: _failure, ...loaded }) => loaded)
+    const { container, queryByText } = render(
+      <MetricsChart title="Activity" subtitle="Per day" rows={rows} series={SERIES} />,
+      { wrapper: AppTestWrapper },
+    )
+
+    expect(container.querySelectorAll('path.recharts-line-curve')).toHaveLength(1)
+    expect(queryByText('Failed')).not.toBeInTheDocument()
+  })
+
   it('draws stacked areas instead of lines when asked', () => {
     const { container } = render(
       <MetricsChart title="ACR" subtitle="Per day" rows={ROWS} series={SERIES} isStacked />,

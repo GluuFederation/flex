@@ -5,28 +5,27 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
+import { THEME_DARK } from '@/context/theme/constants'
 import customColors from '@/customColors'
 import { MEDIA_QUERY_OPTIONS, MOBILE_MEDIA_QUERY } from '@/constants'
 import { GluuButton } from '@/components/GluuButton'
 import { GluuDatePicker } from '@/components/GluuDatePicker'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { fontWeights, fontSizes } from '@/styles/fonts'
-import { DATE_FORMATS } from '@/utils/dayjsUtils'
+import { DATE_FORMATS, formatDate, isCompleteDate } from '@/utils/dayjsUtils'
 import type { GluuDateRangeSelectorProps } from './types'
 import { useStyles, VIEW_BUTTON_STYLE, getPresetButtonStyle } from './GluuDateRangeSelector.style'
 
-const FIRST_YEAR = 1900
-
-const isValidRange = ({
+const rangeErrorKey = ({
   startDate,
   endDate,
   maxDate,
-}: Pick<GluuDateRangeSelectorProps, 'startDate' | 'endDate' | 'maxDate'>): boolean =>
-  startDate.isValid() &&
-  endDate.isValid() &&
-  startDate.year() >= FIRST_YEAR &&
-  !startDate.isAfter(endDate, 'day') &&
-  !(maxDate && endDate.isAfter(maxDate, 'day'))
+}: Pick<GluuDateRangeSelectorProps, 'startDate' | 'endDate' | 'maxDate'>): string | null => {
+  if (!isCompleteDate(startDate) || !isCompleteDate(endDate)) return 'messages.date_invalid'
+  if (maxDate && endDate.isAfter(maxDate, 'day')) return 'messages.date_after_last'
+  if (startDate.isAfter(endDate, 'day')) return 'messages.date_start_after_end'
+  return null
+}
 
 const GluuDateRangeSelector: React.FC<GluuDateRangeSelectorProps> = ({
   startDate,
@@ -47,8 +46,13 @@ const GluuDateRangeSelector: React.FC<GluuDateRangeSelectorProps> = ({
   const { state } = useTheme()
   const selectedTheme = state.theme
   const themeColors = getThemeColor(selectedTheme)
-  const { classes } = useStyles()
+  const { classes, cx } = useStyles({
+    errorColor:
+      selectedTheme === THEME_DARK ? themeColors.badges.statusInactive : themeColors.errorColor,
+  })
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY, MEDIA_QUERY_OPTIONS)
+
+  const errorKey = rangeErrorKey({ startDate, endDate, maxDate })
 
   const unselectedBg = themeColors.dashboard.supportCard ?? themeColors.menu.background
 
@@ -76,6 +80,9 @@ const GluuDateRangeSelector: React.FC<GluuDateRangeSelectorProps> = ({
                     borderColor={themeColors.borderColor}
                     disableHoverStyles
                     style={getPresetButtonStyle(index === 0, index === presets.length - 1)}
+                    aria-pressed={isSelected}
+                    aria-haspopup={presetMenu ? 'listbox' : undefined}
+                    aria-expanded={presetMenu ? presetMenuAnchor === preset.value : undefined}
                   >
                     {t(preset.labelKey)}
                   </GluuButton>
@@ -87,7 +94,7 @@ const GluuDateRangeSelector: React.FC<GluuDateRangeSelectorProps> = ({
             })}
           </Box>
           <Box className={classes.dateGroup}>
-            <Box className={classes.datePickerCol}>
+            <Box className={cx(classes.datePickerCol, errorKey && classes.invalidDates)}>
               <GluuDatePicker
                 mode="range"
                 layout="row"
@@ -108,7 +115,7 @@ const GluuDateRangeSelector: React.FC<GluuDateRangeSelectorProps> = ({
                 backgroundColor={customColors.statusActive}
                 textColor={customColors.white}
                 onClick={onApply}
-                disabled={isLoading || !isValidRange({ startDate, endDate, maxDate })}
+                disabled={isLoading || errorKey !== null}
                 disableHoverStyles
                 fontSize={fontSizes.base}
                 fontWeight={fontWeights.bold}
@@ -119,6 +126,11 @@ const GluuDateRangeSelector: React.FC<GluuDateRangeSelectorProps> = ({
             </Box>
           </Box>
         </Box>
+        {errorKey ? (
+          <GluuText variant="p" role="alert" disableThemeColor className={classes.dateError}>
+            {t(errorKey, { date: formatDate(maxDate, DATE_FORMATS.DATE_PICKER_DISPLAY_US) })}
+          </GluuText>
+        ) : null}
       </Grid>
     </Grid>
   )

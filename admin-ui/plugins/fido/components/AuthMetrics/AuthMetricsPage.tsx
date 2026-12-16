@@ -114,27 +114,28 @@ const AuthMetricsPage: React.FC = () => {
     const { format } = new Intl.NumberFormat(i18n.resolvedLanguage)
     const { format: formatRate } = new Intl.NumberFormat(i18n.resolvedLanguage, RATE_FORMAT)
     const { successRate, failure } = totals
+    const formatCount = (count: number | null) => (count === null ? null : format(count))
 
     return [
-      { text: t('fields.auth_attempts'), value: format(totals.attempts) },
+      { text: t('fields.auth_attempts'), value: formatCount(totals.attempts) },
       {
         text: t('fields.auth_success'),
-        value: format(totals.success),
+        value: formatCount(totals.success),
         valueColor: palette.success,
       },
       {
         text: t('fields.auth_failure'),
-        value: format(totals.failure),
-        valueColor: totals.failure > 0 ? palette.failure : undefined,
+        value: formatCount(failure),
+        valueColor: failure ? palette.failure : undefined,
       },
       {
         text: t('fields.auth_success_rate'),
         value:
           successRate === null
             ? null
-            : formatRate(Math.min(successRate, failure > 0 ? MAX_RATE_WITH_FAILURES : 100) / 100),
+            : formatRate(Math.min(successRate, failure ? MAX_RATE_WITH_FAILURES : 100) / 100),
       },
-      { text: t('fields.acr_in_use'), value: format(totals.acrCount) },
+      { text: t('fields.acr_in_use'), value: formatCount(totals.acrCount) },
     ]
   }, [t, i18n.resolvedLanguage, totals, palette])
 

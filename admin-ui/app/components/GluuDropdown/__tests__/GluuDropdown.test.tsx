@@ -106,6 +106,67 @@ describe('GluuDropdown', () => {
     expect(getTrigger()).toHaveFocus()
   })
 
+  it('moves through the options with the arrow, Home and End keys', () => {
+    render(
+      <GluuDropdown
+        trigger="Choose fruit"
+        options={[{ value: 'none', label: 'None', disabled: true }, ...options]}
+        selectedValue="banana"
+      />,
+      { wrapper: Wrapper },
+    )
+    getTrigger().focus()
+    fireEvent.click(getTrigger())
+
+    const press = (key: string) =>
+      fireEvent.keyDown(document.activeElement ?? document.body, { key })
+    const steps: [string, string][] = [
+      ['ArrowDown', 'Banana'],
+      ['ArrowDown', 'Cherry'],
+      ['ArrowDown', 'Cherry'],
+      ['Home', 'Apple'],
+      ['ArrowUp', 'Apple'],
+      ['End', 'Cherry'],
+      ['ArrowUp', 'Banana'],
+    ]
+
+    for (const [key, expected] of steps) {
+      press(key)
+      expect(screen.getByRole('option', { name: expected })).toHaveFocus()
+    }
+  })
+
+  it('leaves the arrow keys alone while focus is on another control', () => {
+    const menu = (isOpen: boolean) => (
+      <>
+        <button type="button">Opener</button>
+        <input aria-label="Other" />
+        <GluuDropdown controlled isOpen={isOpen} options={options} />
+      </>
+    )
+    const { rerender } = render(menu(false), { wrapper: Wrapper })
+    screen.getByRole('button', { name: 'Opener' }).focus()
+    rerender(menu(true))
+    const other = screen.getByRole('textbox', { name: 'Other' })
+    other.focus()
+    fireEvent.keyDown(other, { key: 'ArrowDown' })
+
+    expect(other).toHaveFocus()
+  })
+
+  it('keeps Home and End for the text of the search box', () => {
+    render(<GluuDropdown trigger="Choose fruit" options={options} searchable />, {
+      wrapper: Wrapper,
+    })
+    fireEvent.click(getTrigger())
+    const search = screen.getByRole('searchbox')
+
+    fireEvent.keyDown(search, { key: 'End' })
+    expect(search).toHaveFocus()
+    fireEvent.keyDown(search, { key: 'ArrowDown' })
+    expect(screen.getByRole('option', { name: 'Apple' })).toHaveFocus()
+  })
+
   it('leaves no empty button behind when the menu is opened from outside', () => {
     render(<GluuDropdown controlled isOpen options={options} ariaLabel="Fruit" />, {
       wrapper: Wrapper,

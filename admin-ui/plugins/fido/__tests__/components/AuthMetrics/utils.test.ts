@@ -1,12 +1,15 @@
 import type { MetricAggregationEntry, MetricDataEntry } from 'JansConfigApi'
 import { AXIS_KEYS } from 'Plugins/fido/components/AuthMetrics/constants'
 import { createUtcDate } from '@/utils/dayjsUtils'
+import getThemeColor from '@/context/theme/config'
 import {
+  acrColorAt,
   aggregationTypeForRange,
   buildChartRows,
   drawnEndMs,
   formatDateForApi,
   formatEndDateForApi,
+  getSeriesColors,
   groupBySubType,
   plainPoints,
   rangeForWindow,
@@ -244,6 +247,13 @@ describe('timeChartLayout', () => {
     expect(minTickGap).toBeGreaterThan(timeChartLayout(rows(7), false).xAxis.minTickGap)
   })
 
+  it('sizes slanted labels for the longest one, not the first', () => {
+    const longest = timeChartLayout(rows(30, 'sept-15'), false)
+    const mixed = timeChartLayout([...rows(15, 'ago-15'), ...rows(15, 'sept-15')], false)
+
+    expect(mixed.xAxis.height).toBe(longest.xAxis.height)
+  })
+
   it('starts the chart at the card text edge, with no space left of the count labels', () => {
     expect(timeChartLayout(rows(30), false).margin.left).toBe(0)
     expect(timeChartLayout(rows(24, HOURLY_LABEL), true).margin.left).toBe(0)
@@ -405,13 +415,30 @@ describe('buildChartRows', () => {
       expect(rows.reduce((sum, row) => sum + Number(row.success), 0)).toBe(14)
     })
 
-    it('adds the year once the same day can appear twice', () => {
+    it('adds the year once the same month appears twice', () => {
       const labelsOver = (days: number) =>
         daysTo(DEC_2, days).map((row) => String(row[AXIS_KEYS.LABEL]))
 
-      expect(labelsOver(365).at(-1)).toBe('Dec-02')
-      expect(labelsOver(400).at(-1)).toBe('Dec-02-2026')
+      expect(labelsOver(330).at(-1)).toBe('Dec-02')
+      expect(labelsOver(365).at(-1)).toBe('Dec-02-2026')
       expect(new Set(labelsOver(400)).size).toBe(400)
+    })
+
+    it.each([
+      ['en', 'Dec-02'],
+      ['es', 'dic-02'],
+      ['fr', 'déc-02'],
+      ['pt', 'dez-02'],
+    ])('names the month in the language of the page: %s', (language, expected) => {
+      const rows = buildChartRows(
+        [{ key: 'success', points: rawPoints(dailyRowsFrom(DEC_2, 1)) }],
+        'DAILY',
+        DEC_2,
+        DEC_2,
+        language,
+      )
+
+      expect(rows[0][AXIS_KEYS.LABEL]).toBe(expected)
     })
 
     it('stays empty when no series has any data, so the card can say so', () => {
@@ -446,6 +473,19 @@ describe('groupBySubType', () => {
       'simple_password_auth',
     ])
   })
+})
+
+describe('acrColorAt', () => {
+  it.each(['light', 'dark'])(
+    'keeps the red of failed logins for the last acr, %s theme',
+    (name) => {
+      const theme = getThemeColor(name)
+      const colors = Array.from({ length: 7 }, (_, index) => acrColorAt(theme, index))
+
+      expect(new Set(colors).size).toBe(7)
+      expect(colors.indexOf(getSeriesColors(theme).failure)).toBe(6)
+    },
+  )
 })
 
 describe('aggregationTypeForRange', () => {

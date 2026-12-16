@@ -382,7 +382,7 @@ describe('SecurityChartCard layout', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Expand' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Expand: Top Targeted User Accounts' }))
 
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByText('Top Targeted User Accounts')).toBeInTheDocument()

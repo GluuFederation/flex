@@ -86,7 +86,7 @@ type MetricSeries = {
 }
 
 type LoadedMetrics = {
-  points: Record<string, MetricPoint[]>
+  points: Partial<Record<string, MetricPoint[]>>
   loadedAt: number
   isError: boolean
   isPartial: boolean
@@ -100,11 +100,11 @@ type MetricSeriesState = {
 }
 
 type AuthMetricsTotals = {
-  attempts: number
-  success: number
-  failure: number
+  attempts: number | null
+  success: number | null
+  failure: number | null
   successRate: number | null
-  acrCount: number
+  acrCount: number | null
 }
 
 type AuthMetricsView = {
