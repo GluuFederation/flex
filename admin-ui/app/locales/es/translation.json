@@ -1108,6 +1108,7 @@
     "aui_feature_ids_error": "Por favor seleccione una función de la interfaz de usuario de administración.",
     "url_error": "Por favor ingrese la URL.",
     "missing_required_permission": "Falta el permiso requerido",
+    "no_section_permission": "No tienes permiso para abrir ninguna página de esta sección.",
     "session_timeout_error": "El tiempo de espera de sesión debe ser de al menos 1 minuto",
     "session_timeout_max_error": "El tiempo de expiración de la sesión no puede superar los 60 minutos",
     "session_timeout_required_error": "El tiempo de espera de sesión es obligatorio",

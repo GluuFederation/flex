@@ -131,15 +131,30 @@ describe('DashboardPage', () => {
     expect(screen.getByText(/OIDC Clients Count/i)).toBeInTheDocument()
   })
 
+  const picker = () => {
+    const props = jest.mocked(GluuDatePicker).mock.lastCall?.[0]
+    if (!props || !('onEndDateChange' in props)) throw new Error('date range not rendered')
+    return props
+  }
+
+  it.each([
+    ['2025-01-20', 'The start date must not be after the end date.'],
+    ['not a date', 'Enter a valid date.'],
+  ])('says why the chart is not updated when the end date is %s', (typed, message) => {
+    render(<DashboardPage />, { wrapper: Wrapper })
+    act(() => picker().onStartDateChange(createDate('2025-03-10')))
+
+    act(() => picker().onEndDateChange(createDate(typed)))
+    expect(screen.getByRole('alert')).toHaveTextContent(message)
+
+    act(() => picker().onEndDateChange(createDate('2025-11-20')))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('leaves the start date alone and asks for no data while the end date is typed', () => {
     jest.useFakeTimers()
     jest.mocked(useMauStats).mockClear()
     render(<DashboardPage />, { wrapper: Wrapper })
-    const picker = () => {
-      const props = jest.mocked(GluuDatePicker).mock.lastCall?.[0]
-      if (!props || !('onEndDateChange' in props)) throw new Error('date range not rendered')
-      return props
-    }
     const requested = () => [
       ...new Set(
         jest

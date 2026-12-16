@@ -1162,6 +1162,7 @@
     "aui_feature_ids_error": "Veuillez sélectionner une fonctionnalité de l'interface administrateur.",
     "url_error": "Veuillez entrer l'URL.",
     "missing_required_permission": "Permission requise manquante",
+    "no_section_permission": "Vous n'êtes autorisé à ouvrir aucune page de cette section.",
     "invalid_json_error": "Valeur JSON invalide.",
     "invalid_url_error": "URL invalide ou URL non autorisée.",
     "action_commit_question": "Journal d'audit : vous souhaitez appliquer les modifications apportées sur cette page ?",

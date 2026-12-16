@@ -1130,6 +1130,7 @@
     "aui_feature_ids_error": "Por favor, selecione um recurso de IU de administração.",
     "url_error": "Por favor, insira a URL.",
     "missing_required_permission": "Permissão necessária ausente",
+    "no_section_permission": "Você não tem permissão para abrir nenhuma página desta seção.",
     "invalid_json_error": "Valor JSON inválido.",
     "invalid_url_error": "URL inválido ou URL não permitido.",
     "license_api_not_enabled": "A API de licença não está habilitada para este aplicativo.",

@@ -76,11 +76,13 @@ const buildView = (
   const attempts = success === null || failure === null ? null : success + failure
 
   const acrPoints = points[METRIC_TYPES.AUTH_SUCCESS]
-  const acrSeries = groupBySubType(acrPoints ?? []).map((series) => ({
-    ...series,
-    key: `${ACR_KEY_PREFIX}${series.key}`,
-    label: series.key,
-  }))
+  const acrSeries = groupBySubType(acrPoints ?? [])
+    .filter((series) => sumCounts(series.points) > 0)
+    .map((series) => ({
+      ...series,
+      key: `${ACR_KEY_PREFIX}${series.key}`,
+      label: series.key,
+    }))
 
   const tokenSeries = loadedSeries(TOKEN_METRICS, points)
 

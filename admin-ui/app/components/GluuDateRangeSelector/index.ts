@@ -1,2 +1,2 @@
-export { default as GluuDateRangeSelector } from './GluuDateRangeSelector'
+export { default as GluuDateRangeSelector, GluuDateRangeError } from './GluuDateRangeSelector'
 export type { DateRangePreset } from './types'

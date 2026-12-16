@@ -1102,6 +1102,7 @@
     "aui_feature_ids_error": "Please select an Admin UI Feature.",
     "url_error": "Please enter URL.",
     "missing_required_permission": "Missing required permission",
+    "no_section_permission": "You do not have permission to open any page in this section.",
     "session_timeout_error": "Session timeout must be at least 1 minute",
     "session_timeout_max_error": "Session timeout cannot be more than 60 minutes",
     "session_timeout_required_error": "Session timeout is required",

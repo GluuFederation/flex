@@ -53,9 +53,14 @@ export const RECHARTS_INITIAL_DIMENSION = { width: 100, height: 100 }
 
 export const CHART_SCROLLBAR_GUTTER = 10
 
+export const MODAL_MAX_HEIGHT = '92vh'
+
 export const MODAL_COMPACT_MAX_HEIGHT = '80vh'
 
-const MODAL_COMPACT_CHROME_HEIGHT = 180
+const MODAL_CHROME_HEIGHT = 180
 
 export const getCompactFullscreenFrameHeight = (minHeight: number): string =>
-  `max(${minHeight}px, calc(${MODAL_COMPACT_MAX_HEIGHT} - ${MODAL_COMPACT_CHROME_HEIGHT}px))`
+  `max(${minHeight}px, calc(${MODAL_COMPACT_MAX_HEIGHT} - ${MODAL_CHROME_HEIGHT}px))`
+
+export const getFullscreenFrameHeight = (minHeight: number, maxHeight: number): string =>
+  `min(${maxHeight}px, max(${minHeight}px, calc(${MODAL_MAX_HEIGHT} - ${MODAL_CHROME_HEIGHT}px)))`

@@ -191,6 +191,13 @@ const useStyles = makeStyles<{ colors: MobileNavSheetThemeColors }>()((_theme, {
     gap: SHEET.LIST_ROW_GAP,
     padding: `${SHEET.LIST_PADDING_Y}px ${BOTTOM_NAV.PADDING_X}px`,
   },
+  emptyMessage: {
+    margin: 0,
+    padding: `${SHEET.LIST_PADDING_Y}px ${BOTTOM_NAV.PADDING_X}px`,
+    fontFamily,
+    fontSize: fontSizes.base,
+    color: colors.listText,
+  },
   listItem: {
     display: 'flex',
     alignItems: 'center',

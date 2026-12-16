@@ -326,6 +326,8 @@ const MobileNavSheet = ({
                 )
               })}
             </div>
+          ) : !sectionItems.length ? (
+            <p className={classes.emptyMessage}>{t('messages.no_section_permission')}</p>
           ) : (
             <div className={classes.list}>
               {sectionItems.map((item) => {

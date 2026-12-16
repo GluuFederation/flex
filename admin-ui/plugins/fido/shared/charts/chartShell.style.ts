@@ -17,12 +17,18 @@ import {
   CHART_HEIGHT,
   CHART_SCROLLBAR_GUTTER,
   getCompactFullscreenFrameHeight,
+  getFullscreenFrameHeight,
   MODAL_COMPACT_MAX_HEIGHT,
+  MODAL_MAX_HEIGHT,
 } from './constants'
 import type { ChartStylesParams } from './types'
 
 const MOBILE_CARD_PADDING = 18
 const SCROLLBAR_THUMB_INSET = 3
+const FULLSCREEN_FRAME_HEIGHT = getFullscreenFrameHeight(
+  CHART_HEIGHT.MOBILE,
+  CHART_HEIGHT.FULLSCREEN,
+)
 const FULLSCREEN_FRAME_COMPACT_HEIGHT = getCompactFullscreenFrameHeight(CHART_HEIGHT.MOBILE)
 const MOBILE_CARD_PADDING_BOTTOM = 10
 const CHART_EXPAND_BUTTON_RESERVE = 44
@@ -63,9 +69,9 @@ export const createChartFrameStyles = (themeColors: ThemeConfig) => ({
     'width': '100%',
     'paddingBottom': CHART_SCROLLBAR_GUTTER,
     'marginBottom': CHART_SCROLLBAR_GUTTER,
-    'height': CHART_HEIGHT.FULLSCREEN,
-    'minHeight': CHART_HEIGHT.FULLSCREEN,
-    'maxHeight': CHART_HEIGHT.FULLSCREEN,
+    'height': FULLSCREEN_FRAME_HEIGHT,
+    'minHeight': FULLSCREEN_FRAME_HEIGHT,
+    'maxHeight': FULLSCREEN_FRAME_HEIGHT,
     'overflow': 'auto' as const,
     'overscrollBehavior': 'contain' as const,
     'scrollbarGutter': 'stable' as const,
@@ -241,7 +247,7 @@ export const useChartShellStyles = makeStyles<ChartStylesParams>()((
       width: 'min(1400px, 95vw)',
       maxWidth: '95vw',
       height: 'auto',
-      maxHeight: '92vh',
+      maxHeight: MODAL_MAX_HEIGHT,
       zIndex: 1050,
       padding: 0,
       boxSizing: 'border-box' as const,
@@ -370,6 +376,7 @@ export const useChartShellStyles = makeStyles<ChartStylesParams>()((
       width: '100%',
       minWidth: 0,
       overflow: 'hidden' as const,
+      flexShrink: 0,
     },
     chartLegendWrapperGutter: {
       paddingTop: CHART_SCROLLBAR_GUTTER,

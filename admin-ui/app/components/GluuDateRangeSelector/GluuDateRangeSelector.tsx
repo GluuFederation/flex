@@ -16,15 +16,36 @@ import { DATE_FORMATS, formatDate, isCompleteDate } from '@/utils/dayjsUtils'
 import type { GluuDateRangeSelectorProps } from './types'
 import { useStyles, VIEW_BUTTON_STYLE, getPresetButtonStyle } from './GluuDateRangeSelector.style'
 
-const rangeErrorKey = ({
-  startDate,
-  endDate,
-  maxDate,
-}: Pick<GluuDateRangeSelectorProps, 'startDate' | 'endDate' | 'maxDate'>): string | null => {
+type DateRangeErrorProps = Pick<GluuDateRangeSelectorProps, 'startDate' | 'endDate' | 'maxDate'>
+
+const rangeErrorKey = ({ startDate, endDate, maxDate }: DateRangeErrorProps): string | null => {
   if (!isCompleteDate(startDate) || !isCompleteDate(endDate)) return 'messages.date_invalid'
   if (maxDate && endDate.isAfter(maxDate, 'day')) return 'messages.date_after_last'
   if (startDate.isAfter(endDate, 'day')) return 'messages.date_start_after_end'
   return null
+}
+
+const useRangeStyles = () => {
+  const { state } = useTheme()
+  const themeColors = getThemeColor(state.theme)
+  return useStyles({
+    errorColor:
+      state.theme === THEME_DARK ? themeColors.badges.statusInactive : themeColors.errorColor,
+  })
+}
+
+const GluuDateRangeError: React.FC<DateRangeErrorProps> = ({ startDate, endDate, maxDate }) => {
+  const { t } = useTranslation()
+  const { classes } = useRangeStyles()
+  const errorKey = rangeErrorKey({ startDate, endDate, maxDate })
+
+  if (!errorKey) return null
+
+  return (
+    <GluuText variant="p" role="alert" disableThemeColor className={classes.dateError}>
+      {t(errorKey, { date: formatDate(maxDate, DATE_FORMATS.DATE_PICKER_DISPLAY_US) })}
+    </GluuText>
+  )
 }
 
 const GluuDateRangeSelector: React.FC<GluuDateRangeSelectorProps> = ({
@@ -46,10 +67,7 @@ const GluuDateRangeSelector: React.FC<GluuDateRangeSelectorProps> = ({
   const { state } = useTheme()
   const selectedTheme = state.theme
   const themeColors = getThemeColor(selectedTheme)
-  const { classes, cx } = useStyles({
-    errorColor:
-      selectedTheme === THEME_DARK ? themeColors.badges.statusInactive : themeColors.errorColor,
-  })
+  const { classes, cx } = useRangeStyles()
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY, MEDIA_QUERY_OPTIONS)
 
   const errorKey = rangeErrorKey({ startDate, endDate, maxDate })
@@ -126,14 +144,11 @@ const GluuDateRangeSelector: React.FC<GluuDateRangeSelectorProps> = ({
             </Box>
           </Box>
         </Box>
-        {errorKey ? (
-          <GluuText variant="p" role="alert" disableThemeColor className={classes.dateError}>
-            {t(errorKey, { date: formatDate(maxDate, DATE_FORMATS.DATE_PICKER_DISPLAY_US) })}
-          </GluuText>
-        ) : null}
+        <GluuDateRangeError startDate={startDate} endDate={endDate} maxDate={maxDate} />
       </Grid>
     </Grid>
   )
 }
 
+export { GluuDateRangeError }
 export default GluuDateRangeSelector

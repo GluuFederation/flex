@@ -26,6 +26,7 @@ import type { GenericResponse } from 'JansConfigApi'
 import DashboardChart from './Chart/DashboardChart'
 import { CHART_LEGEND_CONFIG, STATUS_DETAILS } from './constants'
 import { GluuDatePicker } from '@/components/GluuDatePicker'
+import { GluuDateRangeError } from '@/components/GluuDateRangeSelector'
 import { useLicenseDetails } from '@/routes/License/hooks/useLicenseDetails'
 import { useClients } from 'Plugins/auth-server/components/OidcClients/hooks'
 import { useDashboardLockStats } from './hooks'
@@ -442,6 +443,7 @@ const DashboardPage = () => {
                           backgroundColor={dashboardThemeColors.cardBg}
                         />
                       </div>
+                      <GluuDateRangeError startDate={startDate} endDate={endDate} />
                       <div className={classes.desktopChartStyle}>
                         <div className={classes.chartBackground} />
                         <DashboardChart

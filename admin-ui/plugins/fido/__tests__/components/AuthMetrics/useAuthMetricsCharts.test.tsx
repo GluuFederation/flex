@@ -177,6 +177,28 @@ describe('useAuthMetricsCharts', () => {
     expect(mockAggregations).toHaveBeenCalledTimes(6)
   })
 
+  it('counts and draws only the ACRs that had a successful login', async () => {
+    const day = { startDate: '2026-12-10T00:00:00', endDate: '2026-12-10T23:59:59' }
+    mockAggregations.mockImplementation(({ metricType }) =>
+      Promise.resolve(
+        metricType === METRIC_TYPES.AUTH_SUCCESS
+          ? {
+              totalEntriesCount: 2,
+              entries: [
+                { ...day, metricSubType: 'password', data: { count: 3 } },
+                { ...day, metricSubType: 'unused', data: { count: 0 } },
+              ],
+            }
+          : weekRow(),
+      ),
+    )
+    const { result } = renderCharts()
+    await arrive()
+
+    expect(result.current.totals.acrCount).toBe(1)
+    expect(result.current.acrSeries.map(({ label }) => label)).toEqual(['password'])
+  })
+
   it.each([
     [
       METRIC_TYPES.AUTH_FAILURE,

@@ -77,6 +77,19 @@ describe('MobileNavSheet', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
+  it('says why a section is empty when the role may open none of its pages', () => {
+    render(<MobileNavSheet openKey="auth-server" menus={menus} onClose={noop} onSelect={noop} />)
+    expect(screen.getByText('messages.no_section_permission')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['the section has pages', 'home', menus],
+    ['the menus are still loading', 'auth-server', null],
+  ] as const)('shows no permission message while %s', (_state, openKey, loaded) => {
+    render(<MobileNavSheet openKey={openKey} menus={loaded} onClose={noop} onSelect={noop} />)
+    expect(screen.queryByText('messages.no_section_permission')).not.toBeInTheDocument()
+  })
+
   it('shows every sidebar menu without its own tab, then Notification, in the More grid', () => {
     render(<MobileNavSheet openKey="more" menus={menus} onClose={noop} onSelect={noop} />)
     expect(screen.getByTestId('mobile-nav-sheet-title')).toHaveTextContent('menus.allCategory')
