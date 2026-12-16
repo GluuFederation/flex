@@ -115,7 +115,7 @@ const CachePage: React.FC = () => {
   SetTitle(pageTitle)
 
   const {
-    data: cacheData = {} as CacheConfiguration,
+    data: cacheData,
     isLoading: cacheLoading,
     isError: isCacheError,
     error: cacheError,
@@ -123,7 +123,7 @@ const CachePage: React.FC = () => {
     query: { staleTime: queryDefaults.queryOptions.staleTime, enabled: canReadCache },
   })
   const {
-    data: cacheMemoryData = {} as InMemoryConfiguration,
+    data: cacheMemoryData,
     isLoading: memoryLoading,
     isError: isMemoryError,
     error: memoryError,
@@ -131,7 +131,7 @@ const CachePage: React.FC = () => {
     query: { staleTime: queryDefaults.queryOptions.staleTime, enabled: canReadCache },
   })
   const {
-    data: cacheMemData = {} as MemcachedConfiguration,
+    data: cacheMemData,
     isLoading: memcachedLoading,
     isError: isMemcachedError,
     error: memcachedError,
@@ -139,7 +139,7 @@ const CachePage: React.FC = () => {
     query: { staleTime: queryDefaults.queryOptions.staleTime, enabled: canReadCache },
   })
   const {
-    data: cacheNativeData = {} as NativePersistenceConfiguration,
+    data: cacheNativeData,
     isLoading: nativeLoading,
     isError: isNativeError,
     error: nativeError,
@@ -228,14 +228,14 @@ const CachePage: React.FC = () => {
 
   const initialValues = useMemo<CacheFormValues>(
     () => ({
-      cacheProviderType: (cacheData.cacheProviderType ||
+      cacheProviderType: (cacheData?.cacheProviderType ||
         CacheConfigurationCacheProviderType.IN_MEMORY) as CacheProviderType,
-      memCacheServers: cacheMemData.servers,
-      maxOperationQueueLength: cacheMemData.maxOperationQueueLength,
-      bufferSize: cacheMemData.bufferSize,
-      memDefaultPutExpiration: cacheMemData.defaultPutExpiration,
-      connectionFactoryType: cacheMemData.connectionFactoryType,
-      memoryDefaultPutExpiration: cacheMemoryData.defaultPutExpiration,
+      memCacheServers: cacheMemData?.servers,
+      maxOperationQueueLength: cacheMemData?.maxOperationQueueLength,
+      bufferSize: cacheMemData?.bufferSize,
+      memDefaultPutExpiration: cacheMemData?.defaultPutExpiration,
+      connectionFactoryType: cacheMemData?.connectionFactoryType,
+      memoryDefaultPutExpiration: cacheMemoryData?.defaultPutExpiration,
       redisProviderType: cacheRedisData.redisProviderType,
       servers: cacheRedisData.servers,
       username: cacheRedisData.username || '',
@@ -252,9 +252,9 @@ const CachePage: React.FC = () => {
       connectionTimeout: cacheRedisData.connectionTimeout,
       soTimeout: cacheRedisData.soTimeout,
       maxRetryAttempts: cacheRedisData.maxRetryAttempts,
-      nativeDefaultPutExpiration: cacheNativeData.defaultPutExpiration ?? 0,
-      defaultCleanupBatchSize: cacheNativeData.defaultCleanupBatchSize ?? 0,
-      deleteExpiredOnGetRequest: cacheNativeData.deleteExpiredOnGetRequest,
+      nativeDefaultPutExpiration: cacheNativeData?.defaultPutExpiration ?? 0,
+      defaultCleanupBatchSize: cacheNativeData?.defaultCleanupBatchSize ?? 0,
+      deleteExpiredOnGetRequest: cacheNativeData?.deleteExpiredOnGetRequest,
     }),
     [cacheData, cacheMemData, cacheMemoryData, cacheRedisData, cacheNativeData],
   )
@@ -316,7 +316,7 @@ const CachePage: React.FC = () => {
           await putMemcachedMutation.mutateAsync({ data: memCache })
         }
 
-        if (cacheData.cacheProviderType !== values.cacheProviderType) {
+        if (cacheData?.cacheProviderType !== values.cacheProviderType) {
           const cache = [
             {
               op: 'replace' as const,
@@ -358,6 +358,23 @@ const CachePage: React.FC = () => {
     setModal((prev) => !prev)
   }, [isReadOnly])
 
+  const providerConfigs = {
+    IN_MEMORY: cacheMemoryData,
+    MEMCACHED: cacheMemData,
+    REDIS: redisQueryData,
+    NATIVE_PERSISTENCE: cacheNativeData,
+  }
+  const isConfigLoaded =
+    cacheData !== undefined && providerConfigs[formik.values.cacheProviderType] !== undefined
+
+  const handleApply = useCallback(() => {
+    if (!isConfigLoaded) {
+      dispatch(updateToast(true, 'error', t('messages.no_configuration_loaded')))
+      return
+    }
+    toggle()
+  }, [isConfigLoaded, toggle, dispatch, t])
+
   const handleCancel = useCallback(() => {
     formik.resetForm()
   }, [formik])
@@ -397,7 +414,7 @@ const CachePage: React.FC = () => {
               <Form
                 onSubmit={(e) => {
                   e.preventDefault()
-                  toggle()
+                  handleApply()
                 }}
                 className={classes.formSection}
               >
@@ -441,7 +458,7 @@ const CachePage: React.FC = () => {
                   onCancel={handleCancel}
                   disableCancel={!formik.dirty}
                   showApply={!isReadOnly}
-                  onApply={toggle}
+                  onApply={handleApply}
                   disableApply={!formik.isValid || !formik.dirty}
                   applyButtonType="button"
                 />

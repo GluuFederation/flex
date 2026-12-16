@@ -1,10 +1,12 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import CachePage from 'Plugins/services/components/CachePage'
+import { updateToast } from 'Redux/features/toastSlice'
+import i18n from '@/i18n'
 
 const mockMutate = jest.fn()
 
@@ -147,6 +149,12 @@ const Wrapper = ({ children }: { children: React.ReactNode }) => (
   </QueryClientProvider>
 )
 
+const changeFieldAndApply = (name: string, value: string) => {
+  const input = document.querySelector(`input[name="${name}"]`) as HTMLInputElement
+  fireEvent.change(input, { target: { name, value } })
+  fireEvent.click(screen.getByRole('button', { name: /apply/i }))
+}
+
 describe('CachePage', () => {
   beforeEach(() => {
     mockIsMobile = false
@@ -159,6 +167,10 @@ describe('CachePage', () => {
     }))
     jest.requireMock('JansConfigApi').useGetConfigCache.mockImplementation(() => ({
       data: { cacheProviderType: 'IN_MEMORY' },
+      isLoading: false,
+    }))
+    jest.requireMock('JansConfigApi').useGetConfigCacheRedis.mockImplementation(() => ({
+      data: mockRedisConfig,
       isLoading: false,
     }))
   })
@@ -320,6 +332,65 @@ describe('CachePage', () => {
     const batchSizeInput = document.querySelector('input[name="defaultCleanupBatchSize"]')
     expect(batchSizeInput).toBeInTheDocument()
     expect(batchSizeInput).toHaveValue(25)
+  })
+
+  it('opens the commit dialog when the cache configuration is loaded', () => {
+    render(
+      <Wrapper>
+        <CachePage />
+      </Wrapper>,
+    )
+
+    changeFieldAndApply('memoryDefaultPutExpiration', '90')
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('refuses to save when the cache provider type failed to load', () => {
+    const dispatchSpy = jest.spyOn(store, 'dispatch')
+    jest.requireMock('JansConfigApi').useGetConfigCache.mockImplementation(() => ({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+    }))
+
+    render(
+      <Wrapper>
+        <CachePage />
+      </Wrapper>,
+    )
+
+    changeFieldAndApply('memoryDefaultPutExpiration', '90')
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(dispatchSpy).toHaveBeenCalledWith(
+      updateToast(true, 'error', i18n.t('messages.no_configuration_loaded')),
+    )
+    expect(mockMutate).not.toHaveBeenCalled()
+  })
+
+  it('refuses to save when the selected provider settings failed to load', () => {
+    const api = jest.requireMock('JansConfigApi')
+    api.useGetConfigCache.mockImplementation(() => ({
+      data: { cacheProviderType: 'REDIS' },
+      isLoading: false,
+    }))
+    api.useGetConfigCacheRedis.mockImplementation(() => ({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+    }))
+
+    render(
+      <Wrapper>
+        <CachePage />
+      </Wrapper>,
+    )
+
+    changeFieldAndApply('servers', 'localhost:6380')
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(mockMutate).not.toHaveBeenCalled()
   })
 
   it('renders with empty config', () => {
