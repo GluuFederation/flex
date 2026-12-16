@@ -14,7 +14,7 @@ import { GluuDateRangeSelector } from '@/components/GluuDateRangeSelector'
 import { GluuSummaryCard } from '@/components/GluuSummaryCard'
 import type { Dayjs } from '@/utils/dayjsUtils'
 import { useAuthMetricsCharts } from './hooks'
-import { acrColorAt, getSeriesColors, rangeForWindow, wholeDayRange } from './utils'
+import { acrColorAt, getSeriesColors, isSameRange, rangeForWindow, wholeDayRange } from './utils'
 import { MetricsChart } from './components'
 import {
   DATE_PRESETS,
@@ -33,9 +33,6 @@ const toMetricRange = ({ startDate, endDate }: PickedRange): MetricRange => ({
   startDate: startDate.toDate(),
   endDate: endDate.toDate(),
 })
-
-const isSameRange = (a: MetricRange, b: MetricRange): boolean =>
-  a.startDate.getTime() === b.startDate.getTime() && a.endDate.getTime() === b.endDate.getTime()
 
 const AuthMetricsPage: React.FC = () => {
   const { t, i18n } = useTranslation()

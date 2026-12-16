@@ -8,6 +8,7 @@ import {
   buildChartRows,
   drawnEndMs,
   groupBySubType,
+  isSameRange,
   plainPoints,
   sumCounts,
   timeChartLayout,
@@ -106,31 +107,36 @@ const buildView = (
   }
 }
 
-const useLastLoaded = <T>(current: T | null): T | null => {
-  const [last, setLast] = useState(current)
-  if (current && current !== last) setLast(current)
-  return current ?? last
-}
+const losesShownMetric = (shown: LoadedMetrics, next: LoadedMetrics): boolean =>
+  Object.keys(shown.points).some((metricType) => !next.points[metricType])
 
 const useAuthMetricsCharts = ({ range }: { range: MetricRange }) => {
   const { i18n } = useTranslation()
   const language = i18n.resolvedLanguage
   const { isBusy, loaded, refetch } = useMetricSeries(range)
 
-  const shown = useLastLoaded(
-    useMemo(
-      () => (loaded ? { ...loaded, view: buildView(range, loaded, language) } : null),
-      [range, loaded, language],
-    ),
+  const [last, setLast] = useState({ range, loaded })
+  const keepsLast =
+    loaded !== null &&
+    last.loaded !== null &&
+    isSameRange(last.range, range) &&
+    losesShownMetric(last.loaded, loaded)
+
+  if (loaded && loaded !== last.loaded && !keepsLast) setLast({ range, loaded })
+
+  const shown = loaded && !keepsLast ? { range, loaded } : last
+  const view = useMemo(
+    () => (shown.loaded ? buildView(shown.range, shown.loaded, language) : EMPTY_VIEW),
+    [shown.range, shown.loaded, language],
   )
 
   return {
-    ...(shown?.view ?? EMPTY_VIEW),
+    ...view,
     isBusy,
     refetch,
-    isError: shown?.isError ?? false,
-    isPartial: shown?.isPartial ?? false,
-    isTruncated: shown?.isTruncated ?? false,
+    isError: !keepsLast && (shown.loaded?.isError ?? false),
+    isPartial: keepsLast || (shown.loaded?.isPartial ?? false),
+    isTruncated: shown.loaded?.isTruncated ?? false,
   }
 }
 

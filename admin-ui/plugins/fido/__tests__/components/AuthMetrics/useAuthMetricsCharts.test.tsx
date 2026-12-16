@@ -301,4 +301,72 @@ describe('useAuthMetricsCharts', () => {
     await arrive(last)
     expect(renders.count).toBeGreaterThan(0)
   })
+
+  it('keeps the last complete figures when a reload of the same range fails in part', async () => {
+    jest.setSystemTime(new Date('2026-12-15T10:30:00Z'))
+    mockAggregations.mockImplementation(() => Promise.resolve(hourRow()))
+    const { result, rerender } = renderCharts()
+    rerender({ range: THREE_HOURS })
+    await arrive()
+    const { authRows, acrRows, tokenRows, totals } = result.current
+    expect(totals).toMatchObject({ success: 5, failure: 5, successRate: 50 })
+
+    jest.setSystemTime(new Date('2026-12-15T11:30:00Z'))
+    mockAggregations.mockImplementation(({ metricType }) =>
+      metricType === METRIC_TYPES.AUTH_SUCCESS
+        ? Promise.reject(new Error('unavailable'))
+        : Promise.resolve(oneRow('2026-12-15T10:00:00', '2026-12-15T10:59:59', 9)),
+    )
+    act(() => result.current.refetch())
+    await arrive()
+
+    expect(result.current).toMatchObject({
+      isPartial: true,
+      isError: false,
+      authRows,
+      acrRows,
+      tokenRows,
+      totals,
+    })
+  })
+
+  it('does not mix an earlier load into a range chosen again when part of it fails', async () => {
+    mockAggregations.mockImplementation((params) =>
+      Promise.resolve(isWeek(params) ? weekRow() : hourRow()),
+    )
+    const { result, rerender } = renderCharts()
+    await arrive()
+    rerender({ range: THREE_HOURS })
+    await arrive()
+
+    mockAggregations.mockImplementation(({ metricType }) =>
+      metricType === METRIC_TYPES.AUTH_SUCCESS
+        ? Promise.reject(new Error('unavailable'))
+        : Promise.resolve(oneRow('2026-12-10T00:00:00', '2026-12-10T23:59:59', 40)),
+    )
+    rerender({ range: { ...WEEK } })
+    await arrive()
+
+    expect(result.current).toMatchObject({ isPartial: true, isError: false })
+    expect(result.current.totals).toMatchObject({ success: null, failure: 40, attempts: null })
+  })
+
+  it('shows a reload whose only failure is a metric that never loaded', async () => {
+    const failIdToken =
+      (count: number) =>
+      ({ metricType }: GetMetricAggregationsParams) =>
+        metricType === METRIC_TYPES.ID_TOKEN
+          ? Promise.reject(new Error('unavailable'))
+          : Promise.resolve(oneRow('2026-12-10T00:00:00', '2026-12-10T23:59:59', count))
+    mockAggregations.mockImplementation(failIdToken(100))
+    const { result } = renderCharts()
+    await arrive()
+
+    mockAggregations.mockImplementation(failIdToken(40))
+    act(() => result.current.refetch())
+    await arrive()
+
+    expect(result.current.isPartial).toBe(true)
+    expect(result.current.totals).toMatchObject({ success: 40, failure: 40 })
+  })
 })

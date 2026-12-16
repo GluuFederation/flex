@@ -16,6 +16,7 @@ import type {
   AggregationType,
   MetricChartRow,
   MetricPoint,
+  MetricRange,
   NamedSeries,
   PickedRange,
   TimeChartLayout,
@@ -28,6 +29,9 @@ const formatEndDateForApi = (date: Date): string => toApiEndDatetime(createUtcDa
 
 const drawnEndMs = (endDate: Date, loadedAt: number): number =>
   Math.min(endDate.getTime(), loadedAt)
+
+const isSameRange = (a: MetricRange, b: MetricRange): boolean =>
+  a.startDate.getTime() === b.startDate.getTime() && a.endDate.getTime() === b.endDate.getTime()
 
 const rangeForWindow = (unit: TimeWindowUnit, amount: number): PickedRange => {
   const now = createUtcDate()
@@ -242,6 +246,7 @@ export {
   formatEndDateForApi,
   getSeriesColors,
   groupBySubType,
+  isSameRange,
   plainPoints,
   rangeForWindow,
   sumCounts,

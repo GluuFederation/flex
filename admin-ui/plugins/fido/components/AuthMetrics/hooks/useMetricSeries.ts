@@ -136,7 +136,9 @@ const toMetricSeries = ({ aggregations, entries, isTruncated }: MetricSeriesResu
   isTruncated,
 })
 
-const hasNothingToShow = ({ data, isError }: UseQueryResult<MetricSeries>) => isError && !data
+const latestData = ({ data, isError }: UseQueryResult<MetricSeries>) => (isError ? undefined : data)
+
+const hasNothingToShow = (result: UseQueryResult<MetricSeries>) => !latestData(result)
 
 const combineSeries = (
   results: UseQueryResult<MetricSeries>[],
@@ -147,14 +149,14 @@ const combineSeries = (
     : {
         points: Object.fromEntries(
           CHART_METRICS.flatMap((metricType, index) => {
-            const { data } = results[index]
+            const data = latestData(results[index])
             return data ? [[metricType, data.points]] : []
           }),
         ),
         loadedAt: Math.max(...results.map(({ dataUpdatedAt }) => dataUpdatedAt)),
         isError: results.every(hasNothingToShow),
         isPartial: results.some(({ isError }) => isError) && !results.every(hasNothingToShow),
-        isTruncated: results.some(({ data }) => data?.isTruncated),
+        isTruncated: results.some((result) => latestData(result)?.isTruncated),
       },
 })
 
