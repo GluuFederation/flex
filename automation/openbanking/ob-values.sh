@@ -49,7 +49,7 @@ transport_pin=$(passphrase "$dir/obtransport.key")
 cas=("$dir/obrootca.pem" "$dir/obissuingca.pem")
 [ -f "$dir/obsigningca.pem" ] && cas+=("$dir/obsigningca.pem")
 # echo keeps PEM blocks apart when a file lacks a final newline
-ca_bundle=$(for ca in "${cas[@]}"; do cat "$ca"; echo; done | base64 | tr -d '\n')
+ca_bundle=$(for ca in "${cas[@]}"; do cat "$ca" || exit 1; echo; done | base64 | tr -d '\n')
 client_ca=""
 [ -f "$dir/client-ca.pem" ] && client_ca=$(b64 "$dir/client-ca.pem")
 signing_crt=$(b64 "$dir/obsigning.pem")
