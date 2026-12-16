@@ -75,6 +75,19 @@ describe('MetricsChart', () => {
     expect(queryByText('Failed')).not.toBeInTheDocument()
   })
 
+  it.each([
+    [false, 'No data available', "Couldn't load data"],
+    [true, "Couldn't load data", 'No data available'],
+  ])('with nothing to draw and isFailed %s says %s', (isFailed, shown, hidden) => {
+    const { getByText, queryByText } = render(
+      <MetricsChart title="ACR" subtitle="Per day" rows={[]} series={SERIES} isFailed={isFailed} />,
+      { wrapper: AppTestWrapper },
+    )
+
+    expect(getByText(shown)).toBeInTheDocument()
+    expect(queryByText(hidden)).not.toBeInTheDocument()
+  })
+
   it('draws stacked areas instead of lines when asked', () => {
     const { container } = render(
       <MetricsChart title="ACR" subtitle="Per day" rows={ROWS} series={SERIES} isStacked />,

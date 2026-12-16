@@ -50,6 +50,7 @@ type MetricsChartProps = {
   rows: MetricChartRow[]
   series: ChartSeries[]
   isStacked?: boolean
+  isFailed?: boolean
 }
 
 type TimeChartLayout = {
@@ -113,6 +114,7 @@ type AuthMetricsView = {
   acrSeries: NamedSeries[]
   tokenRows: MetricChartRow[]
   totals: AuthMetricsTotals
+  failedCharts: { auth: boolean; acr: boolean; tokens: boolean }
 }
 
 export type {

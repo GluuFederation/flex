@@ -32,6 +32,8 @@ import type {
   PagedWalk,
 } from '../types'
 
+const QUERY_KEY = 'metric-series'
+
 const walkPages = async <Entry>(
   fetchPage: (
     page: Pick<GetMetricEntriesParams, 'startIndex' | 'limit' | 'sortBy' | 'sortOrder'>,
@@ -134,7 +136,7 @@ const toMetricSeries = ({ aggregations, entries, isTruncated }: MetricSeriesResu
   isTruncated,
 })
 
-const QUERY_KEY = 'metric-series'
+const hasNothingToShow = ({ data, isError }: UseQueryResult<MetricSeries>) => isError && !data
 
 const combineSeries = (
   results: UseQueryResult<MetricSeries>[],
@@ -145,14 +147,13 @@ const combineSeries = (
     : {
         points: Object.fromEntries(
           CHART_METRICS.flatMap((metricType, index) => {
-            const { data, isError } = results[index]
-            return data && !isError ? [[metricType, data.points]] : []
+            const { data } = results[index]
+            return data ? [[metricType, data.points]] : []
           }),
         ),
         loadedAt: Math.max(...results.map(({ dataUpdatedAt }) => dataUpdatedAt)),
-        isError: results.every(({ isError }) => isError),
-        isPartial:
-          results.some(({ isError }) => isError) && !results.every(({ isError }) => isError),
+        isError: results.every(hasNothingToShow),
+        isPartial: results.some(({ isError }) => isError) && !results.every(hasNothingToShow),
         isTruncated: results.some(({ data }) => data?.isTruncated),
       },
 })

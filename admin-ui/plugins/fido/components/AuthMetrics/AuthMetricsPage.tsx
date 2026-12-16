@@ -5,6 +5,7 @@ import SetTitle from 'Utils/SetTitle'
 import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 import GluuViewWrapper from 'Routes/Apps/Gluu/GluuViewWrapper'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
+import GluuLoadError from 'Routes/Apps/Gluu/GluuLoadError'
 import { usePermission } from '@/cedarling/hooks/usePermission'
 import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
 import { useChartTheme } from '@/hooks/useChartTheme'
@@ -93,6 +94,7 @@ const AuthMetricsPage: React.FC = () => {
     acrSeries,
     tokenRows,
     totals,
+    failedCharts,
     isBusy,
     isError,
     isPartial,
@@ -231,16 +233,15 @@ const AuthMetricsPage: React.FC = () => {
             />
           </div>
 
-          {isError ? (
-            <GluuText variant="p" className={classes.notice}>
-              {t('fields.auth_metrics_unavailable')}
-            </GluuText>
-          ) : null}
-
-          {!isError && isPartial ? (
-            <GluuText variant="p" className={classes.notice}>
-              {t('fields.auth_metrics_partial')}
-            </GluuText>
+          {isError || isPartial ? (
+            <div className={classes.fullWidthRow}>
+              <GluuLoadError
+                message={t(
+                  isError ? 'fields.auth_metrics_unavailable' : 'fields.auth_metrics_partial',
+                )}
+                onRetry={refetch}
+              />
+            </div>
           ) : null}
 
           {!isError && isTruncated ? (
@@ -263,6 +264,7 @@ const AuthMetricsPage: React.FC = () => {
                   subtitle={t('fields.auth_activity_subtitle')}
                   rows={authRows}
                   series={authSeries}
+                  isFailed={failedCharts.auth}
                 />
               </div>
               <div className={classes.fullWidthRow}>
@@ -272,6 +274,7 @@ const AuthMetricsPage: React.FC = () => {
                   rows={acrRows}
                   series={acrChartSeries}
                   isStacked
+                  isFailed={failedCharts.acr}
                 />
               </div>
               <div className={classes.fullWidthRow}>
@@ -280,6 +283,7 @@ const AuthMetricsPage: React.FC = () => {
                   subtitle={t('fields.token_issuance_subtitle')}
                   rows={tokenRows}
                   series={tokenSeries}
+                  isFailed={failedCharts.tokens}
                 />
               </div>
             </>

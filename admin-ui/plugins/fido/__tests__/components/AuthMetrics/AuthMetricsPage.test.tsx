@@ -25,6 +25,7 @@ const chartsResult = {
   acrSeries: [],
   tokenRows: [],
   totals: { success: 0, failure: 0, attempts: 0, successRate: null, acrCount: 0 },
+  failedCharts: { auth: false, acr: false, tokens: false },
   isBusy: false,
   isError: false,
   isPartial: false,
@@ -188,6 +189,37 @@ describe('AuthMetricsPage', () => {
 
     expect(screen.getAllByText('—')).toHaveLength(3)
     expect(screen.getByText('42')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['isError', 'Metrics are unavailable.', false],
+    ['isPartial', 'Some metrics could not be loaded,', true],
+  ])('offers to try again after a failed load (%s)', (flag, message, keepsFigures) => {
+    mockUseAuthMetricsCharts.mockReturnValue({ ...chartsResult, [flag]: true })
+    renderPage()
+
+    const card = screen.getByRole('alert')
+    expect(card).toHaveTextContent("Couldn't load data")
+    expect(card).toHaveTextContent(message)
+    expect(screen.queryByText('Auth Success Rate') !== null).toBe(keepsFigures)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+
+    expect(mockRefetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('marks only the chart whose data failed instead of saying it has no data', () => {
+    mockUseAuthMetricsCharts.mockReturnValue({
+      ...chartsResult,
+      isPartial: true,
+      failedCharts: { auth: false, acr: true, tokens: false },
+    })
+    renderPage()
+
+    const card = (title: string) => screen.getByText(title).closest('.card') as HTMLElement
+    expect(card('Authentications by ACR')).toHaveTextContent("Couldn't load data")
+    expect(card('Authentication Activity')).toHaveTextContent('No data available')
+    expect(card('Token Issuance')).toHaveTextContent('No data available')
   })
 
   it('tells assistive tools which preset is selected and whether its menu is open', () => {

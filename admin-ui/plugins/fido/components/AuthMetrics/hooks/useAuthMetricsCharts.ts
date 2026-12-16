@@ -42,6 +42,7 @@ const EMPTY_VIEW: AuthMetricsView = {
   acrSeries: [],
   tokenRows: [],
   totals: { success: 0, failure: 0, attempts: 0, successRate: null, acrCount: 0 },
+  failedCharts: { auth: false, acr: false, tokens: false },
 }
 
 const loadedSeries = (
@@ -81,11 +82,18 @@ const buildView = (
     label: series.key,
   }))
 
+  const tokenSeries = loadedSeries(TOKEN_METRICS, points)
+
   return {
     authRows: toRows(authSeries),
     acrRows: toRows(acrSeries),
     acrSeries,
-    tokenRows: toRows(loadedSeries(TOKEN_METRICS, points)),
+    tokenRows: toRows(tokenSeries),
+    failedCharts: {
+      auth: authSeries.length === 0,
+      acr: !acrPoints,
+      tokens: tokenSeries.length === 0,
+    },
     totals: {
       success,
       failure,

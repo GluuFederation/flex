@@ -202,21 +202,49 @@ describe('useAuthMetricsCharts', () => {
     expect(result.current.authRows[1]).not.toHaveProperty(missing)
   })
 
-  it('does not keep the old figure of a metric that fails on reload', async () => {
+  it.each([
+    ['one metric', (metricType?: string) => metricType === METRIC_TYPES.AUTH_FAILURE],
+    ['every metric', () => true],
+  ])('keeps the figures on screen when a reload of %s fails', async (_, fails) => {
     mockAggregations.mockImplementation(() => Promise.resolve(weekRow()))
     const { result } = renderCharts()
     await arrive()
-    expect(result.current.totals.failure).toBe(100)
 
     mockAggregations.mockImplementation(({ metricType }) =>
-      metricType === METRIC_TYPES.AUTH_FAILURE
-        ? Promise.reject(new Error('unavailable'))
-        : Promise.resolve(weekRow()),
+      fails(metricType) ? Promise.reject(new Error('unavailable')) : Promise.resolve(weekRow()),
     )
     act(() => result.current.refetch())
     await arrive()
 
-    expect(result.current.totals).toMatchObject({ success: 100, failure: null })
+    expect(result.current).toMatchObject({ isPartial: true, isError: false })
+    expect(result.current.totals).toMatchObject({ success: 100, failure: 100 })
+  })
+
+  it.each([
+    [[METRIC_TYPES.AUTH_SUCCESS], { auth: false, acr: true, tokens: false }],
+    [
+      [METRIC_TYPES.AUTH_SUCCESS, METRIC_TYPES.AUTH_FAILURE],
+      { auth: true, acr: true, tokens: false },
+    ],
+    [
+      [
+        METRIC_TYPES.ACCESS_TOKEN,
+        METRIC_TYPES.ID_TOKEN,
+        METRIC_TYPES.REFRESH_TOKEN,
+        METRIC_TYPES.AUTHORIZATION_CODE,
+      ],
+      { auth: false, acr: false, tokens: true },
+    ],
+  ])('marks the charts that have no loaded data when %j fail', async (failed, failedCharts) => {
+    mockAggregations.mockImplementation(({ metricType }) =>
+      failed.some((type) => type === metricType)
+        ? Promise.reject(new Error('unavailable'))
+        : Promise.resolve(weekRow()),
+    )
+    const { result } = renderCharts()
+    await arrive()
+
+    expect(result.current.failedCharts).toEqual(failedCharts)
   })
 
   it('reports a partial result when one metric fails and an error when all fail', async () => {

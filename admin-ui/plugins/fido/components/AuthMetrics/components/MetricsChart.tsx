@@ -32,6 +32,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
   rows,
   series: allSeries,
   isStacked = false,
+  isFailed = false,
 }) => {
   const { t } = useTranslation()
   const { themeColors, isDark, gridProps, axisTick, renderTooltip } = useChartTheme()
@@ -157,7 +158,11 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
                 </ResponsiveContainer>
               </div>
             </div>
-            {isEmpty ? <div className={classes.emptyState}>{t('fields.no_data')}</div> : null}
+            {isEmpty ? (
+              <div className={classes.emptyState}>
+                {t(isFailed ? 'messages.load_failed_title' : 'fields.no_data')}
+              </div>
+            ) : null}
           </div>
           {legendItems.length ? <ChartLegend items={legendItems} /> : null}
         </>
