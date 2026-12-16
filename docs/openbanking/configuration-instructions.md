@@ -2,7 +2,7 @@
 
 This section covers details about setting up the keys and certificates in Cloud-Native distribution.
 
-* For the ingress controller, see [Ingress controller](install-cn.md#3-ingress-controller); for the mTLS annotations, [Configure `openbanking-values.yaml`](install-cn.md#4-configure-openbanking-valuesyaml); for the mTLS CA secret, [Install](install-cn.md#5-install).
+* For the ingress controller, see [Ingress controller](install-cn.md#3-ingress-controller); for the mTLS annotations and the mTLS CA secret, [Configure `openbanking-values.yaml`](install-cn.md#4-configure-openbanking-valuesyaml).
 
 With `authServerProtectedTokenCertOptional: false`, every client that calls `/jans-auth/restv1/token` needs a certificate from a CA in `ca.crt`, including `jans-cli` and other clients that get tokens for the config API.
 
@@ -58,9 +58,12 @@ New VM installs get the same settings. On an existing VM install, change them wi
 
 ### Admin UI
 
-The Admin UI's default ACR, `agama_org.gluu.agama.pw.main`, needs the Agama script and its password flow project, which this setup does not enable or deploy, and `basic` does not exist because script inum `A51E-76DA` is the Open Banking script. Set `GLUU_ADMIN_UI_AUTH_METHOD` to `simple_password_auth`, the built-in password login, or to another ACR enabled on this server. In the Helm chart, set it under `admin-ui.usrEnvs.normal`. The variable applies only when the Admin UI configuration is first created; an existing configuration keeps its stored `acrValues`. To change it there, send `acrValues` to the config-api `PUT /admin-ui/config` endpoint (scope `https://jans.io/oauth/jans-auth-server/config/adminui/properties.write`).
+Install with `openbanking-admin-ui-values.yaml`, as in [Install](install-cn.md#5-install). On Open Banking:
 
-Open Banking installs create no users, including the Admin UI `admin` user. Create a user with the `admin` Admin UI role. Get a config-api token with the `https://jans.io/oauth/config/user.admin` scope as shown in [Managing scripts with CURL](curl.md), then:
+* The Admin UI signs in with `simple_password_auth`, the built-in password login, because Agama is disabled. An Admin UI configuration created with the Agama ACR `agama_org.gluu.agama.pw.main` is switched to it on start. Another ACR you set is kept. To change it, send `acrValues` to the config-api `PUT /admin-ui/config` endpoint (scope `https://jans.io/oauth/jans-auth-server/config/adminui/properties.write`).
+* The persistence loader creates the `admin` user once, with the `admin` Admin UI role and the password from `config.adminPassword`. It skips the user when that password is the chart default `Test1234#`, or when `CN_OB_CREATE_ADMIN_USER` is `false` on the persistence job (`persistence.usrEnvs.normal`). A deleted `admin` user is not created again. In `local` mode `admin` can also sign in on the Open Banking login page, like any local user.
+
+To add another Admin UI user, get a config-api token with the `https://jans.io/oauth/config/user.admin` scope as shown in [Managing scripts with CURL](curl.md), then:
 
 ```bash
 TOKEN=<access_token>
@@ -76,7 +79,7 @@ unset ADMIN_PW
 
 It prints `201`.
 
-The Admin UI exchanges its authorization code in the browser, so it has no client certificate. Set `global.auth-server.ingress.authServerProtectedTokenCertOptional: true` (off in `openbanking-values.yaml`) so nginx no longer returns 403 at `/jans-auth/restv1/token` when there is no certificate. Then the OB update-token script is the only check: it refuses access tokens for OB clients without a certificate verified by nginx. Turn the flag on only after the shipped update-token script is active (not locally modified, see the upgrade notes) and attached to every TPP client (`updateTokenScriptDns` holds `inum=D3C1-2E4C,ou=scripts,o=jans`); clients registered through OB DCR get it automatically. `/jans-auth/restv1/register` still requires a certificate. This option applies to the nginx ingress and to NGINX Gateway Fabric with client certificate snippets.
+The Admin UI exchanges its authorization code in the browser, so it has no client certificate. The overlay sets `global.auth-server.ingress.authServerProtectedTokenCertOptional: true` (off in `openbanking-values.yaml`) so nginx no longer returns 403 at `/jans-auth/restv1/token` when there is no certificate. Then the OB update-token script is the only check: it refuses access tokens for OB clients without a certificate verified by nginx. On an existing install, turn the flag on only after the shipped update-token script is active (not locally modified, see the upgrade notes) and attached to every TPP client (`updateTokenScriptDns` holds `inum=D3C1-2E4C,ou=scripts,o=jans`); clients registered through OB DCR get it automatically. `/jans-auth/restv1/register` still requires a certificate. This option applies to the nginx ingress and to NGINX Gateway Fabric with client certificate snippets.
 
 The auth server trusts the `X-ClientCert`, `X-Forwarded-Client-Cert` and `X-Forwarded-Tls-Client-Cert` headers as the client's certificate, so the charts drop client-supplied values:
 
@@ -217,46 +220,21 @@ The secret is read without echo and passed through the environment and a pipe, s
 
 ### Client registration script properties
 
-Before it registers a TPP, the client registration script (`client_registration`, inum `DAA9-B788`) checks that the AS's own software statement is active in the OB Directory. It gets a token from `tokenUrl` with an `RS256` `private_key_jwt` assertion over mTLS and queries `tppUrl`. The software statement ID is the CN of the transport certificate. The installed values are placeholders, so every DCR request is refused until these properties are set:
+Before it registers a TPP, the client registration script (`client_registration`, inum `DAA9-B788`) checks that the AS's own software statement is active in the OB Directory. It gets a token from `tokenUrl` with an `RS256` `private_key_jwt` assertion over mTLS and queries `tppUrl`. The software statement ID is the CN of the transport certificate. The installed values are placeholders, so every DCR request is refused until `tokenUrl` points at your OB Directory.
 
-| Property | Value |
-|---|---|
-| `tokenUrl` | OB Directory token endpoint, also used as the assertion audience. |
-| `tppUrl` | OB Directory SCIM `OBThirdPartyProviders` endpoint. |
-| `jwks_endpoint` | OB Directory JWKS, used to verify the software statement and the DCR request. |
-| `clientScopes` | Scopes requested from the OB Directory. |
-| `keyId` | `kid` of the AS signing key at the OB Directory. |
-| `signingKey` | Path to that key as an unencrypted PKCS#8 PEM (`BEGIN PRIVATE KEY`). The passphrase-protected `cnObExtSigningJwksKey` cannot be used. |
-| `transportKeyStore` | `/etc/certs/ob-transport.pkcs12`, built from `cnObTransportCrt` and `cnObTransportKey`. |
-| `transportKeyStorePassword` | The keystore password generated at install; read it with the command below. Keep it hidden. |
-| `trustKeyStore` | `/etc/certs/ob-transport-truststore.p12`, from `cnObTransportTrustStore`. |
-| `trustKeyStorePassword` | The password used when creating `ob-transport-truststore.p12`. Keep it hidden. |
+On Cloud-Native installs, set `global.cnObDcr` in the chart values. The persistence loader then sets every property below. It sets them again only when the `cnObDcr` values change, so changes made with `jans-cli` or curl in between are kept.
 
-Read the `transportKeyStorePassword`:
+| Property | Value | Set from |
+|---|---|---|
+| `tokenUrl`, `aud` | OB Directory token endpoint, also the assertion audience. | `cnObDcr.tokenUrl` |
+| `tppUrl` | OB Directory SCIM `OBThirdPartyProviders` endpoint. | `cnObDcr.tppUrl` |
+| `jwks_endpoint` | OB Directory JWKS, used to verify the software statement and the DCR request. | `cnObDcr.jwksUri` |
+| `clientScopes` | Scopes requested from the OB Directory. | `cnObDcr.clientScopes`, if set |
+| `keyId` | `kid` of the AS signing key at the OB Directory. | `cnObDcr.keyId`, else `cnObStaticSigningKeyKid` |
+| `signingKey` | `/etc/certs/ob-dcr-signing.key`: `cnObExtSigningJwksKey` as unencrypted PKCS#8, written by the auth server on start. | fixed |
+| `transportKeyStore`, `transportKeyStorePassword` | `/etc/certs/ob-transport.pkcs12`, built from `cnObTransportCrt` and `cnObTransportKey`, and its generated password, hidden. | fixed |
+| `trustKeyStore`, `trustKeyStorePassword` | `/etc/certs/ob-dcr-truststore.p12`, built from `cnObCaCerts` by the auth server on start, and its password, hidden. | fixed |
 
-```bash
-kubectl get secret cn -n gluu --template={{.data.auth_openid_jks_pass}} | base64 -d
-```
+`signingCert` is required but not used. A refused registration returns `invalid_client_metadata`; the reason is in `jans-auth_script.log`.
 
-`signingCert` and `aud` are required but not used.
-
-Mount the signing key into the auth server:
-
-```bash
-openssl pkcs8 -topk8 -nocrypt -in obsigning.key -out obsigning-pkcs8.key
-kubectl create secret generic ob-dcr-signing-key -n gluu --from-file=obsigning-pkcs8.key
-```
-
-```yaml
-auth-server:
-  volumes:
-    - name: ob-dcr-signing-key
-      secret:
-        secretName: ob-dcr-signing-key
-  volumeMounts:
-    - name: ob-dcr-signing-key
-      mountPath: /etc/certs/obdir
-      readOnly: true
-```
-
-Then set `signingKey` to `/etc/certs/obdir/obsigning-pkcs8.key` and the other properties with the `setprop` filter above, on `$API/inum/DAA9-B788`. Pass the passwords with `hide` set to `true`. A refused registration returns `invalid_client_metadata`; the reason is in `jans-auth_script.log`.
+To change a property by hand, use the `setprop` filter above on `$API/inum/DAA9-B788`, and pass passwords with `hide` set to `true`.

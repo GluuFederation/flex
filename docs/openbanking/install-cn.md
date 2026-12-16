@@ -33,75 +33,38 @@ The commands use the `gluu` namespace. If you install in another one, replace `g
 
 * Official Open Banking certificates. Generate the private keys locally and submit a Certificate Signing Request (CSR) to your Open Banking Directory (e.g., OBIE) to receive the signed certificates. Self-signed certificates are for testing only. You need:
 
-    | **Certificate / Key**                                     | **Description**                                                                                    | **Override Property Name**        |
-    | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------- |
-    | OB Root CA `obrootca.pem`                             | Used to build the OB transport truststore.                                                         | `cnObTransportTrustStore`         |
-    | OB Issuing CA `obissuingca.pem`                       | Used to build the OB transport truststore.                                                         | `cnObTransportTrustStore`         |
-    | OB Signing CA `obsigningca.pem`                       | Used to build the OB transport truststore.                                                         | `cnObTransportTrustStore`         |
-    | OB CA bundle `ob-ca-certs.pem`                        | OB Issuing CA and Root CA in one PEM. Imported into the JVM cacerts to trust the OB Directory keystore serving the signing JWKS. | `cnObCaCerts`                     |
-    | OB AS Transport key `obtransport.key`                 | Used for mTLS. This is also added to the JVM.                                                      | `cnObTransportKey`                |
-    | OB AS Transport crt `obtransport.pem`                 | Used for mTLS. This is also added to the JVM.                                                      | `cnObTransportCrt`                |
-    | OB transport truststore `ob-transport-truststore.p12` | Generated from the OB Root CA, Issuing CA, and Signing CA. Used in SSA validation.                 | `cnObTransportTrustStore`         |
-    | OB AS signing crt `obsigning.pem`                    | Used for SSA validation and provided through the external signing JWKS configuration.              | `cnObExtSigningJwksCrt`           |
-    | OB AS signing key `obsigning.key`                     | Used for SSA validation and provided through the external signing JWKS configuration.              | `cnObExtSigningJwksKey`           |
-    | OB AS signing key passphrase                         | Passphrase used to unlock the OB AS signing key.                                                   | `cnObExtSigningJwksKeyPassPhrase` |
-    | OB AS signing JWKS URI                               | URI where the external signing public keys are published.                                          | `cnObExtSigningJwksUri`           |
-    | External signing key ID (`kid`)                       | Identifies the signing key used in outgoing JWTs.                                                  | `cnObStaticSigningKeyKid`         |
-    | Internal signing alias                                | JVM/JKS alias used to locate the Open Banking private signing key. Should match the signing `kid`. | `cnObInternalSigningAlias`        |
-    | OB AS transport key passphrase                        | Passphrase used to unlock the OB AS transport private key.                                         | `cnObTransportKeyPassPhrase`      |
-    | OB transport alias                                    | Alias for the Open Banking transport certificate/key inside the JVM.                               | `cnObTransportAlias`              |
+    | **Certificate / Key** | **Description** | **Value** |
+    | --- | --- | --- |
+    | OB Root CA `obrootca.pem`, OB Issuing CA `obissuingca.pem`, OB Signing CA `obsigningca.pem` | Trusted for TPP certificates, the OB Directory and the signing JWKS. | `cnObCaCerts` |
+    | OB AS transport certificate and key `obtransport.pem`, `obtransport.key`, and the key passphrase | mTLS to the OB Directory. | `cnObTransportCrt`, `cnObTransportKey`, `cnObTransportKeyPassPhrase` |
+    | OB AS signing certificate and key `obsigning.pem`, `obsigning.key`, and the key passphrase | Signs tokens and the client assertion sent to the OB Directory. | `cnObExtSigningJwksCrt`, `cnObExtSigningJwksKey`, `cnObExtSigningJwksKeyPassPhrase` |
+    | Signing JWKS URI | Where the OB Directory publishes the AS signing keys. | `cnObExtSigningJwksUri` |
+    | Signing key ID (`kid`) | `kid` of the signing key at the OB Directory. | `cnObStaticSigningKeyKid`, `cnObInternalSigningAlias` |
+    | Operator client CA `client-ca.pem` | Issues client certificates for `jans-cli` and curl. Created in step 2. | `cnObClientCaCerts` |
 
-* The signing JWKS URI must be reachable from the cluster over HTTPS with a certificate from a CA in `ob-ca-certs.pem`. The auth server downloads it at startup and does not start if it cannot.
+* The signing JWKS URI must be reachable from the cluster over HTTPS with a certificate from one of the OB CAs. The auth server downloads it at startup and does not start if it cannot.
 
 ### 2. Prepare the certificates
 
-1.  base64 encode all `.pem` and `.key` files.
+1.  Put `obrootca.pem`, `obissuingca.pem`, `obsigningca.pem`, `obtransport.pem`, `obtransport.key`, `obsigning.pem` and `obsigning.key` in one directory, for example `ob-certs`.
+
+1.  Create a CA for the client certificates of `jans-cli` and curl, see [Managing scripts with CURL](curl.md). Keep `client-ca.key` safe:
 
     ```bash
-    cat obsigning.pem | base64 | tr -d '\n' > obsigningbase64.pem
-    cat obsigning.key | base64 | tr -d '\n' > obsigningbase64.key
-    cat obtransport.pem | base64 | tr -d '\n' > obtransportbase64.pem
-    cat obtransport.key | base64 | tr -d '\n' > obtransportbase64.key
+    openssl req -x509 -newkey rsa:4096 -nodes -days 3650 -subj "/CN=OB operator client CA" \
+      -keyout ob-certs/client-ca.key -out ob-certs/client-ca.pem
     ```
 
-1.  Generate the transport truststore `ob-transport-truststore.p12`. `keytool` imports one certificate per call, so import each CA with its own alias. Keep the store password: it is the `trustKeyStorePassword` of the client registration script.
+1.  Generate `ob-certs-values.yaml`. `-k` is the `kid` of the signing key at the OB Directory and `-j` the signing JWKS URI. The script asks for the key passphrases and checks them:
 
     ```bash
-    read -rsp "Truststore password: " TRUST_PW && export TRUST_PW && echo
-    for ca in obrootca obissuingca obsigningca; do
-      keytool -importcert -noprompt -storetype PKCS12 -keystore ob-transport-truststore.p12 \
-        -storepass:env TRUST_PW -alias $ca -file $ca.pem
-    done
-    keytool -list -storetype PKCS12 -keystore ob-transport-truststore.p12 -storepass:env TRUST_PW
-    unset TRUST_PW
+    wget https://raw.githubusercontent.com/GluuFederation/flex/vreplace-flex-version/automation/openbanking/ob-values.sh
+    chmod +x ob-values.sh
+    (umask 077; ./ob-values.sh -d ob-certs -k XkwIzWy44xWSlcWnMiEc8iq9s2G \
+      -j https://keystore.openbanking.org.uk/<org-id>/<software-id>.jwks > ob-certs-values.yaml)
     ```
 
-    The list shows three `trustedCertEntry` entries.
-
-1.  base64 encode the `ob-transport-truststore.p12`
-
-    ```bash
-    cat ob-transport-truststore.p12 | base64 | tr -d '\n' > obtransporttruststorebase64.pem
-    ```
-
-1.  Create the OB CA bundle from the OB Issuing CA and OB Root CA, then base64 encode it. The auth-server imports it into the JVM cacerts so it can fetch `cnObExtSigningJwksUri` from the OB Directory keystore without a PKIX error.
-
-    ```bash
-    cat obissuingca.pem obrootca.pem > ob-ca-certs.pem
-    cat ob-ca-certs.pem | base64 | tr -d '\n' > obcacertsbase64.pem
-    ```
-
-1.  base64 encode the passphrases of `obsigning.key` and `obtransport.key`. Run once per key; the passphrase is read without echo, so it stays out of shell history:
-
-    ```bash
-    read -rsp "Passphrase: " PW && echo && printf %s "$PW" | base64 | tr -d '\n'; echo; unset PW
-    ```
-
-1.  Configure your Signing Key IDs: You must define both the external identifier for your signing key and its internal Java Keystore label. To ensure the system correctly maps the outgoing signature to the internal private key, these two values must be identical:
-
-    - `cnObStaticSigningKeyKid` (External ID): This is the unique Key ID (kid) provided by your Open Banking Directory (e.g., `XkwIzWy44xWSlcWnMiEc8iq9s2G`). Gluu stamps this ID onto the header of outgoing JWTs so receiving parties know which public key to fetch from your JWKS URI. This exact kid must exist at your published JWKS endpoint.
-
-    - `cnObInternalSigningAlias` (Internal Label): This is the internal label ("alias") used by the Authorization Server to locate your private key inside its local Java Keystore (.jks). Set this to match your kid value exactly(`cnObStaticSigningKeyKid`).
+    The file holds private keys and passphrases. Keep it out of version control.
 
 ### 3. Ingress controller
 
@@ -181,15 +144,12 @@ gateway-api:
   gateway:
     className: nginx
     verifyClientCertProtection: true
-    # OB CAs for the install: cat obissuingca.pem obrootca.pem obsigningca.pem | base64 | tr -d '\n'
-    # replaced by the full ca.crt after step 5
-    caCert: <base64 OB CAs>
+    # cat ob-certs/obrootca.pem ob-certs/obissuingca.pem ob-certs/obsigningca.pem ob-certs/client-ca.pem | base64 | tr -d '\n'
+    caCert: <base64 CA bundle>
   additionalConfig:
     nginx:
       enableClientCertSnippets: true
 ```
-
-`ca.crt` also holds the web server CA, which exists only after install. Step 5 sets `caCert` to the full `ca.crt` with a `helm upgrade`.
 
 The routes use the same `authServerProtectedToken`, `authServerProtectedRegister` and `authServerProtectedTokenCertOptional` flags as the nginx ingress. NGINX Gateway Fabric rejects a certificate from a CA outside `caCert` during the TLS handshake with `400`, on every endpoint of the FQDN.
 
@@ -222,34 +182,14 @@ Other Gateway API implementations and the chart's Istio gateway do not verify cl
           - name: regcred
     ```
 
-1.  Add the values from step 2:
+1.  Point client registration at your OB Directory. Client registration is refused until `tokenUrl` is set. The persistence loader sets the client registration script properties from these values; see [Client registration script properties](configuration-instructions.md#client-registration-script-properties):
 
     ```yaml
     global:
-      # -- Open banking external signing jwks uri. Used in SSA Validation.
-      cnObExtSigningJwksUri: "https://mykeystore.openbanking.wow/xxxxx/xxxxx.jwks"
-      # -- Open banking external signing jwks AS certificate authority string. Used in SSA Validation. This must be encoded using base64. Used when `.global.cnObExtSigningJwksUri` is set.
-      cnObExtSigningJwksCrt: <base64 string in obsigningbase64.pem>
-      # -- Open banking external signing jwks AS key string. Used in SSA Validation. This must be encoded using base64. Used when `.global.cnObExtSigningJwksUri` is set.
-      cnObExtSigningJwksKey: <base64 string in obsigningbase64.key>
-      # -- Open banking external signing jwks AS key passphrase to unlock provided key. This must be encoded using base64. Used when `.global.cnObExtSigningJwksUri` is set.
-      cnObExtSigningJwksKeyPassPhrase: <base64 string passphrase of obsigningbase64.key>
-      # -- External Key ID (kid) stamped onto the header of outgoing JWTs. This tells receiving parties which public key to fetch from your JWKS URI to verify the signature.
-      cnObStaticSigningKeyKid: "XkwIzWy44xWSlcWnMiEc8iq9s2G"
-      # -- Internal Java Keystore (JKS) alias used to locate the Open Banking private signing key. To ensure correct internal mapping, this string must identically match your `cnObStaticSigningKeyKid`.
-      cnObInternalSigningAlias: "XkwIzWy44xWSlcWnMiEc8iq9s2G"
-      # -- Open banking AS transport crt. Used in SSA Validation. This must be encoded using base64.
-      cnObTransportCrt: <base64 string in obtransportbase64.pem>
-      # -- Open banking AS transport key. Used in SSA Validation. This must be encoded using base64.
-      cnObTransportKey: <base64 string in obtransportbase64.key>
-      # -- Open banking AS transport key passphrase to unlock AS transport key. This must be encoded using base64.
-      cnObTransportKeyPassPhrase: <base64 string passphrase in obtransportbase64.key>
-      # -- Open banking transport Alias used inside the JVM.
-      cnObTransportAlias: ""
-      # -- Open banking AS transport truststore crt. This is normally generated from the OB issuing CA, OB Root CA and Signing CA. Used when .global.cnObExtSigningJwksUri is set. Used in SSA Validation. This must be encoded using base64.
-      cnObTransportTrustStore: <base64 string in obtransporttruststorebase64.pem>
-      # -- Open banking Issuing and Root CA certificates bundle in PEM format. Imported into the auth-server JVM cacerts. This must be encoded using base64.
-      cnObCaCerts: <base64 string in obcacertsbase64.pem>
+      cnObDcr:
+        tokenUrl: https://matls-sso.openbanking.org.uk/as/token.oauth2
+        tppUrl: https://matls-api.openbanking.org.uk/scim/v2/OBThirdPartyProviders/
+        jwksUri: https://keystore.openbanking.org.uk/keystore/openbanking.jwks
     ```
 
 1.  Set the user authentication mode, `local` or `external`; see [Configure user authentication and consent](configuration-instructions.md#configure-user-authentication-and-consent):
@@ -260,8 +200,6 @@ Other Gateway API implementations and the chart's Istio gateway do not verify cl
         normal:
           CN_OB_AUTH_MODE: local
     ```
-
-1.  Mount the key the client registration script signs with, as described in [Client registration script properties](configuration-instructions.md#client-registration-script-properties).
 
 1.  Review the mTLS settings. mTLS is enabled by default in `openbanking-values.yaml` for `/jans-auth/restv1/token` and `/jans-auth/restv1/register` only. Other endpoints on the same FQDN do not require a client certificate:
 
@@ -289,13 +227,24 @@ Other Gateway API implementations and the chart's Istio gateway do not verify cl
 
     With these flags on, the chart adds a configuration snippet to the auth server ingresses. nginx forwards a client certificate to the auth server in `X-ClientCert` only after verifying it against `ca.crt`, and removes `X-ClientCert`, `X-Forwarded-Client-Cert` and `X-Forwarded-Tls-Client-Cert` sent by the client. Your own `configuration-snippet` is appended after the chart's snippet. On the protected ingresses only one of yours is kept: a snippet in `authServerProtectedTokenAdditionalAnnotations` or `authServerProtectedRegisterAdditionalAnnotations` replaces the one in `authServerAdditionalAnnotations`, so repeat any lines you need from it.
 
-    `authServerProtectedTokenCertOptional` stays `false` in `openbanking-values.yaml`, so `/jans-auth/restv1/token` returns `403` without a verified certificate. The Admin UI needs it `true`; see [Admin UI](configuration-instructions.md#admin-ui) before changing it.
+    The chart creates the `tls-ob-ca-certificates` secret from `cnObCaCerts` and `cnObClientCaCerts` (`cnObCreateCaSecret: true`).
+
+    `authServerProtectedTokenCertOptional` stays `false` in `openbanking-values.yaml`, so `/jans-auth/restv1/token` returns `403` without a verified certificate. The Admin UI overlay in step 5 turns it on; see [Admin UI](configuration-instructions.md#admin-ui).
 
 ### 5. Install
 
 ```bash
 helm install gluu oci://ghcr.io/gluufederation/charts/gluu \
-  --version replace-flex-version -n gluu -f openbanking-values.yaml
+  --version replace-flex-version -n gluu -f openbanking-values.yaml -f ob-certs-values.yaml
+```
+
+To include the Admin UI, add its overlay. It turns on the Admin UI and `authServerProtectedTokenCertOptional`, and the persistence loader creates the `admin` user with the password from `config.adminPassword`; see [Admin UI](configuration-instructions.md#admin-ui):
+
+```bash
+wget https://raw.githubusercontent.com/GluuFederation/flex/vreplace-flex-version/charts/gluu/openbanking-admin-ui-values.yaml
+helm install gluu oci://ghcr.io/gluufederation/charts/gluu \
+  --version replace-flex-version -n gluu -f openbanking-values.yaml -f ob-certs-values.yaml \
+  -f openbanking-admin-ui-values.yaml
 ```
 
 The classic chart repository still resolves, if you already use it:
@@ -303,30 +252,7 @@ The classic chart repository still resolves, if you already use it:
 ```bash
 helm repo add gluu-flex https://docs.gluu.org/charts
 helm repo update
-helm install gluu gluu-flex/gluu -n gluu -f openbanking-values.yaml
-```
-
-The mTLS endpoints verify client certificates against `ca.crt` in the `tls-ob-ca-certificates` secret, and refuse them until it exists. `ca.crt` holds the OB CAs, which issue TPP certificates, and the web server CA, which issues the client certificates for `jans-cli` and [curl](curl.md). For more information read [here](https://kubernetes.github.io/ingress-nginx/examples/auth/client-certs/).
-
-During a fresh install, the configuration job uses the web server certificate and key mounted as files. If there are none, it downloads the certificate from the FQDN and generates an empty key file. If that fails too, it generates a self-signed CA, certificate and key:
-
-| certificates and keys of interest in https | Notes                                      |
-| ----------------------------------------  | ------------------------------------------ |
-| web_https.crt         | (nginx) web server certificate. This is commonly referred to as server.crt |
-| web_https.key         | (nginx) web server key. This is commonly referred to as server.key |
-| web_https.csr         | (nginx) web server certificate signing request. This is commonly referred to as server.csr |
-| web_https_ca.crt      | Certificate authority certificate that signed/signs the web server certificate. |
-| web_https_ca.key      | Certificate authority key that signed/signs the web server certificate.|
-
-Once the configuration job has stored them in the `cn` secret, create `tls-ob-ca-certificates`:
-
-```bash
-until kubectl get secret cn -n gluu -o jsonpath='{.data.ssl_ca_cert}' 2>/dev/null | grep -q .; do sleep 10; done
-kubectl get secret cn -n gluu --template={{.data.ssl_ca_cert}} | base64 -d > web_https_ca.crt
-kubectl get secret cn -n gluu --template={{.data.ssl_cert}} | base64 -d > web_https.crt
-kubectl get secret cn -n gluu --template={{.data.ssl_key}} | base64 -d > web_https.key
-cat web_https_ca.crt obissuingca.pem obrootca.pem obsigningca.pem > ca.crt
-kubectl create secret generic tls-ob-ca-certificates -n gluu --from-file=tls.crt=web_https.crt --from-file=tls.key=web_https.key --from-file=ca.crt=ca.crt
+helm install gluu gluu-flex/gluu -n gluu -f openbanking-values.yaml -f ob-certs-values.yaml
 ```
 
 Wait for the auth server:
@@ -335,26 +261,9 @@ Wait for the auth server:
 kubectl rollout status deploy/gluu-auth-server -n gluu --timeout=15m
 ```
 
-With NGINX Gateway Fabric, set `gateway-api.gateway.caCert` in `openbanking-values.yaml` to the output of `base64 -w0 ca.crt` and apply it, so the gateway also accepts client certificates from the web server CA:
+### 6. Check the setup
 
-```bash
-helm upgrade gluu oci://ghcr.io/gluufederation/charts/gluu \
-  --version replace-flex-version -n gluu -f openbanking-values.yaml
-kubectl rollout restart deployment gluu-gateway-nginx -n gluu
-kubectl rollout status deployment gluu-gateway-nginx -n gluu
-```
-
-The gateway reads the CA file only at start, so restart it after every `caCert` change.
-
-### 6. Configure the Open Banking scripts
-
-1.  `auth_mode` is set from `CN_OB_AUTH_MODE`. In `external` mode also set the internal OP properties; see [Script properties](configuration-instructions.md#script-properties).
-
-1.  Set the client registration script properties. DCR is refused until they point at your OB Directory; see [Client registration script properties](configuration-instructions.md#client-registration-script-properties). The `transportKeyStorePassword` is the keystore password generated at install:
-
-    ```bash
-    kubectl get secret cn -n gluu --template={{.data.auth_openid_jks_pass}} | base64 -d
-    ```
+1.  In `external` mode, set the internal OP properties; see [Script properties](configuration-instructions.md#script-properties). `local` mode needs no script changes.
 
 1.  Run the checks in [Testing the setup](#testing-the-setup).
 
@@ -365,6 +274,19 @@ Changes in the auth server routes when an existing installation moves to this ch
 * ingress-nginx with `authServerProtectedToken` or `authServerProtectedRegister` on: the main `/jans-auth` ingress also gets a configuration snippet, so the controller must allow snippets as described above. Variants of the protected paths now return `403` without a verified certificate: `/jans-auth/restv1/register;x` or `/jans-auth/restv1;x/register` when `authServerProtectedRegister` is on, and `/jans-auth/restv1/token/` or `/jans-auth/restv1;x/token` when `authServerProtectedToken` is on and `authServerProtectedTokenCertOptional` is off.
 * Gateway API: `X-Forwarded-Client-Cert` and `X-Forwarded-Tls-Client-Cert` are removed on the auth server routes. If your gateway verifies client certificates, sets one of them, and removes or overwrites a client-supplied value of it on every request, list it in `gateway-api.routes.trustedClientCertHeaders`.
 * Istio: `X-ClientCert` and `X-Forwarded-Tls-Client-Cert` are removed on the auth server routes.
+
+From this version:
+
+* The chart creates `tls-ob-ca-certificates` when `cnObCreateCaSecret` is `true`, as in `openbanking-values.yaml`. Helm refuses to replace a secret you created. Either set `cnObCreateCaSecret: false` to keep managing it, or put every CA of its `ca.crt` in `cnObCaCerts` and `cnObClientCaCerts` and let Helm adopt it before the upgrade:
+
+    ```bash
+    kubectl annotate secret tls-ob-ca-certificates -n gluu meta.helm.sh/release-name=gluu meta.helm.sh/release-namespace=gluu
+    kubectl label secret tls-ob-ca-certificates -n gluu app.kubernetes.io/managed-by=Helm
+    ```
+
+* `cnObTransportTrustStore` is no longer used by the client registration script. The auth server builds its truststore from `cnObCaCerts`, so add the OB Signing CA to `cnObCaCerts` if it is not there.
+* The persistence loader creates the `admin` user once, unless `config.adminPassword` is the chart default or `CN_OB_CREATE_ADMIN_USER` is `false` on the persistence job.
+* When `cnObDcr.tokenUrl` is set, the persistence loader overwrites the client registration script properties listed in [Client registration script properties](configuration-instructions.md#client-registration-script-properties). It does so again only when the `cnObDcr` values change.
 
 Upgrade the Open Banking scripts in the same run; see the upgrade notes under [Script properties](configuration-instructions.md#script-properties). Then run the checks in [Check the mTLS boundary](#check-the-mtls-boundary).
 
@@ -407,7 +329,7 @@ A `200` on any forged-header command means the gateway passes that client-suppli
     TESTCLIENTSECRET=$(kubectl get secret cn -n gluu --template={{.data.jca_client_pw}} | base64 -d)
     ```
 
-1.  Get a token with the `https://jans.io/oauth/config/write-all` scope. The config-api client is not granted `https://jans.io/oauth/jans-auth-server/config/properties.write`. To pass the mTLS network boundary, use a client certificate from a CA in `ca.crt`, such as the `client.crt` from [Managing scripts with CURL](curl.md). curl prompts for the passphrase of an encrypted key:
+1.  Get a token with the `https://jans.io/oauth/config/write-all` scope. The config-api client is not granted `https://jans.io/oauth/jans-auth-server/config/properties.write`. To pass the mTLS network boundary, use a client certificate from a CA in `ca.crt`, such as a `client.crt` signed by `client-ca.pem` as in [Managing scripts with CURL](curl.md). curl prompts for the passphrase of an encrypted key:
 
     ```bash
     TOKEN=$(curl -s -k -u $TESTCLIENT:$TESTCLIENTSECRET https://demoexample.gluu.org/jans-auth/restv1/token -d "grant_type=client_credentials&scope=https://jans.io/oauth/config/write-all" --cert client.crt --key client.key | grep -o '"access_token":"[^"]*' | cut -d'"' -f4)
