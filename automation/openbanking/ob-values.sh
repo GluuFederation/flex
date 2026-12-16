@@ -23,7 +23,10 @@ done
 [ -n "$dir" ] && [ -n "$kid" ] && [ -n "$jwks" ] || usage
 
 for f in obsigning.pem obsigning.key obtransport.pem obtransport.key obrootca.pem obissuingca.pem; do
-  [ -f "$dir/$f" ] || { echo "missing $dir/$f" >&2; exit 1; }
+  [ -f "$dir/$f" ] && [ -r "$dir/$f" ] || { echo "missing or unreadable $dir/$f" >&2; exit 1; }
+done
+for f in obsigningca.pem client-ca.pem; do
+  [ ! -e "$dir/$f" ] || [ -r "$dir/$f" ] || { echo "unreadable $dir/$f" >&2; exit 1; }
 done
 
 b64() { base64 < "$1" | tr -d '\n'; }
@@ -45,20 +48,25 @@ transport_pin=$(passphrase "$dir/obtransport.key")
 
 cas=("$dir/obrootca.pem" "$dir/obissuingca.pem")
 [ -f "$dir/obsigningca.pem" ] && cas+=("$dir/obsigningca.pem")
-ca_bundle=$(cat "${cas[@]}" | base64 | tr -d '\n')
+# echo keeps PEM blocks apart when a file lacks a final newline
+ca_bundle=$(for ca in "${cas[@]}"; do cat "$ca"; echo; done | base64 | tr -d '\n')
 client_ca=""
 [ -f "$dir/client-ca.pem" ] && client_ca=$(b64 "$dir/client-ca.pem")
+signing_crt=$(b64 "$dir/obsigning.pem")
+signing_key=$(b64 "$dir/obsigning.key")
+transport_crt=$(b64 "$dir/obtransport.pem")
+transport_key=$(b64 "$dir/obtransport.key")
 
 cat <<YAML
 global:
   cnObExtSigningJwksUri: "$jwks"
-  cnObExtSigningJwksCrt: $(b64 "$dir/obsigning.pem")
-  cnObExtSigningJwksKey: $(b64 "$dir/obsigning.key")
+  cnObExtSigningJwksCrt: $signing_crt
+  cnObExtSigningJwksKey: $signing_key
   cnObExtSigningJwksKeyPassPhrase: "$signing_pin"
   cnObStaticSigningKeyKid: "$kid"
   cnObInternalSigningAlias: "$kid"
-  cnObTransportCrt: $(b64 "$dir/obtransport.pem")
-  cnObTransportKey: $(b64 "$dir/obtransport.key")
+  cnObTransportCrt: $transport_crt
+  cnObTransportKey: $transport_key
   cnObTransportKeyPassPhrase: "$transport_pin"
   cnObCaCerts: $ca_bundle
   cnObClientCaCerts: "$client_ca"

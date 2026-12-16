@@ -144,7 +144,7 @@ gateway-api:
   gateway:
     className: nginx
     verifyClientCertProtection: true
-    # cat ob-certs/obrootca.pem ob-certs/obissuingca.pem ob-certs/obsigningca.pem ob-certs/client-ca.pem | base64 | tr -d '\n'
+    # for f in ob-certs/{obrootca,obissuingca,obsigningca,client-ca}.pem; do cat "$f"; echo; done | base64 | tr -d '\n'
     caCert: <base64 CA bundle>
   additionalConfig:
     nginx:
@@ -238,7 +238,7 @@ helm install gluu oci://ghcr.io/gluufederation/charts/gluu \
   --version replace-flex-version -n gluu -f openbanking-values.yaml -f ob-certs-values.yaml
 ```
 
-To include the Admin UI, add its overlay. It turns on the Admin UI and `authServerProtectedTokenCertOptional`, and the persistence loader creates the `admin` user with the password from `config.adminPassword`; see [Admin UI](configuration-instructions.md#admin-ui):
+To include the Admin UI, add its overlay. It turns on the Admin UI and `authServerProtectedTokenCertOptional`. The persistence loader creates the `admin` user with the password from `config.adminPassword`, but not while it is the chart default `Test1234#`: set another one in `openbanking-values.yaml` first, or create the first Admin UI user afterward. See [Admin UI](configuration-instructions.md#admin-ui):
 
 ```bash
 wget https://raw.githubusercontent.com/GluuFederation/flex/vreplace-flex-version/charts/gluu/openbanking-admin-ui-values.yaml
@@ -286,7 +286,7 @@ From this version:
 
 * `cnObTransportTrustStore` is no longer used by the client registration script. The auth server builds its truststore from `cnObCaCerts`, so add the OB Signing CA to `cnObCaCerts` if it is not there.
 * The persistence loader creates the `admin` user once, unless `config.adminPassword` is the chart default or `CN_OB_CREATE_ADMIN_USER` is `false` on the persistence job.
-* When `cnObDcr.tokenUrl` is set, the persistence loader overwrites the client registration script properties listed in [Client registration script properties](configuration-instructions.md#client-registration-script-properties). It does so again only when the `cnObDcr` values change.
+* When `cnObDcr.tokenUrl` is set, the persistence loader overwrites the client registration script properties listed in [Client registration script properties](configuration-instructions.md#client-registration-script-properties). It does so again only when the `cnObDcr` values change and a new persistence Job runs: before that upgrade, wait until the completed Job is deleted (`jobTtlSecondsAfterFinished`) or delete it with `kubectl delete job`.
 
 Upgrade the Open Banking scripts in the same run; see the upgrade notes under [Script properties](configuration-instructions.md#script-properties). Then run the checks in [Check the mTLS boundary](#check-the-mtls-boundary).
 

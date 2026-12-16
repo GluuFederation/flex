@@ -222,7 +222,7 @@ The secret is read without echo and passed through the environment and a pipe, s
 
 Before it registers a TPP, the client registration script (`client_registration`, inum `DAA9-B788`) checks that the AS's own software statement is active in the OB Directory. It gets a token from `tokenUrl` with an `RS256` `private_key_jwt` assertion over mTLS and queries `tppUrl`. The software statement ID is the CN of the transport certificate. The installed values are placeholders, so every DCR request is refused until `tokenUrl` points at your OB Directory.
 
-On Cloud-Native installs, set `global.cnObDcr` in the chart values. The persistence loader then sets every property below. It sets them again only when the `cnObDcr` values change, so changes made with `jans-cli` or curl in between are kept.
+On Cloud-Native installs, set `global.cnObDcr` in the chart values. The persistence loader then sets every property below. It sets them again only when the `cnObDcr` values change, so changes made with `jans-cli` or curl in between are kept. The loader runs only when its Job is created: before an upgrade that changes `cnObDcr`, wait until the completed persistence Job is deleted (`jobTtlSecondsAfterFinished`, 300 seconds by default) or delete it with `kubectl delete job`.
 
 | Property | Value | Set from |
 |---|---|---|
