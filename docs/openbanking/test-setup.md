@@ -367,7 +367,8 @@ if r.ok:
     r = requests.post(AUTH + "/token", data=body, cert=CERT, verify=CA)
     check("token with TPP certificate", r, r.ok and "access_token" in r.json())
     r = requests.post(AUTH + "/token", data=body, verify=CA)
-    check("token without certificate refused", r, r.status_code == 403)
+    # 403 from nginx; 401 from the auth server when authServerProtectedTokenCertOptional is on
+    check("token without certificate refused", r, r.status_code in (401, 403))
 sys.exit(1 if failed else 0)
 EOF
 python3 ob-test.py $FQDN
