@@ -1,8 +1,8 @@
 import React from 'react'
 import { render } from '@testing-library/react'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
-import { MetricsChart } from 'Plugins/fido/components/AuthMetrics/components'
-import { SUCCESS_LINE } from 'Plugins/fido/components/AuthMetrics/AuthMetricsPage.style'
+import { MetricsChart } from 'Plugins/auth-server/components/AuthMetrics/components'
+import { SUCCESS_LINE } from 'Plugins/auth-server/components/AuthMetrics/AuthMetricsPage.style'
 
 const row = (day: number, success: number, failure: number) => ({
   __timestamp: Date.UTC(2026, 11, day),

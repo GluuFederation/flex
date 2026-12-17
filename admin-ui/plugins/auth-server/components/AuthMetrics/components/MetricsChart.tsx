@@ -21,7 +21,7 @@ import {
   buildCountAxis,
   getFullscreenCanvasStyle,
   useChartShellStyles,
-} from 'Plugins/fido/shared/charts'
+} from '@/components/GluuChart'
 import { useTimeChartLayout } from '../hooks'
 import {
   AXIS_KEYS,

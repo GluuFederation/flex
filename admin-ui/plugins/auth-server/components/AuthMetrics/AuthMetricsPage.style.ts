@@ -12,11 +12,7 @@ import {
 } from '@/constants'
 import { fontFamily, fontWeights, fontSizes, lineHeights } from '@/styles/fonts'
 import { getCardBorderStyle } from '@/styles/cardBorderStyles'
-import {
-  CHART_HEIGHT,
-  DESKTOP_CHART_GEOMETRY,
-  MOBILE_CHART_GEOMETRY,
-} from 'Plugins/fido/shared/charts'
+import { CHART_HEIGHT, DESKTOP_CHART_GEOMETRY, MOBILE_CHART_GEOMETRY } from '@/components/GluuChart'
 
 export const TIME_CHART_LAYOUTS = {
   DESKTOP: {

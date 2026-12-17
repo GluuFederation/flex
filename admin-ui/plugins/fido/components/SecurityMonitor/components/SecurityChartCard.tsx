@@ -5,7 +5,7 @@ import SecurityInfoTooltip from './SecurityInfoTooltip'
 import { useSecurityTheme } from '../hooks'
 import { useSecurityStyles } from '../SecurityMonitorPage.style'
 import type { SecurityChartCardProps } from '../types'
-import { ChartCard, ChartLegend } from 'Plugins/fido/shared/charts'
+import { ChartCard, ChartLegend } from '@/components/GluuChart'
 
 const renderLegendHint = (hint: React.ReactNode, content: React.ReactNode) => (
   <SecurityInfoTooltip title={hint}>{content}</SecurityInfoTooltip>

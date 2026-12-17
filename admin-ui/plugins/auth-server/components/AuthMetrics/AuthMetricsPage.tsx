@@ -33,7 +33,7 @@ import {
 import { OPTION_PADDING, SUCCESS_LINE, useAuthMetricsStyles } from './AuthMetricsPage.style'
 import type { ChartSeries, MetricRange, PickedRange } from './types'
 
-const AUTH_METRICS_RESOURCE_ID = ADMIN_UI_RESOURCES.FIDO
+const AUTH_METRICS_RESOURCE_ID = ADMIN_UI_RESOURCES.AuthenticationServerConfiguration
 
 const toMetricRange = ({ startDate, endDate }: PickedRange): MetricRange => ({
   startDate: startDate.toDate(),

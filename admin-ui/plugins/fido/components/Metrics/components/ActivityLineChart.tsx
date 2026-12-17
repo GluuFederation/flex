@@ -12,7 +12,6 @@ import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { THEME_DARK } from '@/context/theme/constants'
-import { TooltipDesign, type TooltipPayloadItem } from '@/components/GluuChart'
 import { getScrollCanvasStyle, useMetricsStyles } from '../MetricsPage.style'
 import {
   ACTIVITY_LINE_AXIS_PADDING,
@@ -30,8 +29,10 @@ import {
   ChartLegend,
   MultiLineTick,
   RECHARTS_INITIAL_DIMENSION,
-} from 'Plugins/fido/shared/charts'
-import type { ChartTickProps } from 'Plugins/fido/shared/charts'
+  TooltipDesign,
+  type ChartTickProps,
+  type TooltipPayloadItem,
+} from '@/components/GluuChart'
 import { useActivityChartGeometry } from '../hooks'
 
 const ACTIVITY_ACTIVE_DOT = { r: ACTIVITY_LINE_DOT_RADIUS + 2 }

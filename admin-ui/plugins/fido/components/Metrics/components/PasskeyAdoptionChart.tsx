@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { THEME_DARK } from '@/context/theme/constants'
-import { TooltipDesign, type TooltipPayloadItem } from '@/components/GluuChart'
 import { useMetricsStyles } from '../MetricsPage.style'
 import { METRICS_CHART_COLORS } from '../constants'
 import { formatChartValue, toNumber } from '../utils'
@@ -22,9 +21,11 @@ import {
   ChartCard,
   ChartLegend,
   RECHARTS_INITIAL_DIMENSION,
+  TooltipDesign,
   getFullscreenCanvasStyle,
   useChartShellStyles,
-} from 'Plugins/fido/shared/charts'
+  type TooltipPayloadItem,
+} from '@/components/GluuChart'
 
 const ARROW_S = 6
 const BAR_SIZE = 68

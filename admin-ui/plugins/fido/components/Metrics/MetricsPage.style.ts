@@ -17,7 +17,7 @@ import {
   CHART_HEIGHT,
   CHART_SCROLLBAR_GUTTER,
   getCompactFullscreenFrameHeight,
-} from 'Plugins/fido/shared/charts'
+} from '@/components/GluuChart'
 
 const Y_TICK_LINE_HEIGHT = 1
 const Y_AXIS_COLUMN_WIDTH = 28

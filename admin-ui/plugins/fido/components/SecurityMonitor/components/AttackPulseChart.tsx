@@ -24,7 +24,7 @@ import {
   MOBILE_CHART_GEOMETRY,
   RECHARTS_INITIAL_DIMENSION,
   getFullscreenCanvasStyle,
-} from 'Plugins/fido/shared/charts'
+} from '@/components/GluuChart'
 
 const SPIKE_ACTIVE_DOT = { r: SPIKE_LINE_DOT_RADIUS + 1 }
 

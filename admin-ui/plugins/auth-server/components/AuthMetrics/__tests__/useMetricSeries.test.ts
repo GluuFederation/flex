@@ -6,12 +6,12 @@ import type {
   MetricDataEntry,
   MetricEntryPagedResult,
 } from 'JansConfigApi'
-import { fetchMetricSeries } from 'Plugins/fido/components/AuthMetrics/hooks/useMetricSeries'
+import { fetchMetricSeries } from 'Plugins/auth-server/components/AuthMetrics/hooks/useMetricSeries'
 import {
   AGGREGATION_TYPES,
   MAX_ENTRY_PAGES,
   PAGE_SIZE,
-} from 'Plugins/fido/components/AuthMetrics/constants'
+} from 'Plugins/auth-server/components/AuthMetrics/constants'
 
 type Source<Params, Result> = (params: Params) => Promise<Result>
 

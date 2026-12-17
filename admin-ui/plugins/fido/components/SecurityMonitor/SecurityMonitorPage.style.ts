@@ -22,7 +22,7 @@ import {
   CHART_HEIGHT,
   CHART_SCROLLBAR_GUTTER,
   createChartFrameStyles,
-} from 'Plugins/fido/shared/charts'
+} from '@/components/GluuChart'
 
 const MOBILE_VELOCITY_CELL_MIN_WIDTH = 44
 const MOBILE_VELOCITY_LABEL_WIDTH = 120

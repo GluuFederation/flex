@@ -1,6 +1,6 @@
 import React from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
-import useFullscreenModal from 'Plugins/fido/shared/charts/useFullscreenModal'
+import useFullscreenModal from '@/components/GluuChart/useFullscreenModal'
 
 type HarnessProps = { isOpen: boolean; onClose: () => void }
 

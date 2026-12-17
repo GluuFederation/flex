@@ -163,7 +163,6 @@
     "notification": "Notification",
     "mobileNavigation": "Navigation mobile",
     "security_monitor": "Moniteur de Sécurité",
-    "auth_metrics": "Métriques d'authentification",
     "open_navigation": "Ouvrir la navigation",
     "close_navigation": "Fermer la navigation"
   },

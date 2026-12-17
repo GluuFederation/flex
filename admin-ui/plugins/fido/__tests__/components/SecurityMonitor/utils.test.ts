@@ -1,4 +1,4 @@
-import { buildCountAxis } from 'Plugins/fido/shared/charts'
+import { buildCountAxis } from '@/components/GluuChart'
 import {
   aggregateIpFailures,
   buildAnomalySummary,

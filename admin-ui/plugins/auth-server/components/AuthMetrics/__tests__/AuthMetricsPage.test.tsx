@@ -1,9 +1,12 @@
 import React from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
-import AuthMetricsPage from 'Plugins/fido/components/AuthMetrics/AuthMetricsPage'
-import { formatDateForApi, formatEndDateForApi } from 'Plugins/fido/components/AuthMetrics/utils'
-import type { MetricRange } from 'Plugins/fido/components/AuthMetrics/types'
+import AuthMetricsPage from 'Plugins/auth-server/components/AuthMetrics/AuthMetricsPage'
+import {
+  formatDateForApi,
+  formatEndDateForApi,
+} from 'Plugins/auth-server/components/AuthMetrics/utils'
+import type { MetricRange } from 'Plugins/auth-server/components/AuthMetrics/types'
 
 type ChartsArgs = { range: MetricRange }
 
@@ -14,8 +17,8 @@ jest.mock('@/cedarling/hooks/usePermission', () => ({
   usePermission: () => ({ canRead: true }),
 }))
 
-jest.mock('Plugins/fido/components/AuthMetrics/hooks', () => ({
-  ...jest.requireActual('Plugins/fido/components/AuthMetrics/hooks'),
+jest.mock('Plugins/auth-server/components/AuthMetrics/hooks', () => ({
+  ...jest.requireActual('Plugins/auth-server/components/AuthMetrics/hooks'),
   useAuthMetricsCharts: (args: ChartsArgs) => mockUseAuthMetricsCharts(args),
 }))
 

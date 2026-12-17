@@ -33,6 +33,7 @@ const LoggingPage = createLazyRoute(() => import('./components/Logging'))
 const SsaListPage = createLazyRoute(() => import('./components/Ssa/components/SsaListPage'))
 const SsaAddPage = createLazyRoute(() => import('./components/Ssa/components/SsaAddPage'))
 const ConfigApiPage = createLazyRoute(() => import('./components/ConfigApiProperties'))
+const MetricsPage = createLazyRoute(() => import('./components/AuthMetrics'))
 
 const pluginMetadata = {
   menus: [
@@ -93,6 +94,12 @@ const pluginMetadata = {
           path: ROUTES.AUTH_SERVER_SESSIONS,
           action: CEDAR_ACTIONS.READ,
           resourceKey: ADMIN_UI_RESOURCES.Session,
+        },
+        {
+          title: 'menus.metrics',
+          path: ROUTES.AUTH_SERVER_METRICS,
+          action: CEDAR_ACTIONS.READ,
+          resourceKey: ADMIN_UI_RESOURCES.AuthenticationServerConfiguration,
         },
       ],
     },
@@ -205,6 +212,12 @@ const pluginMetadata = {
       path: ROUTES.AUTH_SERVER_CONFIG_API,
       action: CEDAR_ACTIONS.READ,
       resourceKey: ADMIN_UI_RESOURCES.ConfigApiConfiguration,
+    },
+    {
+      component: MetricsPage,
+      path: ROUTES.AUTH_SERVER_METRICS,
+      action: CEDAR_ACTIONS.READ,
+      resourceKey: ADMIN_UI_RESOURCES.AuthenticationServerConfiguration,
     },
   ],
   reducers: [{ name: 'scopeReducer', reducer: scopeReducer }],

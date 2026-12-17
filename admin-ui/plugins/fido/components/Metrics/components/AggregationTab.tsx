@@ -32,7 +32,7 @@ import {
   type AggregationTypeParam,
   type MetricsDateRange,
 } from 'Plugins/fido/shared/api'
-import { CHART_HEIGHT } from 'Plugins/fido/shared/charts'
+import { CHART_HEIGHT } from '@/components/GluuChart'
 
 const AGG_TYPE_MAP: Record<AggregationType, AggregationTypeParam> = {
   hourly: 'Hourly',
