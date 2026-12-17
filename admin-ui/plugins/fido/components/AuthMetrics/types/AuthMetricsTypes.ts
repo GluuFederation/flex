@@ -54,17 +54,6 @@ type MetricsChartProps = {
   isFailed?: boolean
 }
 
-type AcrShareSlice = ChartSeries & {
-  value: number
-}
-
-type AcrShareChartProps = {
-  title: string
-  subtitle: string
-  slices: AcrShareSlice[]
-  isFailed?: boolean
-}
-
 type TimeChartLayout = {
   margin: { top: number; right: number; bottom: number; left: number }
   fontSize: number
@@ -131,7 +120,6 @@ type AuthMetricsView = {
 }
 
 export type {
-  AcrShareChartProps,
   AggregationType,
   AuthMetricsView,
   ChartSeries,

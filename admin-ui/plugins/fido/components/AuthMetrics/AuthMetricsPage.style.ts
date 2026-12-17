@@ -1,6 +1,5 @@
 import { makeStyles } from 'tss-react/mui'
 import type { ThemeConfig } from '@/context/theme/config'
-import customColors from '@/customColors'
 import {
   BORDER_RADIUS,
   CHART_AXIS,
@@ -57,8 +56,6 @@ export const DOT_RADIUS = 3
 export const SUCCESS_LINE = { strokeWidth: 3, dotRadius: 5 } as const
 
 export const AREA_FILL_OPACITY = 0.35
-
-export const DONUT = { INNER_RADIUS: '54%', OUTER_RADIUS: '81%', PADDING_ANGLE: 2 } as const
 
 export const OPTION_PADDING = '12px 16px'
 
@@ -159,12 +156,6 @@ export const useAuthMetricsStyles = makeStyles<StylesParams>()((
       [MOBILE_QUERY]: {
         height: AUTH_CHART_HEIGHT_MOBILE,
       },
-    },
-    donutShare: {
-      fill: customColors.white,
-      fontFamily,
-      fontSize: fontSizes.sm,
-      fontWeight: fontWeights.semiBold,
     },
     mobilePageTitle: createMobilePageTitleStyle(themeColors.fontColor),
     fullWidthRow: {

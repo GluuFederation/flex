@@ -71,8 +71,6 @@ export const PERCENT_AXIS = { domain: [0, 100], ticks: [0, 25, 50, 75, 100] } as
 
 export const PERCENT_AXIS_WIDTH_SAMPLE = 1000
 
-export const RADIAN = Math.PI / 180
-
 export const DATE_PRESETS: readonly TimeWindowPreset[] = [
   { labelKey: 'fields.date_preset_24h', value: 1, unit: 'hour', windows: [3, 6, 12, 18, 24] },
   { labelKey: 'fields.date_preset_7d', value: 7, unit: 'day', windows: [2, 3, 5, 7] },

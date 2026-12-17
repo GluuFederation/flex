@@ -20,10 +20,9 @@ import {
   getSeriesColors,
   isSameRange,
   rangeForWindow,
-  sumCounts,
   wholeDayRange,
 } from './utils'
-import { AcrShareChart, MetricsChart } from './components'
+import { MetricsChart } from './components'
 import {
   DATE_PRESETS,
   DEFAULT_SELECTED_RANGE_DAYS,
@@ -177,17 +176,6 @@ const AuthMetricsPage: React.FC = () => {
     [t, palette],
   )
 
-  const acrSlices = useMemo(
-    () =>
-      acrSeries.map(({ key, label, points }, index) => ({
-        key,
-        label: label ?? key,
-        color: acrColorAt(themeColors, index),
-        value: sumCounts(points),
-      })),
-    [acrSeries, themeColors],
-  )
-
   const tokenSeries = useMemo<ChartSeries[]>(
     () => [
       {
@@ -308,14 +296,6 @@ const AuthMetricsPage: React.FC = () => {
                   rows={acrRows}
                   series={acrChartSeries}
                   isStacked
-                  isFailed={failedCharts.acr}
-                />
-              </div>
-              <div className={classes.fullWidthRow}>
-                <AcrShareChart
-                  title={t('titles.acr_share')}
-                  subtitle={t('fields.acr_share_subtitle')}
-                  slices={acrSlices}
                   isFailed={failedCharts.acr}
                 />
               </div>

@@ -247,7 +247,6 @@ describe('AuthMetricsPage', () => {
       'Expand: Authentication Activity',
       'Expand: Success Rate Trend',
       'Expand: Authentications by ACR',
-      'Expand: Sign-ins by ACR',
       'Expand: Token Issuance',
     ])
   })
