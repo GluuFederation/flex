@@ -183,6 +183,8 @@ const useMetricSeries = (range: MetricRange): MetricSeriesState => {
           fetchMetricSeries(params, aggregationType, signal),
         select: toMetricSeries,
         enabled: hasSession === true,
+        // Intentional: always reload, both on View and when the page opens. The auth server
+        // writes new sign-ins every few minutes, so cached numbers would hide recent activity.
         staleTime: 0,
       }
     })
