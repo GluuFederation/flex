@@ -118,4 +118,4 @@ const TokenDistributionChart: React.FC<TokenDistributionChartProps> = ({ summary
   )
 }
 
-export default TokenDistributionChart
+export default React.memo(TokenDistributionChart)

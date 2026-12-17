@@ -105,4 +105,4 @@ const MauTrendChart: React.FC<MauChartProps> = ({ data }) => {
   )
 }
 
-export default MauTrendChart
+export default React.memo(MauTrendChart)

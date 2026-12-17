@@ -124,4 +124,4 @@ const TokenTrendChart: React.FC<MauChartProps> = ({ data }) => {
   )
 }
 
-export default TokenTrendChart
+export default React.memo(TokenTrendChart)

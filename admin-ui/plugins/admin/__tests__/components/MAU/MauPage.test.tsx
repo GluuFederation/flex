@@ -4,6 +4,7 @@ import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import MauPage from 'Plugins/admin/components/MAU/MauPage'
 import { useMauStats } from 'Plugins/admin/components/MAU/hooks'
 import { GluuDatePicker } from '@/components/GluuDatePicker'
+import { ResponsiveContainer } from 'recharts'
 import { createDate, formatDate } from '@/utils/dayjsUtils'
 
 jest.mock('@/components/GluuDatePicker', () => ({ GluuDatePicker: jest.fn(() => null) }))
@@ -15,18 +16,44 @@ jest.mock('@/cedarling', () => ({
   })),
 }))
 
+jest.mock('recharts', () => ({
+  ...jest.requireActual('recharts'),
+  ResponsiveContainer: jest.fn(() => null),
+}))
+
 const mockRefetch = jest.fn()
 let mockIsError = false
+const mockEmptyStats = {
+  data: [],
+  summary: {
+    totalMau: 0,
+    totalTokens: 0,
+    clientCredentialsTokens: 0,
+    authCodeTokens: 0,
+  },
+}
+const mockLoadedStats = {
+  data: [
+    {
+      month: 202601,
+      mau: 4,
+      client_credentials_access_token_count: 2,
+      authz_code_access_token_count: 1,
+      authz_code_idtoken_count: 1,
+    },
+  ],
+  summary: {
+    totalMau: 4,
+    totalTokens: 4,
+    clientCredentialsTokens: 2,
+    authCodeTokens: 2,
+  },
+}
+let mockStats: typeof mockEmptyStats | typeof mockLoadedStats = mockEmptyStats
 
 jest.mock('Plugins/admin/components/MAU/hooks', () => ({
   useMauStats: jest.fn(() => ({
-    data: [],
-    summary: {
-      totalMau: 0,
-      totalTokens: 0,
-      clientCredentialsTokens: 0,
-      authCodeTokens: 0,
-    },
+    ...mockStats,
     isLoading: false,
     isFetching: false,
     isError: mockIsError,
@@ -110,5 +137,19 @@ describe('MauPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /view/i }))
     expect(mockRefetch).toHaveBeenCalledTimes(1)
     jest.useRealTimers()
+  })
+
+  it('does not redraw the charts when a date is picked and the data is the same', () => {
+    mockStats = mockLoadedStats
+    render(<MauPage />, { wrapper: Wrapper })
+    const drawn = jest.mocked(ResponsiveContainer).mock.calls.length
+    const picker = jest.mocked(GluuDatePicker).mock.lastCall?.[0]
+    if (!picker || !('onStartDateChange' in picker)) throw new Error('date range not rendered')
+
+    act(() => picker.onStartDateChange(createDate('2026-01-15')))
+
+    expect(drawn).toBeGreaterThan(0)
+    expect(jest.mocked(ResponsiveContainer).mock.calls).toHaveLength(drawn)
+    mockStats = mockEmptyStats
   })
 })
