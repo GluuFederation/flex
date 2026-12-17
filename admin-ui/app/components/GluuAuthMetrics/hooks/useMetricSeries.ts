@@ -166,7 +166,7 @@ const combineSeries =
 
 const useMetricSeries = (
   range: MetricRange,
-  { metricTypes = CHART_METRICS }: MetricSeriesOptions = {},
+  { metricTypes = CHART_METRICS, enabled = true, staleTime = 0 }: MetricSeriesOptions = {},
 ): MetricSeriesState => {
   const hasSession = useAppSelector((state) => state.authReducer?.hasSession)
   const queryClient = useQueryClient()
@@ -187,13 +187,13 @@ const useMetricSeries = (
         queryFn: ({ signal }: { signal: AbortSignal }) =>
           fetchMetricSeries(params, aggregationType, signal),
         select: toMetricSeries,
-        enabled: hasSession === true,
-        // Intentional: always reload, both on View and when the page opens. The auth server
-        // writes new sign-ins every few minutes, so cached numbers would hide recent activity.
-        staleTime: 0,
+        enabled: enabled && hasSession === true,
+        // Intentional: by default always reload, both on View and when the page opens. The auth
+        // server writes new sign-ins every few minutes, so cached numbers would hide recent activity.
+        staleTime,
       }
     })
-  }, [range, metricTypes, hasSession])
+  }, [range, metricTypes, enabled, staleTime, hasSession])
 
   const combine = useMemo(() => combineSeries(metricTypes), [metricTypes])
 

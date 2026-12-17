@@ -14,6 +14,8 @@ type MetricRange = {
 
 type MetricSeriesOptions = {
   metricTypes?: readonly MetricType[]
+  enabled?: boolean
+  staleTime?: number
 }
 
 type AuthMetricsChartsOptions = MetricSeriesOptions & {

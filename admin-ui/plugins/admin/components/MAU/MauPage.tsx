@@ -16,8 +16,7 @@ import { GluuDateRangeSelector } from '@/components/GluuDateRangeSelector'
 import { GluuSummaryCard } from '@/components/GluuSummaryCard'
 import { useMauStyles } from './MauPage.style'
 import type { Dayjs } from 'dayjs'
-import { createDate, subtractDate } from '@/utils/dayjsUtils'
-import { useSettledDateRange } from '@/utils/hooks'
+import { createDate, isSameDate, subtractDate } from '@/utils/dayjsUtils'
 import { useMauStats } from './hooks'
 import { DATE_PRESETS, DEFAULT_DATE_RANGE_MONTHS } from './constants'
 import type { MauDateRange } from './types'
@@ -68,7 +67,7 @@ const MauPage: React.FC = () => {
   const { canRead: canViewMau } = usePermission(mauResourceId)
 
   const pickedRange: MauDateRange = useMemo(() => ({ startDate, endDate }), [startDate, endDate])
-  const dateRange = useSettledDateRange(pickedRange)
+  const [appliedRange, setAppliedRange] = useState<MauDateRange>(pickedRange)
 
   const {
     data: mauData,
@@ -77,7 +76,7 @@ const MauPage: React.FC = () => {
     isFetching,
     isError,
     refetch,
-  } = useMauStats(dateRange, { enabled: canViewMau })
+  } = useMauStats(appliedRange, { enabled: canViewMau })
 
   const loading = isLoading || isFetching
 
@@ -102,8 +101,12 @@ const MauPage: React.FC = () => {
   }, [])
 
   const handleApply = useCallback(() => {
-    if (canViewMau && pickedRange === dateRange) refetch()
-  }, [canViewMau, pickedRange, dateRange, refetch])
+    const isSameMonths =
+      isSameDate(pickedRange.startDate, appliedRange.startDate, 'month') &&
+      isSameDate(pickedRange.endDate, appliedRange.endDate, 'month')
+    if (!isSameMonths) setAppliedRange(pickedRange)
+    else if (canViewMau) refetch()
+  }, [canViewMau, pickedRange, appliedRange, refetch])
 
   const hasData = mauData.length > 0
 

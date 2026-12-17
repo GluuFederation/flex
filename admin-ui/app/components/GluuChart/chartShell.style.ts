@@ -15,6 +15,8 @@ import { getCardBorderStyle } from '@/styles/cardBorderStyles'
 import type { ThemeConfig } from '@/context/theme/config'
 import {
   CHART_HEIGHT,
+  CHART_LEGEND_DROP,
+  CHART_LEGEND_DROP_VAR,
   CHART_SCROLLBAR_GUTTER,
   getCompactFullscreenFrameHeight,
   getFullscreenFrameHeight,
@@ -35,6 +37,11 @@ const CHART_EXPAND_BUTTON_RESERVE = 44
 const CHART_HEADER_MAIN_BASIS = 260
 const COMPACT_LEGEND_FONT_SIZE = 'clamp(9px, 2.6vw, 12px)'
 const COMPACT_LEGEND_GAP = 'clamp(24px, 7vw, 44px)'
+const LEGEND_LINE_HEIGHT = 1.2
+const LEGEND_DOT_SIZE = 10
+const LEGEND_DASH_HEIGHT = 4
+const firstLineOffset = (markerHeight: number) =>
+  `calc((${LEGEND_LINE_HEIGHT}em - ${markerHeight}px) / 2)`
 
 const MODAL_OVERLAY_LIGHT = getLoadingOverlayRgba(customColors.black, 0.55)
 const MODAL_OVERLAY_DARK = getLoadingOverlayRgba(customColors.black, 0.7)
@@ -129,6 +136,7 @@ export const useChartShellStyles = makeStyles<ChartStylesParams>()((
       'padding': '24px 28px',
       [MOBILE_QUERY]: {
         padding: `${MOBILE_CARD_PADDING}px ${MOBILE_CARD_PADDING}px ${MOBILE_CARD_PADDING_BOTTOM}px`,
+        [CHART_LEGEND_DROP_VAR]: `${CHART_LEGEND_DROP.COMPACT}px`,
       },
       'boxSizing': 'border-box' as const,
       'height': '100%',
@@ -358,6 +366,7 @@ export const useChartShellStyles = makeStyles<ChartStylesParams>()((
       },
     },
     chartModalBody: {
+      [CHART_LEGEND_DROP_VAR]: `${CHART_LEGEND_DROP.COMPACT}px`,
       flex: '0 1 auto',
       minHeight: 0,
       padding: 24,
@@ -373,6 +382,7 @@ export const useChartShellStyles = makeStyles<ChartStylesParams>()((
     },
     chartLegendWrapper: {
       position: 'relative' as const,
+      top: `var(${CHART_LEGEND_DROP_VAR}, ${CHART_LEGEND_DROP.DEFAULT}px)`,
       width: '100%',
       minWidth: 0,
       overflow: 'hidden' as const,
@@ -420,21 +430,24 @@ export const useChartShellStyles = makeStyles<ChartStylesParams>()((
     chartLegendItem: {
       display: 'flex',
       flexDirection: 'row' as const,
-      alignItems: 'center',
+      alignItems: 'flex-start',
       gap: 8,
       minWidth: 0,
+      fontSize: COMPACT_LEGEND_FONT_SIZE,
     },
     chartLegendDot: {
       display: 'inline-block',
-      width: 10,
-      height: 10,
+      width: LEGEND_DOT_SIZE,
+      height: LEGEND_DOT_SIZE,
+      marginTop: firstLineOffset(LEGEND_DOT_SIZE),
       borderRadius: '50%',
       flexShrink: 0,
     },
     chartLegendDash: {
       display: 'inline-block',
       width: 14,
-      height: 4,
+      height: LEGEND_DASH_HEIGHT,
+      marginTop: firstLineOffset(LEGEND_DASH_HEIGHT),
       borderRadius: 2,
       flexShrink: 0,
     },
@@ -442,7 +455,7 @@ export const useChartShellStyles = makeStyles<ChartStylesParams>()((
       fontFamily,
       fontSize: COMPACT_LEGEND_FONT_SIZE,
       fontWeight: fontWeights.semiBold,
-      lineHeight: lineHeights.normal,
+      lineHeight: LEGEND_LINE_HEIGHT,
       color: themeColors.fontColor,
       whiteSpace: 'nowrap' as const,
     },

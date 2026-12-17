@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, use, type CSSProperties } from 'react'
+import { useState, useMemo, useCallback, use } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAppSelector } from '@/redux/hooks'
 import useMediaQuery from '@mui/material/useMediaQuery'
@@ -25,11 +25,19 @@ import type { MauDateRange } from 'Plugins/admin/components/MAU/types'
 import type { GenericResponse } from 'JansConfigApi'
 import DashboardChart from './Chart/DashboardChart'
 import { CHART_LEGEND_CONFIG, STATUS_DETAILS } from './constants'
+import { ChartLegend } from '@/components/GluuChart'
 import { GluuDatePicker } from '@/components/GluuDatePicker'
 import { GluuDateRangeError } from '@/components/GluuDateRangeSelector'
 import { useLicenseDetails } from '@/routes/License/hooks/useLicenseDetails'
 import { useClients } from 'Plugins/auth-server/components/OidcClients/hooks'
 import { useDashboardLockStats } from './hooks'
+import {
+  METRIC_TYPES,
+  rangeForWindow,
+  toMetricRange,
+  useAuthMetricsCharts,
+} from '@/components/GluuAuthMetrics'
+import { DEFAULT_STALE_TIME } from '@/utils/queryUtils'
 import { TABLET_MAX_MEDIA_QUERY } from '@/constants'
 import { useStyles, MOBILE_MEDIA_QUERY } from './DashboardPage.style'
 import { GluuPageContent } from '@/components'
@@ -47,6 +55,8 @@ import {
 const DASHBOARD_RESOURCE_ID = ADMIN_UI_RESOURCES.Dashboard
 const LOCK_RESOURCE_ID = ADMIN_UI_RESOURCES.Lock
 const AUTH_METRICS_RESOURCE_ID = ADMIN_UI_RESOURCES.AuthenticationServerConfiguration
+const AUTH_ACTIVITY_DAYS = 30
+const AUTH_ACTIVITY_METRICS = [METRIC_TYPES.AUTH_SUCCESS, METRIC_TYPES.AUTH_FAILURE] as const
 
 const isLoadFailure = (error: Error | GenericResponse | null | void): boolean =>
   error instanceof Error && !isFourZeroThreeError(error)
@@ -97,6 +107,16 @@ const DashboardPage = () => {
 
   const pickedRange: MauDateRange = useMemo(() => ({ startDate, endDate }), [startDate, endDate])
   const dateRange = useSettledDateRange(pickedRange)
+
+  const accessTokenLegendItems = useMemo(
+    () =>
+      CHART_LEGEND_CONFIG.map(({ dataKey, color, translationKey }) => ({
+        key: dataKey,
+        label: t(translationKey),
+        color,
+      })),
+    [t],
+  )
 
   const { hasSession } = useAppSelector((state) => state.authReducer)
 
@@ -156,26 +176,51 @@ const DashboardPage = () => {
     enabled: hasViewPermissions && hasSession,
   })
 
+  const authActivityRange = useMemo(
+    () => toMetricRange(rangeForWindow('day', AUTH_ACTIVITY_DAYS)),
+    [],
+  )
+  const {
+    authRows,
+    acrRows,
+    acrSeries,
+    failedCharts,
+    isLoading: authActivityLoading,
+    isError: authActivityError,
+    isPartial: authActivityPartial,
+    refetch: refetchAuthActivity,
+  } = useAuthMetricsCharts({
+    range: authActivityRange,
+    metricTypes: AUTH_ACTIVITY_METRICS,
+    enabled: canViewAuthMetrics,
+    staleTime: DEFAULT_STALE_TIME,
+  })
+
   const licenseFailed = isLoadFailure(licenseError)
   const clientsFailed = isLoadFailure(clientsError)
   const healthFailed = isLoadFailure(healthError)
   const mauFailed = isLoadFailure(mauError)
-  const hasLoadFailure = licenseFailed || clientsFailed || healthFailed || mauFailed
+  const authActivityFailed = authActivityError || authActivityPartial
+  const hasLoadFailure =
+    licenseFailed || clientsFailed || healthFailed || mauFailed || authActivityFailed
 
   const handleRetry = useCallback(() => {
     if (licenseFailed) void refetchLicense()
     if (clientsFailed) void refetchClients()
     if (healthFailed) void refetchHealth()
     if (mauFailed) void refetchMau()
+    if (authActivityFailed) refetchAuthActivity()
   }, [
     licenseFailed,
     clientsFailed,
     healthFailed,
     mauFailed,
+    authActivityFailed,
     refetchLicense,
     refetchClients,
     refetchHealth,
     refetchMau,
+    refetchAuthActivity,
   ])
 
   const { mauCount, tokenCount } = useMemo(() => {
@@ -290,10 +335,14 @@ const DashboardPage = () => {
     if (cedarIsInitializing || !cedarInitialized) {
       return true
     }
-    return (licenseLoading || clientsLoading || mauLoading || lockLoading) && !hasAnyDashboardData
+    return (
+      authActivityLoading ||
+      ((licenseLoading || clientsLoading || mauLoading || lockLoading) && !hasAnyDashboardData)
+    )
   }, [
     cedarIsInitializing,
     cedarInitialized,
+    authActivityLoading,
     licenseLoading,
     clientsLoading,
     mauLoading,
@@ -459,25 +508,20 @@ const DashboardPage = () => {
                           isDark={isDark}
                         />
                       </div>
-                      <div className={classes.chartLegend}>
-                        {CHART_LEGEND_CONFIG.map((config) => (
-                          <div key={config.dataKey} className={classes.legendItem}>
-                            <div
-                              className={classes.legendColor}
-                              style={{ '--legend-swatch-color': config.color } as CSSProperties}
-                            />
-                            <GluuText variant="span" className={classes.legendLabel}>
-                              {t(config.translationKey)}
-                            </GluuText>
-                          </div>
-                        ))}
-                      </div>
+                      <ChartLegend marker="dash" items={accessTokenLegendItems} />
                     </div>
                   </Paper>
                 </div>
               </div>
 
-              {canViewAuthMetrics ? <AuthActivityCharts classes={classes} /> : null}
+              {canViewAuthMetrics ? (
+                <AuthActivityCharts
+                  authRows={authRows}
+                  acrRows={acrRows}
+                  acrSeries={acrSeries}
+                  failedCharts={failedCharts}
+                />
+              ) : null}
             </div>
           </div>
         </GluuPageContent>

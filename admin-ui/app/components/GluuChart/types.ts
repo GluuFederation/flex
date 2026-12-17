@@ -34,6 +34,25 @@ export type TooltipDesignProps = {
   title?: string
 }
 
+export type AxisLabelLayout = {
+  maxFlatChars: number
+  fontSize: number
+  fontFamily?: string
+  labelGap: number
+  tiltedLabelGap: number
+}
+
+export type LabelAxis = {
+  labelSpan: number
+  xAxis: {
+    interval: 'equidistantPreserveEnd'
+    minTickGap: number
+    angle?: number
+    textAnchor?: 'end'
+    height: number
+  }
+}
+
 export type ChartStylesParams = {
   isDark: boolean
   themeColors: ThemeConfig

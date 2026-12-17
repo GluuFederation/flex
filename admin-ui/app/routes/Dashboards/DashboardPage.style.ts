@@ -14,8 +14,11 @@ import type { Theme } from '@mui/material/styles'
 import { fontFamily, fontWeights, fontSizes, lineHeights } from '@/styles/fonts'
 import { BORDER_RADIUS, USER_INFO_CHART_BREAKPOINT } from './constants'
 import { CHART_CONSTANTS } from './Chart/DashboardChart.style'
+import { CHART_LEGEND_DROP_VAR } from '@/components/GluuChart'
 import { getCardBorderStyle } from '@/styles/cardBorderStyles'
 import { createTextWrapStyles, createShrinkableGridStyles } from '@/styles/textWrapStyles'
+
+const ACCESS_TOKEN_LEGEND_DROP = { DESKTOP: 5, TABLET: 0, MOBILE: 3 } as const
 
 export { MOBILE_MEDIA_QUERY }
 
@@ -38,19 +41,6 @@ const useStyles = makeStyles<{ themeColors: DashboardThemeColors; isDark: boolea
   const cardBorderStyle = getCardBorderStyle({
     isDark,
   })
-
-  const chartRow = {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 16,
-    width: '100%',
-    [`@media ${MOBILE_MEDIA_QUERY}`]: {
-      gap: SPACING.SECTION_GAP,
-    },
-    [`@media (min-width: ${USER_INFO_CHART_BREAKPOINT}px)`]: {
-      flexDirection: 'row',
-    },
-  } as const
 
   return {
     mobileContentPad: {
@@ -563,13 +553,16 @@ const useStyles = makeStyles<{ themeColors: DashboardThemeColors; isDark: boolea
       display: 'flex',
       flexDirection: 'column',
       boxSizing: 'border-box',
+      [CHART_LEGEND_DROP_VAR]: `${ACCESS_TOKEN_LEGEND_DROP.DESKTOP}px`,
       [theme.breakpoints.down('md')]: {
         padding: '20px',
         height: 'auto',
+        [CHART_LEGEND_DROP_VAR]: `${ACCESS_TOKEN_LEGEND_DROP.TABLET}px`,
       },
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
         padding: '28px',
         height: 'auto',
+        [CHART_LEGEND_DROP_VAR]: `${ACCESS_TOKEN_LEGEND_DROP.MOBILE}px`,
       },
     },
     chartTitle: {
@@ -628,86 +621,24 @@ const useStyles = makeStyles<{ themeColors: DashboardThemeColors; isDark: boolea
       flexShrink: 0,
       marginLeft: 0,
     },
-    chartLegend: {
-      display: 'grid',
-      gridAutoFlow: 'column',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      gap: '12px',
+    userInfoChartRow: {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 16,
       width: '100%',
-      marginTop: '8px',
-      padding: `0 ${CHART_CONSTANTS.MARGIN.right}px 0 ${CHART_CONSTANTS.Y_AXIS_WIDTH}px`,
-      boxSizing: 'border-box',
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
-        display: 'flex',
-        flexDirection: 'column',
-        flexWrap: 'nowrap',
-        alignItems: 'flex-start',
-        gap: '10px',
-        padding: 0,
-        overflow: 'hidden',
-        maxWidth: '100%',
+        gap: SPACING.SECTION_GAP,
+      },
+      [`@media (min-width: ${USER_INFO_CHART_BREAKPOINT}px)`]: {
+        flexDirection: 'row',
       },
     },
-    userInfoChartRow: chartRow,
     userInfoChartCol: {
       flex: '1 1 100%',
       minWidth: 0,
       [`@media (min-width: ${USER_INFO_CHART_BREAKPOINT}px)`]: {
         '&:first-of-type': { flex: '5 1 0' },
         '&:last-of-type': { flex: '7 1 0' },
-      },
-    },
-    authActivitySection: {
-      display: 'flex',
-      flexDirection: 'column',
-      gap: SPACING.CARD_CONTENT_GAP,
-      width: '100%',
-    },
-    authActivityRow: chartRow,
-    authActivityCol: {
-      flex: '1 1 100%',
-      minWidth: 0,
-      [`@media (min-width: ${USER_INFO_CHART_BREAKPOINT}px)`]: {
-        flex: '1 1 0',
-      },
-    },
-    legendItem: {
-      fontFamily,
-      display: 'flex',
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: '6px',
-      fontSize: fontSizes.sm,
-      color: themeColors.text,
-      flex: '0 0 auto',
-      [`@media ${MOBILE_MEDIA_QUERY}`]: {
-        alignItems: 'flex-start',
-        width: '100%',
-        maxWidth: '100%',
-        minWidth: 0,
-      },
-    },
-    legendColor: {
-      width: '20px',
-      height: '3px',
-      flexShrink: 0,
-      borderRadius: BORDER_RADIUS.THIN,
-      backgroundColor: 'var(--legend-swatch-color)',
-      [`@media ${MOBILE_MEDIA_QUERY}`]: {
-        marginTop: '8px',
-      },
-    },
-    legendLabel: {
-      fontFamily,
-      fontSize: fontSizes.sm,
-      color: themeColors.text,
-      [`@media ${MOBILE_MEDIA_QUERY}`]: {
-        flex: 1,
-        minWidth: 0,
-        whiteSpace: 'normal',
-        overflowWrap: 'anywhere',
-        wordBreak: 'break-word',
       },
     },
   }

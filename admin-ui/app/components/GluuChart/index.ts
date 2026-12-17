@@ -11,6 +11,6 @@ export {
   getZoomWidthStyle,
   useChartShellStyles,
 } from './chartShell.style'
-export { buildCountAxis } from './utils'
+export { buildCountAxis, labelAxisLayout } from './utils'
 export * from './constants'
 export type * from './types'

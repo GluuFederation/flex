@@ -17,7 +17,7 @@ jest.mock('recharts', () => ({
     </div>
   ),
   Area: ({ dataKey }: { dataKey: string }) => <div data-testid="area" data-key={dataKey} />,
-  XAxis: () => <div data-testid="xaxis" />,
+  XAxis: ({ angle }: { angle?: number }) => <div data-testid="xaxis" data-angle={angle} />,
   YAxis: ({ domain, ticks, tick }: { domain: number[]; ticks: number[]; tick: ReactNode }) => (
     <div
       data-testid="yaxis"
@@ -131,6 +131,25 @@ describe('DashboardChart', () => {
     expect(ticks[0]).toBe(0)
     expect(ticks[1]).toBe(CHART_CONSTANTS.TICK_INTERVAL)
     expect(ticks[ticks.length - 1]).toBe(CHART_CONSTANTS.MIN_MAX)
+  })
+
+  it('spaces the count labels evenly when the counts outgrow the base interval', () => {
+    renderChart({
+      startMonth: '202612',
+      endMonth: '202612',
+      statData: [entry(202612, { client_credentials_access_token_count: 2557 })],
+    })
+    expect(getTicks()).toEqual([0, 600, 1200, 1800, 2400, 3000])
+  })
+
+  it('tilts the month labels when a long range does not fit flat', () => {
+    renderChart({ startMonth: '202109', endMonth: '202612', statData: [] })
+    expect(screen.getByTestId('xaxis')).toHaveAttribute('data-angle', '-45')
+  })
+
+  it('keeps the month labels flat for a short range', () => {
+    renderChart({ startMonth: '202401', endMonth: '202403', statData: [] })
+    expect(screen.getByTestId('xaxis')).not.toHaveAttribute('data-angle')
   })
 
   it('renders one Area per legend series', () => {
