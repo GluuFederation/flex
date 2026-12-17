@@ -39,6 +39,19 @@ const useStyles = makeStyles<{ themeColors: DashboardThemeColors; isDark: boolea
     isDark,
   })
 
+  const chartRow = {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 16,
+    width: '100%',
+    [`@media ${MOBILE_MEDIA_QUERY}`]: {
+      gap: SPACING.SECTION_GAP,
+    },
+    [`@media (min-width: ${USER_INFO_CHART_BREAKPOINT}px)`]: {
+      flexDirection: 'row',
+    },
+  } as const
+
   return {
     mobileContentPad: {
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
@@ -636,24 +649,27 @@ const useStyles = makeStyles<{ themeColors: DashboardThemeColors; isDark: boolea
         maxWidth: '100%',
       },
     },
-    userInfoChartRow: {
-      display: 'flex',
-      flexDirection: 'column',
-      gap: 16,
-      width: '100%',
-      [`@media ${MOBILE_MEDIA_QUERY}`]: {
-        gap: SPACING.SECTION_GAP,
-      },
-      [`@media (min-width: ${USER_INFO_CHART_BREAKPOINT}px)`]: {
-        flexDirection: 'row',
-      },
-    },
+    userInfoChartRow: chartRow,
     userInfoChartCol: {
       flex: '1 1 100%',
       minWidth: 0,
       [`@media (min-width: ${USER_INFO_CHART_BREAKPOINT}px)`]: {
         '&:first-of-type': { flex: '5 1 0' },
         '&:last-of-type': { flex: '7 1 0' },
+      },
+    },
+    authActivitySection: {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: SPACING.CARD_CONTENT_GAP,
+      width: '100%',
+    },
+    authActivityRow: chartRow,
+    authActivityCol: {
+      flex: '1 1 100%',
+      minWidth: 0,
+      [`@media (min-width: ${USER_INFO_CHART_BREAKPOINT}px)`]: {
+        flex: '1 1 0',
       },
     },
     legendItem: {

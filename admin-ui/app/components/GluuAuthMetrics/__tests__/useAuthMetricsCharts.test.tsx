@@ -4,9 +4,9 @@ import { Provider } from 'react-redux'
 import { configureStore } from '@reduxjs/toolkit'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { GetMetricAggregationsParams, MetricAggregationPagedResult } from 'JansConfigApi'
-import { useAuthMetricsCharts } from 'Plugins/auth-server/components/AuthMetrics/hooks'
-import { METRIC_TYPES } from 'Plugins/auth-server/components/AuthMetrics/constants'
-import type { MetricRange } from 'Plugins/auth-server/components/AuthMetrics/types'
+import { useAuthMetricsCharts } from '@/components/GluuAuthMetrics/hooks'
+import { METRIC_TYPES } from '@/components/GluuAuthMetrics/constants'
+import type { MetricRange } from '@/components/GluuAuthMetrics/types'
 
 const mockAggregations = jest.fn<
   Promise<MetricAggregationPagedResult>,

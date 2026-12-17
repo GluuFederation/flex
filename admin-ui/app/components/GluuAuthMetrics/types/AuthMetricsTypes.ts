@@ -1,13 +1,23 @@
 import type { Dayjs } from '@/utils/dayjsUtils'
 import type { DateRangePreset } from '@/components/GluuDateRangeSelector'
 import type { MetricAggregationEntry, MetricDataEntry } from 'JansConfigApi'
-import type { AGGREGATION_TYPES } from '../constants'
+import type { AGGREGATION_TYPES, METRIC_TYPES } from '../constants'
 
 type AggregationType = (typeof AGGREGATION_TYPES)[keyof typeof AGGREGATION_TYPES]
+
+type MetricType = (typeof METRIC_TYPES)[keyof typeof METRIC_TYPES]
 
 type MetricRange = {
   startDate: Date
   endDate: Date
+}
+
+type MetricSeriesOptions = {
+  metricTypes?: readonly MetricType[]
+}
+
+type AuthMetricsChartsOptions = MetricSeriesOptions & {
+  range: MetricRange
 }
 
 type PickedRange = {
@@ -54,6 +64,7 @@ type MetricsChartProps = {
   isPercent?: boolean
   isDuration?: boolean
   isFailed?: boolean
+  isLoading?: boolean
 }
 
 type TimeChartLayout = {
@@ -132,6 +143,7 @@ type AuthMetricsView = {
 
 export type {
   AggregationType,
+  AuthMetricsChartsOptions,
   AuthMetricsView,
   ChartSeries,
   LoadedMetrics,
@@ -140,8 +152,10 @@ export type {
   MetricRange,
   MetricsChartProps,
   MetricSeries,
+  MetricSeriesOptions,
   MetricSeriesResult,
   MetricSeriesState,
+  MetricType,
   NamedSeries,
   PagedWalk,
   PickedRange,

@@ -2,11 +2,8 @@ import React from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import AuthMetricsPage from 'Plugins/auth-server/components/AuthMetrics/AuthMetricsPage'
-import {
-  formatDateForApi,
-  formatEndDateForApi,
-} from 'Plugins/auth-server/components/AuthMetrics/utils'
-import type { MetricRange } from 'Plugins/auth-server/components/AuthMetrics/types'
+import { formatDateForApi, formatEndDateForApi } from '@/components/GluuAuthMetrics/utils'
+import type { MetricRange } from '@/components/GluuAuthMetrics'
 
 type ChartsArgs = { range: MetricRange }
 
@@ -17,8 +14,8 @@ jest.mock('@/cedarling/hooks/usePermission', () => ({
   usePermission: () => ({ canRead: true }),
 }))
 
-jest.mock('Plugins/auth-server/components/AuthMetrics/hooks', () => ({
-  ...jest.requireActual('Plugins/auth-server/components/AuthMetrics/hooks'),
+jest.mock('@/components/GluuAuthMetrics/hooks', () => ({
+  ...jest.requireActual('@/components/GluuAuthMetrics/hooks'),
   useAuthMetricsCharts: (args: ChartsArgs) => mockUseAuthMetricsCharts(args),
 }))
 
@@ -228,8 +225,8 @@ describe('AuthMetricsPage', () => {
       failedCharts: {
         auth: false,
         rate: false,
-        acr: true,
-        tokens: false,
+        acr: false,
+        tokens: true,
         registrations: false,
         timing: false,
       },
@@ -237,9 +234,9 @@ describe('AuthMetricsPage', () => {
     renderPage()
 
     const card = (title: string) => screen.getByText(title).closest('.card') as HTMLElement
-    expect(card('Authentications by ACR')).toHaveTextContent("Couldn't load data")
-    expect(card('Authentication Activity')).toHaveTextContent('No data available')
-    expect(card('Token Issuance')).toHaveTextContent('No data available')
+    expect(card('Token Issuance')).toHaveTextContent("Couldn't load data")
+    expect(card('Client Registrations')).toHaveTextContent('No data available')
+    expect(card('Sign-in Time')).toHaveTextContent('No data available')
   })
 
   it('tells assistive tools which preset is selected and whether its menu is open', () => {
@@ -263,10 +260,8 @@ describe('AuthMetricsPage', () => {
         .getAllByRole('button', { name: /^Expand/ })
         .map((button) => button.getAttribute('aria-label')),
     ).toEqual([
-      'Expand: Authentication Activity',
       'Expand: Success Rate Trend',
       'Expand: Sign-in Time',
-      'Expand: Authentications by ACR',
       'Expand: Token Issuance',
       'Expand: Client Registrations',
     ])

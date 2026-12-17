@@ -150,7 +150,7 @@ const MauPage: React.FC = () => {
 
             {(hasData || !isError) && (
               <>
-                <Row className={mauClasses.sectionSpacing}>
+                <Row className={mauClasses.summaryRow}>
                   <Col xs={12}>
                     <Row>
                       {summaryCards.map((card) => (

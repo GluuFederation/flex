@@ -13,32 +13,25 @@ import { GluuDropdown } from '@/components/GluuDropdown'
 import { GluuDateRangeSelector } from '@/components/GluuDateRangeSelector'
 import { GluuSummaryCard } from '@/components/GluuSummaryCard'
 import type { Dayjs } from '@/utils/dayjsUtils'
-import { useAuthMetricsCharts } from './hooks'
 import {
-  acrColorAt,
+  MetricsChart,
+  RATE_FORMAT,
+  SERIES_KEYS,
   capSuccessRate,
   getSeriesColors,
   isSameRange,
   rangeForWindow,
+  toMetricRange,
+  useAuthMetricsCharts,
   wholeDayRange,
-} from './utils'
-import { MetricsChart } from './components'
-import {
-  DATE_PRESETS,
-  DEFAULT_SELECTED_RANGE_DAYS,
-  RATE_FORMAT,
-  SERIES_KEYS,
-  TIME_WINDOW_LABEL_KEYS,
-} from './constants'
-import { OPTION_PADDING, SUCCESS_LINE, useAuthMetricsStyles } from './AuthMetricsPage.style'
-import type { ChartSeries, MetricRange, PickedRange } from './types'
+  type ChartSeries,
+  type MetricRange,
+  type PickedRange,
+} from '@/components/GluuAuthMetrics'
+import { DATE_PRESETS, DEFAULT_SELECTED_RANGE_DAYS, TIME_WINDOW_LABEL_KEYS } from './constants'
+import { OPTION_PADDING, useAuthMetricsStyles } from './AuthMetricsPage.style'
 
 const AUTH_METRICS_RESOURCE_ID = ADMIN_UI_RESOURCES.AuthenticationServerConfiguration
-
-const toMetricRange = ({ startDate, endDate }: PickedRange): MetricRange => ({
-  startDate: startDate.toDate(),
-  endDate: endDate.toDate(),
-})
 
 const AuthMetricsPage: React.FC = () => {
   const { t, i18n } = useTranslation()
@@ -92,9 +85,6 @@ const AuthMetricsPage: React.FC = () => {
   )
 
   const {
-    authRows,
-    acrRows,
-    acrSeries,
     successRateRows,
     tokenRows,
     registrationRows,
@@ -143,29 +133,6 @@ const AuthMetricsPage: React.FC = () => {
       { text: t('fields.acr_in_use'), value: formatCount(totals.acrCount) },
     ]
   }, [t, i18n.resolvedLanguage, totals, palette])
-
-  const authSeries = useMemo<ChartSeries[]>(
-    () => [
-      {
-        key: SERIES_KEYS.SUCCESS,
-        label: t('fields.auth_success'),
-        color: palette.success,
-        ...SUCCESS_LINE,
-      },
-      { key: SERIES_KEYS.FAILURE, label: t('fields.auth_failure'), color: palette.failure },
-    ],
-    [t, palette],
-  )
-
-  const acrChartSeries = useMemo<ChartSeries[]>(
-    () =>
-      acrSeries.map(({ key, label }, index) => ({
-        key,
-        label: label ?? key,
-        color: acrColorAt(themeColors, index),
-      })),
-    [acrSeries, themeColors],
-  )
 
   const rateSeries = useMemo<ChartSeries[]>(
     () => [
@@ -296,15 +263,6 @@ const AuthMetricsPage: React.FC = () => {
 
               <div className={classes.fullWidthRow}>
                 <MetricsChart
-                  title={t('titles.auth_activity')}
-                  subtitle={t('fields.auth_activity_subtitle')}
-                  rows={authRows}
-                  series={authSeries}
-                  isFailed={failedCharts.auth}
-                />
-              </div>
-              <div className={classes.fullWidthRow}>
-                <MetricsChart
                   title={t('titles.success_rate_trend')}
                   subtitle={t('fields.success_rate_trend_subtitle')}
                   rows={successRateRows}
@@ -321,16 +279,6 @@ const AuthMetricsPage: React.FC = () => {
                   series={durationSeries}
                   isDuration
                   isFailed={failedCharts.timing}
-                />
-              </div>
-              <div className={classes.fullWidthRow}>
-                <MetricsChart
-                  title={t('titles.auth_by_acr')}
-                  subtitle={t('fields.auth_by_acr_subtitle')}
-                  rows={acrRows}
-                  series={acrChartSeries}
-                  isStacked
-                  isFailed={failedCharts.acr}
                 />
               </div>
               <div className={classes.fullWidthRow}>

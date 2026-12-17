@@ -34,7 +34,7 @@ import { TABLET_MAX_MEDIA_QUERY } from '@/constants'
 import { useStyles, MOBILE_MEDIA_QUERY } from './DashboardPage.style'
 import { GluuPageContent } from '@/components'
 import { GluuSummaryCard } from '@/components/GluuSummaryCard'
-import { StatusIndicator, UserInfoItem } from './components'
+import { AuthActivityCharts, StatusIndicator, UserInfoItem } from './components'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { usePageTitle } from 'Routes/Apps/Gluu/hooks/usePageTitle'
 import {
@@ -46,6 +46,7 @@ import {
 
 const DASHBOARD_RESOURCE_ID = ADMIN_UI_RESOURCES.Dashboard
 const LOCK_RESOURCE_ID = ADMIN_UI_RESOURCES.Lock
+const AUTH_METRICS_RESOURCE_ID = ADMIN_UI_RESOURCES.AuthenticationServerConfiguration
 
 const isLoadFailure = (error: Error | GenericResponse | null | void): boolean =>
   error instanceof Error && !isFourZeroThreeError(error)
@@ -101,6 +102,7 @@ const DashboardPage = () => {
 
   const { canRead: canViewDashboard } = usePermission(DASHBOARD_RESOURCE_ID)
   const { canRead: canReadLock } = usePermission(LOCK_RESOURCE_ID)
+  const { canRead: canViewAuthMetrics } = usePermission(AUTH_METRICS_RESOURCE_ID)
   const cedarInitialized = useAppSelector((state) => state.cedarPermissions?.initialized)
   const cedarIsInitializing = useAppSelector((state) => state.cedarPermissions?.isInitializing)
 
@@ -474,6 +476,8 @@ const DashboardPage = () => {
                   </Paper>
                 </div>
               </div>
+
+              {canViewAuthMetrics ? <AuthActivityCharts classes={classes} /> : null}
             </div>
           </div>
         </GluuPageContent>

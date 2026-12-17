@@ -13,7 +13,7 @@ import {
   SERIES_KEYS,
   YEAR_LABEL_FORMAT,
 } from './constants'
-import { COUNT_LABEL, TILTED_LABEL, TIME_CHART_LAYOUTS } from './AuthMetricsPage.style'
+import { COUNT_LABEL, TILTED_LABEL, TIME_CHART_LAYOUTS } from './MetricsChart.style'
 import type {
   AggregationType,
   MetricChartRow,
@@ -47,6 +47,11 @@ const rangeForWindow = (unit: TimeWindowUnit, amount: number): PickedRange => {
 const wholeDayRange = (startDate: Dayjs, endDate: Dayjs): PickedRange => ({
   startDate: startDate.startOf('day'),
   endDate: endDate.endOf('day'),
+})
+
+const toMetricRange = ({ startDate, endDate }: PickedRange): MetricRange => ({
+  startDate: startDate.toDate(),
+  endDate: endDate.toDate(),
 })
 
 const aggregationTypeForRange = (startDate: Date, endDate: Date): AggregationType =>
@@ -308,6 +313,7 @@ export {
   sumCounts,
   timeChartLayout,
   toDurationRows,
+  toMetricRange,
   toSeriesPoints,
   toSuccessRateRows,
   wholeDayRange,

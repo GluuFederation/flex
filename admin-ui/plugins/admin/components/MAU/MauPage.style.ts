@@ -1,7 +1,13 @@
 import { makeStyles } from 'tss-react/mui'
 import { createMobilePageTitleStyle } from '@/constants'
 import type { Theme } from '@mui/material/styles'
-import { BORDER_RADIUS, SPACING, MOBILE_MEDIA_QUERY, TABLET_BAND_MEDIA_QUERY } from '@/constants'
+import {
+  BORDER_RADIUS,
+  SPACING,
+  MOBILE_MEDIA_QUERY,
+  TABLET_BAND_MEDIA_QUERY,
+  TABLET_MAX_MEDIA_QUERY,
+} from '@/constants'
 import { fontFamily, fontWeights, fontSizes, lineHeights } from '@/styles/fonts'
 import { getCardBorderStyle } from '@/styles/cardBorderStyles'
 import { MOBILE_TITLE_INSET } from './constants'
@@ -47,10 +53,13 @@ export const useMauStyles = makeStyles<MauStylesParams>()((
         marginBottom: 24,
       },
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
-        'marginBottom': 24,
-        '&:last-child': {
-          marginBottom: 0,
-        },
+        marginBottom: 24,
+      },
+    },
+    summaryRow: {
+      marginBottom: 24,
+      [`@media ${TABLET_MAX_MEDIA_QUERY}`]: {
+        marginBottom: 0,
       },
     },
     chartCol: {

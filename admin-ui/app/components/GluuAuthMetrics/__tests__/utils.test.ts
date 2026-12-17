@@ -1,5 +1,5 @@
 import type { MetricAggregationEntry, MetricDataEntry } from 'JansConfigApi'
-import { AXIS_KEYS } from 'Plugins/auth-server/components/AuthMetrics/constants'
+import { AXIS_KEYS } from '@/components/GluuAuthMetrics/constants'
 import { createUtcDate } from '@/utils/dayjsUtils'
 import getThemeColor from '@/context/theme/config'
 import {
@@ -18,7 +18,7 @@ import {
   sumCounts,
   toSeriesPoints,
   toSuccessRateRows,
-} from 'Plugins/auth-server/components/AuthMetrics/utils'
+} from '@/components/GluuAuthMetrics/utils'
 
 const ANCHOR = Date.UTC(2026, 7, 20, 0, 0, 0)
 const DAY_MS = 86_400_000

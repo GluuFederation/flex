@@ -22,6 +22,7 @@ import {
   getFullscreenCanvasStyle,
   useChartShellStyles,
 } from '@/components/GluuChart'
+import { GluuSpinner } from '@/components/GluuSpinner'
 import { useTimeChartLayout } from '../hooks'
 import {
   AXIS_KEYS,
@@ -31,7 +32,12 @@ import {
   PERCENT_AXIS_WIDTH_SAMPLE,
   RATE_FORMAT,
 } from '../constants'
-import { AREA_FILL_OPACITY, DOT_RADIUS, useAuthMetricsStyles } from '../AuthMetricsPage.style'
+import {
+  AREA_FILL_OPACITY,
+  DOT_RADIUS,
+  LOADING_SPINNER_SIZE,
+  useMetricsChartStyles,
+} from '../MetricsChart.style'
 import type { MetricsChartProps } from '../types'
 
 const MetricsChart: React.FC<MetricsChartProps> = ({
@@ -43,6 +49,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
   isPercent = false,
   isDuration = false,
   isFailed = false,
+  isLoading = false,
 }) => {
   const { t, i18n } = useTranslation()
   const percent = useMemo(() => {
@@ -63,7 +70,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
   const unit = isPercent ? percent : isDuration ? duration : undefined
   const { themeColors, isDark, gridProps, axisTick, renderTooltip } = useChartTheme()
   const { classes } = useChartShellStyles({ isDark, themeColors })
-  const { classes: pageClasses } = useAuthMetricsStyles({ isDark, themeColors })
+  const { classes: chartClasses } = useMetricsChartStyles()
 
   const series = useMemo(
     () => (rows.length ? allSeries.filter(({ key }) => key in rows[0]) : allSeries),
@@ -123,7 +130,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
               data-chart-frame={isFullscreen ? true : undefined}
             >
               <div
-                className={pageClasses.chartCanvas}
+                className={chartClasses.chartCanvas}
                 style={getFullscreenCanvasStyle(isFullscreen, zoom)}
               >
                 <ResponsiveContainer
@@ -195,7 +202,11 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
             </div>
             {isEmpty ? (
               <div className={classes.emptyState}>
-                {t(isFailed ? 'messages.load_failed_title' : 'fields.no_data')}
+                {isLoading ? (
+                  <GluuSpinner size={LOADING_SPINNER_SIZE} aria-label={t('messages.loading')} />
+                ) : (
+                  t(isFailed ? 'messages.load_failed_title' : 'fields.no_data')
+                )}
               </div>
             ) : null}
           </div>

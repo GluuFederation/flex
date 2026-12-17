@@ -12,6 +12,7 @@ import { useMauStats } from 'Plugins/admin/components/MAU/hooks'
 import { GluuDatePicker } from '@/components/GluuDatePicker'
 import { createDate, formatDate } from '@/utils/dayjsUtils'
 import { JANS_SERVICES } from '@/constants/jansServices'
+import { METRIC_TYPES, useAuthMetricsCharts } from '@/components/GluuAuthMetrics'
 
 const mockUsePermission = jest.fn()
 
@@ -28,8 +29,39 @@ jest.mock('@/cedarling', () => ({
 }))
 
 jest.mock('@/cedarling/utility', () => ({
-  ADMIN_UI_RESOURCES: { Dashboard: 'dashboard', Lock: 'lock' },
-  CEDAR_RESOURCE_SCOPES: { dashboard: [], lock: [] },
+  ADMIN_UI_RESOURCES: {
+    Dashboard: 'dashboard',
+    Lock: 'lock',
+    AuthenticationServerConfiguration: 'authenticationServerConfiguration',
+  },
+  CEDAR_RESOURCE_SCOPES: { dashboard: [], lock: [], authenticationServerConfiguration: [] },
+}))
+
+jest.mock('@/components/GluuAuthMetrics/hooks', () => ({
+  ...jest.requireActual('@/components/GluuAuthMetrics/hooks'),
+  useAuthMetricsCharts: jest.fn(() => ({
+    authRows: [],
+    acrRows: [],
+    acrSeries: [],
+    successRateRows: [],
+    tokenRows: [],
+    registrationRows: [],
+    durationRows: [],
+    totals: { success: 0, failure: 0, attempts: 0, successRate: null, acrCount: 0 },
+    failedCharts: {
+      auth: false,
+      rate: false,
+      acr: false,
+      tokens: false,
+      registrations: false,
+      timing: false,
+    },
+    isBusy: false,
+    isError: false,
+    isPartial: false,
+    isTruncated: false,
+    refetch: jest.fn(),
+  })),
 }))
 
 jest.mock('@/cedarling/hooks/usePermission', () => ({
@@ -252,5 +284,31 @@ describe('DashboardPage', () => {
     render(<DashboardPage />, { wrapper: Wrapper })
 
     expect(jest.mocked(useDashboardLockStats)).toHaveBeenLastCalledWith({ enabled })
+  })
+
+  it('shows sign-ins and sign-ins by ACR for the last 30 days', () => {
+    jest.mocked(useAuthMetricsCharts).mockClear()
+    render(<DashboardPage />, { wrapper: Wrapper })
+
+    expect(screen.getByText('Authentication Activity')).toBeInTheDocument()
+    expect(screen.getByText('Authentications by ACR')).toBeInTheDocument()
+
+    const { range, metricTypes } = jest.mocked(useAuthMetricsCharts).mock.lastCall![0]
+    expect(metricTypes).toEqual([METRIC_TYPES.AUTH_SUCCESS, METRIC_TYPES.AUTH_FAILURE])
+    expect(Math.round((range.endDate.getTime() - range.startDate.getTime()) / 86_400_000)).toBe(30)
+  })
+
+  it('leaves the sign-in charts out and loads nothing without Auth Server read access', () => {
+    jest.mocked(useAuthMetricsCharts).mockClear()
+    mockUsePermission.mockImplementation((resource: string) => ({
+      canRead: resource !== 'authenticationServerConfiguration',
+      canWrite: true,
+      canDelete: true,
+    }))
+
+    render(<DashboardPage />, { wrapper: Wrapper })
+
+    expect(screen.queryByText('Authentication Activity')).not.toBeInTheDocument()
+    expect(jest.mocked(useAuthMetricsCharts)).not.toHaveBeenCalled()
   })
 })
