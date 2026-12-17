@@ -9,7 +9,7 @@ import Grid from '@mui/material/Grid'
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import { createDate, isSameDate, DATE_FORMATS } from '@/utils/dayjsUtils'
-import { NON_MOBILE_MIN_MEDIA_QUERY } from '@/constants'
+import { INPUT, NON_MOBILE_MIN_MEDIA_QUERY } from '@/constants'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { DEFAULT_THEME, THEME_DARK } from '@/context/theme/constants'
@@ -76,7 +76,7 @@ const DatePickerChild = memo(
       textColor: props.textColor,
       backgroundColor: props.backgroundColor,
       inputBackgroundColor: props.inputBackgroundColor,
-      inputHeight: props.inputHeight,
+      inputHeight: props.inputHeight ?? INPUT.COMPACT_HEIGHT,
       labelShrink,
       forceIcon: props.forceIcon,
     })

@@ -14,12 +14,19 @@ import { GluuDateRangeSelector } from '@/components/GluuDateRangeSelector'
 import { GluuSummaryCard } from '@/components/GluuSummaryCard'
 import type { Dayjs } from '@/utils/dayjsUtils'
 import { useAuthMetricsCharts } from './hooks'
-import { acrColorAt, getSeriesColors, isSameRange, rangeForWindow, wholeDayRange } from './utils'
-import { MetricsChart } from './components'
+import {
+  acrColorAt,
+  capSuccessRate,
+  getSeriesColors,
+  isSameRange,
+  rangeForWindow,
+  sumCounts,
+  wholeDayRange,
+} from './utils'
+import { AcrShareChart, MetricsChart } from './components'
 import {
   DATE_PRESETS,
   DEFAULT_SELECTED_RANGE_DAYS,
-  MAX_RATE_WITH_FAILURES,
   RATE_FORMAT,
   SERIES_KEYS,
   TIME_WINDOW_LABEL_KEYS,
@@ -89,6 +96,7 @@ const AuthMetricsPage: React.FC = () => {
     authRows,
     acrRows,
     acrSeries,
+    successRateRows,
     tokenRows,
     totals,
     failedCharts,
@@ -129,10 +137,7 @@ const AuthMetricsPage: React.FC = () => {
       },
       {
         text: t('fields.auth_success_rate'),
-        value:
-          successRate === null
-            ? null
-            : formatRate(Math.min(successRate, failure ? MAX_RATE_WITH_FAILURES : 100) / 100),
+        value: successRate === null ? null : formatRate(capSuccessRate(successRate, failure) / 100),
       },
       { text: t('fields.acr_in_use'), value: formatCount(totals.acrCount) },
     ]
@@ -157,6 +162,28 @@ const AuthMetricsPage: React.FC = () => {
         key,
         label: label ?? key,
         color: acrColorAt(themeColors, index),
+      })),
+    [acrSeries, themeColors],
+  )
+
+  const rateSeries = useMemo<ChartSeries[]>(
+    () => [
+      {
+        key: SERIES_KEYS.SUCCESS_RATE,
+        label: t('fields.auth_success_rate'),
+        color: palette.success,
+      },
+    ],
+    [t, palette],
+  )
+
+  const acrSlices = useMemo(
+    () =>
+      acrSeries.map(({ key, label, points }, index) => ({
+        key,
+        label: label ?? key,
+        color: acrColorAt(themeColors, index),
+        value: sumCounts(points),
       })),
     [acrSeries, themeColors],
   )
@@ -266,11 +293,29 @@ const AuthMetricsPage: React.FC = () => {
               </div>
               <div className={classes.fullWidthRow}>
                 <MetricsChart
+                  title={t('titles.success_rate_trend')}
+                  subtitle={t('fields.success_rate_trend_subtitle')}
+                  rows={successRateRows}
+                  series={rateSeries}
+                  isPercent
+                  isFailed={failedCharts.rate}
+                />
+              </div>
+              <div className={classes.fullWidthRow}>
+                <MetricsChart
                   title={t('titles.auth_by_acr')}
                   subtitle={t('fields.auth_by_acr_subtitle')}
                   rows={acrRows}
                   series={acrChartSeries}
                   isStacked
+                  isFailed={failedCharts.acr}
+                />
+              </div>
+              <div className={classes.fullWidthRow}>
+                <AcrShareChart
+                  title={t('titles.acr_share')}
+                  subtitle={t('fields.acr_share_subtitle')}
+                  slices={acrSlices}
                   isFailed={failedCharts.acr}
                 />
               </div>

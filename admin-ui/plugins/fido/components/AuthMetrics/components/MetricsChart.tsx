@@ -12,6 +12,7 @@ import {
 } from 'recharts'
 import { useTranslation } from 'react-i18next'
 import { useChartTheme } from '@/hooks/useChartTheme'
+import type { JsonValue } from '@/routes/Apps/Gluu/types/common'
 import {
   AxisStartTick,
   ChartCard,
@@ -22,7 +23,7 @@ import {
   useChartShellStyles,
 } from 'Plugins/fido/shared/charts'
 import { useTimeChartLayout } from '../hooks'
-import { AXIS_KEYS } from '../constants'
+import { AXIS_KEYS, PERCENT_AXIS, PERCENT_AXIS_WIDTH_SAMPLE, RATE_FORMAT } from '../constants'
 import { AREA_FILL_OPACITY, DOT_RADIUS, useAuthMetricsStyles } from '../AuthMetricsPage.style'
 import type { MetricsChartProps } from '../types'
 
@@ -32,9 +33,18 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
   rows,
   series: allSeries,
   isStacked = false,
+  isPercent = false,
   isFailed = false,
 }) => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const percent = useMemo(() => {
+    const axis = new Intl.NumberFormat(i18n.resolvedLanguage, { style: 'percent' })
+    const value = new Intl.NumberFormat(i18n.resolvedLanguage, RATE_FORMAT)
+    return {
+      tick: (count: number) => axis.format(count / 100),
+      value: (count: JsonValue) => value.format(Number(count) / 100),
+    }
+  }, [i18n.resolvedLanguage])
   const { themeColors, isDark, gridProps, axisTick, renderTooltip } = useChartTheme()
   const { classes } = useChartShellStyles({ isDark, themeColors })
   const { classes: pageClasses } = useAuthMetricsStyles({ isDark, themeColors })
@@ -46,19 +56,24 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
 
   const countAxis = useMemo(
     () =>
-      buildCountAxis(
-        rows.reduce((max, row) => {
-          const counts = series.map(({ key }) => Number(row[key] ?? 0))
-          const top = isStacked
-            ? counts.reduce((total, count) => total + count, 0)
-            : Math.max(0, ...counts)
-          return Math.max(max, top)
-        }, 0),
-      ),
-    [rows, series, isStacked],
+      isPercent
+        ? { domain: [...PERCENT_AXIS.domain], ticks: [...PERCENT_AXIS.ticks] }
+        : buildCountAxis(
+            rows.reduce((max, row) => {
+              const counts = series.map(({ key }) => Number(row[key] ?? 0))
+              const top = isStacked
+                ? counts.reduce((total, count) => total + count, 0)
+                : Math.max(0, ...counts)
+              return Math.max(max, top)
+            }, 0),
+          ),
+    [rows, series, isStacked, isPercent],
   )
 
-  const layout = useTimeChartLayout(rows, countAxis.domain[1])
+  const layout = useTimeChartLayout(
+    rows,
+    isPercent ? PERCENT_AXIS_WIDTH_SAMPLE : countAxis.domain[1],
+  )
   const tick = useMemo(
     () => ({ ...axisTick, fontSize: layout.fontSize }),
     [axisTick, layout.fontSize],
@@ -70,7 +85,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
     [series],
   )
 
-  const isEmpty = rows.length === 0 || series.length === 0
+  const isEmpty = rows.every((row) => series.every(({ key }) => row[key] == null))
   const Chart = isStacked ? AreaChart : LineChart
 
   return (
@@ -109,6 +124,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
                     <YAxis
                       width={layout.yAxisWidth}
                       tick={countTick}
+                      tickFormatter={isPercent ? percent.tick : undefined}
                       allowDecimals={false}
                       domain={countAxis.domain}
                       ticks={countAxis.ticks}
@@ -116,7 +132,11 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
                     {isEmpty ? null : (
                       <Tooltip
                         content={(props) =>
-                          renderTooltip(props, undefined, String(props.label ?? ''))
+                          renderTooltip(
+                            props,
+                            isPercent ? percent.value : undefined,
+                            String(props.label ?? ''),
+                          )
                         }
                       />
                     )}
@@ -149,6 +169,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
                             stroke={color}
                             strokeWidth={strokeWidth}
                             dot={dot}
+                            connectNulls={isPercent}
                             isAnimationActive={false}
                           />
                         )

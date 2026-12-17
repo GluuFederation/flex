@@ -88,6 +88,40 @@ describe('MetricsChart', () => {
     expect(queryByText(hidden)).not.toBeInTheDocument()
   })
 
+  it('draws rates on a scale that always runs to 100%', () => {
+    const { container } = render(
+      <MetricsChart
+        title="Rate"
+        subtitle="Per day"
+        rows={[{ __timestamp: 0, __label: 'Dec-11', rate: 40 }]}
+        series={[{ key: 'rate', label: 'Rate', color: 'green' }]}
+        isPercent
+      />,
+      { wrapper: AppTestWrapper },
+    )
+
+    const scale = [...container.querySelectorAll('.recharts-yAxis-tick-labels text')].map(
+      (tick) => tick.textContent,
+    )
+    expect(scale).toEqual(['0%', '25%', '50%', '75%', '100%'])
+    expect(container.querySelectorAll('.recharts-line-dot')).toHaveLength(1)
+  })
+
+  it('says it has no data when no period has a rate', () => {
+    const { getByText } = render(
+      <MetricsChart
+        title="Rate"
+        subtitle="Per day"
+        rows={[{ __timestamp: 0, __label: 'Dec-11', rate: null }]}
+        series={[{ key: 'rate', label: 'Rate', color: 'green' }]}
+        isPercent
+      />,
+      { wrapper: AppTestWrapper },
+    )
+
+    expect(getByText('No data available')).toBeInTheDocument()
+  })
+
   it('draws stacked areas instead of lines when asked', () => {
     const { container } = render(
       <MetricsChart title="ACR" subtitle="Per day" rows={ROWS} series={SERIES} isStacked />,

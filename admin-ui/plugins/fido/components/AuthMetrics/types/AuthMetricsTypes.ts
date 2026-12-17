@@ -34,7 +34,7 @@ type NamedSeries = {
   points: MetricPoint[]
 }
 
-type MetricChartRow = Record<string, number | string>
+type MetricChartRow = Record<string, number | string | null>
 
 type ChartSeries = {
   key: string
@@ -50,6 +50,18 @@ type MetricsChartProps = {
   rows: MetricChartRow[]
   series: ChartSeries[]
   isStacked?: boolean
+  isPercent?: boolean
+  isFailed?: boolean
+}
+
+type AcrShareSlice = ChartSeries & {
+  value: number
+}
+
+type AcrShareChartProps = {
+  title: string
+  subtitle: string
+  slices: AcrShareSlice[]
   isFailed?: boolean
 }
 
@@ -112,12 +124,14 @@ type AuthMetricsView = {
   authRows: MetricChartRow[]
   acrRows: MetricChartRow[]
   acrSeries: NamedSeries[]
+  successRateRows: MetricChartRow[]
   tokenRows: MetricChartRow[]
   totals: AuthMetricsTotals
-  failedCharts: { auth: boolean; acr: boolean; tokens: boolean }
+  failedCharts: { auth: boolean; rate: boolean; acr: boolean; tokens: boolean }
 }
 
 export type {
+  AcrShareChartProps,
   AggregationType,
   AuthMetricsView,
   ChartSeries,

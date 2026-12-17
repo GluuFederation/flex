@@ -23,9 +23,10 @@ const chartsResult = {
   authRows: [],
   acrRows: [],
   acrSeries: [],
+  successRateRows: [],
   tokenRows: [],
   totals: { success: 0, failure: 0, attempts: 0, successRate: null, acrCount: 0 },
-  failedCharts: { auth: false, acr: false, tokens: false },
+  failedCharts: { auth: false, rate: false, acr: false, tokens: false },
   isBusy: false,
   isError: false,
   isPartial: false,
@@ -201,7 +202,7 @@ describe('AuthMetricsPage', () => {
     const card = screen.getByRole('alert')
     expect(card).toHaveTextContent("Couldn't load data")
     expect(card).toHaveTextContent(message)
-    expect(screen.queryByText('Auth Success Rate') !== null).toBe(keepsFigures)
+    expect(screen.queryByText('Attempts') !== null).toBe(keepsFigures)
 
     fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
 
@@ -212,7 +213,7 @@ describe('AuthMetricsPage', () => {
     mockUseAuthMetricsCharts.mockReturnValue({
       ...chartsResult,
       isPartial: true,
-      failedCharts: { auth: false, acr: true, tokens: false },
+      failedCharts: { auth: false, rate: false, acr: true, tokens: false },
     })
     renderPage()
 
@@ -244,7 +245,9 @@ describe('AuthMetricsPage', () => {
         .map((button) => button.getAttribute('aria-label')),
     ).toEqual([
       'Expand: Authentication Activity',
+      'Expand: Success Rate Trend',
       'Expand: Authentications by ACR',
+      'Expand: Sign-ins by ACR',
       'Expand: Token Issuance',
     ])
   })

@@ -12,6 +12,7 @@ import {
   plainPoints,
   sumCounts,
   timeChartLayout,
+  toSuccessRateRows,
 } from '../utils'
 import { useMetricSeries } from './useMetricSeries'
 import type {
@@ -41,9 +42,10 @@ const EMPTY_VIEW: AuthMetricsView = {
   authRows: [],
   acrRows: [],
   acrSeries: [],
+  successRateRows: [],
   tokenRows: [],
   totals: { success: 0, failure: 0, attempts: 0, successRate: null, acrCount: 0 },
-  failedCharts: { auth: false, acr: false, tokens: false },
+  failedCharts: { auth: false, rate: false, acr: false, tokens: false },
 }
 
 const loadedSeries = (
@@ -86,14 +88,17 @@ const buildView = (
     }))
 
   const tokenSeries = loadedSeries(TOKEN_METRICS, points)
+  const authRows = toRows(authSeries)
 
   return {
-    authRows: toRows(authSeries),
+    authRows,
+    successRateRows: toSuccessRateRows(authRows),
     acrRows: toRows(acrSeries),
     acrSeries,
     tokenRows: toRows(tokenSeries),
     failedCharts: {
       auth: authSeries.length === 0,
+      rate: authSeries.length < AUTH_METRICS.length,
       acr: !acrPoints,
       tokens: tokenSeries.length === 0,
     },

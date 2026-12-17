@@ -53,62 +53,72 @@ const TokenTrendChart: React.FC<MauChartProps> = ({ data }) => {
         <GluuText variant="div" className={classes.trendTitle}>
           {t('titles.token_trends')}
         </GluuText>
-        <ResponsiveContainer width="100%" height={250} minHeight={250}>
-          <AreaChart data={chartData} margin={isMobile ? MOBILE_CHART_MARGIN : CHART_MARGIN}>
-            <CartesianGrid strokeDasharray="3 3" stroke={themeColors.borderColor} />
-            <XAxis dataKey="monthLabel" tick={{ fill: themeColors.fontColor, fontSize: 12 }} />
-            <YAxis
-              width={countAxis.width}
-              tick={
-                <AxisStartTick
-                  fill={themeColors.fontColor}
-                  fontSize={countAxis.fontSize}
-                  inset={countAxis.inset}
-                />
-              }
-              tickFormatter={formatNumber}
-            />
-            <Tooltip
-              content={(props: TooltipContentProps) => (
-                <TooltipDesign
-                  payload={props.payload}
-                  active={props.active}
-                  backgroundColor={themeColors.dashboard.supportCard ?? themeColors.menu.background}
-                  textColor={themeColors.fontColor}
-                  isDark={isDark}
-                />
-              )}
-            />
-            <Legend wrapperStyle={getLegendWrapperStyle(themeColors.fontColor)} />
-            <Area
-              type="monotone"
-              dataKey="clientCredentials"
-              name={t('fields.cc_tokens')}
-              stackId="1"
-              stroke={chartColors.trendClientCredentials}
-              fill={chartColors.trendClientCredentials}
-              fillOpacity={OPACITY.PLACEHOLDER}
-            />
-            <Area
-              type="monotone"
-              dataKey="authzCodeAccess"
-              name={t('dashboard.authorization_code_access_token')}
-              stackId="1"
-              stroke={chartColors.trendAuthCodeAccess}
-              fill={chartColors.trendAuthCodeAccess}
-              fillOpacity={OPACITY.PLACEHOLDER}
-            />
-            <Area
-              type="monotone"
-              dataKey="authzCodeId"
-              name={t('dashboard.authorization_code_id_token')}
-              stackId="1"
-              stroke={chartColors.trendAuthCodeId}
-              fill={chartColors.trendAuthCodeId}
-              fillOpacity={OPACITY.PLACEHOLDER}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
+        {data.length ? (
+          <ResponsiveContainer width="100%" height={250} minHeight={250}>
+            <AreaChart data={chartData} margin={isMobile ? MOBILE_CHART_MARGIN : CHART_MARGIN}>
+              <CartesianGrid strokeDasharray="3 3" stroke={themeColors.borderColor} />
+              <XAxis dataKey="monthLabel" tick={{ fill: themeColors.fontColor, fontSize: 12 }} />
+              <YAxis
+                width={countAxis.width}
+                tick={
+                  <AxisStartTick
+                    fill={themeColors.fontColor}
+                    fontSize={countAxis.fontSize}
+                    inset={countAxis.inset}
+                  />
+                }
+                tickFormatter={formatNumber}
+              />
+              <Tooltip
+                content={(props: TooltipContentProps) => (
+                  <TooltipDesign
+                    payload={props.payload}
+                    active={props.active}
+                    backgroundColor={
+                      themeColors.dashboard.supportCard ?? themeColors.menu.background
+                    }
+                    textColor={themeColors.fontColor}
+                    isDark={isDark}
+                  />
+                )}
+              />
+              <Legend wrapperStyle={getLegendWrapperStyle(themeColors.fontColor)} />
+              <Area
+                type="monotone"
+                dataKey="clientCredentials"
+                name={t('fields.cc_tokens')}
+                stackId="1"
+                stroke={chartColors.trendClientCredentials}
+                fill={chartColors.trendClientCredentials}
+                fillOpacity={OPACITY.PLACEHOLDER}
+              />
+              <Area
+                type="monotone"
+                dataKey="authzCodeAccess"
+                name={t('dashboard.authorization_code_access_token')}
+                stackId="1"
+                stroke={chartColors.trendAuthCodeAccess}
+                fill={chartColors.trendAuthCodeAccess}
+                fillOpacity={OPACITY.PLACEHOLDER}
+              />
+              <Area
+                type="monotone"
+                dataKey="authzCodeId"
+                name={t('dashboard.authorization_code_id_token')}
+                stackId="1"
+                stroke={chartColors.trendAuthCodeId}
+                fill={chartColors.trendAuthCodeId}
+                fillOpacity={OPACITY.PLACEHOLDER}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className={classes.distributionEmptyState}>
+            <GluuText variant="span" secondary>
+              {t('messages.no_mau_data')}
+            </GluuText>
+          </div>
+        )}
       </CardBody>
     </Card>
   )

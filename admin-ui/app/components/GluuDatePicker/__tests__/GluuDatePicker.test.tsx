@@ -37,6 +37,13 @@ const openCalendarAndPickDay = (dayLabel: string): void => {
 }
 
 describe('GluuDatePicker (single mode)', () => {
+  it('makes the field as tall as a standard button by default', async () => {
+    const { container } = await renderPicker(
+      <GluuDatePicker mode="single" label="When" onChange={jest.fn()} />,
+    )
+    expect(container.querySelector('.MuiPickersInputBase-root')).toHaveStyle({ height: '38px' })
+  })
+
   it('renders a single date field with the provided label', async () => {
     const { container } = await renderPicker(
       <GluuDatePicker mode="single" label="Birth Date" onChange={jest.fn()} />,

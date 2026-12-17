@@ -56,6 +56,12 @@ describe('GluuDateRangeSelector', () => {
     expect(jest.mocked(GluuDatePicker).mock.lastCall?.[0]).toMatchObject({ forceIcon: isPhone })
   })
 
+  it('makes the view button as tall as the date fields', () => {
+    renderSelector()
+
+    expect(screen.getByRole('button', { name: /view/i }).style.minHeight).toBe('38px')
+  })
+
   it('calls onPresetSelect with the preset months when a preset is clicked', () => {
     const onPresetSelect = jest.fn()
     renderSelector({ onPresetSelect })

@@ -51,45 +51,55 @@ const MauTrendChart: React.FC<MauChartProps> = ({ data }) => {
         <GluuText variant="div" className={classes.trendTitle}>
           {t('titles.mau_trend')}
         </GluuText>
-        <ResponsiveContainer width="100%" height={300} minHeight={300}>
-          <LineChart data={chartData} margin={isMobile ? MOBILE_CHART_MARGIN : CHART_MARGIN}>
-            <CartesianGrid strokeDasharray="3 3" stroke={themeColors.borderColor} />
-            <XAxis dataKey="monthLabel" tick={{ fill: themeColors.fontColor, fontSize: 12 }} />
-            <YAxis
-              width={countAxis.width}
-              tick={
-                <AxisStartTick
-                  fill={themeColors.fontColor}
-                  fontSize={countAxis.fontSize}
-                  inset={countAxis.inset}
-                />
-              }
-              tickFormatter={formatNumber}
-            />
-            <Tooltip
-              content={(props: TooltipContentProps) => (
-                <TooltipDesign
-                  payload={props.payload}
-                  active={props.active}
-                  backgroundColor={themeColors.dashboard.supportCard ?? themeColors.menu.background}
-                  textColor={themeColors.fontColor}
-                  isDark={isDark}
-                  formatter={(value: JsonValue) =>
-                    formatNumber(typeof value === 'number' && !Number.isNaN(value) ? value : 0)
-                  }
-                />
-              )}
-            />
-            <Line
-              type="monotone"
-              dataKey="mau"
-              stroke={chartColors.mau}
-              strokeWidth={2}
-              dot={{ fill: chartColors.mau, strokeWidth: 2 }}
-              activeDot={{ r: 6 }}
-            />
-          </LineChart>
-        </ResponsiveContainer>
+        {data.length ? (
+          <ResponsiveContainer width="100%" height={300} minHeight={300}>
+            <LineChart data={chartData} margin={isMobile ? MOBILE_CHART_MARGIN : CHART_MARGIN}>
+              <CartesianGrid strokeDasharray="3 3" stroke={themeColors.borderColor} />
+              <XAxis dataKey="monthLabel" tick={{ fill: themeColors.fontColor, fontSize: 12 }} />
+              <YAxis
+                width={countAxis.width}
+                tick={
+                  <AxisStartTick
+                    fill={themeColors.fontColor}
+                    fontSize={countAxis.fontSize}
+                    inset={countAxis.inset}
+                  />
+                }
+                tickFormatter={formatNumber}
+              />
+              <Tooltip
+                content={(props: TooltipContentProps) => (
+                  <TooltipDesign
+                    payload={props.payload}
+                    active={props.active}
+                    backgroundColor={
+                      themeColors.dashboard.supportCard ?? themeColors.menu.background
+                    }
+                    textColor={themeColors.fontColor}
+                    isDark={isDark}
+                    formatter={(value: JsonValue) =>
+                      formatNumber(typeof value === 'number' && !Number.isNaN(value) ? value : 0)
+                    }
+                  />
+                )}
+              />
+              <Line
+                type="monotone"
+                dataKey="mau"
+                stroke={chartColors.mau}
+                strokeWidth={2}
+                dot={{ fill: chartColors.mau, strokeWidth: 2 }}
+                activeDot={{ r: 6 }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className={classes.trendEmptyState}>
+            <GluuText variant="span" secondary>
+              {t('messages.no_mau_data')}
+            </GluuText>
+          </div>
+        )}
       </CardBody>
     </Card>
   )

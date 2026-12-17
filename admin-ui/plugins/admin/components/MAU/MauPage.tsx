@@ -148,13 +148,7 @@ const MauPage: React.FC = () => {
               </Alert>
             )}
 
-            {!isLoading && !isError && !hasData && (
-              <Alert color="info" className={mauClasses.sectionSpacing} fade={false}>
-                {t('messages.no_mau_data')}
-              </Alert>
-            )}
-
-            {hasData && (
+            {(hasData || !isError) && (
               <>
                 <Row className={mauClasses.sectionSpacing}>
                   <Col xs={12}>

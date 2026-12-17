@@ -16,6 +16,7 @@ jest.mock('@/cedarling', () => ({
 }))
 
 const mockRefetch = jest.fn()
+let mockIsError = false
 
 jest.mock('Plugins/admin/components/MAU/hooks', () => ({
   useMauStats: jest.fn(() => ({
@@ -28,7 +29,7 @@ jest.mock('Plugins/admin/components/MAU/hooks', () => ({
     },
     isLoading: false,
     isFetching: false,
-    isError: false,
+    isError: mockIsError,
     error: null,
     refetch: mockRefetch,
   })),
@@ -47,6 +48,29 @@ describe('MauPage', () => {
   it('renders the MAU dashboard page', () => {
     render(<MauPage />, { wrapper: Wrapper })
     expect(screen.getByText(/Usage & Token Analytics/i)).toBeInTheDocument()
+  })
+
+  it('lays out the figures and charts before any data has arrived', () => {
+    render(<MauPage />, { wrapper: Wrapper })
+
+    for (const title of [
+      'MAU Trend Over Time',
+      'Token Distribution by Type',
+      'Token Trends Over Time',
+    ]) {
+      expect(screen.getByText(title)).toBeInTheDocument()
+    }
+    expect(screen.getByText('Total MAU')).toBeInTheDocument()
+    expect(screen.getAllByText('No data available for the selected period.')).toHaveLength(3)
+  })
+
+  it('shows only the error when the first load fails', () => {
+    mockIsError = true
+    render(<MauPage />, { wrapper: Wrapper })
+
+    expect(screen.queryByText('MAU Trend Over Time')).not.toBeInTheDocument()
+    expect(screen.queryByText('Total MAU')).not.toBeInTheDocument()
+    mockIsError = false
   })
 
   it('asks for data only when the typed date is complete', () => {

@@ -243,10 +243,10 @@ describe('useAuthMetricsCharts', () => {
   })
 
   it.each([
-    [[METRIC_TYPES.AUTH_SUCCESS], { auth: false, acr: true, tokens: false }],
+    [[METRIC_TYPES.AUTH_SUCCESS], { auth: false, rate: true, acr: true, tokens: false }],
     [
       [METRIC_TYPES.AUTH_SUCCESS, METRIC_TYPES.AUTH_FAILURE],
-      { auth: true, acr: true, tokens: false },
+      { auth: true, rate: true, acr: true, tokens: false },
     ],
     [
       [
@@ -255,7 +255,7 @@ describe('useAuthMetricsCharts', () => {
         METRIC_TYPES.REFRESH_TOKEN,
         METRIC_TYPES.AUTHORIZATION_CODE,
       ],
-      { auth: false, acr: false, tokens: true },
+      { auth: false, rate: false, acr: false, tokens: true },
     ],
   ])('marks the charts that have no loaded data when %j fail', async (failed, failedCharts) => {
     mockAggregations.mockImplementation(({ metricType }) =>

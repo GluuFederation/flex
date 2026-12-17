@@ -1,6 +1,12 @@
 import { makeStyles } from 'tss-react/mui'
 import { fontFamily, fontWeights, fontSizes, lineHeights, letterSpacing } from '@/styles/fonts'
-import { BORDER_RADIUS, getSegmentedButtonStyle, SEGMENTED_CONTROL, SPACING } from '@/constants'
+import {
+  BORDER_RADIUS,
+  getSegmentedButtonStyle,
+  INPUT,
+  SEGMENTED_CONTROL,
+  SPACING,
+} from '@/constants'
 import { SHARED_DROPDOWN_STYLES } from '@/components/GluuDropdown/sharedDropdownStyles'
 
 const PRESET_GROUP_WIDTH = SEGMENTED_CONTROL.BUTTON_MIN_WIDTH * 3
@@ -14,6 +20,7 @@ const PRESET_MENU_EDGE = 64
 
 export const VIEW_BUTTON_STYLE = {
   minWidth: VIEW_BUTTON_MIN_WIDTH,
+  minHeight: INPUT.COMPACT_HEIGHT,
   borderRadius: BORDER_RADIUS.SMALL,
   fontFamily,
   fontStyle: 'normal' as const,

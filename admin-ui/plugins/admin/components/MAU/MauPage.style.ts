@@ -134,6 +134,12 @@ export const useMauStyles = makeStyles<MauStylesParams>()((
       alignItems: 'center',
       justifyContent: 'center',
     },
+    trendEmptyState: {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      height: 300,
+    },
     distributionEmptyState: {
       display: 'flex',
       alignItems: 'center',

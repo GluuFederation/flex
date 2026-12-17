@@ -17,6 +17,7 @@ import {
   wholeDayRange,
   sumCounts,
   toSeriesPoints,
+  toSuccessRateRows,
 } from 'Plugins/fido/components/AuthMetrics/utils'
 
 const ANCHOR = Date.UTC(2026, 7, 20, 0, 0, 0)
@@ -565,5 +566,30 @@ describe('toSeriesPoints', () => {
 
   it.each([undefined, {}, { intervalCount: 'abc' }])('counts %p as zero', (data) => {
     expect(sumCounts(rawPoints([{ ...raw, data }]))).toBe(0)
+  })
+})
+
+describe('toSuccessRateRows', () => {
+  const row = (success: number, failure: number) => ({
+    __timestamp: 1,
+    __label: 'Dec-11',
+    success,
+    failure,
+  })
+
+  it.each([
+    [3, 1, 75],
+    [0, 4, 0],
+    [5, 0, 100],
+    [9999, 1, 99.9],
+    [0, 0, null],
+  ])('gives %i successes and %i failures the rate %s', (success, failure, successRate) => {
+    expect(toSuccessRateRows([row(success, failure)])).toEqual([
+      { __timestamp: 1, __label: 'Dec-11', successRate },
+    ])
+  })
+
+  it('has no rows when one of the two counts could not be loaded', () => {
+    expect(toSuccessRateRows([{ __timestamp: 1, __label: 'Dec-11', success: 2 }])).toEqual([])
   })
 })

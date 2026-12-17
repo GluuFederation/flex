@@ -6,9 +6,11 @@ import {
   AXIS_KEYS,
   DAILY_LABELS_MAX_DAYS,
   HOURLY_MAX_SPAN_DAYS,
+  MAX_RATE_WITH_FAILURES,
   MONTHS_PER_YEAR,
   PERIOD_LABEL_FORMATS,
   PERIOD_STEP_MS,
+  SERIES_KEYS,
   YEAR_LABEL_FORMAT,
 } from './constants'
 import { COUNT_LABEL, TILTED_LABEL, TIME_CHART_LAYOUTS } from './AuthMetricsPage.style'
@@ -220,6 +222,27 @@ const buildChartRows = (
     .map((row) => ({ ...zeroed, ...row }))
 }
 
+const capSuccessRate = (rate: number, failure: number | null): number =>
+  Math.min(rate, failure ? MAX_RATE_WITH_FAILURES : 100)
+
+const toSuccessRateRows = (rows: readonly MetricChartRow[]): MetricChartRow[] =>
+  rows.flatMap((row) => {
+    const success = row[SERIES_KEYS.SUCCESS]
+    const failure = row[SERIES_KEYS.FAILURE]
+    if (typeof success !== 'number' || typeof failure !== 'number') return []
+    const attempts = success + failure
+
+    return [
+      {
+        [AXIS_KEYS.TIMESTAMP]: row[AXIS_KEYS.TIMESTAMP],
+        [AXIS_KEYS.LABEL]: row[AXIS_KEYS.LABEL],
+        [SERIES_KEYS.SUCCESS_RATE]: attempts
+          ? capSuccessRate((success / attempts) * 100, failure)
+          : null,
+      },
+    ]
+  })
+
 const groupBySubType = (points: readonly MetricPoint[]): NamedSeries[] => {
   const groups = new Map<string, MetricPoint[]>()
 
@@ -240,6 +263,7 @@ export {
   acrColorAt,
   aggregationTypeForRange,
   buildChartRows,
+  capSuccessRate,
   drawnEndMs,
   finishTime,
   formatDateForApi,
@@ -252,5 +276,6 @@ export {
   sumCounts,
   timeChartLayout,
   toSeriesPoints,
+  toSuccessRateRows,
   wholeDayRange,
 }

@@ -20,6 +20,7 @@ export const SERIES_KEYS = {
   ID_TOKEN: 'idToken',
   REFRESH_TOKEN: 'refreshToken',
   AUTHORIZATION_CODE: 'authorizationCode',
+  SUCCESS_RATE: 'successRate',
 } as const
 
 export const AGGREGATION_TYPES = {
@@ -65,6 +66,12 @@ export const RATE_FORMAT = {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 } as const
+
+export const PERCENT_AXIS = { domain: [0, 100], ticks: [0, 25, 50, 75, 100] } as const
+
+export const PERCENT_AXIS_WIDTH_SAMPLE = 1000
+
+export const RADIAN = Math.PI / 180
 
 export const DATE_PRESETS: readonly TimeWindowPreset[] = [
   { labelKey: 'fields.date_preset_24h', value: 1, unit: 'hour', windows: [3, 6, 12, 18, 24] },
