@@ -97,6 +97,8 @@ const AuthMetricsPage: React.FC = () => {
     acrSeries,
     successRateRows,
     tokenRows,
+    registrationRows,
+    durationRows,
     totals,
     failedCharts,
     isBusy,
@@ -198,6 +200,28 @@ const AuthMetricsPage: React.FC = () => {
     [t, palette],
   )
 
+  const registrationSeries = useMemo<ChartSeries[]>(
+    () => [
+      {
+        key: SERIES_KEYS.REGISTRATIONS,
+        label: t('fields.client_registrations'),
+        color: palette.registrations,
+      },
+    ],
+    [t, palette],
+  )
+
+  const durationSeries = useMemo<ChartSeries[]>(
+    () => [
+      {
+        key: SERIES_KEYS.DURATION,
+        label: t('fields.average_time'),
+        color: palette.duration,
+      },
+    ],
+    [t, palette],
+  )
+
   const windowOptions = useMemo(
     () =>
       preset
@@ -291,6 +315,16 @@ const AuthMetricsPage: React.FC = () => {
               </div>
               <div className={classes.fullWidthRow}>
                 <MetricsChart
+                  title={t('titles.sign_in_time')}
+                  subtitle={t('fields.sign_in_time_subtitle')}
+                  rows={durationRows}
+                  series={durationSeries}
+                  isDuration
+                  isFailed={failedCharts.timing}
+                />
+              </div>
+              <div className={classes.fullWidthRow}>
+                <MetricsChart
                   title={t('titles.auth_by_acr')}
                   subtitle={t('fields.auth_by_acr_subtitle')}
                   rows={acrRows}
@@ -306,6 +340,15 @@ const AuthMetricsPage: React.FC = () => {
                   rows={tokenRows}
                   series={tokenSeries}
                   isFailed={failedCharts.tokens}
+                />
+              </div>
+              <div className={classes.fullWidthRow}>
+                <MetricsChart
+                  title={t('titles.client_registrations')}
+                  subtitle={t('fields.client_registrations_subtitle')}
+                  rows={registrationRows}
+                  series={registrationSeries}
+                  isFailed={failedCharts.registrations}
                 />
               </div>
             </>

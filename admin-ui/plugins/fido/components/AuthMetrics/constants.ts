@@ -11,6 +11,8 @@ export const METRIC_TYPES = {
   ID_TOKEN: 'tkn_id_token_count',
   REFRESH_TOKEN: 'tkn_refresh_token_count',
   AUTHORIZATION_CODE: 'tkn_authorization_code_count',
+  CLIENT_REGISTRATION: 'dynamic_client_registration_rate',
+  AUTH_TIME: 'user_authentication_rate',
 } as const
 
 export const SERIES_KEYS = {
@@ -21,6 +23,8 @@ export const SERIES_KEYS = {
   REFRESH_TOKEN: 'refreshToken',
   AUTHORIZATION_CODE: 'authorizationCode',
   SUCCESS_RATE: 'successRate',
+  REGISTRATIONS: 'registrations',
+  DURATION: 'duration',
 } as const
 
 export const AGGREGATION_TYPES = {
@@ -66,6 +70,14 @@ export const RATE_FORMAT = {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 } as const
+
+export const DURATION_FORMAT = {
+  style: 'unit',
+  unit: 'millisecond',
+  maximumFractionDigits: 1,
+} as const
+
+export const DURATION_AXIS_WIDTH_SPACE = 100
 
 export const PERCENT_AXIS = { domain: [0, 100], ticks: [0, 25, 50, 75, 100] } as const
 

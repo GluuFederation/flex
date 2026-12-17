@@ -100,7 +100,7 @@ describe('useAuthMetricsCharts', () => {
 
     rerender({ range: THREE_HOURS })
     await arrive()
-    expect(release.size).toBe(6)
+    expect(release.size).toBe(8)
     expect(result.current).toMatchObject({ isBusy: true, authRows, acrRows, tokenRows, totals })
 
     await arrive(release.get(METRIC_TYPES.AUTH_SUCCESS))
@@ -152,7 +152,7 @@ describe('useAuthMetricsCharts', () => {
     const release = holdHourRequests()
     act(() => result.current.refetch())
     await arrive()
-    expect(release.size).toBe(6)
+    expect(release.size).toBe(8)
 
     await arrive(release.get(METRIC_TYPES.AUTH_SUCCESS))
     expect(result.current.authRows).toHaveLength(2)
@@ -174,7 +174,7 @@ describe('useAuthMetricsCharts', () => {
     rerender({ range: { ...WEEK } })
     await arrive()
 
-    expect(mockAggregations).toHaveBeenCalledTimes(6)
+    expect(mockAggregations).toHaveBeenCalledTimes(8)
   })
 
   it('counts and draws only the ACRs that had a successful login', async () => {
@@ -243,10 +243,13 @@ describe('useAuthMetricsCharts', () => {
   })
 
   it.each([
-    [[METRIC_TYPES.AUTH_SUCCESS], { auth: false, rate: true, acr: true, tokens: false }],
+    [
+      [METRIC_TYPES.AUTH_SUCCESS],
+      { auth: false, rate: true, acr: true, tokens: false, registrations: false, timing: false },
+    ],
     [
       [METRIC_TYPES.AUTH_SUCCESS, METRIC_TYPES.AUTH_FAILURE],
-      { auth: true, rate: true, acr: true, tokens: false },
+      { auth: true, rate: true, acr: true, tokens: false, registrations: false, timing: false },
     ],
     [
       [
@@ -255,7 +258,15 @@ describe('useAuthMetricsCharts', () => {
         METRIC_TYPES.REFRESH_TOKEN,
         METRIC_TYPES.AUTHORIZATION_CODE,
       ],
-      { auth: false, rate: false, acr: false, tokens: true },
+      { auth: false, rate: false, acr: false, tokens: true, registrations: false, timing: false },
+    ],
+    [
+      [METRIC_TYPES.CLIENT_REGISTRATION],
+      { auth: false, rate: false, acr: false, tokens: false, registrations: true, timing: false },
+    ],
+    [
+      [METRIC_TYPES.AUTH_TIME],
+      { auth: false, rate: false, acr: false, tokens: false, registrations: false, timing: true },
     ],
   ])('marks the charts that have no loaded data when %j fail', async (failed, failedCharts) => {
     mockAggregations.mockImplementation(({ metricType }) =>
@@ -267,6 +278,52 @@ describe('useAuthMetricsCharts', () => {
     await arrive()
 
     expect(result.current.failedCharts).toEqual(failedCharts)
+  })
+
+  it('counts client registrations per period', async () => {
+    mockAggregations.mockImplementation(({ metricType }) =>
+      Promise.resolve(
+        metricType === METRIC_TYPES.CLIENT_REGISTRATION
+          ? oneRow('2026-12-10T00:00:00', '2026-12-10T23:59:59', 3)
+          : weekRow(),
+      ),
+    )
+    const { result } = renderCharts()
+    await arrive()
+
+    expect(result.current.registrationRows.map((row) => row.registrations)).toEqual([
+      0, 3, 0, 0, 0, 0, 0,
+    ])
+  })
+
+  it('averages sign-in time by the number of sign-ins in each period', async () => {
+    const period = (day: number, count: number, mean: number | null) => ({
+      startDate: `2026-12-${day}T00:00:00`,
+      endDate: `2026-12-${day}T23:59:59`,
+      data: { count, mean },
+    })
+    mockAggregations.mockImplementation(({ metricType }) =>
+      Promise.resolve(
+        metricType === METRIC_TYPES.AUTH_TIME
+          ? {
+              totalEntriesCount: 3,
+              entries: [period(10, 2, 3), period(10, 6, 7), period(11, 0, null)],
+            }
+          : weekRow(),
+      ),
+    )
+    const { result } = renderCharts()
+    await arrive()
+
+    expect(result.current.durationRows.map((row) => row.duration)).toEqual([
+      null,
+      6,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ])
   })
 
   it('reports a partial result when one metric fails and an error when all fail', async () => {

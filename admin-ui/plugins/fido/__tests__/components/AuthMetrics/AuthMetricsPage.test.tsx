@@ -25,8 +25,17 @@ const chartsResult = {
   acrSeries: [],
   successRateRows: [],
   tokenRows: [],
+  registrationRows: [],
+  durationRows: [],
   totals: { success: 0, failure: 0, attempts: 0, successRate: null, acrCount: 0 },
-  failedCharts: { auth: false, rate: false, acr: false, tokens: false },
+  failedCharts: {
+    auth: false,
+    rate: false,
+    acr: false,
+    tokens: false,
+    registrations: false,
+    timing: false,
+  },
   isBusy: false,
   isError: false,
   isPartial: false,
@@ -213,7 +222,14 @@ describe('AuthMetricsPage', () => {
     mockUseAuthMetricsCharts.mockReturnValue({
       ...chartsResult,
       isPartial: true,
-      failedCharts: { auth: false, rate: false, acr: true, tokens: false },
+      failedCharts: {
+        auth: false,
+        rate: false,
+        acr: true,
+        tokens: false,
+        registrations: false,
+        timing: false,
+      },
     })
     renderPage()
 
@@ -246,8 +262,10 @@ describe('AuthMetricsPage', () => {
     ).toEqual([
       'Expand: Authentication Activity',
       'Expand: Success Rate Trend',
+      'Expand: Sign-in Time',
       'Expand: Authentications by ACR',
       'Expand: Token Issuance',
+      'Expand: Client Registrations',
     ])
   })
 

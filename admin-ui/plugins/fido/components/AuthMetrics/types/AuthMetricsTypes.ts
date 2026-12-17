@@ -26,6 +26,7 @@ type MetricPoint = {
   timestamp: number
   subType?: string
   count: number
+  mean?: number
 }
 
 type NamedSeries = {
@@ -51,6 +52,7 @@ type MetricsChartProps = {
   series: ChartSeries[]
   isStacked?: boolean
   isPercent?: boolean
+  isDuration?: boolean
   isFailed?: boolean
 }
 
@@ -115,8 +117,17 @@ type AuthMetricsView = {
   acrSeries: NamedSeries[]
   successRateRows: MetricChartRow[]
   tokenRows: MetricChartRow[]
+  registrationRows: MetricChartRow[]
+  durationRows: MetricChartRow[]
   totals: AuthMetricsTotals
-  failedCharts: { auth: boolean; rate: boolean; acr: boolean; tokens: boolean }
+  failedCharts: {
+    auth: boolean
+    rate: boolean
+    acr: boolean
+    tokens: boolean
+    registrations: boolean
+    timing: boolean
+  }
 }
 
 export type {

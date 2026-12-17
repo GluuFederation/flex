@@ -119,6 +119,11 @@ const toTimestamp = (value?: string): number => {
 
 const finishTime = (entry: MetricDataEntry): string | undefined => entry.endDate ?? entry.startDate
 
+const readMean = (data: JsonNode | undefined): Pick<MetricPoint, 'mean'> => {
+  const mean = data?.mean
+  return typeof mean === 'number' ? { mean } : {}
+}
+
 const toSeriesPoints = (
   aggregations: readonly MetricAggregationEntry[],
   entries: readonly MetricDataEntry[],
@@ -127,11 +132,13 @@ const toSeriesPoints = (
     timestamp: toTimestamp(entry.startDate),
     subType: entry.metricSubType,
     count: readCount(entry.data, 'count'),
+    ...readMean(entry.data),
   })),
   ...entries.map((entry) => ({
     timestamp: toTimestamp(finishTime(entry)),
     subType: entry.metricSubType,
     count: readCount(entry.data, 'intervalCount'),
+    ...readMean(entry.data),
   })),
 ]
 
@@ -142,6 +149,8 @@ const getSeriesColors = ({ badges, chart }: ThemeConfig) => ({
   idToken: chart.lightBlue,
   refreshToken: chart.purple,
   authorizationCode: chart.cyan,
+  registrations: chart.blue,
+  duration: chart.purple,
 })
 
 const acrColorAt = (
@@ -243,6 +252,29 @@ const toSuccessRateRows = (rows: readonly MetricChartRow[]): MetricChartRow[] =>
     ]
   })
 
+const toDurationRows = (
+  points: readonly MetricPoint[],
+  toRows: (series: NamedSeries[]) => MetricChartRow[],
+): MetricChartRow[] => {
+  const totals = points.map(({ mean = 0, ...point }) => ({
+    ...point,
+    count: mean * point.count,
+  }))
+  const counts = points.map((point) => ({
+    ...point,
+    count: point.mean === undefined ? 0 : point.count,
+  }))
+
+  return toRows([
+    { key: 'total', points: totals },
+    { key: 'count', points: counts },
+  ]).map((row) => ({
+    [AXIS_KEYS.TIMESTAMP]: row[AXIS_KEYS.TIMESTAMP],
+    [AXIS_KEYS.LABEL]: row[AXIS_KEYS.LABEL],
+    [SERIES_KEYS.DURATION]: row.count ? Number(row.total) / Number(row.count) : null,
+  }))
+}
+
 const groupBySubType = (points: readonly MetricPoint[]): NamedSeries[] => {
   const groups = new Map<string, MetricPoint[]>()
 
@@ -275,6 +307,7 @@ export {
   rangeForWindow,
   sumCounts,
   timeChartLayout,
+  toDurationRows,
   toSeriesPoints,
   toSuccessRateRows,
   wholeDayRange,

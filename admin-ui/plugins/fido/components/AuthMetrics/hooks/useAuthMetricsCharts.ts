@@ -12,6 +12,7 @@ import {
   plainPoints,
   sumCounts,
   timeChartLayout,
+  toDurationRows,
   toSuccessRateRows,
 } from '../utils'
 import { useMetricSeries } from './useMetricSeries'
@@ -36,6 +37,10 @@ const TOKEN_METRICS = [
   { key: SERIES_KEYS.AUTHORIZATION_CODE, metricType: METRIC_TYPES.AUTHORIZATION_CODE },
 ]
 
+const REGISTRATION_METRICS = [
+  { key: SERIES_KEYS.REGISTRATIONS, metricType: METRIC_TYPES.CLIENT_REGISTRATION },
+]
+
 const ACR_KEY_PREFIX = 'acr__'
 
 const EMPTY_VIEW: AuthMetricsView = {
@@ -44,8 +49,17 @@ const EMPTY_VIEW: AuthMetricsView = {
   acrSeries: [],
   successRateRows: [],
   tokenRows: [],
+  registrationRows: [],
+  durationRows: [],
   totals: { success: 0, failure: 0, attempts: 0, successRate: null, acrCount: 0 },
-  failedCharts: { auth: false, rate: false, acr: false, tokens: false },
+  failedCharts: {
+    auth: false,
+    rate: false,
+    acr: false,
+    tokens: false,
+    registrations: false,
+    timing: false,
+  },
 }
 
 const loadedSeries = (
@@ -88,6 +102,8 @@ const buildView = (
     }))
 
   const tokenSeries = loadedSeries(TOKEN_METRICS, points)
+  const registrationSeries = loadedSeries(REGISTRATION_METRICS, points)
+  const timePoints = points[METRIC_TYPES.AUTH_TIME]
   const authRows = toRows(authSeries)
 
   return {
@@ -96,11 +112,15 @@ const buildView = (
     acrRows: toRows(acrSeries),
     acrSeries,
     tokenRows: toRows(tokenSeries),
+    registrationRows: toRows(registrationSeries),
+    durationRows: toDurationRows(timePoints ?? [], toRows),
     failedCharts: {
       auth: authSeries.length === 0,
       rate: authSeries.length < AUTH_METRICS.length,
       acr: !acrPoints,
       tokens: tokenSeries.length === 0,
+      registrations: registrationSeries.length === 0,
+      timing: !timePoints,
     },
     totals: {
       success,

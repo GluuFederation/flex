@@ -129,6 +129,8 @@ const CHART_METRICS = [
   METRIC_TYPES.ID_TOKEN,
   METRIC_TYPES.REFRESH_TOKEN,
   METRIC_TYPES.AUTHORIZATION_CODE,
+  METRIC_TYPES.CLIENT_REGISTRATION,
+  METRIC_TYPES.AUTH_TIME,
 ]
 
 const toMetricSeries = ({ aggregations, entries, isTruncated }: MetricSeriesResult) => ({

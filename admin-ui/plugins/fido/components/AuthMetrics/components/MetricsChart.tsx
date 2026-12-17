@@ -23,7 +23,14 @@ import {
   useChartShellStyles,
 } from 'Plugins/fido/shared/charts'
 import { useTimeChartLayout } from '../hooks'
-import { AXIS_KEYS, PERCENT_AXIS, PERCENT_AXIS_WIDTH_SAMPLE, RATE_FORMAT } from '../constants'
+import {
+  AXIS_KEYS,
+  DURATION_AXIS_WIDTH_SPACE,
+  DURATION_FORMAT,
+  PERCENT_AXIS,
+  PERCENT_AXIS_WIDTH_SAMPLE,
+  RATE_FORMAT,
+} from '../constants'
 import { AREA_FILL_OPACITY, DOT_RADIUS, useAuthMetricsStyles } from '../AuthMetricsPage.style'
 import type { MetricsChartProps } from '../types'
 
@@ -34,6 +41,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
   series: allSeries,
   isStacked = false,
   isPercent = false,
+  isDuration = false,
   isFailed = false,
 }) => {
   const { t, i18n } = useTranslation()
@@ -45,6 +53,14 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
       value: (count: JsonValue) => value.format(Number(count) / 100),
     }
   }, [i18n.resolvedLanguage])
+  const duration = useMemo(() => {
+    const format = new Intl.NumberFormat(i18n.resolvedLanguage, DURATION_FORMAT)
+    return {
+      tick: (count: number) => format.format(count),
+      value: (count: JsonValue) => format.format(Number(count)),
+    }
+  }, [i18n.resolvedLanguage])
+  const unit = isPercent ? percent : isDuration ? duration : undefined
   const { themeColors, isDark, gridProps, axisTick, renderTooltip } = useChartTheme()
   const { classes } = useChartShellStyles({ isDark, themeColors })
   const { classes: pageClasses } = useAuthMetricsStyles({ isDark, themeColors })
@@ -72,7 +88,9 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
 
   const layout = useTimeChartLayout(
     rows,
-    isPercent ? PERCENT_AXIS_WIDTH_SAMPLE : countAxis.domain[1],
+    isPercent
+      ? PERCENT_AXIS_WIDTH_SAMPLE
+      : countAxis.domain[1] * (isDuration ? DURATION_AXIS_WIDTH_SPACE : 1),
   )
   const tick = useMemo(
     () => ({ ...axisTick, fontSize: layout.fontSize }),
@@ -124,7 +142,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
                     <YAxis
                       width={layout.yAxisWidth}
                       tick={countTick}
-                      tickFormatter={isPercent ? percent.tick : undefined}
+                      tickFormatter={unit?.tick}
                       allowDecimals={false}
                       domain={countAxis.domain}
                       ticks={countAxis.ticks}
@@ -132,11 +150,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
                     {isEmpty ? null : (
                       <Tooltip
                         content={(props) =>
-                          renderTooltip(
-                            props,
-                            isPercent ? percent.value : undefined,
-                            String(props.label ?? ''),
-                          )
+                          renderTooltip(props, unit?.value, String(props.label ?? ''))
                         }
                       />
                     )}
@@ -169,7 +183,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
                             stroke={color}
                             strokeWidth={strokeWidth}
                             dot={dot}
-                            connectNulls={isPercent}
+                            connectNulls={isPercent || isDuration}
                             isAnimationActive={false}
                           />
                         )
