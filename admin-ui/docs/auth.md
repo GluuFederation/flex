@@ -6,7 +6,7 @@ Authentication answers one question: **who is the user sitting in front of the b
 
 Out of scope here:
 
-- **What the user is allowed to do**: decided by Cedarling at the page boundary, see [cedarling.md](./cedarling.md).
+- **What the UI shows**: decided by Cedarling at the page boundary, see [cedarling.md](./cedarling.md). **What the user can do** is decided by the Config API, which checks every call.
 - **The Config API call itself**: how the session cookie reaches outgoing requests is covered in [config-api.md](./config-api.md). This doc covers how the session is _established_.
 
 ## Where the code lives
@@ -33,7 +33,7 @@ sequenceDiagram
 
     Browser->>Provider: visit /admin/ (no session)
     Provider->>Redux: dispatch checkLicenseConfigValid() then checkLicensePresent()
-    Provider->>Provider: build AuthorizationRequest<br/>(code_challenge from PKCE verifier; only once license is valid)
+    Provider->>Provider: build AuthorizationRequest<br/>(code_challenge from PKCE verifier, only once license is valid)
     Provider->>Jans: redirect → /authorize?code_challenge=…
     Jans-->>Browser: user authenticates on Jans
     Jans->>Provider: redirect back with ?code=…
@@ -51,19 +51,21 @@ The browser opens the Admin UI at `/admin/`. [`app/utils/AppAuthProvider.tsx`](.
 
 **PKCE** replaces the client secret. The browser generates a random secret called a **code verifier**, hashes it into a **code challenge**, and sends only the challenge with the redirect to the auth server. The auth server stores the challenge against this login attempt. When the browser later exchanges its authorization code for tokens, it sends the original verifier. The server hashes it and compares to the stored challenge. This proves the same browser that started the login is finishing it, without the Admin UI ever needing to hold a client secret.
 
+AppAuth uses PKCE only in a secure context (`https` or `localhost`). Without `crypto.subtle` it cannot derive the challenge and silently sends the request without PKCE (`setupCodeVerifier` in `node_modules/@openid/appauth/built/authorization_request.js`).
+
 The browser is redirected to the Jans Auth Server's `/authorize` endpoint. The user signs in there. Jans redirects back to the registered redirect URI with `?code=…&state=…`. A standard install registers `https://<host>/admin`, so the callback lands on the app's base path, which [`startAtRoot`](../app/utils/startAtRoot.ts) leaves as it is.
 
 `AppAuthProvider` sees the `code` in the URL and exchanges it for tokens by POSTing to the auth server's `/token` endpoint with `grant_type=authorization_code`, the code, and the original code verifier. No client secret is involved.
 
-The response carries an `id_token` (proof of identity, signed JWT) and an `access_token` (for the UI's own scopes). `AppAuthProvider` then calls the auth server's `/userinfo` endpoint with the access token, which returns the user profile as a signed JWT. It decodes that JWT with `jwt-decode` (`userinfo`: email, name, `jansAdminUIRole`, etc.) and dispatches `getUserInfoResponse` with the tokens and decoded userinfo into [`authSlice`](../app/redux/features/authSlice.ts).
+The response carries an `id_token` (proof of identity, signed JWT) and an `access_token` (for the UI's own scopes). `AppAuthProvider` then calls the auth server's `/userinfo` endpoint with the access token, which returns the user profile as a signed JWT. It decodes that JWT with `decodeJwt` from [`app/utils/jwtDecode.ts`](../app/utils/jwtDecode.ts) (`userinfo`: email, name, `jansAdminUIRole`, etc.) and dispatches `getUserInfoResponse` with the tokens and decoded userinfo into [`authSlice`](../app/redux/features/authSlice.ts).
 
-Once the userinfo and tokens are in Redux and the user has a valid `jansAdminUIRole`, the provider dispatches `getAPIAccessToken(userinfo_jwt)` to create the server-side Admin UI session. The license was already verified on mount: `checkLicenseConfigValid()` then `checkLicensePresent()` run first and gate the `/authorize` redirect, so by this point the license is valid. The user is signed in to the auth server, but the Admin UI is not usable until that session exists.
+Once the userinfo and tokens are in Redux and the user has a valid `jansAdminUIRole`, the provider dispatches `getAPIAccessToken(userinfo_jwt)` to create the server-side Admin UI session. The license was verified on the load before the redirect: `checkLicenseConfigValid()` then `checkLicensePresent()` run first and gate the `/authorize` redirect. The callback load skips both license checks when the issuer is already saved. The user is signed in to the auth server, but the Admin UI is not usable until that session exists.
 
 ## Admin-UI session
 
 ### Why it exists
 
-OIDC sign-in alone does **not** let the UI talk to the Config API. The Config API authenticates every regular request through a **session cookie** that proves the caller went through the Admin UI sign-in flow (rather than a script bypassing it). `createAdminUiSession` is what mints that cookie on the server side.
+OIDC sign-in alone does **not** let the UI talk to the Config API. The Config API authenticates every regular request through a **session cookie**. The cookie proves the server accepted a valid userinfo JWT (`ujwt`) when the session was created. `createAdminUiSession` is what mints that cookie on the server side.
 
 ### Flow diagram
 
@@ -74,32 +76,37 @@ sequenceDiagram
     participant API as Jans Config API
     participant Orval as Orval client
 
-    Listener->>API: fetchApiTokenWithDefaultScopes()
-    API-->>Listener: { access_token, scopes, issuer }
-    Listener->>Orval: setApiToken(access_token)
-    Listener->>API: POST /session { ujwt, apiProtectionToken } (withCredentials: true)
+    Listener->>Listener: ensureApiToken(dispatch, { required: true })
+    opt no cached token, or it expires within 30 s
+        Listener->>API: fetchApiTokenWithDefaultScopes()
+        API-->>Listener: { access_token, scopes, issuer }
+        Listener->>Orval: setApiToken(access_token)
+    end
+    Listener->>API: POST /session { ujwt } (Bearer access_token, withCredentials: true)
     API-->>Listener: Set-Cookie: admin_ui_session_id=…
     Listener->>Listener: createAdminUiSessionResponse(success: true)
 ```
 
 ### Explanation of the flow
 
-The flow is driven by [`app/redux/listeners/authListener.ts`](../app/redux/listeners/authListener.ts). After the OAuth/PKCE step writes the user info into Redux, `AppAuthProvider` dispatches `getAPIAccessToken`. The listener calls `fetchApiTokenWithDefaultScopes()` and receives back an `access_token` along with side values (`issuer` and the requested scopes). Separately, the `getOAuth2Config` listener calls `fetchServerConfiguration()` and dispatches the result (including `postLogoutRedirectUri`) into `authReducer.config`.
+The flow is driven by [`app/redux/listeners/authListener.ts`](../app/redux/listeners/authListener.ts). After the OAuth/PKCE step writes the user info into Redux, `AppAuthProvider` dispatches `getAPIAccessToken`. The listener calls `ensureApiToken(dispatch, { required: true })` from [`app/redux/api/apiToken.ts`](../app/redux/api/apiToken.ts). It reuses the cached token until 30 seconds before its `exp`. Otherwise it mints a new one with `fetchApiTokenWithDefaultScopes()`, which returns an `access_token` along with side values (`issuer` and the requested scopes), and dispatches `setApiDefaultToken` and `setBackendStatus`. Separately, the `getOAuth2Config` listener calls `fetchServerConfiguration()` and dispatches the result (including `postLogoutRedirectUri`) into `authReducer.config`. On the first load, `checkAdminuiLicenseConfigWorker` in [`licenseListener.ts`](../app/redux/listeners/licenseListener.ts) dispatches `getOAuth2Config` right after it mints the token. That config supplies the `clientId`, `redirectUrl`, `scope` and `acrValues` that `AppAuthProvider` puts on the `/authorize` request.
 
-The listener hands the token to the Orval client by calling `setApiToken(access_token)` so the upcoming `POST /session` call carries the right header. Once the session cookie is set, regular Config API traffic authenticates off the cookie (see [config-api.md](./config-api.md)). The OAuth2 server config (including `postLogoutRedirectUri`) is dispatched into Redux `authReducer.config` and kept there, so [`ByeBye.tsx`](../app/routes/Pages/ByeBye.tsx) reads it as the logout fallback.
+When it mints a token, `ensureApiToken` also hands it to the Orval client with `setApiToken(access_token)`. Orval calls carry it as a Bearer token only until the userinfo exists (issuer, `userInum` and `userinfo_jwt`). From then on the interceptor in [`orval/interceptors.ts`](../orval/interceptors.ts) drops the `Authorization` header and sends the cookie only, even before `hasSession` is `true`. `POST /session` does not rely on that: it goes through the backend client and sets its own `Authorization` header. Once the session cookie is set, regular Config API traffic authenticates off the cookie (see [config-api.md](./config-api.md)). The OAuth2 server config (including `postLogoutRedirectUri`) is dispatched into Redux `authReducer.config` and kept there, so [`ByeBye.tsx`](../app/routes/Pages/ByeBye.tsx) reads it as the logout fallback.
 
 Then comes the session creation. The listener dispatches `createAdminUiSession({ ujwt, apiProtectionToken })`:
 
 - **`ujwt`** is the user JWT. Proof of identity.
-- **`apiProtectionToken`** is a separate short-lived token that protects the session-creation endpoint itself.
+- **`apiProtectionToken`** is a separate short-lived token. `fetchApiTokenWithDefaultScopes` gets it with an unauthenticated empty POST, so it does not identify the user. The gate on session creation is the server-side validation of the `ujwt`.
 
-The helper in [`app/redux/api/backend-api.ts`](../app/redux/api/backend-api.ts) POSTs to `ENDPOINTS.SESSION` with `withCredentials: true`, which tells the browser to accept any `Set-Cookie` header in the response and to send it back on subsequent requests to the same origin.
+The helper `createAdminUiSession` in [`app/redux/api/backend-api.ts`](../app/redux/api/backend-api.ts) POSTs `{ ujwt }` to `ENDPOINTS.SESSION`, with `Authorization: Bearer <apiProtectionToken>` and `withCredentials: true`, which lets the cross-origin response set the cookie. Later requests send the cookie only when they also set `withCredentials`, which the Orval interceptor and `getAuthConfig` in `backend-api.ts` do.
 
 The Config API creates a server-side session record, sets a cookie, and returns success. The listener dispatches `createAdminUiSessionResponse({ success: true })`, and the reducer flips `state.authReducer.hasSession` to `true`: unblocking the rest of the app.
 
-If `createAdminUiSession` returns 403, that means the user signed in successfully but does not have the `jansAdminUIRole` claim. The listener in [`app/redux/listeners/authListener.ts`](../app/redux/listeners/authListener.ts) then calls `auditSessionExpired()`, which dispatches `auditLogoutLogs` and forces sign-out (see [Trigger paths](#trigger-paths)).
+A missing `jansAdminUIRole` never reaches `/session`. `AppAuthProvider` checks the role on the decoded userinfo before it dispatches `getAPIAccessToken`. Without a role it shows an error toast, and after 3 seconds calls `markNoRoleSignOut()` and dispatches `auditLogoutLogs` with `NO_VALID_ROLE`, which routes to `/logout`. On the next load the `noRoleSignOut` flag makes it show the role-not-found `GluuErrorModal` instead of signing in again. Its Try again button runs `clearAppStorage()`, sets the force-login flag with `markForceLogin()` and reloads the app. The role check runs on the client-side decode from `decodeJwt`, which does not verify the signature, so it is a UX check. The server must enforce the role.
 
-After this, every Config API call goes through the shared axios instance in [`orval/axiosInstance.ts`](../orval/axiosInstance.ts). The browser sends the `admin_ui_session_id` cookie alongside each request, and the Config API authenticates the caller off that cookie.
+If `createAdminUiSession` returns 403, the listener in [`app/redux/listeners/authListener.ts`](../app/redux/listeners/authListener.ts) calls `auditSessionExpired()`, which dispatches `auditLogoutLogs` and forces sign-out (see [Trigger paths](#trigger-paths)).
+
+After this, generated Config API calls go through the shared axios instance in [`orval/axiosInstance.ts`](../orval/axiosInstance.ts). The calls in [`backend-api.ts`](../app/redux/api/backend-api.ts) (Admin UI config, audit log, policy store, session and API protection token) use the backend client in [`app/redux/api/axios.ts`](../app/redux/api/axios.ts) instead. The browser sends the `admin_ui_session_id` cookie alongside each request, and the Config API authenticates the caller off that cookie.
 
 ## License verification
 
@@ -165,7 +172,7 @@ The flow is driven by [`app/redux/listeners/licenseListener.ts`](../app/redux/li
 
 **Step 1: Config check.** `AppAuthProvider` dispatches `checkLicenseConfigValid()` once, guarded by a `hasDispatchedConfigCheck` ref. The listener's `checkAdminuiLicenseConfigWorker` calls the `checkAdminuiLicenseConfig` Orval hook, which asks the Config API whether the OIDC client used to talk to the License APIs is valid. The response is a `{ success: boolean }`. The listener dispatches `checkLicenseConfigValidResponse(success)`, which sets `state.licenseReducer.isConfigValid`.
 
-If `isConfigValid` is `false`, the UI shows the SSA-upload screen and the flow stops. The user uploads a fresh SSA, which routes back through `uploadNewSsaToken` in the same listener. On success it re-runs the config check. If `isConfigValid` is `true`, a second `useEffect` in `AppAuthProvider` reacts and dispatches `checkLicensePresent()`.
+If `isConfigValid` is `false`, the UI shows the SSA-upload screen and the flow stops. The user uploads a fresh SSA, which routes back through `uploadNewSsaToken` in the same listener. It sets `isConfigValid` from the upload response's `success` flag and dispatches `getOAuth2Config`; it does not call `checkAdminuiLicenseConfig` again. If `isConfigValid` is `true`, a second `useEffect` in `AppAuthProvider` reacts and dispatches `checkLicensePresent()`.
 
 **Step 2: Presence check.** `checkLicensePresentWorker` calls the `isLicenseActive` Orval function, which sends `GET /admin-ui/license/check`. The Config API answers from the license stored in persistence, and syncs it with Agama Lab (`/check`) on the first check after the Config API starts, every 30 days, or after the stored license expires. `success` is a root-level field of the response. If it is `true`, `responseObject` holds `{ mauThreshold, isLicenseUsable }`. If `isLicenseUsable` is `false`, the listener dispatches `setLicenseUnusable(true)`, the license is not marked valid, and `AppAuthProvider` shows the full-screen **License Not Usable** modal. A missing `isLicenseUsable` flag does not block sign-in. Otherwise the listener reads the MAU cap from `mauThreshold` (the older `responseObject` shape, `[{ name: 'mau_threshold', value }]`, is still read) and moves on to Step 3. The license is not marked valid yet; that happens only after the MAU check passes. If the MAU cap is missing or is not a number, the listener treats the installation as having no valid license and dispatches `isNoValidLicenseKeyFound: true`.
 
@@ -183,7 +190,7 @@ The endpoint paths come from the Orval client, which is generated from the Janss
 - **Presence check:** if `isLicenseActive` throws, the error is only logged, and the listener falls back to fetch and activate (Step 4).
 - **Config check:** any error other than an auth failure sets `isConfigValid` to `false`, which shows the SSA-upload screen.
 
-The license-config check also handles auth failures: `isAuthFailure` treats both 401 and 403 (`AUTH_FAILURE_STATUSES`) as a hard sign-out and dispatches `handleSessionExpired`. A 401 means the request was not authenticated, or the credentials were rejected; a 403 means the caller is authenticated but lacks the role to call the license endpoints. Either way the call cannot succeed by retrying, so the app signs out. Backend reachability is tracked separately: when the API-protection-token call fails, [`authListener.ts`](../app/redux/listeners/authListener.ts) dispatches `setBackendStatus` with the status code and message, and `ApiKeyRedirect` renders the global `GluuErrorModal` with the service-down image.
+The license-config check also handles auth failures: `isAuthFailure` treats both 401 and 403 (`AUTH_FAILURE_STATUSES`) as an auth failure and dispatches `handleSessionExpired`, which opens the session-expired modal. A 401 means the request was not authenticated, or the credentials were rejected; a 403 means the caller is authenticated but lacks the role to call the license endpoints. Either way the call cannot succeed by retrying, so the app signs out when the user acts on the modal. Backend reachability is tracked separately: when the API protection token mint fails, `mintApiToken` in [`app/redux/api/apiToken.ts`](../app/redux/api/apiToken.ts) (called through `ensureApiToken`) dispatches `setBackendStatus` with the status code and message, and `ApiKeyRedirect` renders the global `GluuErrorModal` with the service-down image. On the first load the token is minted from the license listener's config check. On the callback load, the `getAPIAccessToken` listener in [`authListener.ts`](../app/redux/listeners/authListener.ts) dispatches `setBackendStatus` again from its catch.
 
 ### Slice fields the UI reads
 
@@ -206,18 +213,18 @@ After sign-in, `LicenseExpiryNotice` (rendered at the top of `Layout.Content` in
 
 Four tokens are held in memory, and they are **not interchangeable**:
 
-| Token                      | Kept in                                                   | Returned by                                                                 | Used for                                                                                     |
-| -------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| API protection token       | `orval/axiosInstance.ts` (`setApiToken` / `getApiToken`)  | Config API `POST /jans-config-api/app/admin-ui/oauth2/api-protection-token` | The bootstrap calls (license checks, OAuth config) and `POST /session`                       |
-| `id_token`                 | `state.authReducer.idToken`                               | Auth Server `POST /jans-auth/restv1/token` (code + PKCE verifier)           | `id_token_hint` on the end-session call at sign-out                                          |
-| `access_token` (UI scopes) | `state.authReducer.jwtToken`                              | The same `/token` call                                                      | Calling `/userinfo`                                                                          |
-| `userinfo_jwt`             | `state.authReducer.userinfo_jwt`, decoded into `userinfo` | Auth Server `GET /jans-auth/restv1/userinfo` (`access_token` as Bearer)     | The user's profile and `jansAdminUIRole`, and the `ujwt` sent to create the Admin UI session |
+| Token                      | Kept in                                                   | Returned by                                                                 | Used for                                                                                                              |
+| -------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| API protection token       | `orval/axiosInstance.ts` (`setApiToken` / `getApiToken`)  | Config API `POST /jans-config-api/app/admin-ui/oauth2/api-protection-token` | The bootstrap calls (license checks, OAuth config) and `POST /session`                                                |
+| `id_token`                 | `state.authReducer.idToken`                               | Auth Server `POST /jans-auth/restv1/token` (code + PKCE verifier)           | `id_token_hint` on the end-session call at sign-out, and Cedarling authorization                                      |
+| `access_token` (UI scopes) | `state.authReducer.jwtToken`                              | The same `/token` call                                                      | Calling `/userinfo`, and Cedarling authorization                                                                      |
+| `userinfo_jwt`             | `state.authReducer.userinfo_jwt`, decoded into `userinfo` | Auth Server `GET /jans-auth/restv1/userinfo` (`access_token` as Bearer)     | The user's profile and `jansAdminUIRole`, the `ujwt` sent to create the Admin UI session, and Cedarling authorization |
 
-The Admin UI session itself is the `admin_ui_session_id` cookie, set by Config API `POST /jans-config-api/app/admin-ui/oauth2/session` from `userinfo_jwt` and the API protection token. It is HttpOnly, so the app never reads it; the browser sends it with every later Config API call.
+The Admin UI session itself is the `admin_ui_session_id` cookie, set by Config API `POST /jans-config-api/app/admin-ui/oauth2/session` from `userinfo_jwt` and the API protection token. It is HttpOnly, so the app never reads it; the browser sends it with every later Config API call. The Config API sets it `SameSite=Strict`, which is the CSRF defence.
 
-Every page load runs the same order: API protection token, license checks, `/authorize`, `/token`, `/userinfo`, then `/session`. On a reload the `/authorize` step needs no password while the Auth Server session is valid.
+A sign-in spans two page loads. The first runs the API protection token, the OAuth config fetch (`getOAuth2Config`, which supplies the `/authorize` parameters), the license checks, then the redirect to `/authorize`. The callback load skips the license checks when the issuer is already saved, and runs `/token`, `/userinfo`, the API protection token (`ensureApiToken`), `/session`, then the OAuth config and the policy-store fetch. On a reload the `/authorize` step needs no password while the Auth Server session is valid.
 
-Tokens live in memory only and are never written to `localStorage` or `sessionStorage`. AppAuth keeps the sign-in in progress (state and PKCE verifier) in `sessionStorage`, so it belongs to one tab and is removed when that sign-in completes. The few small values the app does store (issuer, sign-out time, one-tab flags) are listed under [Storage keys](#storage-keys).
+Tokens live in memory only and are never written to `localStorage` or `sessionStorage`. That memory is the Redux store. The store is not attached to `window`, and Redux DevTools is enabled only in development builds ([`app/redux/store/index.ts`](../app/redux/store/index.ts)), so a production page gives other scripts no direct handle on the tokens. AppAuth keeps the sign-in in progress (state and PKCE verifier) in `sessionStorage`, so it belongs to one tab and is removed when that sign-in completes. The few small values the app does store (issuer, sign-out time, one-tab flags) are listed under [Storage keys](#storage-keys).
 
 ### Reloads and new tabs
 
@@ -233,20 +240,20 @@ Every key lives in [`app/constants/storageKeys.ts`](../app/constants/storageKeys
 
 Application code reads and writes through the `storage` helper in [`app/utils/storage.ts`](../app/utils/storage.ts) (`get` / `set` / `getJSON` / `setJSON` / `remove` / `clear` / `keys`), which guards SSR and swallows quota and parse errors. `sessionStore` is the same helper for `sessionStorage`. Raw `localStorage` access is limited to two places: the pre-paint theme script in `index.html`, which has to run before the bundle loads, and [`logLevel.ts`](../app/utils/logLevel.ts), which the logger reads. The `storage` helper logs through the logger, so using it in `logLevel.ts` would be a circular import.
 
-| Key                 | Feature                                                               | Set by                                                                  | Read by                                                                                          |
-| ------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `USER_CONFIG`       | Per-user theme and language preferences                               | `useThemePersistence`, `useLangPersistence`                             | `userConfig.ts`, `i18n.ts`, `themeContext`                                                       |
-| `INIT_THEME`        | UI theme (light/dark)                                                 | `themeContext`, `useThemePersistence`, `clearAppStorage` reset          | `themeContext`, `default.tsx` layout, `index.html` pre-paint script                              |
-| `INIT_LANG`         | UI language                                                           | `useLangPersistence`, `clearAppStorage` reset                           | `i18n.ts`, `useLangPersistence`                                                                  |
-| `ISSUER`            | OIDC issuer URL                                                       | `TokenController.saveIssuer` when sign-in starts                        | `TokenController.getIssuer`: the callback load, and the fallback for the `issuer` request header |
-| `PAGING_SIZE`       | Rows per page in tables                                               | `pagingUtils`                                                           | `pagingUtils`                                                                                    |
-| `LOG_LEVEL`         | Browser log level (default `INFO`)                                    | `logLevel.ts`, from the Settings page                                   | `logger`, through `logLevel.ts`                                                                  |
-| `SIGNED_OUT_AT`     | Time of the last sign-out, so the other open tabs follow it           | `sessionListener` on `logoutUser`; kept by `clearAppStorage`            | `authSync`, in the other tabs and in the 401 recovery                                            |
-| `LAST_ACTIVITY`     | Last user activity in any tab, for the shared idle timer              | `useIdleTimer` (at most every 10 s)                                     | `useIdleTimer` in every tab                                                                      |
-| `SIGN_IN_RESTARTED` | `sessionStorage`: sign-in was restarted once in this tab              | `authSync.restartSignInOnce`                                            | `authSync`; removed on sign-in                                                                   |
-| `forceLogin`        | `sessionStorage`: the next sign-in must show the login form           | `ByeBye` fallbacks, a sign-out in another tab, the sign-in retry button | `AppAuthProvider`, which adds `prompt=login` and removes the flag                                |
-| `noRoleSignOut`     | `sessionStorage`: the user was signed out for having no Admin UI role | `AppAuthProvider`                                                       | `AppAuthProvider`, which shows the role error instead of signing in again                        |
-| `sessionEnded`      | `sessionStorage`: the user was signed out, here or in another tab     | `ByeBye`, `authSync.leaveAfterSignOut`                                  | `AppAuthProvider`, which shows the Signed out screen instead of the login page                   |
+| Key                 | Feature                                                               | Set by                                                                        | Read by                                                                                          |
+| ------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `USER_CONFIG`       | Per-user theme and language preferences                               | `useThemePersistence`, `useLangPersistence`                                   | `userConfig.ts`, `i18n.ts`, `themeContext`                                                       |
+| `INIT_THEME`        | UI theme (light/dark)                                                 | `themeContext`, `useThemePersistence`, `clearAppStorage` reset                | `themeContext`, `default.tsx` layout, `index.html` pre-paint script                              |
+| `INIT_LANG`         | UI language                                                           | `useLangPersistence`, `clearAppStorage` reset                                 | `i18n.ts`, `useLangPersistence`                                                                  |
+| `ISSUER`            | OIDC issuer URL                                                       | `TokenController.saveIssuer` when sign-in starts                              | `TokenController.getIssuer`: the callback load, and the fallback for the `issuer` request header |
+| `PAGING_SIZE`       | Rows per page in tables                                               | `pagingUtils`                                                                 | `pagingUtils`                                                                                    |
+| `LOG_LEVEL`         | Browser log level (default `INFO`)                                    | `logLevel.ts`, from the Settings page                                         | `logger`, through `logLevel.ts`                                                                  |
+| `SIGNED_OUT_AT`     | Time of the last sign-out, so the other open tabs follow it           | `sessionListener` on `logoutUser`; kept by `clearAppStorage`                  | `authSync`, in the other tabs and in the 401 recovery                                            |
+| `LAST_ACTIVITY`     | Last user activity in any tab, for the shared idle timer              | `useIdleTimer` (at most every 10 s)                                           | `useIdleTimer` in every tab                                                                      |
+| `SIGN_IN_RESTARTED` | `sessionStorage`: sign-in was restarted once in this tab              | `authSync.restartSignInOnce`                                                  | `authSync`; removed on sign-in                                                                   |
+| `forceLogin`        | `sessionStorage`: the next sign-in must show the login form           | `ByeBye` on every logout, a sign-out in another tab, the sign-in retry button | `AppAuthProvider`, which adds `prompt=login` and removes the flag                                |
+| `noRoleSignOut`     | `sessionStorage`: the user was signed out for having no Admin UI role | `AppAuthProvider`                                                             | `AppAuthProvider`, which shows the role error instead of signing in again                        |
+| `sessionEnded`      | `sessionStorage`: the user was signed out, here or in another tab     | `ByeBye`, `authSync.leaveAfterSignOut`                                        | `AppAuthProvider`, which shows the Signed out screen instead of the login page                   |
 
 On startup, [`clearLegacyAuthStorage`](../app/utils/legacyAuthStorage.ts) removes what older builds left in `localStorage`: the `persist:root` Redux state (which held the tokens) and AppAuth sign-in requests.
 
@@ -254,16 +261,16 @@ On startup, [`clearLegacyAuthStorage`](../app/utils/legacyAuthStorage.ts) remove
 
 The Config API rejects with two distinct status codes, and the shared axios response interceptor in [`orval/interceptors.ts`](../orval/interceptors.ts) handles each globally:
 
-- **401 (unauthorized)**: no session cookie and no valid token. The interceptor calls `recoverAdminUiSession()` once to re-mint the Admin UI session, then retries the original request. The same applies to the backend client in [`app/redux/api/axios.ts`](../app/redux/api/axios.ts), except for the session and API protection token endpoints. If the user signed out in another tab since this tab signed in, the tab goes to the login page instead of recovering. A 401 that a new session cannot fix is not retried either. `REGEX_NON_RECOVERABLE_401` matches these Config API messages in the body or `WWW-Authenticate` header: `Insufficient scopes!` (the token lacks a scope, and a new session gets the same scopes), `Header Issuer is Invalid.`, `Authorization denied by external script` and ``Header attribute `User-inum` does not correspond to User token``. If recovery fails, the error propagates.
-- **403 (forbidden)**: the session cookie names a session the server no longer has. It expired (no API call for `sessionTimeoutInMins`) or was revoked, for example after a password change. The Orval interceptor opens the session-expired modal, and signing out from it runs the logout flow below. A 403 is never recovered automatically, so the UI can't undo a revocation.
+- **401 (unauthorized)**: no session cookie and no valid token. The interceptor calls `recoverAdminUiSession()` once to re-mint the Admin UI session, then retries the original request. The same applies to the backend client in [`app/redux/api/axios.ts`](../app/redux/api/axios.ts), except for the session and API protection token endpoints. If the user signed out in another tab since this tab signed in, the tab goes to the login page instead of recovering. A 401 that a new session cannot fix is not retried either. `REGEX_NON_RECOVERABLE_401` matches these Config API messages in the body or `WWW-Authenticate` header: `Insufficient scopes!` (the token lacks a scope, and a new session gets the same scopes), `Header Issuer is Invalid.`, `Authorization denied by external script` and ``Header attribute `User-inum` does not correspond to User token``. A scope or permission denial from the Config API comes back as 401 `Insufficient scopes!`: it is not retried and goes to the caller with no modal. Recovery re-mints a session from the `userinfo_jwt` captured at sign-in, so it works only while the server still accepts that JWT. If recovery fails, the error propagates.
+- **403 (forbidden)**: a 403 on a generated (Orval) call goes through the Orval response interceptor, which dispatches `handleSessionExpired` and opens the session-expired modal. The backend client has no 403 handling, so its calls open no modal; the session and config listeners record a session-expired audit entry instead. A 403 means the session expired (no API call for `sessionTimeoutInMins`) or was revoked, for example after a password change, or the server refused the caller. The interceptor can't tell these apart and treats them the same. Signing out from the modal runs the logout flow below. A 403 is never recovered automatically, so the UI can't undo a revocation.
 
-`isFourZeroThreeError(err)` in [`app/utils/TokenController.ts`](../app/utils/TokenController.ts) detects a 403. Both paths are global, so pages don't handle 401 or 403 themselves. A few listeners still react to an auth failure directly, for example the license config check above and the auth listener's config fetch and save.
+`isFourZeroThreeError(err)` in [`app/utils/TokenController.ts`](../app/utils/TokenController.ts) detects a 403. Both clients are set up globally, so pages don't handle 401 or 403 themselves. A few listeners still react to an auth failure directly, for example the license config check above and the auth listener's config fetch and save.
 
 ## Idle timeout
 
 Users who leave the Admin UI open without interaction are signed out automatically. This protects browser tabs left unattended on shared machines.
 
-[`app/routes/Apps/Gluu/GluuSessionTimeout.tsx`](../app/routes/Apps/Gluu/GluuSessionTimeout.tsx) wraps the app and tracks activity with the app's own [`useIdleTimer`](../app/hooks/useIdleTimer/useIdleTimer.ts) hook. The defaults are 30 minutes idle, then a ten-second countdown modal warning the user, then a forced logout. The idle window is configurable per environment via `sessionTimeoutInMins` on the auth slice. When the modal countdown expires, the component dispatches `auditLogoutLogs`, which records the involuntary logout in the audit trail and sets `logoutRequested`. [`AuthenticatedRouteSelector`](../app/components/App/AuthenticatedRouteSelector.tsx) then navigates to `/logout`, and the logout flow below takes over.
+[`app/routes/Apps/Gluu/GluuSessionTimeout.tsx`](../app/routes/Apps/Gluu/GluuSessionTimeout.tsx) is rendered by `AppAuthProvider` alongside the app, not around it, and tracks activity with the app's own [`useIdleTimer`](../app/hooks/useIdleTimer/useIdleTimer.ts) hook. The idle limit is `authReducer.config.sessionTimeoutInMins`, set on the Settings page, and defaults to 30 minutes. About one second after the user goes idle (`IDLE_TO_MODAL_DELAY`), a ten-second countdown modal warns the user, then a forced logout follows. When the modal countdown expires, the component dispatches `auditLogoutLogs`, which records the involuntary logout in the audit trail and sets `logoutRequested`. [`AuthenticatedRouteSelector`](../app/components/App/AuthenticatedRouteSelector.tsx) then navigates to `/logout`, and the logout flow below takes over.
 
 Idle time is shared between tabs. Each tab records its last activity in `LAST_ACTIVITY` (at most every 10 seconds) and restarts its own timer when another tab records one. The user is signed out only when every open tab has been idle, and activity in another tab also closes an open countdown modal.
 
@@ -273,7 +280,7 @@ Logout is one cleanup path. Every trigger routes the browser to `/logout`, which
 
 ### Trigger paths
 
-- **User-initiated**: the sidebar logout link routes to `/logout` → `ByeBye.tsx`.
+- **User-initiated**: the sign-out item in the profile dropdowns ([`DropdownProfile.tsx`](../app/routes/components/Dropdowns/DropdownProfile.tsx), [`MobileProfileDropdown.tsx`](../app/routes/components/Dropdowns/MobileProfileDropdown.tsx)) dispatches `auditLogoutLogs` with `MANUAL_LOGOUT`. That sets `logoutRequested`, and `AuthenticatedRouteSelector` navigates to `/logout` → `ByeBye.tsx`.
 - **Forced**: when a listener in [`app/redux/listeners/authListener.ts`](../app/redux/listeners/authListener.ts) hits a fatal auth error (e.g. 403 from `createAdminUiSession`), it calls `auditSessionExpired()`, which dispatches `auditLogoutLogs`. That sets `logoutRequested` in the session slice, and [`AuthenticatedRouteSelector`](../app/components/App/AuthenticatedRouteSelector.tsx) navigates to `/logout`.
 - **Idle timeout**: `GluuSessionTimeout` dispatches `auditLogoutLogs`, which audits the involuntary exit and leads to the same navigation to `/logout`.
 - **Other pages**: the License page (after a license reset, or when the license has expired), activating a different policy store, and a role that can open no page at all also navigate to `/logout`.
@@ -283,7 +290,7 @@ A sign-out in one tab reaches the others without routing them to `/logout`. The 
 ### What `ByeBye.tsx` does, in order
 
 1. `dispatch(setAuthState({ state: false }))`: flips the auth flag immediately so any guarded UI hides while the rest of the cleanup runs.
-2. If `state.authReducer.hasSession` is `true`, calls `deleteAdminUiSession()` against `ENDPOINTS.SESSION` (DELETE) so the Config API invalidates the admin-UI session cookie. Failures are logged but do not block the rest of logout.
+2. Only if `state.authReducer.hasSession` is `true`, calls `deleteAdminUiSession()` against `ENDPOINTS.SESSION` (DELETE) so the Config API invalidates the admin-UI session cookie. Failures are logged but do not block the rest of logout.
 3. `dispatch(logoutUser())`: the `logoutSlice` reducer runs [`clearAppStorage`](../app/utils/clearAppStorage.ts), which clears `localStorage` except the preferences (`USER_CONFIG`, `INIT_THEME`, `INIT_LANG`, paging size, log level) and `SIGNED_OUT_AT`. Keeping `SIGNED_OUT_AT` means no clear, here or on a sign-in retry, can hide a sign-out from a tab that hasn't seen it yet. The session listener then records the new sign-out time so the other tabs follow.
 4. Sets the force-login flag, so the next sign-in asks for the password, and the `sessionEnded` flag, so the app shows a Signed out screen with a Sign in again button when the browser comes back instead of opening the login page at once. The Admin UI login flow (`org.gluu.agama.pw.main`) times out after 500 seconds and Jans checks that only when the form is submitted, so a login page left open while the user is away would answer the sign-in with "Resource not found. This flow may have already finished/timed out". Sign in again starts a new flow when the user is back. Without an end-session call, or when that call fails, the Auth Server session is still alive, and this stops the next sign-in from going through silently. It also covers a reload on `/logout`, where the config is no longer in memory.
 5. If the OAuth config has an `endSessionEndpoint`, builds the end-session URL with `buildSafeLogoutUrl(endSessionEndpoint, postLogoutRedirectUri, state, idToken, clientId)` (from [`app/utils/urlSecurity.ts`](../app/utils/urlSecurity.ts)) and redirects there. Jans clears its own session and returns the browser to the redirect URI.
@@ -291,19 +298,19 @@ A sign-out in one tab reaches the others without routing them to `/logout`. The 
    - `client_id` makes Jans send an end-session error back to the redirect URI, instead of showing it as a raw JSON page. The force-login flag then asks for the password.
 6. **Fallback**: if no `endSessionEndpoint` is available, redirects to `config.postLogoutRedirectUri` from `authReducer.config` (validated via `buildSafeNavigationUrl`), or the app's base path (`/admin/`) as a last resort.
 
-`buildSafeLogoutUrl` and `buildSafeNavigationUrl` exist because constructing these URLs by hand is error-prone. A crafted `post_logout_redirect_uri` is a URL-injection vector. Always go through them.
+`buildSafeLogoutUrl` and `buildSafeNavigationUrl` block any URL whose scheme is not `http` or `https`, such as `javascript:`. They allow any host. Always go through them when building these URLs.
 
 ## OAuth scopes vs Cedarling resource scopes
 
 Two unrelated things are both called "scopes":
 
-- **OIDC scopes** are declared in the auth config the Jans server hands back. AppAuth lists them in the `AuthorizationRequest`. They control what the OIDC token can be used for.
+- **OIDC scopes** come from the Admin UI config fetched from the Config API (`config.scope`). AppAuth lists them in the `AuthorizationRequest`. They control what the OIDC token can be used for.
 - **Cedarling resource scopes** are derived from [`RESOURCE_ACTIONS`](../app/cedarling/constants/resourceCatalog.ts), evaluated once right after Cedarling starts, and read at the page boundary by `usePermission()`. They control which UI elements render for which role.
 
 A user can be signed in (OIDC scopes valid) but unauthorized (Cedarling denies). That is the normal case for role-restricted pages. See [cedarling.md](./cedarling.md).
 
 ## Debugging tips
 
-- AppAuth has a verbose log flag. At the top of [`app/utils/AppAuthProvider.tsx`](../app/utils/AppAuthProvider.tsx), calling `setFlag('IS_LOG', true)` traces the OAuth flow locally. Useful for tracking down redirect mismatches. Never ship with this flag enabled.
-- `redux-devtools` shows the full `authReducer` slice. If Config API calls fail with `401`, check `state.authReducer.hasSession`: a `false` value means `createAdminUiSession` never succeeded, so no session cookie exists and the Config API rejects every request.
-- If the user is bounced back to the login screen immediately after sign-in, the cause is almost always the `createAdminUiSession` 403 path. The user signed in but does not have the `jansAdminUIRole` claim. Check the Jans Auth Server's user record.
+- AppAuth has a verbose log flag. At the top of [`app/utils/AppAuthProvider.tsx`](../app/utils/AppAuthProvider.tsx), calling `setFlag('IS_LOG', true)` traces the OAuth flow locally. Useful for tracking down redirect mismatches. Never ship with this flag enabled: AppAuth then logs the PKCE `code_verifier` and the authorization code to the console.
+- In a development build, Redux DevTools shows the full `authReducer` slice, tokens included. Production builds disable DevTools. If Config API calls fail with `401`, check `state.authReducer.hasSession`: a `false` value means `createAdminUiSession` never succeeded, so no session cookie exists and the Config API rejects every request.
+- If the user is signed out a few seconds after sign-in with a "does not have a valid role" toast, then sees the role-not-found modal, the userinfo has no `jansAdminUIRole` claim. The check runs in `AppAuthProvider` before `/session`. Check the Jans Auth Server's user record.
