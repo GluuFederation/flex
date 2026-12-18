@@ -1,0 +1,15 @@
+# Admin UI for Open Banking. Apply after openbanking-values.yaml:
+#   helm install gluu ... -f openbanking-values.yaml -f openbanking-admin-ui-values.yaml
+global:
+  admin-ui:
+    enabled: true
+    ingress:
+      adminUiEnabled: true
+  auth-server:
+    ingress:
+      # -- The Admin UI exchanges its authorization code in the browser, without a client certificate. The OB update-token script still refuses tokens for OB clients without a verified certificate.
+      authServerProtectedTokenCertOptional: true
+  usrEnvs:
+    normal:
+      # -- Agama is disabled in Open Banking; use the built-in password login. Applies when the Admin UI configuration is first created.
+      GLUU_ADMIN_UI_AUTH_METHOD: simple_password_auth

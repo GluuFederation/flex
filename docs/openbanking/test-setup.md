@@ -107,9 +107,6 @@ issue obdir "/CN=obdir.default.svc.cluster.local" obdir.default.svc.cluster.loca
 openssl genrsa -out dir-sig.key 2048
 openssl genrsa -out tpp-sig.key 2048
 cp rootca.pem ob-ca-certs.pem
-keytool -importcert -noprompt -alias obrootca -file rootca.pem -storetype PKCS12 \
-  -keystore ob-transport-truststore.p12 -storepass "$(cat pass)"
-openssl pkcs8 -topk8 -nocrypt -in obsigning.key -passin file:pass -out obsigning-pkcs8.key
 cd ..
 ```
 
@@ -219,7 +216,7 @@ kubectl rollout status deploy/obdir -n default --timeout=5m
 
 ## 4. Values
 
-Create the namespace, the registry secret and the secret holding the key the client registration script signs with:
+Create the namespace and the registry secret:
 
 ```bash
 kubectl create namespace $NS
@@ -227,7 +224,6 @@ read -rp "Registry username: " REG_USER && read -rsp "Registry password: " REG_P
 kubectl create secret docker-registry regcred -n $NS --docker-server=https://index.docker.io/v1/ \
   --docker-username="$REG_USER" --docker-password="$REG_PW"
 unset REG_PW
-kubectl create secret generic ob-dcr-signing-key -n $NS --from-file=obsigning-pkcs8.key=pki/obsigning-pkcs8.key
 ```
 
 Download `openbanking-values.yaml` and write the test overrides. Every `cnOb*` value is base64 encoded, passphrases included:
@@ -241,13 +237,6 @@ auth-server:
   image:
     tag: "$OB_TAG"
     pullSecrets: [{name: regcred}]
-  volumes:
-    - name: ob-dcr-signing-key
-      secret: {secretName: ob-dcr-signing-key}
-  volumeMounts:
-    - name: ob-dcr-signing-key
-      mountPath: /etc/certs/obdir
-      readOnly: true
 persistence:
   image:
     tag: "$OB_TAG"
@@ -273,8 +262,11 @@ global:
   cnObTransportKey: $(b64 pki/obtransport.key)
   cnObTransportKeyPassPhrase: $(b64 pki/pass)
   cnObTransportAlias: obtransport
-  cnObTransportTrustStore: $(b64 pki/ob-transport-truststore.p12)
   cnObCaCerts: $(b64 pki/ob-ca-certs.pem)
+  cnObDcr:
+    tokenUrl: https://obdir.default.svc.cluster.local/as/token.oauth2
+    tppUrl: https://obdir.default.svc.cluster.local/scim/v2/OBThirdPartyProviders/
+    jwksUri: https://obdir.default.svc.cluster.local/keystore/openbanking.jwks
 nginx-ingress:
   ingress:
     hosts: [$FQDN]
@@ -292,16 +284,11 @@ helm install gluu oci://ghcr.io/gluufederation/charts/gluu --version replace-fle
   -n $NS -f openbanking-values.yaml -f ob-test-values.yaml
 ```
 
-The mTLS ingresses verify client certificates against `ca.crt` in the `tls-ob-ca-certificates` secret. Create it as soon as the configuration job has generated the web certificate. `ca.crt` holds the web CA, which `jans-cli` and [curl](curl.md) client certificates are issued from, and the test root CA, which stands in for the OB CAs:
+The chart creates the `tls-ob-ca-certificates` secret from `cnObCaCerts`, here the test root CA. The checks below use the TPP certificate as the client certificate. Save the web CA, which signs the server certificate:
 
 ```bash
 until kubectl get secret cn -n $NS -o jsonpath='{.data.ssl_ca_cert}' 2>/dev/null | grep -q .; do sleep 10; done
 kubectl get secret cn -n $NS -o jsonpath='{.data.ssl_ca_cert}' | base64 -d > web_https_ca.crt
-kubectl get secret cn -n $NS -o jsonpath='{.data.ssl_cert}' | base64 -d > web_https.crt
-kubectl get secret cn -n $NS -o jsonpath='{.data.ssl_key}' | base64 -d > web_https.key
-cat web_https_ca.crt pki/rootca.pem > ca.crt
-kubectl create secret generic tls-ob-ca-certificates -n $NS \
-  --from-file=tls.crt=web_https.crt --from-file=tls.key=web_https.key --from-file=ca.crt=ca.crt
 kubectl rollout status deploy/gluu-auth-server -n $NS --timeout=15m
 kubectl rollout status deploy/gluu-config-api -n $NS --timeout=15m
 ```
@@ -312,55 +299,14 @@ kubectl rollout status deploy/gluu-config-api -n $NS --timeout=15m
 echo "$LB_IP $FQDN" >> /etc/hosts
 ```
 
-## 6. Point DCR at the mock directory
+## 6. Check the setup
 
-The client registration script refuses every registration until its properties point at an OB Directory. Get a config-api token. `/jans-auth/restv1/token` requires a client certificate, so use the TPP one:
-
-```bash
-CURL="curl -s --cacert web_https_ca.crt"
-MTLS="--cert pki/tpp.pem --key pki/tpp.key"
-CLIENT_ID=$(kubectl get cm cn -n $NS -o jsonpath='{.data.jca_client_id}')
-CLIENT_PW=$(kubectl get secret cn -n $NS -o jsonpath='{.data.jca_client_pw}' | base64 -d)
-TOKEN=$($CURL $MTLS -u "$CLIENT_ID:$CLIENT_PW" https://$FQDN/jans-auth/restv1/token \
-  -d grant_type=client_credentials --data-urlencode scope=https://jans.io/oauth/config/scripts.admin | jq -r .access_token)
-```
-
-Set the properties described in [Client registration script properties](configuration-instructions.md#client-registration-script-properties):
-
-```bash
-export JKS_PW=$(kubectl get secret cn -n $NS -o jsonpath='{.data.auth_openid_jks_pass}' | base64 -d)
-export TRUST_PW=$(cat pki/pass)
-API=https://$FQDN/jans-config-api/api/v1/config/scripts
-DIR=https://obdir.default.svc.cluster.local
-$CURL $MTLS "$API/inum/DAA9-B788" -H "Authorization: Bearer $TOKEN" \
-| jq --arg dir "$DIR" '
-  def setprop($k; $v; $hide):
-    if any(.configurationProperties[]; .value1 == $k)
-    then .configurationProperties |= map(if .value1 == $k then .value2 = $v | .hide = $hide else . end)
-    else .configurationProperties += [{"value1": $k, "value2": $v, "hide": $hide}]
-    end;
-  setprop("tokenUrl"; $dir + "/as/token.oauth2"; false)
-  | setprop("tppUrl"; $dir + "/scim/v2/OBThirdPartyProviders/"; false)
-  | setprop("jwks_endpoint"; $dir + "/keystore/openbanking.jwks"; false)
-  | setprop("keyId"; "test-as-signing"; false)
-  | setprop("signingKey"; "/etc/certs/obdir/obsigning-pkcs8.key"; false)
-  | setprop("transportKeyStore"; "/etc/certs/ob-transport.pkcs12"; false)
-  | setprop("transportKeyStorePassword"; $ENV.JKS_PW; true)
-  | setprop("trustKeyStore"; "/etc/certs/ob-transport-truststore.p12"; false)
-  | setprop("trustKeyStorePassword"; $ENV.TRUST_PW; true)
-  | .revision += 1' \
-| $CURL $MTLS -o /dev/null -w '%{http_code}\n' -X PUT "$API" \
-  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @-
-unset JKS_PW TRUST_PW
-```
-
-It prints `200`. The auth server reloads the script within about two minutes; until then DCR fails with `The software_statement is malformed or invalid`. Wait before the next step.
-
-## 7. Check the setup
+The persistence loader sets the client registration script properties from `cnObDcr`. The auth server loads them within about two minutes of start; until then DCR fails with `The software_statement is malformed or invalid`.
 
 The discovery document lists the Open Banking ACR and `PS256`:
 
 ```bash
+CURL="curl -s --cacert web_https_ca.crt"
 $CURL https://$FQDN/jans-auth/.well-known/openid-configuration \
   | jq '{acr_values_supported, id_token_signing_alg_values_supported}'
 ```
@@ -421,7 +367,8 @@ if r.ok:
     r = requests.post(AUTH + "/token", data=body, cert=CERT, verify=CA)
     check("token with TPP certificate", r, r.ok and "access_token" in r.json())
     r = requests.post(AUTH + "/token", data=body, verify=CA)
-    check("token without certificate refused", r, r.status_code == 403)
+    # 403 from nginx; 401 from the auth server when authServerProtectedTokenCertOptional is on
+    check("token without certificate refused", r, r.status_code in (401, 403))
 sys.exit(1 if failed else 0)
 EOF
 python3 ob-test.py $FQDN
@@ -440,7 +387,7 @@ Then run the checks in [Check the mTLS boundary](install-cn.md#check-the-mtls-bo
 ## Next steps
 
 * Users log in with the server's login page and consent page (`CN_OB_AUTH_MODE: local`); see [Configure user authentication and consent](configuration-instructions.md#configure-user-authentication-and-consent).
-* For the real install, get the OB Directory certificates and follow [Cloud-Native](install-cn.md). Set the client registration script properties to the OB Directory endpoints.
+* For the real install, get the OB Directory certificates and follow [Cloud-Native](install-cn.md). Set `cnObDcr` to the OB Directory endpoints.
 
 Remove the test install:
 

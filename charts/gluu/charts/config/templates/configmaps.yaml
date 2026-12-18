@@ -31,6 +31,16 @@ data:
   # force the AS to use a specific signing key
   CN_OB_STATIC_KID: {{ .Values.global.cnObStaticSigningKeyKid | quote }}
   {{- end }}
+  {{- with .Values.global.cnObDcr }}
+  {{- if .tokenUrl }}
+  # OB Directory settings for the client registration script
+  CN_OB_DCR_TOKEN_URL: {{ .tokenUrl | quote }}
+  CN_OB_DCR_TPP_URL: {{ .tppUrl | quote }}
+  CN_OB_DCR_JWKS_URI: {{ .jwksUri | quote }}
+  CN_OB_DCR_CLIENT_SCOPES: {{ .clientScopes | quote }}
+  CN_OB_DCR_KEY_ID: {{ .keyId | quote }}
+  {{- end }}
+  {{- end }}
   {{ if or (eq .Values.global.configAdapterName "google") (eq .Values.global.configSecretAdapter "google") }}
   # [google_envs] Envs related to using Google
   GOOGLE_APPLICATION_CREDENTIALS: {{ .Values.global.cnGoogleApplicationCredentials | quote }}
