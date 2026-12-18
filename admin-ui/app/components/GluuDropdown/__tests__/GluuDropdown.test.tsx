@@ -192,6 +192,34 @@ describe('GluuDropdown', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
+  it('leaves closing to the outside button that controls the menu', () => {
+    const onOpenChange = jest.fn()
+    render(
+      <>
+        <button type="button" aria-controls="fruit-menu">
+          Fruit
+        </button>
+        <GluuDropdown
+          controlled
+          isOpen
+          listboxId="fruit-menu"
+          onOpenChange={onOpenChange}
+          options={options}
+          ariaLabel="Fruit"
+        />
+      </>,
+      { wrapper: Wrapper },
+    )
+
+    expect(screen.getByRole('listbox', { name: 'Fruit' })).toHaveAttribute('id', 'fruit-menu')
+
+    fireEvent.mouseDown(screen.getByRole('button', { name: 'Fruit' }))
+    expect(onOpenChange).not.toHaveBeenCalled()
+
+    fireEvent.mouseDown(document.body)
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
   it('keeps the menu open after selection when closeOnSelect is false', () => {
     render(<GluuDropdown trigger="Choose fruit" options={options} closeOnSelect={false} />, {
       wrapper: Wrapper,

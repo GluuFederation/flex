@@ -121,14 +121,4 @@ describe('MetricsChart', () => {
 
     expect(getByText('No data available')).toBeInTheDocument()
   })
-
-  it('draws stacked areas instead of lines when asked', () => {
-    const { container } = render(
-      <MetricsChart title="ACR" subtitle="Per day" rows={ROWS} series={SERIES} isStacked />,
-      { wrapper: AppTestWrapper },
-    )
-
-    expect(container.querySelectorAll('path.recharts-area-area')).toHaveLength(2)
-    expect(container.querySelector('path.recharts-line-curve')).toBeNull()
-  })
 })

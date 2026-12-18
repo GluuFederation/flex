@@ -302,6 +302,31 @@ describe('DashboardPage', () => {
     expect(Math.round((range.endDate.getTime() - range.startDate.getTime()) / 86_400_000)).toBe(30)
   })
 
+  it('draws one line per ACR instead of stacked areas', () => {
+    jest.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800)
+    jest.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(300)
+    jest.mocked(useAuthMetricsCharts).mockImplementation((options) => ({
+      ...defaultAuthMetricsImpl!(options),
+      acrSeries: [
+        { key: 'acr__basic', label: 'basic', points: [] },
+        { key: 'acr__otp', label: 'otp', points: [] },
+      ],
+      acrRows: [
+        { __timestamp: Date.UTC(2026, 11, 16), __label: 'Dec-16', acr__basic: 3, acr__otp: 2 },
+        { __timestamp: Date.UTC(2026, 11, 17), __label: 'Dec-17', acr__basic: 1, acr__otp: 4 },
+      ],
+    }))
+
+    render(<DashboardPage />, { wrapper: Wrapper })
+
+    let card = screen.getByText('Authentications by ACR').parentElement
+    while (card && !card.querySelector('.recharts-wrapper')) card = card.parentElement
+    expect(card?.querySelectorAll('path.recharts-line-curve')).toHaveLength(2)
+    expect(card?.querySelector('path.recharts-area-area')).toBeNull()
+
+    jest.restoreAllMocks()
+  })
+
   it('keeps the page loader up until the sign-in charts first load', () => {
     const { rerender } = render(<DashboardPage />, { wrapper: Wrapper })
     expect(screen.queryByLabelText('Loading')).not.toBeInTheDocument()

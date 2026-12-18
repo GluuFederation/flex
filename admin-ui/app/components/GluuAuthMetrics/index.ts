@@ -1,7 +1,7 @@
 export { MetricsChart } from './components'
 export { useAuthMetricsCharts } from './hooks'
 export { METRIC_TYPES, RATE_FORMAT, SERIES_KEYS } from './constants'
-export { SUCCESS_LINE } from './MetricsChart.style'
+export { ACR_LINE, SUCCESS_LINE } from './MetricsChart.style'
 export {
   acrColorAt,
   capSuccessRate,

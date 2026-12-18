@@ -62,7 +62,6 @@ type MetricsChartProps = {
   subtitle: string
   rows: MetricChartRow[]
   series: ChartSeries[]
-  isStacked?: boolean
   isPercent?: boolean
   isDuration?: boolean
   isFailed?: boolean

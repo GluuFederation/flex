@@ -147,7 +147,7 @@ const acrColorAt = (
     chart.blue,
     warningColor,
     textMuted,
-    chart.purple,
+    chart.pink,
     chart.cyan,
     badges.statusActive,
     badges.statusInactive,

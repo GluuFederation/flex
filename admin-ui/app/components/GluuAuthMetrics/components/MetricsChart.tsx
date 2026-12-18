@@ -1,7 +1,5 @@
 import React, { useMemo } from 'react'
 import {
-  Area,
-  AreaChart,
   CartesianGrid,
   Line,
   LineChart,
@@ -32,12 +30,7 @@ import {
   PERCENT_AXIS_WIDTH_SAMPLE,
   RATE_FORMAT,
 } from '../constants'
-import {
-  AREA_FILL_OPACITY,
-  DOT_RADIUS,
-  LOADING_SPINNER_SIZE,
-  useMetricsChartStyles,
-} from '../MetricsChart.style'
+import { DOT_RADIUS, LOADING_SPINNER_SIZE, useMetricsChartStyles } from '../MetricsChart.style'
 import type { MetricsChartProps } from '../types'
 
 const MetricsChart: React.FC<MetricsChartProps> = ({
@@ -45,7 +38,6 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
   subtitle,
   rows,
   series: allSeries,
-  isStacked = false,
   isPercent = false,
   isDuration = false,
   isFailed = false,
@@ -82,15 +74,12 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
       isPercent
         ? { domain: [...PERCENT_AXIS.domain], ticks: [...PERCENT_AXIS.ticks] }
         : buildCountAxis(
-            rows.reduce((max, row) => {
-              const counts = series.map(({ key }) => Number(row[key] ?? 0))
-              const top = isStacked
-                ? counts.reduce((total, count) => total + count, 0)
-                : Math.max(0, ...counts)
-              return Math.max(max, top)
-            }, 0),
+            rows.reduce(
+              (max, row) => Math.max(max, ...series.map(({ key }) => Number(row[key] ?? 0))),
+              0,
+            ),
           ),
-    [rows, series, isStacked, isPercent],
+    [rows, series, isPercent],
   )
 
   const layout = useTimeChartLayout(
@@ -111,7 +100,6 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
   )
 
   const isEmpty = rows.every((row) => series.every(({ key }) => row[key] == null))
-  const Chart = isStacked ? AreaChart : LineChart
 
   return (
     <ChartCard
@@ -138,7 +126,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
                   height="100%"
                   initialDimension={RECHARTS_INITIAL_DIMENSION}
                 >
-                  <Chart data={rows} margin={layout.margin}>
+                  <LineChart data={rows} margin={layout.margin}>
                     <CartesianGrid {...gridProps} />
                     <XAxis
                       key={layout.fontSize}
@@ -162,41 +150,21 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
                       />
                     )}
                     {series.map(
-                      ({ key, label, color, strokeWidth = 1, dotRadius = DOT_RADIUS }) => {
-                        const dot = layout.hasDots && {
-                          r: dotRadius * layout.dotScale,
-                          strokeWidth: 1,
-                        }
-                        return isStacked ? (
-                          <Area
-                            key={key}
-                            type="monotone"
-                            dataKey={key}
-                            name={label}
-                            stackId="stack"
-                            stroke={color}
-                            strokeWidth={strokeWidth}
-                            fill={color}
-                            fillOpacity={AREA_FILL_OPACITY}
-                            dot={dot}
-                            isAnimationActive={false}
-                          />
-                        ) : (
-                          <Line
-                            key={key}
-                            type="monotone"
-                            dataKey={key}
-                            name={label}
-                            stroke={color}
-                            strokeWidth={strokeWidth}
-                            dot={dot}
-                            connectNulls={isPercent || isDuration}
-                            isAnimationActive={false}
-                          />
-                        )
-                      },
+                      ({ key, label, color, strokeWidth = 1, dotRadius = DOT_RADIUS }) => (
+                        <Line
+                          key={key}
+                          type="monotone"
+                          dataKey={key}
+                          name={label}
+                          stroke={color}
+                          strokeWidth={strokeWidth}
+                          dot={layout.hasDots && { r: dotRadius * layout.dotScale, strokeWidth: 1 }}
+                          connectNulls={isPercent || isDuration}
+                          isAnimationActive={false}
+                        />
+                      ),
                     )}
-                  </Chart>
+                  </LineChart>
                 </ResponsiveContainer>
               </div>
             </div>

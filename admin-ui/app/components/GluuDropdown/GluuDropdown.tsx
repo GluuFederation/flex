@@ -67,6 +67,7 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
   centerText = false,
   optionPadding,
   ariaLabel,
+  listboxId: givenListboxId,
 }: GluuDropdownProps<T>): React.ReactElement => {
   const [internalState, setInternalState] = useState<DropdownState>({
     isOpen: false,
@@ -77,7 +78,8 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
   const menuRef = useRef<HTMLDivElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const openerRef = useRef<Element | null>(null)
-  const listboxId = useId()
+  const generatedListboxId = useId()
+  const listboxId = givenListboxId ?? generatedListboxId
 
   const theme = use(ThemeContext)
   const currentTheme = theme?.state.theme || DEFAULT_THEME
@@ -143,6 +145,8 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
 
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Node
+      const controller = target instanceof Element ? target.closest('[aria-controls]') : null
+      if (controller?.getAttribute('aria-controls') === listboxId) return
       if (
         dropdownRef.current &&
         !dropdownRef.current.contains(target) &&
@@ -157,7 +161,7 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
     return () => {
       document.removeEventListener('mousedown', handleClickOutside)
     }
-  }, [isOpen, closeOnOutsideClick, setIsOpen])
+  }, [isOpen, closeOnOutsideClick, setIsOpen, listboxId])
 
   useEffect(() => {
     if (isOpen) openerRef.current = document.activeElement

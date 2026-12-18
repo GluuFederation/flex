@@ -2,6 +2,7 @@ import { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useChartTheme } from '@/hooks/useChartTheme'
 import {
+  ACR_LINE,
   MetricsChart,
   SERIES_KEYS,
   SUCCESS_LINE,
@@ -41,6 +42,7 @@ export const AuthActivityCharts = memo<AuthActivityChartsProps>(
           key,
           label: label ?? key,
           color: acrColorAt(themeColors, index),
+          ...ACR_LINE,
         })),
       [acrSeries, themeColors],
     )
@@ -59,7 +61,6 @@ export const AuthActivityCharts = memo<AuthActivityChartsProps>(
           subtitle={t('fields.auth_by_acr_subtitle')}
           rows={acrRows}
           series={acrChartSeries}
-          isStacked
           isFailed={failedCharts.acr}
         />
       </>

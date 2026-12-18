@@ -10,7 +10,7 @@ export const DOT_RADIUS = 3
 
 export const SUCCESS_LINE = { strokeWidth: 3, dotRadius: 5 } as const
 
-export const AREA_FILL_OPACITY = 0.35
+export const ACR_LINE = { strokeWidth: 2 } as const
 
 export const LOADING_SPINNER_SIZE = 40
 

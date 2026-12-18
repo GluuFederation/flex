@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react'
+import React, { useCallback, useId, useMemo, useState } from 'react'
 import { GluuPageContent } from 'Components'
 import { useTranslation } from 'react-i18next'
 import SetTitle from 'Utils/SetTitle'
@@ -47,6 +47,7 @@ const AuthMetricsPage: React.FC = () => {
   const [selectedPreset, setSelectedPreset] = useState<number | null>(DEFAULT_SELECTED_RANGE_DAYS)
   const [selectedWindow, setSelectedWindow] = useState(DEFAULT_SELECTED_RANGE_DAYS)
   const [isWindowMenuOpen, setIsWindowMenuOpen] = useState(false)
+  const windowMenuId = useId()
 
   const [appliedRange, setAppliedRange] = useState<MetricRange>(() => toMetricRange(pickedRange))
 
@@ -65,15 +66,22 @@ const AuthMetricsPage: React.FC = () => {
     setSelectedPreset(null)
   }, [])
 
-  const handlePresetSelect = useCallback((value: number) => {
-    const next = DATE_PRESETS.find((candidate) => candidate.value === value)
-    if (!next) return
-    const fullWindow = Math.max(...next.windows)
-    setSelectedPreset(value)
-    setSelectedWindow(fullWindow)
-    setPickedRange(rangeForWindow(next.unit, fullWindow))
-    setIsWindowMenuOpen(true)
-  }, [])
+  const handlePresetSelect = useCallback(
+    (value: number) => {
+      const next = DATE_PRESETS.find((candidate) => candidate.value === value)
+      if (!next) return
+      if (value === selectedPreset) {
+        setIsWindowMenuOpen((isOpen) => !isOpen)
+        return
+      }
+      const fullWindow = Math.max(...next.windows)
+      setSelectedPreset(value)
+      setSelectedWindow(fullWindow)
+      setPickedRange(rangeForWindow(next.unit, fullWindow))
+      setIsWindowMenuOpen(true)
+    },
+    [selectedPreset],
+  )
 
   const handleWindowSelect = useCallback(
     (amount: number) => {
@@ -215,15 +223,22 @@ const AuthMetricsPage: React.FC = () => {
               endDate={pickedRange.endDate}
               maxDate={lastUtcDay}
               selectedPreset={selectedPreset}
+              selectedPresetLabel={
+                preset
+                  ? t(TIME_WINDOW_LABEL_KEYS[preset.unit], { amount: selectedWindow })
+                  : undefined
+              }
               onStartDateChange={handleStartDateChange}
               onEndDateChange={handleEndDateChange}
               onPresetSelect={handlePresetSelect}
               onApply={handleApply}
               isLoading={isBusy}
               presetMenuAnchor={isWindowMenuOpen ? selectedPreset : null}
+              presetMenuId={windowMenuId}
               presetMenu={
                 <GluuDropdown
                   controlled
+                  listboxId={windowMenuId}
                   isOpen={isWindowMenuOpen}
                   onOpenChange={setIsWindowMenuOpen}
                   options={windowOptions}
