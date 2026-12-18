@@ -273,7 +273,7 @@ describe('AuthMetricsPage', () => {
 
     const card = (title: string) => screen.getByText(title).closest('.card') as HTMLElement
     expect(card('Token Issuance')).toHaveTextContent("Couldn't load data")
-    expect(card('Client Registrations')).toHaveTextContent('No data available')
+    expect(card('Dynamic Client Registrations over time')).toHaveTextContent('No data available')
     expect(card('Sign-in Time')).toHaveTextContent('No data available')
   })
 
@@ -298,10 +298,26 @@ describe('AuthMetricsPage', () => {
         .getAllByRole('button', { name: /^Expand/ })
         .map((button) => button.getAttribute('aria-label')),
     ).toEqual([
+      'Expand: Authentication Activity',
+      'Expand: Authentications by ACR',
       'Expand: Success Rate Trend',
       'Expand: Sign-in Time',
       'Expand: Token Issuance',
-      'Expand: Client Registrations',
+      'Expand: Dynamic Client Registrations over time',
+    ])
+  })
+
+  it('explains each figure with a help icon', () => {
+    renderPage()
+
+    expect(
+      screen.getAllByRole('img', { name: /./ }).map((icon) => icon.getAttribute('aria-label')),
+    ).toEqual([
+      'Successful and failed authentications in the selected range.',
+      'Authentications that succeeded.',
+      'Authentications that failed, for example because of a wrong password.',
+      'Successful authentications as a share of all attempts.',
+      'Authentication methods (ACRs) with at least one successful authentication in the selected range.',
     ])
   })
 

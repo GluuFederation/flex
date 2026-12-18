@@ -112,10 +112,26 @@ const MauPage: React.FC = () => {
 
   const summaryCards = useMemo(
     () => [
-      { text: t('fields.total_mau'), value: summary.totalMau },
-      { text: t('fields.total_tokens'), value: summary.totalTokens },
-      { text: t('fields.cc_tokens'), value: summary.clientCredentialsTokens },
-      { text: t('fields.authz_code_tokens'), value: summary.authCodeTokens },
+      {
+        text: t('fields.total_mau'),
+        tooltip: t('fields.total_mau_hint'),
+        value: summary.totalMau,
+      },
+      {
+        text: t('fields.total_tokens'),
+        tooltip: t('fields.total_tokens_hint'),
+        value: summary.totalTokens,
+      },
+      {
+        text: t('fields.cc_tokens'),
+        tooltip: t('fields.cc_tokens_hint'),
+        value: summary.clientCredentialsTokens,
+      },
+      {
+        text: t('fields.authz_code_tokens'),
+        tooltip: t('fields.authz_code_tokens_hint'),
+        value: summary.authCodeTokens,
+      },
     ],
     [summary, t],
   )
@@ -166,6 +182,7 @@ const MauPage: React.FC = () => {
                         >
                           <GluuSummaryCard
                             text={card.text}
+                            tooltip={card.tooltip}
                             value={card.value}
                             classes={mauClasses}
                           />

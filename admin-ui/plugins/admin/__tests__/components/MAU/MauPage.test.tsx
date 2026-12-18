@@ -66,6 +66,9 @@ const Wrapper = ({ children }: { children: React.ReactNode }) => (
   <AppTestWrapper>{children}</AppTestWrapper>
 )
 
+const tileTitle = (title: string) => (_content: string, element: Element | null) =>
+  element?.textContent === title
+
 jest.mock('@/cedarling/utility', () => ({
   ADMIN_UI_RESOURCES: { MAU: 'mau' },
   CEDAR_RESOURCE_SCOPES: { mau: [] },
@@ -87,8 +90,21 @@ describe('MauPage', () => {
     ]) {
       expect(screen.getByText(title)).toBeInTheDocument()
     }
-    expect(screen.getByText('Total MAU')).toBeInTheDocument()
+    expect(screen.getByText(tileTitle('Total MAU'))).toBeInTheDocument()
     expect(screen.getAllByText('No data available for the selected period.')).toHaveLength(3)
+  })
+
+  it('explains each figure with a help icon', () => {
+    render(<MauPage />, { wrapper: Wrapper })
+
+    expect(
+      screen.getAllByRole('img', { name: /./ }).map((icon) => icon.getAttribute('aria-label')),
+    ).toEqual([
+      'Monthly active users added up across the months in the selected range.',
+      'Client credentials and authorization code tokens issued in the selected range.',
+      'Access tokens issued through the client credentials grant in the selected range.',
+      'Access and ID tokens issued through the authorization code grant in the selected range.',
+    ])
   })
 
   it('shows only the error when the first load fails', () => {
@@ -96,7 +112,7 @@ describe('MauPage', () => {
     render(<MauPage />, { wrapper: Wrapper })
 
     expect(screen.queryByText('MAU Trend Over Time')).not.toBeInTheDocument()
-    expect(screen.queryByText('Total MAU')).not.toBeInTheDocument()
+    expect(screen.queryByText(tileTitle('Total MAU'))).not.toBeInTheDocument()
     mockIsError = false
   })
 

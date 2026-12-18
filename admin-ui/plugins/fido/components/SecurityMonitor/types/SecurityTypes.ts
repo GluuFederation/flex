@@ -233,7 +233,6 @@ type KpiDeltaLabelProps = {
   delta: KpiDelta
   label: string
   increaseIsGood?: boolean
-  hint?: string
 }
 
 type SecurityKpiStripProps = {

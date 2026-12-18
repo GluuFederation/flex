@@ -1,13 +1,14 @@
 import { memo } from 'react'
 import Paper from '@mui/material/Paper'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
+import { GluuSummaryTitle } from './GluuSummaryTitle'
 import type { GluuSummaryCardProps } from './types'
 
 export const GluuSummaryCard = memo<GluuSummaryCardProps>(
-  ({ text, value, valueColor, classes }) => (
+  ({ text, value, valueColor, tooltip, classes }) => (
     <Paper className={classes.summary} elevation={0}>
       <GluuText variant="div" className={classes.summaryText}>
-        {text}
+        <GluuSummaryTitle text={text} tooltip={tooltip} />
       </GluuText>
       <GluuText
         variant="div"

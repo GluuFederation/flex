@@ -324,8 +324,8 @@ describe('VelocityWatchHeatmap', () => {
   })
 })
 
-describe('SecurityKpiStrip delta tooltips', () => {
-  it('explains every delta and the siege breakdown', async () => {
+describe('SecurityKpiStrip help tooltips', () => {
+  const renderStrip = () =>
     render(
       <SecurityKpiStrip
         summary={summary}
@@ -335,13 +335,27 @@ describe('SecurityKpiStrip delta tooltips', () => {
       { wrapper: Wrapper },
     )
 
-    fireEvent.mouseOver(screen.getByText('vs baseline'))
-    expect(
-      await screen.findByText('Failed or abandoned passkey sign-ins vs previous period'),
-    ).toBeInTheDocument()
+  it('explains each KPI with a help icon beside its title', () => {
+    renderStrip()
 
-    fireEvent.mouseOver(screen.getByText('1 critical · 1 warning'))
-    expect(await screen.findByText('Critical-level accounts vs the rest')).toBeInTheDocument()
+    expect(
+      screen.getAllByRole('img', { name: /./ }).map((icon) => icon.getAttribute('aria-label')),
+    ).toEqual([
+      'Anomalies detected in the selected period. The badge shows the change from the previous period.',
+      'Failed or abandoned passkey sign-ins in the selected period. The badge shows the percent change from the previous period.',
+      'Share of passkey sign-ins that succeeded in the selected period. The badge shows the change from the previous period, in percentage points.',
+      'Accounts with 5 or more failed or abandoned passkey sign-ins, or 3 or more with at least 60% failing. Critical: 10 or more, or 5 or more with at least 80% failing.',
+    ])
+  })
+
+  it('opens the explanation when the help icon is hovered', async () => {
+    renderStrip()
+
+    fireEvent.mouseOver(screen.getAllByRole('img', { name: /./ })[1])
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Failed or abandoned passkey sign-ins in the selected period.',
+    )
   })
 })
 

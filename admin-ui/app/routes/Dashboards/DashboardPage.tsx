@@ -32,6 +32,7 @@ import { useLicenseDetails } from '@/routes/License/hooks/useLicenseDetails'
 import { useClients } from 'Plugins/auth-server/components/OidcClients/hooks'
 import { useDashboardLockStats } from './hooks'
 import {
+  AuthActivityCharts,
   METRIC_TYPES,
   rangeForWindow,
   toMetricRange,
@@ -42,7 +43,7 @@ import { TABLET_MAX_MEDIA_QUERY } from '@/constants'
 import { useStyles, MOBILE_MEDIA_QUERY } from './DashboardPage.style'
 import { GluuPageContent } from '@/components'
 import { GluuSummaryCard } from '@/components/GluuSummaryCard'
-import { AuthActivityCharts, StatusIndicator, UserInfoItem } from './components'
+import { StatusIndicator, UserInfoItem } from './components'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { usePageTitle } from 'Routes/Apps/Gluu/hooks/usePageTitle'
 import {
@@ -246,14 +247,17 @@ const DashboardPage = () => {
     const baseData = [
       {
         text: t('dashboard.oidc_clients_count'),
+        tooltip: t('dashboard.oidc_clients_count_hint'),
         value: clientsFailed ? null : totalClientsEntries,
       },
       {
         text: t('dashboard.active_users_count'),
+        tooltip: t('dashboard.active_users_count_hint'),
         value: mauFailed ? null : (mauCount ?? 0),
       },
       {
         text: t('dashboard.token_issued_count'),
+        tooltip: t('dashboard.token_issued_count_hint'),
         value: mauFailed ? null : (tokenCount ?? 0),
       },
     ]
@@ -262,10 +266,12 @@ const DashboardPage = () => {
       baseData.push(
         {
           text: t('dashboard.mau_users'),
+          tooltip: t('dashboard.mau_users_hint'),
           value: lockStats.monthly_active_users,
         },
         {
           text: t('dashboard.mau_clients'),
+          tooltip: t('dashboard.mau_clients_hint'),
           value: lockStats.monthly_active_clients,
         },
       )
@@ -424,6 +430,7 @@ const DashboardPage = () => {
                   <GluuSummaryCard
                     key={data.text}
                     text={data.text}
+                    tooltip={data.tooltip}
                     value={data.value}
                     classes={classes}
                   />

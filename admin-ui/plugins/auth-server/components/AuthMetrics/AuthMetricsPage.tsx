@@ -14,6 +14,7 @@ import { GluuDateRangeSelector } from '@/components/GluuDateRangeSelector'
 import { GluuSummaryCard } from '@/components/GluuSummaryCard'
 import type { Dayjs } from '@/utils/dayjsUtils'
 import {
+  AuthActivityCharts,
   MetricsChart,
   RATE_FORMAT,
   SERIES_KEYS,
@@ -93,6 +94,9 @@ const AuthMetricsPage: React.FC = () => {
   )
 
   const {
+    authRows,
+    acrRows,
+    acrSeries,
     successRateRows,
     tokenRows,
     registrationRows,
@@ -123,22 +127,33 @@ const AuthMetricsPage: React.FC = () => {
     const formatCount = (count: number | null) => (count === null ? null : format(count))
 
     return [
-      { text: t('fields.auth_attempts'), value: formatCount(totals.attempts) },
+      {
+        text: t('fields.auth_attempts'),
+        tooltip: t('fields.auth_attempts_hint'),
+        value: formatCount(totals.attempts),
+      },
       {
         text: t('fields.auth_success'),
+        tooltip: t('fields.auth_success_hint'),
         value: formatCount(totals.success),
         valueColor: palette.success,
       },
       {
         text: t('fields.auth_failure'),
+        tooltip: t('fields.auth_failure_hint'),
         value: formatCount(failure),
         valueColor: failure ? palette.failure : undefined,
       },
       {
         text: t('fields.auth_success_rate'),
+        tooltip: t('fields.auth_success_rate_hint'),
         value: successRate === null ? null : formatRate(capSuccessRate(successRate, failure) / 100),
       },
-      { text: t('fields.acr_in_use'), value: formatCount(totals.acrCount) },
+      {
+        text: t('fields.acr_in_use'),
+        tooltip: t('fields.acr_in_use_hint'),
+        value: formatCount(totals.acrCount),
+      },
     ]
   }, [t, i18n.resolvedLanguage, totals, palette])
 
@@ -276,6 +291,14 @@ const AuthMetricsPage: React.FC = () => {
                 ))}
               </div>
 
+              <div className={classes.activityCharts}>
+                <AuthActivityCharts
+                  authRows={authRows}
+                  acrRows={acrRows}
+                  acrSeries={acrSeries}
+                  failedCharts={failedCharts}
+                />
+              </div>
               <div className={classes.fullWidthRow}>
                 <MetricsChart
                   title={t('titles.success_rate_trend')}

@@ -163,7 +163,19 @@ describe('DashboardPage', () => {
   it('renders the dashboard page with system status and summary cards', () => {
     render(<DashboardPage />, { wrapper: Wrapper })
     expect(screen.getByText(/System Status/i)).toBeInTheDocument()
-    expect(screen.getByText(/OIDC Clients Count/i)).toBeInTheDocument()
+    expect(screen.getByText(/OIDC Clients/i)).toHaveTextContent('OIDC Clients Count')
+  })
+
+  it('explains each summary figure with a help icon', () => {
+    render(<DashboardPage />, { wrapper: Wrapper })
+
+    for (const help of [
+      'OIDC clients registered on the server.',
+      'Monthly active users in the month of the selected end date.',
+      'Access tokens issued through the authorization code and client credentials grants in the month of the selected end date.',
+    ]) {
+      expect(screen.getByRole('img', { name: help })).toBeInTheDocument()
+    }
   })
 
   const picker = () => {
@@ -249,7 +261,7 @@ describe('DashboardPage', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Some dashboard data could not be loaded')
     expect(screen.getByText('Service status unavailable')).toBeInTheDocument()
-    expect(screen.getByText(/OIDC Clients Count/i).nextElementSibling).toHaveTextContent('—')
+    expect(screen.getByText(/OIDC Clients/i).nextElementSibling).toHaveTextContent('—')
 
     fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
     expect(refetchHealth).toHaveBeenCalledTimes(1)

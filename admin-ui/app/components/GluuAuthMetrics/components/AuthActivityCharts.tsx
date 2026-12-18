@@ -1,15 +1,11 @@
 import { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useChartTheme } from '@/hooks/useChartTheme'
-import {
-  ACR_LINE,
-  MetricsChart,
-  SERIES_KEYS,
-  SUCCESS_LINE,
-  acrColorAt,
-  getSeriesColors,
-} from '@/components/GluuAuthMetrics'
-import type { AuthMetricsView, ChartSeries } from '@/components/GluuAuthMetrics'
+import { SERIES_KEYS } from '../constants'
+import { ACR_LINE, SUCCESS_LINE } from '../MetricsChart.style'
+import { acrColorAt, getSeriesColors } from '../utils'
+import type { AuthMetricsView, ChartSeries } from '../types'
+import MetricsChart from './MetricsChart'
 
 type AuthActivityChartsProps = Pick<
   AuthMetricsView,
