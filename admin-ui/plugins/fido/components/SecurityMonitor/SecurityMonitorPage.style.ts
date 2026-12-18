@@ -1,5 +1,5 @@
 import { makeStyles } from 'tss-react/mui'
-import customColors, { hexToRgb } from '@/customColors'
+import { hexToRgb } from '@/customColors'
 import {
   BORDER_RADIUS,
   createMobilePageTitleStyle,
@@ -12,6 +12,7 @@ import {
   SPACING,
   SUMMARY_CARD,
   TABLET_MAX_QUERY,
+  TOOLTIP,
   WIDE_MAX_QUERY,
 } from '@/constants'
 import { fontFamily, fontWeights, fontSizes, lineHeights } from '@/styles/fonts'
@@ -26,8 +27,6 @@ import {
 
 const MOBILE_VELOCITY_CELL_MIN_WIDTH = 44
 const MOBILE_VELOCITY_LABEL_WIDTH = 120
-
-const KPI_VALUE_UNIT_GAP = 2
 
 const useSecurityStyles = makeStyles<SecurityStylesParams>()((_, { isDark, themeColors }) => {
   const cardBorderStyle = getCardBorderStyle({ isDark, borderRadius: BORDER_RADIUS.DEFAULT })
@@ -210,29 +209,10 @@ const useSecurityStyles = makeStyles<SecurityStylesParams>()((_, { isDark, theme
         fontSize: fontSizes['2xl'],
       },
     },
-    kpiValueUnit: {
-      fontSize: fontSizes['2xl'],
-      fontWeight: fontWeights.medium,
-      marginLeft: KPI_VALUE_UNIT_GAP,
-      [TABLET_MAX_QUERY]: {
-        fontSize: fontSizes.md,
-      },
+    hintText: {
+      maxWidth: TOOLTIP.HINT_MAX_WIDTH,
     },
-    // Mirrors the chart tooltip (GluuChart/TooltipDesign) so both read as one control.
-    infoTooltip: {
-      fontFamily,
-      fontSize: fontSizes.sm,
-      fontWeight: fontWeights.semiBold,
-      lineHeight: lineHeights.normal,
-      borderRadius: BORDER_RADIUS.SMALL_MEDIUM,
-      padding: '12px 16px',
-      maxWidth: 320,
-      border: `1px solid rgba(${hexToRgb(isDark ? customColors.white : customColors.black)}, ${
-        isDark ? 0.2 : 0.1
-      })`,
-      boxShadow: `0px 4px 16px 0px rgba(${hexToRgb(customColors.black)}, 0.25)`,
-    },
-    infoTooltipAnchor: {
+    siegeChips: {
       display: 'inline-flex',
       alignItems: 'center',
       gap: 8,

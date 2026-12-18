@@ -70,7 +70,7 @@ export type ChartLegendProps = {
   items: readonly ChartLegendItem[]
   marker?: 'dot' | 'dash'
   topGutter?: boolean
-  renderHint?: (hint: ReactNode, content: ReactNode) => ReactNode
+  renderHint?: (hint: ReactNode, content: ReactNode, key: string) => ReactNode
 }
 
 export type ChartScrollAnchor = {

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 type GluuSummaryCardClasses = {
   summary: string
   summaryText: string
@@ -10,9 +12,5 @@ export type GluuSummaryCardProps = {
   valueColor?: string
   tooltip?: string
   classes: GluuSummaryCardClasses
-}
-
-export type GluuSummaryTitleProps = {
-  text: string
-  tooltip?: string
+  children?: ReactNode
 }

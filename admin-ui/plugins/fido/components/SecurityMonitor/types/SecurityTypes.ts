@@ -223,12 +223,6 @@ type AnomalyBannerProps = {
   anomalies: AnomalySummary
 }
 
-type SecurityInfoTooltipProps = {
-  title?: ReactNode
-  placement?: 'top' | 'bottom' | 'left' | 'right'
-  children: ReactNode
-}
-
 type KpiDeltaLabelProps = {
   delta: KpiDelta
   label: string
@@ -344,7 +338,6 @@ export type {
   SecurityRanges,
   SecurityStylesParams,
   SecurityExportRow,
-  SecurityInfoTooltipProps,
   SecurityExportRows,
   SecurityTheme,
   SecurityTranslate,

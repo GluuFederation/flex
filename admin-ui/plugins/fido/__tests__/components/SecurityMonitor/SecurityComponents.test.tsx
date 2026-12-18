@@ -201,8 +201,7 @@ describe('SecurityKpiStrip', () => {
 
     expect(screen.getByText('3')).toBeInTheDocument()
     expect(screen.getByText('1,240')).toBeInTheDocument()
-    expect(screen.getByText('87')).toBeInTheDocument()
-    expect(screen.getByText('%')).toBeInTheDocument()
+    expect(screen.getByText('87%')).toBeInTheDocument()
     expect(screen.getByText('2')).toBeInTheDocument()
     expect(screen.getByText('1 critical · 1 warning')).toBeInTheDocument()
   })
@@ -291,7 +290,7 @@ describe('SecurityKpiStrip', () => {
 
     expect(screen.getByText('47')).toBeInTheDocument()
     expect(screen.getByText('18,340')).toBeInTheDocument()
-    expect(screen.getByText('93')).toBeInTheDocument()
+    expect(screen.getByText('93%')).toBeInTheDocument()
   })
 
   it('moves the anomaly count with the selected period', () => {
@@ -356,6 +355,23 @@ describe('SecurityKpiStrip help tooltips', () => {
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
       'Failed or abandoned passkey sign-ins in the selected period.',
     )
+  })
+
+  it('lists every targeted account when the account chips are hovered', async () => {
+    render(
+      <SecurityKpiStrip
+        summary={summary}
+        usersUnderSiege={[criticalUser, warningUser]}
+        period={KPI_PERIODS.TODAY}
+      />,
+      { wrapper: Wrapper },
+    )
+
+    fireEvent.mouseOver(screen.getByText('john +1'))
+
+    const tooltip = await screen.findByRole('tooltip')
+    expect(tooltip).toHaveTextContent('john')
+    expect(tooltip).toHaveTextContent('berry')
   })
 })
 

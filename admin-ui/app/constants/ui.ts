@@ -212,6 +212,7 @@ export const TOOLTIP = {
   BORDER_RADIUS: 3,
   OFFSET: 10,
   FONT_SIZE: '90%',
+  HINT_MAX_WIDTH: 320,
 } as const
 
 export const TOOLBAR = {

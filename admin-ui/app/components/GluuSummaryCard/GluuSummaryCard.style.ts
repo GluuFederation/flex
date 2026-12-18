@@ -1,6 +1,5 @@
 import { makeStyles } from 'tss-react/mui'
-
-const HELP_TEXT_MAX_WIDTH = 320
+import { TOOLTIP } from '@/constants'
 
 export const useStyles = makeStyles()(() => ({
   keepTogether: {
@@ -18,6 +17,6 @@ export const useStyles = makeStyles()(() => ({
   },
   helpText: {
     display: 'block',
-    maxWidth: HELP_TEXT_MAX_WIDTH,
+    maxWidth: TOOLTIP.HINT_MAX_WIDTH,
   },
 }))

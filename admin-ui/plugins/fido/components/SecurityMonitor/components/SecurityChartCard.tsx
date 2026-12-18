@@ -1,15 +1,11 @@
-import React, { useMemo } from 'react'
+import React, { useCallback, useId, useMemo } from 'react'
+import GluuTooltip from 'Routes/Apps/Gluu/GluuTooltip'
 import { GluuBadge } from '@/components/GluuBadge'
 import { getBadgeBackground, getBadgeTextColor } from '../utils'
-import SecurityInfoTooltip from './SecurityInfoTooltip'
 import { useSecurityTheme } from '../hooks'
 import { useSecurityStyles } from '../SecurityMonitorPage.style'
 import type { SecurityChartCardProps } from '../types'
 import { ChartCard, ChartLegend } from '@/components/GluuChart'
-
-const renderLegendHint = (hint: React.ReactNode, content: React.ReactNode) => (
-  <SecurityInfoTooltip title={hint}>{content}</SecurityInfoTooltip>
-)
 
 const SecurityChartCard: React.FC<SecurityChartCardProps> = ({
   title,
@@ -34,6 +30,20 @@ const SecurityChartCard: React.FC<SecurityChartCardProps> = ({
   )
 
   const statusText = getBadgeTextColor(statusTone, isDark)
+  const legendId = useId()
+
+  const renderLegendHint = useCallback(
+    (hint: React.ReactNode, content: React.ReactNode, key: string) => (
+      <GluuTooltip
+        doc_entry={`${legendId}-${key}`}
+        place="top"
+        content={<div className={classes.hintText}>{hint}</div>}
+      >
+        {content}
+      </GluuTooltip>
+    ),
+    [legendId, classes.hintText],
+  )
 
   const legendItems = useMemo(
     () =>

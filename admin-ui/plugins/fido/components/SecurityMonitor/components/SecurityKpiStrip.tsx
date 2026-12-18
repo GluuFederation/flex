@@ -1,8 +1,8 @@
-import React, { useMemo } from 'react'
+import React, { useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import SecurityInfoTooltip from './SecurityInfoTooltip'
+import GluuTooltip from 'Routes/Apps/Gluu/GluuTooltip'
 import { GluuBadge } from '@/components/GluuBadge'
-import { GluuSummaryTitle } from '@/components/GluuSummaryCard'
+import { GluuSummaryCard } from '@/components/GluuSummaryCard'
 import { useSecurityTheme } from '../hooks'
 import { useSecurityStyles } from '../SecurityMonitorPage.style'
 import { SIEGE_CHIP_LIMIT, THREAT_LEVELS } from '../constants'
@@ -22,6 +22,16 @@ const SecurityKpiStrip: React.FC<SecurityKpiStripProps> = ({
   const { themeColors, isDark } = useSecurityTheme()
   const palette = useMemo(() => getSecurityPalette(themeColors), [themeColors])
   const { classes } = useSecurityStyles({ isDark, themeColors })
+  const siegeHintId = useId()
+
+  const cardClasses = useMemo(
+    () => ({
+      summary: classes.kpiCard,
+      summaryText: classes.kpiLabel,
+      summaryValue: classes.kpiValue,
+    }),
+    [classes.kpiCard, classes.kpiLabel, classes.kpiValue],
+  )
 
   const criticalCount = useMemo(
     () => countByThreatLevel(usersUnderSiege, THREAT_LEVELS.CRITICAL),
@@ -45,96 +55,77 @@ const SecurityKpiStrip: React.FC<SecurityKpiStripProps> = ({
 
   return (
     <div className={classes.kpiGrid}>
-      <div className={classes.kpiCard}>
-        <p className={classes.kpiLabel}>
-          <GluuSummaryTitle
-            text={t('fields.anomalies_captured')}
-            tooltip={t('fields.anomalies_captured_hint')}
-          />
-        </p>
-        <p
-          className={classes.kpiValue}
-          style={{ color: alertColor(anomalyCount, palette.chart.failures, themeColors.fontColor) }}
-        >
-          {anomalyCount.toLocaleString()}
-        </p>
+      <GluuSummaryCard
+        text={t('fields.anomalies_captured')}
+        tooltip={t('fields.anomalies_captured_hint')}
+        value={anomalyCount.toLocaleString()}
+        valueColor={alertColor(anomalyCount, palette.chart.failures, themeColors.fontColor)}
+        classes={cardClasses}
+      >
         <KpiDeltaLabel delta={anomalyDelta} label={t('fields.delta_vs_previous')} />
-      </div>
+      </GluuSummaryCard>
 
-      <div className={classes.kpiCard}>
-        <p className={classes.kpiLabel}>
-          <GluuSummaryTitle
-            text={t('fields.auth_failures_drop_off')}
-            tooltip={t('fields.auth_failures_drop_off_hint')}
-          />
-        </p>
-        <p
-          className={classes.kpiValue}
-          style={{ color: alertColor(failureCount, palette.chart.failures, themeColors.fontColor) }}
-        >
-          {failureCount.toLocaleString()}
-        </p>
+      <GluuSummaryCard
+        text={t('fields.auth_failures_drop_off')}
+        tooltip={t('fields.auth_failures_drop_off_hint')}
+        value={failureCount.toLocaleString()}
+        valueColor={alertColor(failureCount, palette.chart.failures, themeColors.fontColor)}
+        classes={cardClasses}
+      >
         <KpiDeltaLabel delta={failureDelta} label={t('fields.delta_vs_baseline')} />
-      </div>
+      </GluuSummaryCard>
 
-      <div className={classes.kpiCard}>
-        <p className={classes.kpiLabel}>
-          <GluuSummaryTitle
-            text={t('fields.auth_success_rate')}
-            tooltip={t('fields.passkey_success_rate_hint')}
-          />
-        </p>
-        <p
-          className={classes.kpiValue}
-          style={{ color: alertColor(successRate, palette.chart.success, themeColors.fontColor) }}
-        >
-          {successRate}
-          <span className={classes.kpiValueUnit}>%</span>
-        </p>
+      <GluuSummaryCard
+        text={t('fields.auth_success_rate')}
+        tooltip={t('fields.passkey_success_rate_hint')}
+        value={`${successRate}%`}
+        valueColor={alertColor(successRate, palette.chart.success, themeColors.fontColor)}
+        classes={cardClasses}
+      >
         <KpiDeltaLabel delta={successDelta} label={t('fields.delta_vs_previous')} increaseIsGood />
-      </div>
+      </GluuSummaryCard>
 
-      <div className={classes.kpiCard}>
-        <p className={classes.kpiLabel}>
-          <GluuSummaryTitle
-            text={t('fields.users_under_siege')}
-            tooltip={t('fields.users_under_siege_hint')}
-          />
-        </p>
-        <p
-          className={classes.kpiValue}
-          style={{
-            color: alertColor(
-              usersUnderSiege.length,
-              palette.chart.suspicious,
-              themeColors.fontColor,
-            ),
-          }}
-        >
-          {usersUnderSiege.length.toLocaleString()}
-        </p>
+      <GluuSummaryCard
+        text={t('fields.users_under_siege')}
+        tooltip={t('fields.users_under_siege_hint')}
+        value={usersUnderSiege.length.toLocaleString()}
+        valueColor={alertColor(
+          usersUnderSiege.length,
+          palette.chart.suspicious,
+          themeColors.fontColor,
+        )}
+        classes={cardClasses}
+      >
         <div className={classes.kpiDeltaRow}>
-          <SecurityInfoTooltip title={allUsernames}>
-            {chipUsers.map((stat) => (
-              <GluuBadge
-                key={stat.username}
-                pill
-                wrap
-                backgroundColor={getBadgeBackground(
-                  palette.threatLevels[stat.threatLevel],
-                  isDark,
-                  stat.threatLevel === THREAT_LEVELS.CRITICAL
-                    ? palette.statusBg.inactive
-                    : palette.statusBg.active,
-                )}
-                textColor={palette.threatLevels[stat.threatLevel]}
-              >
-                {overflowCount > 0
-                  ? t('fields.siege_summary', { username: stat.username, total: overflowCount })
-                  : stat.username}
-              </GluuBadge>
-            ))}
-          </SecurityInfoTooltip>
+          {chipUsers.length ? (
+            <GluuTooltip
+              doc_entry={siegeHintId}
+              place="top"
+              content={<div className={classes.hintText}>{allUsernames}</div>}
+            >
+              <span className={classes.siegeChips}>
+                {chipUsers.map((stat) => (
+                  <GluuBadge
+                    key={stat.username}
+                    pill
+                    wrap
+                    backgroundColor={getBadgeBackground(
+                      palette.threatLevels[stat.threatLevel],
+                      isDark,
+                      stat.threatLevel === THREAT_LEVELS.CRITICAL
+                        ? palette.statusBg.inactive
+                        : palette.statusBg.active,
+                    )}
+                    textColor={palette.threatLevels[stat.threatLevel]}
+                  >
+                    {overflowCount > 0
+                      ? t('fields.siege_summary', { username: stat.username, total: overflowCount })
+                      : stat.username}
+                  </GluuBadge>
+                ))}
+              </span>
+            </GluuTooltip>
+          ) : null}
           <span className={classes.kpiCaption}>
             {t('fields.users_under_siege_breakdown', {
               critical: criticalCount,
@@ -142,7 +133,7 @@ const SecurityKpiStrip: React.FC<SecurityKpiStripProps> = ({
             })}
           </span>
         </div>
-      </div>
+      </GluuSummaryCard>
     </div>
   )
 }
