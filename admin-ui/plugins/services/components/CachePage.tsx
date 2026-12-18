@@ -268,6 +268,7 @@ const CachePage: React.FC = () => {
       try {
         if (isNativePersistenceCache(values)) {
           const nativeCache: NativePersistenceConfiguration = {
+            ...cacheNativeData,
             defaultPutExpiration: values.nativeDefaultPutExpiration,
             defaultCleanupBatchSize: values.defaultCleanupBatchSize,
             deleteExpiredOnGetRequest: values.deleteExpiredOnGetRequest,

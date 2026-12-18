@@ -1,6 +1,6 @@
 import { makeStyles } from 'tss-react/mui'
 import type { ThemeConfig } from '@/context/theme/config'
-import { BORDER_RADIUS, ICON_SIZE, SPACING } from '@/constants'
+import { BORDER_RADIUS, createMobilePageTitleStyle, ICON_SIZE, SPACING } from '@/constants'
 import { getCardBorderStyle } from '@/styles/cardBorderStyles'
 import { fontFamily } from '@/styles/fonts'
 import { createSearchCardStyle } from '@/styles/searchCardStyle'
@@ -22,6 +22,7 @@ export const useStyles = makeStyles<UserListPageStylesParams>()((_, { isDark, th
       fontFamily,
       paddingTop: SPACING.PAGE,
     },
+    mobilePageTitle: createMobilePageTitleStyle(themeColors.fontColor),
     searchCard: createSearchCardStyle({ cardBg, isDark }),
     searchCardContent: {
       position: 'relative',

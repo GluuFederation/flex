@@ -1,5 +1,5 @@
 import React from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
@@ -332,6 +332,43 @@ describe('CachePage', () => {
     const batchSizeInput = document.querySelector('input[name="defaultCleanupBatchSize"]')
     expect(batchSizeInput).toBeInTheDocument()
     expect(batchSizeInput).toHaveValue(25)
+  })
+
+  it('keeps native persistence settings the form does not show when saving', async () => {
+    const api = jest.requireMock('JansConfigApi')
+    api.useGetConfigCache.mockImplementation(() => ({
+      data: { cacheProviderType: 'NATIVE_PERSISTENCE' },
+      isLoading: false,
+    }))
+    api.useGetConfigCacheNativePersistence.mockImplementation(() => ({
+      data: { ...mockNativeConfig, disableAttemptUpdateBeforeInsert: true },
+      isLoading: false,
+    }))
+
+    render(
+      <Wrapper>
+        <CachePage />
+      </Wrapper>,
+    )
+
+    changeFieldAndApply('nativeDefaultPutExpiration', '61')
+    const commentsBox = await waitFor(() => {
+      const box = document.getElementById('user_action_message')
+      if (!box) throw new Error('comments box not rendered')
+      return box
+    })
+    fireEvent.change(commentsBox, { target: { value: 'Raise the native cache expiration' } })
+    fireEvent.click(screen.getByText('Yes'))
+
+    await waitFor(() =>
+      expect(mockMutate).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          defaultCleanupBatchSize: 25,
+          deleteExpiredOnGetRequest: false,
+          disableAttemptUpdateBeforeInsert: true,
+        }),
+      }),
+    )
   })
 
   it('opens the commit dialog when the cache configuration is loaded', () => {

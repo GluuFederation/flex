@@ -70,6 +70,7 @@ const PasskeyAuthChart: React.FC<PasskeyAuthChartProps> = ({ dateRange }) => {
     ],
     [t, errorsData],
   )
+  const isEmpty = data.every((entry) => entry.value === 0)
 
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY, MEDIA_QUERY_OPTIONS)
   const isStacked = useMediaQuery(STACKED_CHART_MAX_MEDIA_QUERY, MEDIA_QUERY_OPTIONS)
@@ -169,13 +170,7 @@ const PasskeyAuthChart: React.FC<PasskeyAuthChartProps> = ({ dateRange }) => {
       PIE_STACKED_MAX_HEIGHT,
       Math.max(PIE_STACKED_MIN_HEIGHT, canvasWidth - labelReserve * 2 + PIE_STACKED_PADDING * 2),
     )
-    const canvasHeight = isFullscreen
-      ? CHART_HEIGHT.FULLSCREEN * zoom
-      : isCompact
-        ? CHART_HEIGHT.COMPACT
-        : sizeByWidth
-          ? stackedHeight
-          : undefined
+    const canvasHeight = isCompact ? CHART_HEIGHT.COMPACT : sizeByWidth ? stackedHeight : undefined
 
     const canvas = (
       <div
@@ -225,6 +220,7 @@ const PasskeyAuthChart: React.FC<PasskeyAuthChartProps> = ({ dateRange }) => {
             />
           </PieChart>
         </ResponsiveContainer>
+        {isEmpty && <div className={shell.emptyState}>{t('fields.no_data')}</div>}
       </div>
     )
 
@@ -258,7 +254,7 @@ const PasskeyAuthChart: React.FC<PasskeyAuthChartProps> = ({ dateRange }) => {
       bodyClassName={shell.chartCardBody}
       hideTitle
       zoomable
-      isEmpty={data.every((entry) => entry.value === 0)}
+      isEmpty={isEmpty}
     >
       {renderChart}
     </ChartCard>

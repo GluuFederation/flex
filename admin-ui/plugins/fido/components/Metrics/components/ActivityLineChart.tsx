@@ -103,13 +103,7 @@ const ActivityLineChart: React.FC<ActivityChartProps> = ({
         <ResponsiveContainer
           key={`${isMobile}-${isCompact}-${isDense}-${isFullscreen}`}
           width="100%"
-          height={
-            isFullscreen
-              ? CHART_HEIGHT.FULLSCREEN * zoom
-              : isCompact && !isMobile
-                ? CHART_HEIGHT.COMPACT
-                : height
-          }
+          height={isFullscreen ? '100%' : isCompact && !isMobile ? CHART_HEIGHT.COMPACT : height}
           initialDimension={RECHARTS_INITIAL_DIMENSION}
         >
           <LineChart data={data as ActivityDataPoint[]} margin={chartGeometry.LINE_MARGIN}>
