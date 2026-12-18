@@ -65,7 +65,7 @@ Two libraries, intentional split. See [architecture.md](./architecture.md#state-
 
 - **i18next + react-i18next**: `app/i18n.ts`. Locales under `app/locales/{en,es,fr,pt}/`. Update all four when adding a key.
 - **dayjs**: light date library. Use wrappers in `app/utils/dayjsUtils.ts`. Import `formatDate` and `DATE_FORMATS` from there, not the older `formatDate` in `@/utils/Util`. Send date-time filters with `toApiDatetime` and `toApiEndDatetime`, never `toISOString()`. For inputs, use `GluuDatePicker` or `GluuDateRangeSelector`.
-- **Recharts**: dashboard / metrics charts in `app/routes/Dashboards/Chart/`, `plugins/admin/`, and `plugins/fido/components/{AuthMetrics,Metrics,SecurityMonitor}/`.
+- **Recharts**: dashboard / metrics charts in `app/routes/Dashboards/Chart/`, `app/components/GluuAuthMetrics/`, `plugins/admin/`, and `plugins/fido/components/{Metrics,SecurityMonitor}/`. The shared chart shell (card, legend, zoom, full screen) is `app/components/GluuChart/`.
 - **react-ace**: Ace editor as React component. Wrapped by `app/routes/Apps/Gluu/GluuAceEditor.tsx` and `GluuInputEditor.tsx` (scripts, webhooks) and imported directly in a few plugin pages (Cedarling archive explorer, client CIBA/PAR/UMA panel, Agama project config).
 - **`useFileDrop`** ([`app/hooks/useFileDrop/useFileDrop.ts`](../app/hooks/useFileDrop/useFileDrop.ts)): drag-and-drop file picking, used by `UploadSSA.tsx`, `GluuUploadFile.tsx` and `AgamaFlows.tsx`. No dropzone library.
 - **@openid/appauth**: OIDC PKCE client. Sign-in is initiated by `AppAuthProvider`; the auth listener only handles follow-up side effects after auth-state actions. See [auth.md](./auth.md).

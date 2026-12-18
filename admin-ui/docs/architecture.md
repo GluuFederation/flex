@@ -126,6 +126,8 @@ No lint rule enforces these rules, and existing code breaks them in places: abou
 | `app/locales/`          | i18n JSON for `en`, `es`, `fr`, `pt`                                          |
 | `app/i18n.ts`           | i18next bootstrap                                                             |
 
+Two folders in `app/components/` hold shared chart code. [`GluuChart`](../app/components/GluuChart/index.ts) is the chart shell: card, legend, tooltip, axis ticks, zoom and full screen. The Dashboard, MAU, FIDO Metrics, Security Monitor and Auth Metrics charts all use it. [`GluuAuthMetrics`](../app/components/GluuAuthMetrics/index.ts) holds the authentication metrics hook, chart and helpers. The Dashboard uses it for its Authentication Activity and Authentications by ACR cards, and the Auth Metrics page under Auth Server uses it for its own charts.
+
 ## Inside `plugins/`: the features
 
 Each plugin is a self-contained feature with a top-level `plugin-metadata.ts` (`.tsx` in `auth-server`) that registers the plugin's menus, routes, reducers, and listeners with the host. Folder layouts vary. Most plugins have `components/`, `helper/`, `types/` and `__tests__/`, and some add `hooks/` or `redux/`. `auth-server` also has `api/`, `common/`, `services/` and `utils/`, while `scripts` has only `components/` and tests.
@@ -133,8 +135,8 @@ Each plugin is a self-contained feature with a top-level `plugin-metadata.ts` (`
 | Plugin            | What it covers                                                                                                     |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `admin`           | Dashboard, health, license details, MAU, settings, security mapping and policy store, webhooks, assets, audit logs |
-| `auth-server`     | OIDC clients, scopes, sessions, ACRs / auth methods, SSA, properties, logging, JSON viewer                         |
-| `fido`            | FIDO2 configuration, metrics, Security Monitor, Auth Metrics                                                       |
+| `auth-server`     | OIDC clients, scopes, sessions, ACRs / auth methods, SSA, properties, logging, JSON viewer, Auth Metrics           |
+| `fido`            | FIDO2 configuration, metrics, Security Monitor                                                                     |
 | `jans-lock`       | Jans Lock configuration                                                                                            |
 | `scim`            | SCIM configuration                                                                                                 |
 | `scripts`         | Custom scripts (person auth, post-authn, introspection, …)                                                         |
