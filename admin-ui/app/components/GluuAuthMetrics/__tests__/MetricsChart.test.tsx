@@ -1,5 +1,7 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { act, render } from '@testing-library/react'
+import i18n from '@/i18n'
+import { LANG_CODES } from '@/constants'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import { MetricsChart } from '@/components/GluuAuthMetrics/components'
 import { SUCCESS_LINE } from '@/components/GluuAuthMetrics/MetricsChart.style'
@@ -105,6 +107,29 @@ describe('MetricsChart', () => {
     )
     expect(scale).toEqual(['0%', '25%', '50%', '75%', '100%'])
     expect(container.querySelectorAll('.recharts-line-dot')).toHaveLength(1)
+  })
+
+  it('writes sign-in times in the format of the language the user picks', async () => {
+    try {
+      await act(() => i18n.changeLanguage(LANG_CODES.PT))
+      const { container } = render(
+        <MetricsChart
+          title="Time"
+          subtitle="Per day"
+          rows={[{ __timestamp: 0, __label: 'Dec-11', duration: 1800 }]}
+          series={[{ key: 'duration', label: 'Average', color: 'green' }]}
+          isDuration
+        />,
+        { wrapper: AppTestWrapper },
+      )
+
+      const scale = [...container.querySelectorAll('.recharts-yAxis-tick-labels text')].map(
+        (tick) => tick.textContent,
+      )
+      expect(scale).toContain('1.080 ms')
+    } finally {
+      await act(() => i18n.changeLanguage(LANG_CODES.EN))
+    }
   })
 
   it('says it has no data when no period has a rate', () => {

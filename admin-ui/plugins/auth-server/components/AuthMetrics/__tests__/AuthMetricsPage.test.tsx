@@ -1,6 +1,8 @@
 import React from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import i18n from '@/i18n'
+import { LANG_CODES } from '@/constants'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import AuthMetricsPage from 'Plugins/auth-server/components/AuthMetrics/AuthMetricsPage'
 import { formatDateForApi, formatEndDateForApi } from '@/components/GluuAuthMetrics/utils'
@@ -182,6 +184,22 @@ describe('AuthMetricsPage', () => {
 
     expect(screen.getByText('1,234')).toBeInTheDocument()
     expect(screen.getByText('97.2%')).toBeInTheDocument()
+  })
+
+  it('shows the totals in the format of the language the user picks', async () => {
+    mockUseAuthMetricsCharts.mockReturnValue({
+      ...chartsResult,
+      totals: { attempts: 12345, success: 12004, failure: 341, successRate: 97.24, acrCount: 2 },
+    })
+    renderPage()
+    try {
+      await act(() => i18n.changeLanguage(LANG_CODES.PT))
+
+      expect(screen.getByText('12.345')).toBeInTheDocument()
+      expect(screen.getByText('97,2%')).toBeInTheDocument()
+    } finally {
+      await act(() => i18n.changeLanguage(LANG_CODES.EN))
+    }
   })
 
   it.each([

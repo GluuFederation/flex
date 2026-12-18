@@ -4,6 +4,8 @@ import { Provider } from 'react-redux'
 import { configureStore } from '@reduxjs/toolkit'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { GetMetricAggregationsParams, MetricAggregationPagedResult } from 'JansConfigApi'
+import i18n from '@/i18n'
+import { LANG_CODES } from '@/constants'
 import { useAuthMetricsCharts } from '@/components/GluuAuthMetrics/hooks'
 import { METRIC_TYPES } from '@/components/GluuAuthMetrics/constants'
 import type { AuthMetricsChartsOptions, MetricRange } from '@/components/GluuAuthMetrics/types'
@@ -235,6 +237,19 @@ describe('useAuthMetricsCharts', () => {
 
     expect(result.current.totals.acrCount).toBe(1)
     expect(result.current.acrSeries.map(({ label }) => label)).toEqual(['password'])
+  })
+
+  it('names the months in the language the user picks', async () => {
+    mockAggregations.mockResolvedValue(weekRow())
+    try {
+      await act(() => i18n.changeLanguage(LANG_CODES.PT))
+      const { result } = renderCharts()
+      await arrive()
+
+      expect(result.current.authRows[1].__label).toBe('dez-10')
+    } finally {
+      await act(() => i18n.changeLanguage(LANG_CODES.EN))
+    }
   })
 
   it.each([

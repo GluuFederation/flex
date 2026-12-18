@@ -121,8 +121,8 @@ const AuthMetricsPage: React.FC = () => {
   const palette = useMemo(() => getSeriesColors(themeColors), [themeColors])
 
   const summaryCards = useMemo(() => {
-    const { format } = new Intl.NumberFormat(i18n.resolvedLanguage)
-    const { format: formatRate } = new Intl.NumberFormat(i18n.resolvedLanguage, RATE_FORMAT)
+    const { format } = new Intl.NumberFormat(i18n.language)
+    const { format: formatRate } = new Intl.NumberFormat(i18n.language, RATE_FORMAT)
     const { successRate, failure } = totals
     const formatCount = (count: number | null) => (count === null ? null : format(count))
 
@@ -155,7 +155,7 @@ const AuthMetricsPage: React.FC = () => {
         value: formatCount(totals.acrCount),
       },
     ]
-  }, [t, i18n.resolvedLanguage, totals, palette])
+  }, [t, i18n.language, totals, palette])
 
   const rateSeries = useMemo<ChartSeries[]>(
     () => [

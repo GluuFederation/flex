@@ -6,6 +6,7 @@ import { useSecurityTheme } from '../hooks'
 import { useSecurityStyles } from '../SecurityMonitorPage.style'
 import type { SecurityChartCardProps } from '../types'
 import { ChartCard, ChartLegend } from '@/components/GluuChart'
+import { SHEET } from '@/components/MobileBottomNav/sheetConstants'
 
 const SecurityChartCard: React.FC<SecurityChartCardProps> = ({
   title,
@@ -37,6 +38,7 @@ const SecurityChartCard: React.FC<SecurityChartCardProps> = ({
       <GluuTooltip
         doc_entry={`${legendId}-${key}`}
         place="top"
+        zIndex={SHEET.Z_BAR_ELEVATED + 3}
         content={<div className={classes.hintText}>{hint}</div>}
       >
         {content}

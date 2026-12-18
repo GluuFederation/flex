@@ -422,6 +422,20 @@ describe('SecurityChartCard layout', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('shows a legend hint above the full-screen view', async () => {
+    render(<TopTargetedAccountsChart userStats={[criticalUser]} />, { wrapper: Wrapper })
+    fireEvent.click(screen.getByRole('button', { name: 'Expand: Top Targeted User Accounts' }))
+    const dialog = screen.getByRole('dialog')
+
+    fireEvent.mouseOver(within(within(dialog).getByTestId('chart-legend')).getByText('Critical'))
+
+    const hints = await screen.findAllByText(/^1 accounts/)
+    hints.forEach((hint) => {
+      const popper = hint.closest<HTMLElement>('[role="tooltip"]')
+      expect(Number(popper?.style.zIndex)).toBeGreaterThan(Number(getComputedStyle(dialog).zIndex))
+    })
+  })
+
   it('keeps the status badge beside the title instead of under it', () => {
     render(<TopTargetedAccountsChart userStats={[criticalUser]} />, { wrapper: Wrapper })
 

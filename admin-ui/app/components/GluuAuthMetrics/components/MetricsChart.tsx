@@ -45,20 +45,20 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
 }) => {
   const { t, i18n } = useTranslation()
   const percent = useMemo(() => {
-    const axis = new Intl.NumberFormat(i18n.resolvedLanguage, { style: 'percent' })
-    const value = new Intl.NumberFormat(i18n.resolvedLanguage, RATE_FORMAT)
+    const axis = new Intl.NumberFormat(i18n.language, { style: 'percent' })
+    const value = new Intl.NumberFormat(i18n.language, RATE_FORMAT)
     return {
       tick: (count: number) => axis.format(count / 100),
       value: (count: JsonValue) => value.format(Number(count) / 100),
     }
-  }, [i18n.resolvedLanguage])
+  }, [i18n.language])
   const duration = useMemo(() => {
-    const format = new Intl.NumberFormat(i18n.resolvedLanguage, DURATION_FORMAT)
+    const format = new Intl.NumberFormat(i18n.language, DURATION_FORMAT)
     return {
       tick: (count: number) => format.format(count),
       value: (count: JsonValue) => format.format(Number(count)),
     }
-  }, [i18n.resolvedLanguage])
+  }, [i18n.language])
   const unit = isPercent ? percent : isDuration ? duration : undefined
   const { themeColors, isDark, gridProps, axisTick, renderTooltip } = useChartTheme()
   const { classes } = useChartShellStyles({ isDark, themeColors })

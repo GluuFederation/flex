@@ -143,7 +143,7 @@ const useAuthMetricsCharts = ({
   staleTime,
 }: AuthMetricsChartsOptions) => {
   const { i18n } = useTranslation()
-  const language = i18n.resolvedLanguage
+  const { language } = i18n
   const { isBusy, loaded, refetch } = useMetricSeries(range, { metricTypes, enabled, staleTime })
 
   const [last, setLast] = useState({ range, loaded })
