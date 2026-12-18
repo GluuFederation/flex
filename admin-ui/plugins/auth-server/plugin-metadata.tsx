@@ -96,7 +96,7 @@ const pluginMetadata = {
           resourceKey: ADMIN_UI_RESOURCES.Session,
         },
         {
-          title: 'menus.metrics',
+          title: 'menus.auth_metrics',
           path: ROUTES.AUTH_SERVER_METRICS,
           action: CEDAR_ACTIONS.READ,
           resourceKey: ADMIN_UI_RESOURCES.AuthenticationServerConfiguration,

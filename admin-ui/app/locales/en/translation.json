@@ -1030,6 +1030,7 @@
     "notification": "Notification",
     "mobileNavigation": "Mobile navigation",
     "security_monitor": "Security Monitor",
+    "auth_metrics": "Auth Metrics",
     "open_navigation": "Open navigation",
     "close_navigation": "Close navigation"
   },
