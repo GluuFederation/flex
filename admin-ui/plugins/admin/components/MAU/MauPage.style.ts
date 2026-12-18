@@ -1,10 +1,16 @@
 import { makeStyles } from 'tss-react/mui'
 import { createMobilePageTitleStyle } from '@/constants'
 import type { Theme } from '@mui/material/styles'
-import { BORDER_RADIUS, SPACING, MOBILE_MEDIA_QUERY, TABLET_BAND_MEDIA_QUERY } from '@/constants'
+import {
+  BORDER_RADIUS,
+  SPACING,
+  MOBILE_MEDIA_QUERY,
+  TABLET_BAND_MEDIA_QUERY,
+  TABLET_MAX_MEDIA_QUERY,
+} from '@/constants'
 import { fontFamily, fontWeights, fontSizes, lineHeights } from '@/styles/fonts'
 import { getCardBorderStyle } from '@/styles/cardBorderStyles'
-import { MOBILE_TITLE_INSET } from './constants'
+import { MOBILE_TITLE_INSET, TOKEN_CHART_HEIGHT } from './constants'
 
 interface MauThemeColors {
   cardBg: string
@@ -15,8 +21,6 @@ interface MauStylesParams {
   themeColors: MauThemeColors
   isDark: boolean
 }
-
-export const getLegendWrapperStyle = (color: string) => ({ color })
 
 export const useMauStyles = makeStyles<MauStylesParams>()((
   theme: Theme,
@@ -47,10 +51,13 @@ export const useMauStyles = makeStyles<MauStylesParams>()((
         marginBottom: 24,
       },
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
-        'marginBottom': 24,
-        '&:last-child': {
-          marginBottom: 0,
-        },
+        marginBottom: 24,
+      },
+    },
+    summaryRow: {
+      marginBottom: 24,
+      [`@media ${TABLET_MAX_MEDIA_QUERY}`]: {
+        marginBottom: 0,
       },
     },
     chartCol: {
@@ -116,6 +123,24 @@ export const useMauStyles = makeStyles<MauStylesParams>()((
     trendCardWithSpacing: {
       marginBottom: 24,
     },
+    tokenCardBody: {
+      display: 'flex',
+      flexDirection: 'column',
+    },
+    tokenChartArea: {
+      position: 'relative',
+      flex: '1 0 auto',
+      minHeight: TOKEN_CHART_HEIGHT,
+    },
+    tokenChart: {
+      position: 'absolute',
+      inset: 0,
+    },
+    tokenLegend: {
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        padding: `0 ${MOBILE_TITLE_INSET}px`,
+      },
+    },
     trendTitle: {
       fontFamily,
       fontStyle: 'normal',
@@ -144,7 +169,7 @@ export const useMauStyles = makeStyles<MauStylesParams>()((
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      height: 250,
+      height: TOKEN_CHART_HEIGHT,
     },
   }
 })

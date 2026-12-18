@@ -53,6 +53,7 @@ const GluuDateRangeSelector: React.FC<GluuDateRangeSelectorProps> = ({
   endDate,
   maxDate,
   selectedPreset,
+  selectedPresetLabel,
   onStartDateChange,
   onEndDateChange,
   onPresetSelect,
@@ -62,6 +63,7 @@ const GluuDateRangeSelector: React.FC<GluuDateRangeSelectorProps> = ({
   presets,
   presetMenu,
   presetMenuAnchor,
+  presetMenuId,
 }) => {
   const { t } = useTranslation()
   const { state } = useTheme()
@@ -86,6 +88,7 @@ const GluuDateRangeSelector: React.FC<GluuDateRangeSelectorProps> = ({
           <Box className={classes.presetGroup}>
             {presets.map((preset, index) => {
               const isSelected = selectedPreset === preset.value
+              const isMenuOpen = Boolean(presetMenu) && presetMenuAnchor === preset.value
               return (
                 <Box key={preset.value} className={classes.presetSlot}>
                   <GluuButton
@@ -100,9 +103,10 @@ const GluuDateRangeSelector: React.FC<GluuDateRangeSelectorProps> = ({
                     style={getPresetButtonStyle(index === 0, index === presets.length - 1)}
                     aria-pressed={isSelected}
                     aria-haspopup={presetMenu ? 'listbox' : undefined}
-                    aria-expanded={presetMenu ? presetMenuAnchor === preset.value : undefined}
+                    aria-expanded={presetMenu ? isMenuOpen : undefined}
+                    aria-controls={isMenuOpen ? presetMenuId : undefined}
                   >
-                    {t(preset.labelKey)}
+                    {(isSelected && selectedPresetLabel) || t(preset.labelKey)}
                   </GluuButton>
                   {presetMenu && presetMenuAnchor === preset.value ? (
                     <Box className={classes.presetMenu}>{presetMenu}</Box>

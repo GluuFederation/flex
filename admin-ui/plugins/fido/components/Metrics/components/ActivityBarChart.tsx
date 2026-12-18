@@ -13,7 +13,6 @@ import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { THEME_DARK } from '@/context/theme/constants'
-import { TooltipDesign, type TooltipPayloadItem } from '@/components/GluuChart'
 import { getScrollCanvasStyle, useMetricsStyles } from '../MetricsPage.style'
 import { AGGREGATION_SERIES_COLORS } from '../constants'
 import { formatCompactNumber, formatNonZeroChartValue } from '../utils'
@@ -25,8 +24,10 @@ import {
   ChartLegend,
   MultiLineTick,
   RECHARTS_INITIAL_DIMENSION,
-} from 'Plugins/fido/shared/charts'
-import type { ChartTickProps } from 'Plugins/fido/shared/charts'
+  TooltipDesign,
+  type ChartTickProps,
+  type TooltipPayloadItem,
+} from '@/components/GluuChart'
 import { useActivityChartGeometry } from '../hooks'
 
 const BAR_SERIES = [
@@ -90,13 +91,7 @@ const ActivityBarChart: React.FC<ActivityBarChartProps> = ({
         <ResponsiveContainer
           key={`${isMobile}-${isCompact}-${isDense}-${isFullscreen}`}
           width="100%"
-          height={
-            isFullscreen
-              ? CHART_HEIGHT.FULLSCREEN * zoom
-              : isCompact && !isMobile
-                ? CHART_HEIGHT.COMPACT
-                : height
-          }
+          height={isFullscreen ? '100%' : isCompact && !isMobile ? CHART_HEIGHT.COMPACT : height}
           initialDimension={RECHARTS_INITIAL_DIMENSION}
         >
           <BarChart

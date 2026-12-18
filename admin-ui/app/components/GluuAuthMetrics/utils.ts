@@ -13,7 +13,8 @@ import {
   SERIES_KEYS,
   YEAR_LABEL_FORMAT,
 } from './constants'
-import { COUNT_LABEL, TILTED_LABEL, TIME_CHART_LAYOUTS } from './AuthMetricsPage.style'
+import { TIME_CHART_LAYOUTS, labelAxisLayout } from '@/components/GluuChart'
+import { COUNT_LABEL } from './MetricsChart.style'
 import type {
   AggregationType,
   MetricChartRow,
@@ -49,14 +50,16 @@ const wholeDayRange = (startDate: Dayjs, endDate: Dayjs): PickedRange => ({
   endDate: endDate.endOf('day'),
 })
 
+const toMetricRange = ({ startDate, endDate }: PickedRange): MetricRange => ({
+  startDate: startDate.toDate(),
+  endDate: endDate.toDate(),
+})
+
 const aggregationTypeForRange = (startDate: Date, endDate: Date): AggregationType =>
   Math.ceil(createUtcDate(endDate).diff(createUtcDate(startDate), 'day', true)) <=
   HOURLY_MAX_SPAN_DAYS
     ? AGGREGATION_TYPES.HOURLY
     : AGGREGATION_TYPES.DAILY
-
-const tiltedLabelSpan = (label: string, fontSize: number): number =>
-  Math.ceil((label.length * TILTED_LABEL.CHAR_WIDTH + 1) * fontSize * Math.SQRT1_2)
 
 const countLabelSpan = (count: number, fontSize: number): number =>
   Math.ceil(String(count).length * COUNT_LABEL.CHAR_WIDTH * fontSize) + COUNT_LABEL.AXIS_SPACE
@@ -72,37 +75,20 @@ const timeChartLayout = (
 ): TimeChartLayout => {
   const layout = isMobile ? TIME_CHART_LAYOUTS.MOBILE : TIME_CHART_LAYOUTS.DESKTOP
   const { fontSize, dotScale, margin } = layout
-  const label = rows.reduce((longest, row) => {
-    const current = String(row[AXIS_KEYS.LABEL] ?? '')
-    return current.length > longest.length ? current : longest
-  }, '')
   const isLong = isLongerThanMonth(rows)
-  const isTilted = !isLong && rows.length * label.length > layout.maxFlatChars
-  const labelSpan = tiltedLabelSpan(label, fontSize)
+  const { labelSpan, xAxis } = labelAxisLayout(
+    rows.map((row) => String(row[AXIS_KEYS.LABEL] ?? '')),
+    isLong ? { ...layout, labelGap: layout.longLabelGap } : layout,
+    !isLong,
+  )
 
   return {
     margin,
     fontSize,
-    yAxisWidth: Math.max(
-      layout.minYAxisWidth,
-      countLabelSpan(topCount, fontSize),
-      isTilted ? labelSpan : 0,
-    ),
+    yAxisWidth: Math.max(layout.minYAxisWidth, countLabelSpan(topCount, fontSize), labelSpan),
     dotScale,
     hasDots: rows.length <= layout.maxDots,
-    xAxis: {
-      interval: 'equidistantPreserveEnd',
-      padding: { left: 0, right: layout.endSpace },
-      zIndex: 0,
-      ...(isTilted
-        ? {
-            angle: TILTED_LABEL.ANGLE,
-            textAnchor: 'end',
-            minTickGap: layout.tiltedLabelGap,
-            height: labelSpan + TILTED_LABEL.TICK_SPACE,
-          }
-        : { minTickGap: isLong ? layout.longLabelGap : layout.labelGap }),
-    },
+    xAxis: { ...xAxis, padding: { left: 0, right: layout.endSpace }, zIndex: 0 },
   }
 }
 
@@ -161,7 +147,7 @@ const acrColorAt = (
     chart.blue,
     warningColor,
     textMuted,
-    chart.purple,
+    chart.pink,
     chart.cyan,
     badges.statusActive,
     badges.statusInactive,
@@ -308,6 +294,7 @@ export {
   sumCounts,
   timeChartLayout,
   toDurationRows,
+  toMetricRange,
   toSeriesPoints,
   toSuccessRateRows,
   wholeDayRange,

@@ -1,7 +1,7 @@
 import React from 'react'
 import { act, render, renderHook } from '@testing-library/react'
-import useChartZoom from 'Plugins/fido/shared/charts/useChartZoom'
-import { CHART_ZOOM } from 'Plugins/fido/shared/charts'
+import useChartZoom from '@/components/GluuChart/useChartZoom'
+import { CHART_ZOOM } from '@/components/GluuChart'
 
 describe('useChartZoom', () => {
   it('starts at the default zoom', () => {

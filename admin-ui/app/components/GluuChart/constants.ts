@@ -1,3 +1,5 @@
+import { CHART_AXIS } from '@/constants'
+
 export const CHART_HEIGHT = {
   DESKTOP: 360,
   MOBILE: 180,
@@ -49,9 +51,44 @@ export const DESKTOP_CHART_GEOMETRY = {
 
 export const CHART_ZOOM = { MIN: 1, MAX: 3, STEP: 0.25, DEFAULT: 1 } as const
 
+export const TILTED_LABEL = { ANGLE: -45, CHAR_WIDTH: 0.58, TICK_SPACE: 7 } as const
+
+export const FLAT_LABEL_SPACE = 8
+
+export const TIME_CHART_LAYOUTS = {
+  DESKTOP: {
+    maxFlatChars: 60,
+    maxDots: 40,
+    dotScale: 1,
+    fontSize: CHART_AXIS.TICK_FONT_SIZE,
+    labelGap: 12,
+    longLabelGap: 32,
+    tiltedLabelGap: -8,
+    endSpace: 32,
+    minYAxisWidth: DESKTOP_CHART_GEOMETRY.AXIS_WIDTH,
+    margin: { top: 12, right: 16, bottom: 0, left: 0 },
+  },
+  MOBILE: {
+    maxFlatChars: 24,
+    maxDots: 12,
+    dotScale: 0.7,
+    fontSize: 10,
+    labelGap: 8,
+    longLabelGap: 20,
+    tiltedLabelGap: -5,
+    endSpace: 16,
+    minYAxisWidth: MOBILE_CHART_GEOMETRY.AXIS_WIDTH,
+    margin: { top: 12, right: 16, bottom: 0, left: 0 },
+  },
+} as const
+
 export const RECHARTS_INITIAL_DIMENSION = { width: 100, height: 100 }
 
 export const CHART_SCROLLBAR_GUTTER = 10
+
+export const CHART_LEGEND_DROP = { DEFAULT: 19, COMPACT: 12 } as const
+
+export const CHART_LEGEND_DROP_VAR = '--chart-legend-drop'
 
 export const MODAL_MAX_HEIGHT = '92vh'
 

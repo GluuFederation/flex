@@ -19,7 +19,12 @@ import { THEME_DARK } from '@/context/theme/constants'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { useMauStyles } from '../MauPage.style'
 import type { MauChartProps } from '../types'
-import { AxisStartTick, TooltipDesign } from '@/components/GluuChart'
+import {
+  AxisStartTick,
+  TIME_CHART_LAYOUTS,
+  TooltipDesign,
+  labelAxisLayout,
+} from '@/components/GluuChart'
 import type { JsonValue } from '@/routes/Apps/Gluu/types/common'
 import { getChartColors, CHART_MARGIN, COUNT_AXIS, MOBILE_CHART_MARGIN } from '../constants'
 import { formatMonth, formatNumber } from '../utils'
@@ -45,6 +50,12 @@ const MauTrendChart: React.FC<MauChartProps> = ({ data }) => {
     monthLabel: formatMonth(entry.month),
   }))
 
+  const axisLayout = isMobile ? TIME_CHART_LAYOUTS.MOBILE : TIME_CHART_LAYOUTS.DESKTOP
+  const monthAxis = labelAxisLayout(
+    chartData.map(({ monthLabel }) => monthLabel),
+    axisLayout,
+  )
+
   return (
     <Card className={cx(classes.trendCard, classes.trendCardWithSpacing)}>
       <CardBody>
@@ -55,9 +66,13 @@ const MauTrendChart: React.FC<MauChartProps> = ({ data }) => {
           <ResponsiveContainer width="100%" height={300} minHeight={300}>
             <LineChart data={chartData} margin={isMobile ? MOBILE_CHART_MARGIN : CHART_MARGIN}>
               <CartesianGrid strokeDasharray="3 3" stroke={themeColors.borderColor} />
-              <XAxis dataKey="monthLabel" tick={{ fill: themeColors.fontColor, fontSize: 12 }} />
+              <XAxis
+                dataKey="monthLabel"
+                tick={{ fill: themeColors.fontColor, fontSize: axisLayout.fontSize }}
+                {...monthAxis.xAxis}
+              />
               <YAxis
-                width={countAxis.width}
+                width={Math.max(countAxis.width, monthAxis.labelSpan)}
                 tick={
                   <AxisStartTick
                     fill={themeColors.fontColor}

@@ -1,7 +1,5 @@
 import React, { useMemo } from 'react'
 import {
-  Area,
-  AreaChart,
   CartesianGrid,
   Line,
   LineChart,
@@ -21,7 +19,8 @@ import {
   buildCountAxis,
   getFullscreenCanvasStyle,
   useChartShellStyles,
-} from 'Plugins/fido/shared/charts'
+} from '@/components/GluuChart'
+import { GluuSpinner } from '@/components/GluuSpinner'
 import { useTimeChartLayout } from '../hooks'
 import {
   AXIS_KEYS,
@@ -31,7 +30,7 @@ import {
   PERCENT_AXIS_WIDTH_SAMPLE,
   RATE_FORMAT,
 } from '../constants'
-import { AREA_FILL_OPACITY, DOT_RADIUS, useAuthMetricsStyles } from '../AuthMetricsPage.style'
+import { DOT_RADIUS, LOADING_SPINNER_SIZE, useMetricsChartStyles } from '../MetricsChart.style'
 import type { MetricsChartProps } from '../types'
 
 const MetricsChart: React.FC<MetricsChartProps> = ({
@@ -39,10 +38,10 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
   subtitle,
   rows,
   series: allSeries,
-  isStacked = false,
   isPercent = false,
   isDuration = false,
   isFailed = false,
+  isLoading = false,
 }) => {
   const { t, i18n } = useTranslation()
   const percent = useMemo(() => {
@@ -63,7 +62,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
   const unit = isPercent ? percent : isDuration ? duration : undefined
   const { themeColors, isDark, gridProps, axisTick, renderTooltip } = useChartTheme()
   const { classes } = useChartShellStyles({ isDark, themeColors })
-  const { classes: pageClasses } = useAuthMetricsStyles({ isDark, themeColors })
+  const { classes: chartClasses } = useMetricsChartStyles()
 
   const series = useMemo(
     () => (rows.length ? allSeries.filter(({ key }) => key in rows[0]) : allSeries),
@@ -75,15 +74,12 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
       isPercent
         ? { domain: [...PERCENT_AXIS.domain], ticks: [...PERCENT_AXIS.ticks] }
         : buildCountAxis(
-            rows.reduce((max, row) => {
-              const counts = series.map(({ key }) => Number(row[key] ?? 0))
-              const top = isStacked
-                ? counts.reduce((total, count) => total + count, 0)
-                : Math.max(0, ...counts)
-              return Math.max(max, top)
-            }, 0),
+            rows.reduce(
+              (max, row) => Math.max(max, ...series.map(({ key }) => Number(row[key] ?? 0))),
+              0,
+            ),
           ),
-    [rows, series, isStacked, isPercent],
+    [rows, series, isPercent],
   )
 
   const layout = useTimeChartLayout(
@@ -104,7 +100,6 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
   )
 
   const isEmpty = rows.every((row) => series.every(({ key }) => row[key] == null))
-  const Chart = isStacked ? AreaChart : LineChart
 
   return (
     <ChartCard
@@ -123,7 +118,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
               data-chart-frame={isFullscreen ? true : undefined}
             >
               <div
-                className={pageClasses.chartCanvas}
+                className={chartClasses.chartCanvas}
                 style={getFullscreenCanvasStyle(isFullscreen, zoom)}
               >
                 <ResponsiveContainer
@@ -131,7 +126,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
                   height="100%"
                   initialDimension={RECHARTS_INITIAL_DIMENSION}
                 >
-                  <Chart data={rows} margin={layout.margin}>
+                  <LineChart data={rows} margin={layout.margin}>
                     <CartesianGrid {...gridProps} />
                     <XAxis
                       key={layout.fontSize}
@@ -155,47 +150,31 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
                       />
                     )}
                     {series.map(
-                      ({ key, label, color, strokeWidth = 1, dotRadius = DOT_RADIUS }) => {
-                        const dot = layout.hasDots && {
-                          r: dotRadius * layout.dotScale,
-                          strokeWidth: 1,
-                        }
-                        return isStacked ? (
-                          <Area
-                            key={key}
-                            type="monotone"
-                            dataKey={key}
-                            name={label}
-                            stackId="stack"
-                            stroke={color}
-                            strokeWidth={strokeWidth}
-                            fill={color}
-                            fillOpacity={AREA_FILL_OPACITY}
-                            dot={dot}
-                            isAnimationActive={false}
-                          />
-                        ) : (
-                          <Line
-                            key={key}
-                            type="monotone"
-                            dataKey={key}
-                            name={label}
-                            stroke={color}
-                            strokeWidth={strokeWidth}
-                            dot={dot}
-                            connectNulls={isPercent || isDuration}
-                            isAnimationActive={false}
-                          />
-                        )
-                      },
+                      ({ key, label, color, strokeWidth = 1, dotRadius = DOT_RADIUS }) => (
+                        <Line
+                          key={key}
+                          type="monotone"
+                          dataKey={key}
+                          name={label}
+                          stroke={color}
+                          strokeWidth={strokeWidth}
+                          dot={layout.hasDots && { r: dotRadius * layout.dotScale, strokeWidth: 1 }}
+                          connectNulls={isPercent || isDuration}
+                          isAnimationActive={false}
+                        />
+                      ),
                     )}
-                  </Chart>
+                  </LineChart>
                 </ResponsiveContainer>
               </div>
             </div>
             {isEmpty ? (
               <div className={classes.emptyState}>
-                {t(isFailed ? 'messages.load_failed_title' : 'fields.no_data')}
+                {isLoading ? (
+                  <GluuSpinner size={LOADING_SPINNER_SIZE} aria-label={t('messages.loading')} />
+                ) : (
+                  t(isFailed ? 'messages.load_failed_title' : 'fields.no_data')
+                )}
               </div>
             ) : null}
           </div>

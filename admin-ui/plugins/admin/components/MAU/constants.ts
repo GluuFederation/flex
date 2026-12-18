@@ -15,6 +15,8 @@ export const MOBILE_CHART_MARGIN = { top: 10, right: 40, left: 0, bottom: 0 } as
 
 export const MOBILE_TITLE_INSET = 20
 
+export const TOKEN_CHART_HEIGHT = 250
+
 export const COUNT_AXIS = {
   DESKTOP: { width: 54, fontSize: 12, inset: 0 },
   MOBILE: { width: 64, fontSize: 10, inset: MOBILE_TITLE_INSET },

@@ -4,9 +4,9 @@ import { Provider } from 'react-redux'
 import { configureStore } from '@reduxjs/toolkit'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { GetMetricAggregationsParams, MetricAggregationPagedResult } from 'JansConfigApi'
-import { useAuthMetricsCharts } from 'Plugins/fido/components/AuthMetrics/hooks'
-import { METRIC_TYPES } from 'Plugins/fido/components/AuthMetrics/constants'
-import type { MetricRange } from 'Plugins/fido/components/AuthMetrics/types'
+import { useAuthMetricsCharts } from '@/components/GluuAuthMetrics/hooks'
+import { METRIC_TYPES } from '@/components/GluuAuthMetrics/constants'
+import type { AuthMetricsChartsOptions, MetricRange } from '@/components/GluuAuthMetrics/types'
 
 const mockAggregations = jest.fn<
   Promise<MetricAggregationPagedResult>,
@@ -43,7 +43,7 @@ const hourRow = () => oneRow('2026-12-15T10:00:00', '2026-12-15T10:59:59', 5)
 
 const isWeek = ({ start_date }: GetMetricAggregationsParams) => start_date.startsWith('2026-12-09')
 
-const renderCharts = () => {
+const renderCharts = (options: Omit<AuthMetricsChartsOptions, 'range'> = {}) => {
   const store = configureStore({ reducer: { authReducer: () => ({ hasSession: true }) } })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -55,7 +55,7 @@ const renderCharts = () => {
   const view = renderHook(
     ({ range }) => {
       renders.count += 1
-      return useAuthMetricsCharts({ range })
+      return useAuthMetricsCharts({ range, ...options })
     },
     { wrapper, initialProps: { range: WEEK } },
   )
@@ -175,6 +175,44 @@ describe('useAuthMetricsCharts', () => {
     await arrive()
 
     expect(mockAggregations).toHaveBeenCalledTimes(8)
+  })
+
+  it('reuses figures still within the stale time when a range is chosen again', async () => {
+    mockAggregations.mockImplementation((params) =>
+      Promise.resolve(isWeek(params) ? weekRow() : hourRow()),
+    )
+    const { rerender } = renderCharts({ staleTime: 60_000 })
+    await arrive()
+    rerender({ range: THREE_HOURS })
+    await arrive()
+    mockAggregations.mockClear()
+
+    rerender({ range: { ...WEEK } })
+    await arrive()
+
+    expect(mockAggregations).not.toHaveBeenCalled()
+  })
+
+  it('asks the server for nothing while turned off', async () => {
+    const { result } = renderCharts({ enabled: false })
+    await arrive()
+
+    expect(mockAggregations).not.toHaveBeenCalled()
+    expect(result.current).toMatchObject({ isBusy: false, isLoading: false })
+  })
+
+  it('counts as loading only until the first figures are on screen', async () => {
+    mockAggregations.mockImplementation(() => Promise.resolve(weekRow()))
+    const { result } = renderCharts()
+    expect(result.current.isLoading).toBe(true)
+
+    await arrive()
+    expect(result.current.isLoading).toBe(false)
+
+    mockAggregations.mockImplementation(() => new Promise(() => {}))
+    act(() => result.current.refetch())
+    await arrive()
+    expect(result.current).toMatchObject({ isBusy: true, isLoading: false })
   })
 
   it('counts and draws only the ACRs that had a successful login', async () => {

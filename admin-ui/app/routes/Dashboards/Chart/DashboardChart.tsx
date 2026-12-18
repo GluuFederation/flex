@@ -1,6 +1,8 @@
 import { useMemo, memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GlobalStyles } from '@mui/material'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import { MOBILE_MEDIA_QUERY } from '@/constants'
 import {
   createDate,
   formatDate,
@@ -20,7 +22,12 @@ import {
 } from 'recharts'
 import customColors from '@/customColors'
 import { fontFamily, fontSizes } from '@/styles/fonts'
-import { AxisStartTick, TooltipDesign } from '@/components/GluuChart'
+import {
+  AxisStartTick,
+  TIME_CHART_LAYOUTS,
+  TooltipDesign,
+  labelAxisLayout,
+} from '@/components/GluuChart'
 import {
   chartGlobalStyles,
   CHART_CONSTANTS,
@@ -30,6 +37,14 @@ import {
 } from './DashboardChart.style'
 import type { DashboardChartProps, MauStatEntry } from '../types'
 import { CHART_LEGEND_CONFIG } from '../constants'
+
+const NICE_FACTORS = [1, 2, 5, 10] as const
+
+const roundUpToNiceNumber = (value: number): number => {
+  if (value <= 1) return 1
+  const magnitude = 10 ** Math.floor(Math.log10(value))
+  return (NICE_FACTORS.find((factor) => factor * magnitude >= value) ?? 10) * magnitude
+}
 
 const DashboardChart = memo(
   ({
@@ -86,30 +101,27 @@ const DashboardChart = memo(
       return prepareStat
     }, [statData, startMonth, endMonth])
 
-    const maxValue = useMemo(() => {
-      if (augmentedData.length === 0) return CHART_CONSTANTS.MIN_MAX
-
-      const max = augmentedData.reduce((acc, entry) => {
+    const { maxValue, yAxisTicks } = useMemo(() => {
+      const top = augmentedData.reduce((acc, entry) => {
         const total =
           (entry.authz_code_idtoken_count || 0) +
           (entry.authz_code_access_token_count || 0) +
           (entry.client_credentials_access_token_count || 0)
         return Math.max(acc, total)
       }, 0)
+      const shownTop = Math.max(top, CHART_CONSTANTS.MIN_MAX)
+      const step =
+        CHART_CONSTANTS.TICK_INTERVAL *
+        roundUpToNiceNumber(
+          shownTop / (CHART_CONSTANTS.TICK_INTERVAL * CHART_CONSTANTS.MAX_TICK_INTERVALS),
+        )
+      const max = Math.ceil(shownTop / step) * step
 
-      const calculatedMaxRounded =
-        Math.ceil(max / CHART_CONSTANTS.TICK_INTERVAL) * CHART_CONSTANTS.TICK_INTERVAL
-      return Math.max(calculatedMaxRounded, CHART_CONSTANTS.MIN_MAX)
-    }, [augmentedData])
-
-    const yAxisTicks = useMemo(() => {
-      const ticks: number[] = []
-      const effectiveMaxValue = Math.max(maxValue, CHART_CONSTANTS.TICK_INTERVAL)
-      for (let i = 0; i <= effectiveMaxValue; i += CHART_CONSTANTS.TICK_INTERVAL) {
-        ticks.push(i)
+      return {
+        maxValue: max,
+        yAxisTicks: Array.from({ length: max / step + 1 }, (_, index) => index * step),
       }
-      return ticks
-    }, [maxValue])
+    }, [augmentedData])
 
     const axisTickStyle = useMemo(
       () => ({
@@ -121,6 +133,20 @@ const DashboardChart = memo(
     )
 
     const countTick = useMemo(() => <AxisStartTick {...axisTickStyle} />, [axisTickStyle])
+
+    const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
+    const monthAxis = useMemo(
+      () =>
+        labelAxisLayout(
+          augmentedData.map(({ monthLabel }) => monthLabel),
+          {
+            ...(isMobile ? TIME_CHART_LAYOUTS.MOBILE : TIME_CHART_LAYOUTS.DESKTOP),
+            fontSize: axisTickStyle.fontSize,
+            fontFamily,
+          },
+        ),
+      [augmentedData, isMobile, axisTickStyle.fontSize],
+    )
 
     return (
       <>
@@ -138,13 +164,15 @@ const DashboardChart = memo(
               dataKey="monthLabel"
               tick={axisTickStyle}
               style={getXAxisLabelStyle(textColor || customColors.primaryDark)}
+              {...monthAxis.xAxis}
             />
             <YAxis
-              width={CHART_CONSTANTS.Y_AXIS_WIDTH}
+              width={Math.max(CHART_CONSTANTS.Y_AXIS_WIDTH, monthAxis.labelSpan)}
               tick={countTick}
               style={Y_AXIS_LABEL_STYLE}
               domain={[0, maxValue]}
               ticks={yAxisTicks}
+              interval={0}
             />
             <Tooltip
               content={

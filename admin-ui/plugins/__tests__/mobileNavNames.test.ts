@@ -11,8 +11,18 @@ import jansLock from '../jans-lock/plugin-metadata'
 import saml from '../saml/plugin-metadata'
 import { PRIMARY_TAB_DEFS } from '@/components/MobileBottomNav/constants'
 import { SHEET_ICON_BY_KEY } from '@/components/MobileBottomNav/sheetIcons'
+import { ROUTES } from '@/helpers/navigation'
+import en from '@/locales/en/translation.json'
+import es from '@/locales/es/translation.json'
+import fr from '@/locales/fr/translation.json'
+import pt from '@/locales/pt/translation.json'
 
-type SidebarMenu = { title: string; icon?: string }
+type SidebarMenu = {
+  title: string
+  icon?: string
+  path?: string
+  children?: readonly SidebarMenu[]
+}
 
 const METADATA: readonly { menus?: readonly SidebarMenu[] }[] = [
   admin,
@@ -37,5 +47,35 @@ describe('mobile navigation', () => {
 
   it.each(sidebarMenus)('sidebar menu $title has an icon on phones', ({ icon }) => {
     expect(SHEET_ICON_BY_KEY[icon ?? '']).toBeDefined()
+  })
+})
+
+const flatten = (menus: readonly SidebarMenu[]): SidebarMenu[] =>
+  menus.flatMap((menu) => [menu, ...flatten(menu.children ?? [])])
+
+const allMenus = flatten(sidebarMenus)
+
+type Translations = { [key: string]: string | Translations }
+
+const textOf = (translation: Translations, key: string): string | Translations | undefined =>
+  key
+    .split('.')
+    .reduce<string | Translations | undefined>(
+      (node, part) => (node && typeof node === 'object' ? node[part] : undefined),
+      translation,
+    )
+
+describe('sidebar menu names', () => {
+  it.each(Object.entries({ en, es, fr, pt }))(
+    'every menu has a %s name',
+    (_locale, translation) => {
+      const missing = allMenus.filter(({ title }) => typeof textOf(translation, title) !== 'string')
+      expect(missing.map(({ title }) => title)).toEqual([])
+    },
+  )
+
+  it('calls the Auth Server metrics page Auth Metrics', () => {
+    const item = allMenus.find(({ path }) => path === ROUTES.AUTH_SERVER_METRICS)
+    expect(textOf(en, item?.title ?? '')).toBe('Auth Metrics')
   })
 })

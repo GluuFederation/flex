@@ -1,9 +1,10 @@
 import React from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
-import AuthMetricsPage from 'Plugins/fido/components/AuthMetrics/AuthMetricsPage'
-import { formatDateForApi, formatEndDateForApi } from 'Plugins/fido/components/AuthMetrics/utils'
-import type { MetricRange } from 'Plugins/fido/components/AuthMetrics/types'
+import AuthMetricsPage from 'Plugins/auth-server/components/AuthMetrics/AuthMetricsPage'
+import { formatDateForApi, formatEndDateForApi } from '@/components/GluuAuthMetrics/utils'
+import type { MetricRange } from '@/components/GluuAuthMetrics'
 
 type ChartsArgs = { range: MetricRange }
 
@@ -14,8 +15,8 @@ jest.mock('@/cedarling/hooks/usePermission', () => ({
   usePermission: () => ({ canRead: true }),
 }))
 
-jest.mock('Plugins/fido/components/AuthMetrics/hooks', () => ({
-  ...jest.requireActual('Plugins/fido/components/AuthMetrics/hooks'),
+jest.mock('@/components/GluuAuthMetrics/hooks', () => ({
+  ...jest.requireActual('@/components/GluuAuthMetrics/hooks'),
   useAuthMetricsCharts: (args: ChartsArgs) => mockUseAuthMetricsCharts(args),
 }))
 
@@ -86,13 +87,50 @@ describe('AuthMetricsPage', () => {
   it.each([
     ['24 Hours', ['3 Hours', '6 Hours', '12 Hours', '18 Hours', '24 Hours']],
     ['7 Days', ['2 Days', '3 Days', '5 Days', '7 Days']],
-    ['30 Days', ['7 Days', '10 Days', '15 Days', '21 Days', '30 Days']],
+    ['30 Days', ['10 Days', '15 Days', '21 Days', '30 Days']],
   ])('lists how far back %s can go, with the full length selected', (preset, expected) => {
     renderPage()
     clickPreset(preset)
 
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(expected)
     expect(screen.getByRole('option', { selected: true })).toHaveTextContent(preset)
+  })
+
+  it('names the preset button after the length picked from its menu', () => {
+    renderPage()
+    clickPreset('7 Days')
+    pickWindow('3 Days')
+
+    expect(screen.getByRole('button', { name: '3 Days' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('button', { name: '7 Days' })).not.toBeInTheDocument()
+  })
+
+  it('closes the length menu when its button is clicked again', async () => {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
+    renderPage()
+    const button = screen.getByRole('button', { name: '7 Days' })
+
+    await user.click(button)
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+    expect(button).toHaveAttribute('aria-controls', screen.getByRole('listbox').id)
+
+    await user.click(button)
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+
+    await user.click(button)
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+  })
+
+  it('keeps the picked length when its menu is opened again', () => {
+    renderPage()
+    clickPreset('7 Days')
+    pickWindow('3 Days')
+    clickPreset('3 Days')
+
+    expect(screen.getByRole('option', { selected: true })).toHaveTextContent('3 Days')
+
+    clickView()
+    expect(shownRange()).toEqual(['2026-12-13T00:00:00', '2026-12-15T23:59:59'])
   })
 
   it('keeps the shown range until View is clicked', () => {
@@ -225,8 +263,8 @@ describe('AuthMetricsPage', () => {
       failedCharts: {
         auth: false,
         rate: false,
-        acr: true,
-        tokens: false,
+        acr: false,
+        tokens: true,
         registrations: false,
         timing: false,
       },
@@ -234,9 +272,9 @@ describe('AuthMetricsPage', () => {
     renderPage()
 
     const card = (title: string) => screen.getByText(title).closest('.card') as HTMLElement
-    expect(card('Authentications by ACR')).toHaveTextContent("Couldn't load data")
-    expect(card('Authentication Activity')).toHaveTextContent('No data available')
-    expect(card('Token Issuance')).toHaveTextContent('No data available')
+    expect(card('Token Issuance')).toHaveTextContent("Couldn't load data")
+    expect(card('Client Registrations')).toHaveTextContent('No data available')
+    expect(card('Sign-in Time')).toHaveTextContent('No data available')
   })
 
   it('tells assistive tools which preset is selected and whether its menu is open', () => {
@@ -260,10 +298,8 @@ describe('AuthMetricsPage', () => {
         .getAllByRole('button', { name: /^Expand/ })
         .map((button) => button.getAttribute('aria-label')),
     ).toEqual([
-      'Expand: Authentication Activity',
       'Expand: Success Rate Trend',
       'Expand: Sign-in Time',
-      'Expand: Authentications by ACR',
       'Expand: Token Issuance',
       'Expand: Client Registrations',
     ])

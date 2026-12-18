@@ -13,6 +13,7 @@ export type GluuDateRangeSelectorProps = {
   endDate: Dayjs
   maxDate?: Dayjs
   selectedPreset: number | null
+  selectedPresetLabel?: string
   onStartDateChange: (date: Dayjs | null) => void
   onEndDateChange: (date: Dayjs | null) => void
   onPresetSelect: (value: number) => void
@@ -20,4 +21,5 @@ export type GluuDateRangeSelectorProps = {
   isLoading?: boolean
   presetMenu?: ReactNode
   presetMenuAnchor?: number | null
+  presetMenuId?: string
 }

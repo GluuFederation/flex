@@ -11,6 +11,7 @@ export const getXAxisLabelStyle = (color: string) => ({ fontFamily, color })
 export const CHART_CONSTANTS = {
   MIN_MAX: 1200,
   TICK_INTERVAL: 300,
+  MAX_TICK_INTERVALS: 5,
   DOT_RADIUS: 3.5,
   ACTIVE_DOT_RADIUS: 5,
   FILL_OPACITY: OPACITY.PLACEHOLDER,

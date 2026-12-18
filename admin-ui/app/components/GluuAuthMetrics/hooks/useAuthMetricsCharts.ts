@@ -17,6 +17,7 @@ import {
 } from '../utils'
 import { useMetricSeries } from './useMetricSeries'
 import type {
+  AuthMetricsChartsOptions,
   AuthMetricsView,
   LoadedMetrics,
   MetricChartRow,
@@ -135,10 +136,15 @@ const buildView = (
 const losesShownMetric = (shown: LoadedMetrics, next: LoadedMetrics): boolean =>
   Object.keys(shown.points).some((metricType) => !next.points[metricType])
 
-const useAuthMetricsCharts = ({ range }: { range: MetricRange }) => {
+const useAuthMetricsCharts = ({
+  range,
+  metricTypes,
+  enabled,
+  staleTime,
+}: AuthMetricsChartsOptions) => {
   const { i18n } = useTranslation()
   const language = i18n.resolvedLanguage
-  const { isBusy, loaded, refetch } = useMetricSeries(range)
+  const { isBusy, loaded, refetch } = useMetricSeries(range, { metricTypes, enabled, staleTime })
 
   const [last, setLast] = useState({ range, loaded })
   const keepsLast =
@@ -158,6 +164,7 @@ const useAuthMetricsCharts = ({ range }: { range: MetricRange }) => {
   return {
     ...view,
     isBusy,
+    isLoading: isBusy && !shown.loaded,
     refetch,
     isError: !keepsLast && (shown.loaded?.isError ?? false),
     isPartial: keepsLast || (shown.loaded?.isPartial ?? false),

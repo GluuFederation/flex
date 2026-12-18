@@ -141,6 +141,9 @@ const ROUTES = {
   // Sessions
   AUTH_SERVER_SESSIONS: `${PLUGIN_BASE_PATHS.AUTH_SERVER}/sessions`,
 
+  // Metrics
+  AUTH_SERVER_METRICS: `${PLUGIN_BASE_PATHS.AUTH_SERVER}/metrics`,
+
   // Agama
 
   // ========== Services Plugin ==========
@@ -164,7 +167,6 @@ const ROUTES = {
   FIDO_BASE: `${PLUGIN_BASE_PATHS.FIDO}/configuration`,
   FIDO_METRICS: `${PLUGIN_BASE_PATHS.FIDO}/metrics`,
   FIDO_SECURITY_MONITOR: `${PLUGIN_BASE_PATHS.FIDO}/security-monitor`,
-  FIDO_AUTH_METRICS: `${PLUGIN_BASE_PATHS.FIDO}/auth-metrics`,
 
   // ========== SMTP Plugin ==========
   SMTP_BASE: `${PLUGIN_BASE_PATHS.SMTP}/smtpmanagement`,

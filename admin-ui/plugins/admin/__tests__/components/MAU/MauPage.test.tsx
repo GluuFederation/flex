@@ -100,9 +100,9 @@ describe('MauPage', () => {
     mockIsError = false
   })
 
-  it('asks for data only when the typed date is complete', () => {
-    jest.useFakeTimers()
+  it('asks for a newly picked range only when View is clicked', () => {
     jest.mocked(useMauStats).mockClear()
+    mockRefetch.mockClear()
     render(<MauPage />, { wrapper: Wrapper })
     const requestedStarts = () => [
       ...new Set(
@@ -110,33 +110,24 @@ describe('MauPage', () => {
       ),
     ]
     const before = requestedStarts()
-
-    for (const typed of ['not a date', '0202-01-15', '2026-01-15']) {
-      const picker = jest.mocked(GluuDatePicker).mock.lastCall?.[0]
-      if (!picker || !('onStartDateChange' in picker)) throw new Error('date range not rendered')
-      act(() => picker.onStartDateChange(createDate(typed)))
-      act(() => jest.advanceTimersByTime(1000))
-    }
-
-    expect(requestedStarts()).toEqual([...before, '2026-01-15'])
-    jest.useRealTimers()
-  })
-
-  it('does not reload the old range when View is clicked before the new one is taken', () => {
-    jest.useFakeTimers()
-    mockRefetch.mockClear()
-    render(<MauPage />, { wrapper: Wrapper })
     const picker = jest.mocked(GluuDatePicker).mock.lastCall?.[0]
     if (!picker || !('onStartDateChange' in picker)) throw new Error('date range not rendered')
-    act(() => picker.onStartDateChange(createDate('2026-01-15')))
+
+    act(() => picker.onStartDateChange(createDate('2020-01-15')))
+    expect(requestedStarts()).toEqual(before)
 
     fireEvent.click(screen.getByRole('button', { name: /view/i }))
+    expect(requestedStarts()).toEqual([...before, '2020-01-15'])
     expect(mockRefetch).not.toHaveBeenCalled()
+  })
 
-    act(() => jest.advanceTimersByTime(1000))
+  it('reloads the shown months when View is clicked without a new range', () => {
+    mockRefetch.mockClear()
+    render(<MauPage />, { wrapper: Wrapper })
+
     fireEvent.click(screen.getByRole('button', { name: /view/i }))
+
     expect(mockRefetch).toHaveBeenCalledTimes(1)
-    jest.useRealTimers()
   })
 
   it('does not redraw the charts when a date is picked and the data is the same', () => {

@@ -12,6 +12,7 @@ import { useMauStats } from 'Plugins/admin/components/MAU/hooks'
 import { GluuDatePicker } from '@/components/GluuDatePicker'
 import { createDate, formatDate } from '@/utils/dayjsUtils'
 import { JANS_SERVICES } from '@/constants/jansServices'
+import { METRIC_TYPES, useAuthMetricsCharts } from '@/components/GluuAuthMetrics'
 
 const mockUsePermission = jest.fn()
 
@@ -28,8 +29,40 @@ jest.mock('@/cedarling', () => ({
 }))
 
 jest.mock('@/cedarling/utility', () => ({
-  ADMIN_UI_RESOURCES: { Dashboard: 'dashboard', Lock: 'lock' },
-  CEDAR_RESOURCE_SCOPES: { dashboard: [], lock: [] },
+  ADMIN_UI_RESOURCES: {
+    Dashboard: 'dashboard',
+    Lock: 'lock',
+    AuthenticationServerConfiguration: 'authenticationServerConfiguration',
+  },
+  CEDAR_RESOURCE_SCOPES: { dashboard: [], lock: [], authenticationServerConfiguration: [] },
+}))
+
+jest.mock('@/components/GluuAuthMetrics/hooks', () => ({
+  ...jest.requireActual('@/components/GluuAuthMetrics/hooks'),
+  useAuthMetricsCharts: jest.fn(() => ({
+    authRows: [],
+    acrRows: [],
+    acrSeries: [],
+    successRateRows: [],
+    tokenRows: [],
+    registrationRows: [],
+    durationRows: [],
+    totals: { success: 0, failure: 0, attempts: 0, successRate: null, acrCount: 0 },
+    failedCharts: {
+      auth: false,
+      rate: false,
+      acr: false,
+      tokens: false,
+      registrations: false,
+      timing: false,
+    },
+    isBusy: false,
+    isLoading: false,
+    isError: false,
+    isPartial: false,
+    isTruncated: false,
+    refetch: jest.fn(),
+  })),
 }))
 
 jest.mock('@/cedarling/hooks/usePermission', () => ({
@@ -112,6 +145,7 @@ const Wrapper = ({ children }: { children: React.ReactNode }) => (
 
 const defaultHealthImpl = jest.mocked(useHealthStatus).getMockImplementation()
 const defaultClientsImpl = jest.mocked(useClients).getMockImplementation()
+const defaultAuthMetricsImpl = jest.mocked(useAuthMetricsCharts).getMockImplementation()
 
 const timeoutError = () => new Error('timeout of 60000ms exceeded')
 
@@ -123,6 +157,7 @@ describe('DashboardPage', () => {
   afterEach(() => {
     jest.mocked(useHealthStatus).mockImplementation(defaultHealthImpl)
     jest.mocked(useClients).mockImplementation(defaultClientsImpl)
+    jest.mocked(useAuthMetricsCharts).mockImplementation(defaultAuthMetricsImpl)
   })
 
   it('renders the dashboard page with system status and summary cards', () => {
@@ -252,5 +287,85 @@ describe('DashboardPage', () => {
     render(<DashboardPage />, { wrapper: Wrapper })
 
     expect(jest.mocked(useDashboardLockStats)).toHaveBeenLastCalledWith({ enabled })
+  })
+
+  it('shows sign-ins and sign-ins by ACR for the last 30 days', () => {
+    jest.mocked(useAuthMetricsCharts).mockClear()
+    render(<DashboardPage />, { wrapper: Wrapper })
+
+    expect(screen.getByText('Authentication Activity')).toBeInTheDocument()
+    expect(screen.getByText('Authentications by ACR')).toBeInTheDocument()
+
+    const { range, metricTypes, enabled } = jest.mocked(useAuthMetricsCharts).mock.lastCall![0]
+    expect(enabled).toBe(true)
+    expect(metricTypes).toEqual([METRIC_TYPES.AUTH_SUCCESS, METRIC_TYPES.AUTH_FAILURE])
+    expect(Math.round((range.endDate.getTime() - range.startDate.getTime()) / 86_400_000)).toBe(30)
+  })
+
+  it('draws one line per ACR instead of stacked areas', () => {
+    jest.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800)
+    jest.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(300)
+    jest.mocked(useAuthMetricsCharts).mockImplementation((options) => ({
+      ...defaultAuthMetricsImpl!(options),
+      acrSeries: [
+        { key: 'acr__basic', label: 'basic', points: [] },
+        { key: 'acr__otp', label: 'otp', points: [] },
+      ],
+      acrRows: [
+        { __timestamp: Date.UTC(2026, 11, 16), __label: 'Dec-16', acr__basic: 3, acr__otp: 2 },
+        { __timestamp: Date.UTC(2026, 11, 17), __label: 'Dec-17', acr__basic: 1, acr__otp: 4 },
+      ],
+    }))
+
+    render(<DashboardPage />, { wrapper: Wrapper })
+
+    let card = screen.getByText('Authentications by ACR').parentElement
+    while (card && !card.querySelector('.recharts-wrapper')) card = card.parentElement
+    expect(card?.querySelectorAll('path.recharts-line-curve')).toHaveLength(2)
+    expect(card?.querySelector('path.recharts-area-area')).toBeNull()
+
+    jest.restoreAllMocks()
+  })
+
+  it('keeps the page loader up until the sign-in charts first load', () => {
+    const { rerender } = render(<DashboardPage />, { wrapper: Wrapper })
+    expect(screen.queryByLabelText('Loading')).not.toBeInTheDocument()
+
+    jest.mocked(useAuthMetricsCharts).mockImplementation((options) => ({
+      ...defaultAuthMetricsImpl!(options),
+      isLoading: true,
+    }))
+    rerender(<DashboardPage />)
+
+    expect(screen.getByLabelText('Loading')).toBeInTheDocument()
+  })
+
+  it('reports a sign-in chart failure with the other dashboard data and retries it', () => {
+    const refetch = jest.fn()
+    jest.mocked(useAuthMetricsCharts).mockImplementation((options) => ({
+      ...defaultAuthMetricsImpl!(options),
+      isError: true,
+      refetch,
+    }))
+
+    render(<DashboardPage />, { wrapper: Wrapper })
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Some dashboard data could not be loaded')
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves the sign-in charts out and loads nothing without Auth Server read access', () => {
+    jest.mocked(useAuthMetricsCharts).mockClear()
+    mockUsePermission.mockImplementation((resource: string) => ({
+      canRead: resource !== 'authenticationServerConfiguration',
+      canWrite: true,
+      canDelete: true,
+    }))
+
+    render(<DashboardPage />, { wrapper: Wrapper })
+
+    expect(screen.queryByText('Authentication Activity')).not.toBeInTheDocument()
+    expect(jest.mocked(useAuthMetricsCharts).mock.lastCall![0].enabled).toBe(false)
   })
 })

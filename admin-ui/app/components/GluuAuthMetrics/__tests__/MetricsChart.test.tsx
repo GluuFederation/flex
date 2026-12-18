@@ -1,8 +1,8 @@
 import React from 'react'
 import { render } from '@testing-library/react'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
-import { MetricsChart } from 'Plugins/fido/components/AuthMetrics/components'
-import { SUCCESS_LINE } from 'Plugins/fido/components/AuthMetrics/AuthMetricsPage.style'
+import { MetricsChart } from '@/components/GluuAuthMetrics/components'
+import { SUCCESS_LINE } from '@/components/GluuAuthMetrics/MetricsChart.style'
 
 const row = (day: number, success: number, failure: number) => ({
   __timestamp: Date.UTC(2026, 11, day),
@@ -120,15 +120,5 @@ describe('MetricsChart', () => {
     )
 
     expect(getByText('No data available')).toBeInTheDocument()
-  })
-
-  it('draws stacked areas instead of lines when asked', () => {
-    const { container } = render(
-      <MetricsChart title="ACR" subtitle="Per day" rows={ROWS} series={SERIES} isStacked />,
-      { wrapper: AppTestWrapper },
-    )
-
-    expect(container.querySelectorAll('path.recharts-area-area')).toHaveLength(2)
-    expect(container.querySelector('path.recharts-line-curve')).toBeNull()
   })
 })

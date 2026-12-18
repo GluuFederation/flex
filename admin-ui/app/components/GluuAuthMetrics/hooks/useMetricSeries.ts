@@ -27,8 +27,10 @@ import type {
   AggregationType,
   MetricRange,
   MetricSeries,
+  MetricSeriesOptions,
   MetricSeriesResult,
   MetricSeriesState,
+  MetricType,
   PagedWalk,
 } from '../types'
 
@@ -122,7 +124,7 @@ const fetchMetricSeries = async (
   }
 }
 
-const CHART_METRICS = [
+const CHART_METRICS: readonly MetricType[] = [
   METRIC_TYPES.AUTH_SUCCESS,
   METRIC_TYPES.AUTH_FAILURE,
   METRIC_TYPES.ACCESS_TOKEN,
@@ -142,34 +144,37 @@ const latestData = ({ data, isError }: UseQueryResult<MetricSeries>) => (isError
 
 const hasNothingToShow = (result: UseQueryResult<MetricSeries>) => !latestData(result)
 
-const combineSeries = (
-  results: UseQueryResult<MetricSeries>[],
-): Omit<MetricSeriesState, 'refetch'> => ({
-  isBusy: results.some(({ isFetching }) => isFetching),
-  loaded: results.some(({ isPending, isFetching }) => isPending || isFetching)
-    ? null
-    : {
-        points: Object.fromEntries(
-          CHART_METRICS.flatMap((metricType, index) => {
-            const data = latestData(results[index])
-            return data ? [[metricType, data.points]] : []
-          }),
-        ),
-        loadedAt: Math.max(...results.map(({ dataUpdatedAt }) => dataUpdatedAt)),
-        isError: results.every(hasNothingToShow),
-        isPartial: results.some(({ isError }) => isError) && !results.every(hasNothingToShow),
-        isTruncated: results.some((result) => latestData(result)?.isTruncated),
-      },
-})
+const combineSeries =
+  (metricTypes: readonly MetricType[]) =>
+  (results: UseQueryResult<MetricSeries>[]): Omit<MetricSeriesState, 'refetch'> => ({
+    isBusy: results.some(({ isFetching }) => isFetching),
+    loaded: results.some(({ isPending, isFetching }) => isPending || isFetching)
+      ? null
+      : {
+          points: Object.fromEntries(
+            metricTypes.flatMap((metricType, index) => {
+              const data = latestData(results[index])
+              return data ? [[metricType, data.points]] : []
+            }),
+          ),
+          loadedAt: Math.max(...results.map(({ dataUpdatedAt }) => dataUpdatedAt)),
+          isError: results.every(hasNothingToShow),
+          isPartial: results.some(({ isError }) => isError) && !results.every(hasNothingToShow),
+          isTruncated: results.some((result) => latestData(result)?.isTruncated),
+        },
+  })
 
-const useMetricSeries = (range: MetricRange): MetricSeriesState => {
+const useMetricSeries = (
+  range: MetricRange,
+  { metricTypes = CHART_METRICS, enabled = true, staleTime = 0 }: MetricSeriesOptions = {},
+): MetricSeriesState => {
   const hasSession = useAppSelector((state) => state.authReducer?.hasSession)
   const queryClient = useQueryClient()
 
   const queries = useMemo(() => {
     const aggregationType = aggregationTypeForRange(range.startDate, range.endDate)
 
-    return CHART_METRICS.map((metricType) => {
+    return metricTypes.map((metricType) => {
       const params: GetMetricEntriesParams = {
         metricType,
         start_date: formatDateForApi(range.startDate),
@@ -182,17 +187,21 @@ const useMetricSeries = (range: MetricRange): MetricSeriesState => {
         queryFn: ({ signal }: { signal: AbortSignal }) =>
           fetchMetricSeries(params, aggregationType, signal),
         select: toMetricSeries,
-        enabled: hasSession === true,
-        staleTime: 0,
+        enabled: enabled && hasSession === true,
+        // Intentional: by default always reload, both on View and when the page opens. The auth
+        // server writes new sign-ins every few minutes, so cached numbers would hide recent activity.
+        staleTime,
       }
     })
-  }, [range, hasSession])
+  }, [range, metricTypes, enabled, staleTime, hasSession])
+
+  const combine = useMemo(() => combineSeries(metricTypes), [metricTypes])
 
   const refetch = useCallback(() => {
     queryClient.refetchQueries({ queryKey: [QUERY_KEY], type: 'active' })
   }, [queryClient])
 
-  return { ...useQueries({ queries, combine: combineSeries }), refetch }
+  return { ...useQueries({ queries, combine }), refetch }
 }
 
 export { fetchMetricSeries, useMetricSeries }

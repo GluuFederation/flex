@@ -16,10 +16,12 @@ const useStyles = makeStyles<{ colors: MobileNavSheetThemeColors }>()((_theme, {
     cursor: 'pointer',
     backgroundColor: `rgba(${hexToRgb(customColors.black)}, ${SHEET.SCRIM_OPACITY})`,
     opacity: 0,
+    pointerEvents: 'none',
     transition: `opacity ${SHEET.TRANSITION_MS}ms ease`,
   },
   scrimOpen: {
     opacity: 1,
+    pointerEvents: 'auto',
   },
   sheet: {
     position: 'fixed',
@@ -36,6 +38,7 @@ const useStyles = makeStyles<{ colors: MobileNavSheetThemeColors }>()((_theme, {
     boxShadow: `0px ${SHEET.SHADOW_OFFSET_Y}px ${SHEET.SHADOW_BLUR}px 0px rgba(${hexToRgb(customColors.black)}, ${SHEET.SHADOW_OPACITY})`,
     paddingBottom: `calc(${BOTTOM_NAV.HEIGHT}px + env(safe-area-inset-bottom))`,
     transform: 'translateY(100%)',
+    pointerEvents: 'none',
     transition: `transform ${SHEET.TRANSITION_MS}ms cubic-bezier(0.32, 0.72, 0, 1)`,
     willChange: 'transform',
   },
@@ -45,6 +48,7 @@ const useStyles = makeStyles<{ colors: MobileNavSheetThemeColors }>()((_theme, {
   },
   sheetOpen: {
     transform: 'translateY(0)',
+    pointerEvents: 'auto',
   },
   header: {
     position: 'relative',
