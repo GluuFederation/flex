@@ -21,8 +21,10 @@ import type {
 
 const ASSET_UPLOAD_URL = '/api/v1/jans-assets/upload'
 
-const extractAssetErrorMessage = (error: AssetMutationError, fallback: string): string =>
-  (error as AssetApiError)?.response?.data?.responseMessage || (error as Error)?.message || fallback
+const extractAssetErrorMessage = (error: AssetMutationError, fallback: string): string => {
+  const data = (error as AssetApiError)?.response?.data
+  return data?.description || data?.responseMessage || (error as Error)?.message || fallback
+}
 
 const buildAssetUploadFormData = (body: AssetFormData, isUpdate: boolean): FormData => {
   const document: Document = {

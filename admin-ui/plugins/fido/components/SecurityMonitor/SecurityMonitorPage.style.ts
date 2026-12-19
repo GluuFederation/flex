@@ -1,10 +1,9 @@
 import { makeStyles } from 'tss-react/mui'
-import customColors, { hexToRgb } from '@/customColors'
+import { hexToRgb } from '@/customColors'
 import {
   BORDER_RADIUS,
   createMobilePageTitleStyle,
   FILTER_SHEET,
-  getScrollbarStyles,
   ICON_SIZE,
   KPI_DELTA_BADGE,
   MOBILE_QUERY,
@@ -13,6 +12,7 @@ import {
   SPACING,
   SUMMARY_CARD,
   TABLET_MAX_QUERY,
+  TOOLTIP,
   WIDE_MAX_QUERY,
 } from '@/constants'
 import { fontFamily, fontWeights, fontSizes, lineHeights } from '@/styles/fonts'
@@ -22,15 +22,11 @@ import type { SecurityStylesParams } from './types'
 import {
   CHART_HEIGHT,
   CHART_SCROLLBAR_GUTTER,
-  getCompactFullscreenFrameHeight,
-} from 'Plugins/fido/shared/charts'
+  createChartFrameStyles,
+} from '@/components/GluuChart'
 
-const SCROLLBAR_THUMB_INSET = 3
 const MOBILE_VELOCITY_CELL_MIN_WIDTH = 44
 const MOBILE_VELOCITY_LABEL_WIDTH = 120
-const FULLSCREEN_FRAME_COMPACT_HEIGHT = getCompactFullscreenFrameHeight(CHART_HEIGHT.MOBILE)
-
-const KPI_VALUE_UNIT_GAP = 2
 
 const useSecurityStyles = makeStyles<SecurityStylesParams>()((_, { isDark, themeColors }) => {
   const cardBorderStyle = getCardBorderStyle({ isDark, borderRadius: BORDER_RADIUS.DEFAULT })
@@ -213,29 +209,10 @@ const useSecurityStyles = makeStyles<SecurityStylesParams>()((_, { isDark, theme
         fontSize: fontSizes['2xl'],
       },
     },
-    kpiValueUnit: {
-      fontSize: fontSizes['2xl'],
-      fontWeight: fontWeights.medium,
-      marginLeft: KPI_VALUE_UNIT_GAP,
-      [TABLET_MAX_QUERY]: {
-        fontSize: fontSizes.md,
-      },
+    hintText: {
+      maxWidth: TOOLTIP.HINT_MAX_WIDTH,
     },
-    // Mirrors the chart tooltip (Dashboards/Chart/TooltipDesign) so both read as one control.
-    infoTooltip: {
-      fontFamily,
-      fontSize: fontSizes.sm,
-      fontWeight: fontWeights.semiBold,
-      lineHeight: lineHeights.normal,
-      borderRadius: BORDER_RADIUS.SMALL_MEDIUM,
-      padding: '12px 16px',
-      maxWidth: 320,
-      border: `1px solid rgba(${hexToRgb(isDark ? customColors.white : customColors.black)}, ${
-        isDark ? 0.2 : 0.1
-      })`,
-      boxShadow: `0px 4px 16px 0px rgba(${hexToRgb(customColors.black)}, 0.25)`,
-    },
-    infoTooltipAnchor: {
+    siegeChips: {
       display: 'inline-flex',
       alignItems: 'center',
       gap: 8,
@@ -377,37 +354,7 @@ const useSecurityStyles = makeStyles<SecurityStylesParams>()((_, { isDark, theme
       flexDirection: 'column' as const,
       height: '100%',
     },
-    chartFullscreenFrame: {
-      ...getScrollbarStyles(themeColors),
-      '&::-webkit-scrollbar': {
-        width: CHART_SCROLLBAR_GUTTER,
-        height: CHART_SCROLLBAR_GUTTER,
-      },
-      '&::-webkit-scrollbar-thumb': {
-        backgroundColor: themeColors.borderColor,
-        borderRadius: CHART_SCROLLBAR_GUTTER,
-        border: `${SCROLLBAR_THUMB_INSET}px solid transparent`,
-        backgroundClip: 'content-box' as const,
-      },
-      'width': '100%',
-      'paddingBottom': CHART_SCROLLBAR_GUTTER,
-      'marginBottom': CHART_SCROLLBAR_GUTTER,
-      'height': CHART_HEIGHT.FULLSCREEN,
-      'minHeight': CHART_HEIGHT.FULLSCREEN,
-      'maxHeight': CHART_HEIGHT.FULLSCREEN,
-      'overflow': 'auto' as const,
-      'overscrollBehavior': 'contain' as const,
-      'scrollbarGutter': 'stable' as const,
-      'display': 'flex',
-      'flexDirection': 'column' as const,
-      'justifyContent': 'safe center',
-      'flexShrink': 0,
-      [TABLET_MAX_QUERY]: {
-        height: FULLSCREEN_FRAME_COMPACT_HEIGHT,
-        minHeight: FULLSCREEN_FRAME_COMPACT_HEIGHT,
-        maxHeight: FULLSCREEN_FRAME_COMPACT_HEIGHT,
-      },
-    },
+    ...createChartFrameStyles(themeColors),
     chartCanvas: {
       width: '100%',
       height: CHART_HEIGHT.DESKTOP,
@@ -416,31 +363,6 @@ const useSecurityStyles = makeStyles<SecurityStylesParams>()((_, { isDark, theme
       },
       [MOBILE_QUERY]: {
         height: CHART_HEIGHT.MOBILE,
-      },
-    },
-    chartBody: {
-      position: 'relative' as const,
-      display: 'flex',
-      flexDirection: 'column' as const,
-      justifyContent: 'center',
-      flex: '0 0 auto',
-      minWidth: 0,
-    },
-    emptyState: {
-      position: 'absolute' as const,
-      inset: 0,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      pointerEvents: 'none' as const,
-      zIndex: 1,
-      fontFamily,
-      fontSize: fontSizes.lg,
-      fontWeight: fontWeights.medium,
-      color: themeColors.fontColor,
-      borderRadius: BORDER_RADIUS.SMALL_MEDIUM,
-      [MOBILE_QUERY]: {
-        fontSize: fontSizes.md,
       },
     },
   }

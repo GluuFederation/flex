@@ -73,8 +73,11 @@
         margin-bottom: 20px;
     }
 
-    &:not(.open) > .sidebar-submenu {
+    &:not(.open) > .sidebar-submenu,
+    .sidebar-submenu__entry:not(.open) > .sidebar-submenu {
         pointer-events: none;
+        visibility: hidden;
+        transition: visibility 0s linear 300ms;
     }
 
     &:not(.open) {
@@ -130,10 +133,14 @@
 .sidebar-submenu__entry__link {
     text-decoration: none;
 
-    &:focus,
-    &:focus-visible {
+    &:focus {
         outline: none;
         box-shadow: none;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--theme-menu-text-color, var(--custom-dark-gray));
+        outline-offset: -2px;
     }
 
     > span:has(+ .sidebar-menu__entry__chevron),

@@ -24,6 +24,7 @@ export type GluuDatePickerStyleParams = {
   isDark: boolean
   textColor?: string
   backgroundColor?: string
+  inputBackgroundColor?: string
   inputHeight?: number
   labelShrink?: boolean
   forceIcon?: boolean
@@ -34,6 +35,7 @@ type GluuDatePickerBase = {
   dateFormat?: string
   textColor?: string
   backgroundColor?: string
+  inputBackgroundColor?: string
   inputHeight?: number
   showTime?: boolean
   forceIcon?: boolean
@@ -55,6 +57,7 @@ export type GluuDatePickerRangeProps = GluuDatePickerBase & {
   mode: 'range'
   startDate: Dayjs | null
   endDate: Dayjs | null
+  maxDate?: Dayjs
   onStartDateChange: (date: Dayjs | null) => void
   onEndDateChange: (date: Dayjs | null) => void
   onStartDateAccept?: (date: Dayjs | null) => void

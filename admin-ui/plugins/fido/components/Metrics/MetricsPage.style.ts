@@ -16,8 +16,9 @@ import { METRICS_CHART_COLORS } from './constants'
 import {
   CHART_HEIGHT,
   CHART_SCROLLBAR_GUTTER,
-  getCompactFullscreenFrameHeight,
-} from 'Plugins/fido/shared/charts'
+  createChartFrameStyles,
+  getFullscreenCanvasStyle,
+} from '@/components/GluuChart'
 
 const Y_TICK_LINE_HEIGHT = 1
 const Y_AXIS_COLUMN_WIDTH = 28
@@ -37,13 +38,13 @@ const FLUID_DONUT_RIGHT = 'clamp(4px, 6vw, 70px)'
 const TAB_LABEL_INSET = 16
 const HEATMAP_AXIS_LABEL_FONT_SIZE = 'clamp(10px, 1.6vw, 14px)'
 const HEATMAP_AXIS_LABEL_GAP = 6
-const FULLSCREEN_FRAME_COMPACT_HEIGHT = getCompactFullscreenFrameHeight(CHART_HEIGHT.MOBILE)
 
 export const getScrollCanvasStyle = (isFullscreen: boolean, zoom: number, scrollWidth?: number) => {
   if (isFullscreen) {
     return {
       width: scrollWidth ? scrollWidth * zoom : `${zoom * 100}%`,
       minWidth: `${zoom * 100}%`,
+      height: `${zoom * 100}%`,
       flexShrink: 0,
     }
   }
@@ -54,14 +55,10 @@ export const getAuthCanvasStyle = (
   canvasHeight: number | undefined,
   isFullscreen: boolean,
   zoom: number,
-) =>
-  canvasHeight
-    ? {
-        height: canvasHeight,
-        width: isFullscreen ? `${zoom * 100}%` : undefined,
-        flexShrink: isFullscreen ? 0 : undefined,
-      }
-    : undefined
+) => {
+  if (isFullscreen) return { ...getFullscreenCanvasStyle(true, zoom), minHeight: 0 }
+  return canvasHeight ? { height: canvasHeight } : undefined
+}
 
 export const getHeatmapAxisRowStyle = (verticalRowLabels: boolean, fullscreen: boolean) => ({
   display: 'flex',
@@ -205,26 +202,7 @@ export const useMetricsStyles = makeStyles<MetricsStylesParams>()((
       isolation: 'isolate',
       pointerEvents: 'auto' as const,
     },
-    chartFullscreenFrame: {
-      width: '100%',
-      height: CHART_HEIGHT.FULLSCREEN,
-      minHeight: CHART_HEIGHT.FULLSCREEN,
-      maxHeight: CHART_HEIGHT.FULLSCREEN,
-      overflow: 'auto' as const,
-      overscrollBehavior: 'contain' as const,
-      scrollbarGutter: 'stable' as const,
-      paddingBottom: CHART_SCROLLBAR_GUTTER,
-      marginBottom: CHART_SCROLLBAR_GUTTER,
-      display: 'flex',
-      flexDirection: 'column' as const,
-      justifyContent: 'safe center',
-      flexShrink: 0,
-      [TABLET_MAX_QUERY]: {
-        height: FULLSCREEN_FRAME_COMPACT_HEIGHT,
-        minHeight: FULLSCREEN_FRAME_COMPACT_HEIGHT,
-        maxHeight: FULLSCREEN_FRAME_COMPACT_HEIGHT,
-      },
-    },
+    chartFullscreenFrame: createChartFrameStyles(themeColors).chartFullscreenFrame,
     chartScrollArea: {
       width: '100%',
       flexShrink: 0,
@@ -384,6 +362,7 @@ export const useMetricsStyles = makeStyles<MetricsStylesParams>()((
       },
     },
     authChartCanvas: {
+      position: 'relative' as const,
       flex: 1,
       minHeight: 320,
       [STACKED_CHART_QUERY]: {

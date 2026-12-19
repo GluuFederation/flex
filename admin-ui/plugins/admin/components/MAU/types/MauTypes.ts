@@ -36,22 +36,6 @@ export type MauSummary = {
   tokenChange: number
 }
 
-export type DateRangePreset = {
-  labelKey: string
-  months: number
-}
-
 export type MauChartProps = {
   data: MauStatEntry[]
-}
-
-export type DateRangeSelectorProps = {
-  startDate: Dayjs
-  endDate: Dayjs
-  selectedPreset: number | null
-  onStartDateChange: (date: Dayjs | null) => void
-  onEndDateChange: (date: Dayjs | null) => void
-  onPresetSelect: (months: number) => void
-  onApply: () => void
-  isLoading?: boolean
 }

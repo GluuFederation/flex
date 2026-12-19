@@ -58,11 +58,6 @@ type ChartEmptyInset = {
   left?: number
 }
 
-type CountAxis = {
-  domain: [number, number]
-  ticks: number[]
-}
-
 type UserBarScaffoldPoint = {
   username: string
   failures: number
@@ -228,17 +223,10 @@ type AnomalyBannerProps = {
   anomalies: AnomalySummary
 }
 
-type SecurityInfoTooltipProps = {
-  title?: ReactNode
-  placement?: 'top' | 'bottom' | 'left' | 'right'
-  children: ReactNode
-}
-
 type KpiDeltaLabelProps = {
   delta: KpiDelta
   label: string
   increaseIsGood?: boolean
-  hint?: string
 }
 
 type SecurityKpiStripProps = {
@@ -325,7 +313,6 @@ export type {
   AnomalySummary,
   AttackPattern,
   BucketUnit,
-  CountAxis,
   DeviceShiftChartProps,
   DeviceSplit,
   DeviceTrend,
@@ -351,7 +338,6 @@ export type {
   SecurityRanges,
   SecurityStylesParams,
   SecurityExportRow,
-  SecurityInfoTooltipProps,
   SecurityExportRows,
   SecurityTheme,
   SecurityTranslate,

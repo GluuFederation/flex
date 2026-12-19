@@ -41,6 +41,23 @@ describe('PasskeyAuthChart', () => {
     expect(screen.getByText('Passkey Authentication')).toBeInTheDocument()
   })
 
+  it('says there is no data when every rate is zero', () => {
+    const { useErrorsAnalytics } = jest.requireMock('Plugins/fido/shared/api/useMetricsApi')
+    useErrorsAnalytics.mockReturnValue({ data: undefined, isLoading: false })
+    render(<PasskeyAuthChart dateRange={mockDateRange} />, { wrapper: Wrapper })
+    expect(screen.getByText('No data available')).toBeInTheDocument()
+  })
+
+  it('shows no empty message when there are rates to draw', () => {
+    const { useErrorsAnalytics } = jest.requireMock('Plugins/fido/shared/api/useMetricsApi')
+    useErrorsAnalytics.mockReturnValue({
+      data: { successRate: 0.8, failureRate: 0.1, dropOffRate: 0.1 },
+      isLoading: false,
+    })
+    render(<PasskeyAuthChart dateRange={mockDateRange} />, { wrapper: Wrapper })
+    expect(screen.queryByText('No data available')).not.toBeInTheDocument()
+  })
+
   it('renders API-driven legend items when data is available', () => {
     const { useErrorsAnalytics } = jest.requireMock('Plugins/fido/shared/api/useMetricsApi')
     useErrorsAnalytics.mockReturnValue({

@@ -9,6 +9,7 @@ import { usePermission } from '@/cedarling/hooks/usePermission'
 import GluuCommitDialog from 'Routes/Apps/Gluu/GluuCommitDialog'
 import SetTitle from 'Utils/SetTitle'
 import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
+import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { useGetUser } from 'JansConfigApi'
@@ -319,6 +320,9 @@ const UserList = (): JSX.Element => {
       />
       <div className={classes.page}>
         <GluuViewWrapper canShow={canReadUsers}>
+          <GluuText variant="h1" className={classes.mobilePageTitle}>
+            {t('titles.user_management')}
+          </GluuText>
           <div className={classes.searchCard}>
             <div className={classes.searchCardContent}>
               <GluuSearchToolbar

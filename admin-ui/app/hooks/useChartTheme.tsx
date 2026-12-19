@@ -3,7 +3,7 @@ import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { THEME_DARK } from '@/context/theme/constants'
 import { CHART_AXIS } from '@/constants'
-import TooltipDesign from '@/routes/Dashboards/Chart/TooltipDesign'
+import { TooltipDesign } from '@/components/GluuChart'
 import type { ChartTheme, ChartTooltipFormatter, ChartTooltipProps } from './types'
 
 const useChartTheme = (): ChartTheme => {
@@ -14,7 +14,11 @@ const useChartTheme = (): ChartTheme => {
     const isDark = state.theme === THEME_DARK
     const cardBg = themeColors.settings?.cardBackground ?? themeColors.card?.background
 
-    const renderTooltip = (props: ChartTooltipProps, formatter?: ChartTooltipFormatter) => (
+    const renderTooltip = (
+      props: ChartTooltipProps,
+      formatter?: ChartTooltipFormatter,
+      title?: string,
+    ) => (
       <TooltipDesign
         payload={props.payload}
         active={props.active}
@@ -22,6 +26,7 @@ const useChartTheme = (): ChartTheme => {
         textColor={themeColors.fontColor}
         isDark={isDark}
         formatter={formatter}
+        title={title}
       />
     )
 

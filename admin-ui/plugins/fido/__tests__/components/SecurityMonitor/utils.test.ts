@@ -1,7 +1,7 @@
+import { buildCountAxis } from '@/components/GluuChart'
 import {
   aggregateIpFailures,
   buildAnomalySummary,
-  buildCountAxis,
   buildDeviceScaffold,
   buildDeviceTrend,
   buildSecurityExportRows,

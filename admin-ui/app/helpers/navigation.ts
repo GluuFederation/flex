@@ -141,6 +141,9 @@ const ROUTES = {
   // Sessions
   AUTH_SERVER_SESSIONS: `${PLUGIN_BASE_PATHS.AUTH_SERVER}/sessions`,
 
+  // Metrics
+  AUTH_SERVER_METRICS: `${PLUGIN_BASE_PATHS.AUTH_SERVER}/metrics`,
+
   // Agama
 
   // ========== Services Plugin ==========

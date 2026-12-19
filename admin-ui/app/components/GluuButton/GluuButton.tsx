@@ -40,6 +40,9 @@ const GluuButton: React.FC<GluuButtonProps> = (props) => {
     type = 'button',
     title,
     'aria-expanded': ariaExpanded,
+    'aria-haspopup': ariaHasPopup,
+    'aria-controls': ariaControls,
+    'aria-pressed': ariaPressed,
     'aria-label': ariaLabel,
   } = props
 
@@ -124,6 +127,9 @@ const GluuButton: React.FC<GluuButtonProps> = (props) => {
       disabled={isDisabled}
       title={title}
       aria-expanded={ariaExpanded}
+      aria-haspopup={ariaHasPopup}
+      aria-controls={ariaControls}
+      aria-pressed={ariaPressed}
       aria-label={ariaLabel}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}

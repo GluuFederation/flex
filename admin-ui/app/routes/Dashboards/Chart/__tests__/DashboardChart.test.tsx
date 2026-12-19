@@ -1,4 +1,4 @@
-import React, { type PropsWithChildren } from 'react'
+import React, { type PropsWithChildren, type ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import DashboardChart from '../DashboardChart'
 import { CHART_CONSTANTS } from '../DashboardChart.style'
@@ -17,19 +17,24 @@ jest.mock('recharts', () => ({
     </div>
   ),
   Area: ({ dataKey }: { dataKey: string }) => <div data-testid="area" data-key={dataKey} />,
-  XAxis: () => <div data-testid="xaxis" />,
-  YAxis: ({ domain, ticks }: { domain: number[]; ticks: number[] }) => (
+  XAxis: ({ angle }: { angle?: number }) => <div data-testid="xaxis" data-angle={angle} />,
+  YAxis: ({ domain, ticks, tick }: { domain: number[]; ticks: number[]; tick: ReactNode }) => (
     <div
       data-testid="yaxis"
       data-domain={JSON.stringify(domain)}
       data-ticks={JSON.stringify(ticks)}
-    />
+    >
+      <svg>{tick}</svg>
+    </div>
   ),
   Tooltip: () => <div data-testid="tooltip" />,
   CartesianGrid: () => <div data-testid="grid" />,
 }))
 
-jest.mock('../TooltipDesign', () => ({ __esModule: true, default: () => null }))
+jest.mock('@/components/GluuChart', () => ({
+  ...jest.requireActual('@/components/GluuChart'),
+  TooltipDesign: () => null,
+}))
 jest.mock('@mui/material', () => ({ GlobalStyles: () => null }))
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
 
@@ -68,6 +73,14 @@ describe('DashboardChart', () => {
   it('renders no data points when the start month is after the end month', () => {
     renderChart({ statData: [entry(202401)], startMonth: '202403', endMonth: '202401' })
     expect(getData()).toEqual([])
+  })
+
+  it('starts the count labels at the left edge of the chart, under the title', () => {
+    renderChart({ statData: [entry(202401)] })
+    const label = screen.getByTestId('yaxis').querySelector('text')
+
+    expect(label?.getAttribute('x')).toBe('0')
+    expect(label?.getAttribute('text-anchor')).toBe('start')
   })
 
   it('produces one point per month across the inclusive range', () => {
@@ -118,6 +131,25 @@ describe('DashboardChart', () => {
     expect(ticks[0]).toBe(0)
     expect(ticks[1]).toBe(CHART_CONSTANTS.TICK_INTERVAL)
     expect(ticks[ticks.length - 1]).toBe(CHART_CONSTANTS.MIN_MAX)
+  })
+
+  it('spaces the count labels evenly when the counts outgrow the base interval', () => {
+    renderChart({
+      startMonth: '202612',
+      endMonth: '202612',
+      statData: [entry(202612, { client_credentials_access_token_count: 2557 })],
+    })
+    expect(getTicks()).toEqual([0, 600, 1200, 1800, 2400, 3000])
+  })
+
+  it('tilts the month labels when a long range does not fit flat', () => {
+    renderChart({ startMonth: '202109', endMonth: '202612', statData: [] })
+    expect(screen.getByTestId('xaxis')).toHaveAttribute('data-angle', '-45')
+  })
+
+  it('keeps the month labels flat for a short range', () => {
+    renderChart({ startMonth: '202401', endMonth: '202403', statData: [] })
+    expect(screen.getByTestId('xaxis')).not.toHaveAttribute('data-angle')
   })
 
   it('renders one Area per legend series', () => {

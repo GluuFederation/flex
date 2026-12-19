@@ -24,6 +24,22 @@ const extractTextFromReactNode = (node: React.ReactNode): string => {
   return ''
 }
 
+const nextOption = (enabled: HTMLElement[], key: string): HTMLElement | undefined => {
+  const current = enabled.findIndex((option) => option === document.activeElement)
+
+  if (current === -1) {
+    if (key === 'ArrowUp') return enabled.at(-1)
+    if (key !== 'ArrowDown') return undefined
+    return enabled.find((option) => option.getAttribute('aria-selected') === 'true') ?? enabled[0]
+  }
+
+  if (key === 'ArrowDown') return enabled[Math.min(current + 1, enabled.length - 1)]
+  if (key === 'ArrowUp') return enabled[Math.max(current - 1, 0)]
+  if (key === 'Home') return enabled[0]
+  if (key === 'End') return enabled.at(-1)
+  return undefined
+}
+
 export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
   trigger,
   options,
@@ -50,6 +66,8 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
   renderTrigger,
   centerText = false,
   optionPadding,
+  ariaLabel,
+  listboxId: givenListboxId,
 }: GluuDropdownProps<T>): React.ReactElement => {
   const [internalState, setInternalState] = useState<DropdownState>({
     isOpen: false,
@@ -59,7 +77,9 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
   const dropdownRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
-  const listboxId = useId()
+  const openerRef = useRef<Element | null>(null)
+  const generatedListboxId = useId()
+  const listboxId = givenListboxId ?? generatedListboxId
 
   const theme = use(ThemeContext)
   const currentTheme = theme?.state.theme || DEFAULT_THEME
@@ -125,6 +145,8 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
 
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Node
+      const controller = target instanceof Element ? target.closest('[aria-controls]') : null
+      if (controller?.getAttribute('aria-controls') === listboxId) return
       if (
         dropdownRef.current &&
         !dropdownRef.current.contains(target) &&
@@ -139,7 +161,45 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
     return () => {
       document.removeEventListener('mousedown', handleClickOutside)
     }
-  }, [isOpen, closeOnOutsideClick, setIsOpen])
+  }, [isOpen, closeOnOutsideClick, setIsOpen, listboxId])
+
+  useEffect(() => {
+    if (isOpen) openerRef.current = document.activeElement
+  }, [isOpen])
+
+  const returnFocusToOpener = useCallback(() => {
+    const opener = openerRef.current
+    if (opener instanceof HTMLElement && menuRef.current?.contains(document.activeElement)) {
+      opener.focus()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!isOpen) return
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        returnFocusToOpener()
+        setIsOpen(false)
+        return
+      }
+
+      const focused = document.activeElement
+      const menu = menuRef.current
+      const onOpenerButton =
+        focused === openerRef.current && focused?.matches('button, [role="button"]')
+      if (!menu || (!onOpenerButton && !menu.contains(focused))) return
+
+      const enabled = [...menu.querySelectorAll<HTMLElement>('[role="option"][tabindex="0"]')]
+      const next = nextOption(enabled, event.key)
+      if (!next) return
+      event.preventDefault()
+      next.focus()
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [isOpen, setIsOpen, returnFocusToOpener])
 
   useEffect(() => {
     if (isOpen && searchable && searchInputRef.current) {
@@ -222,6 +282,7 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
         if (option.disabled) return
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
+          if (closeOnSelect && !option.keepOpen) returnFocusToOpener()
           handleOptionClick(option)
         }
       }
@@ -243,32 +304,44 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
         </div>
       )
     })
-  }, [filteredOptions, isSelected, renderOption, classes, emptyMessage, handleOptionClick])
+  }, [
+    filteredOptions,
+    isSelected,
+    renderOption,
+    classes,
+    emptyMessage,
+    handleOptionClick,
+    closeOnSelect,
+    returnFocusToOpener,
+  ])
 
   return (
     <div className={`${classes.dropdownWrapper} ${className || ''}`} ref={dropdownRef}>
-      <div
-        role="button"
-        tabIndex={disabled ? -1 : 0}
-        aria-expanded={isOpen}
-        aria-disabled={disabled}
-        aria-haspopup="listbox"
-        onClick={handleTriggerClick}
-        onKeyDown={handleTriggerKeyDown}
-        onMouseDown={handleTriggerMouseDown}
-        style={{
-          cursor: disabled ? 'not-allowed' : 'pointer',
-          ...NO_TEXT_SELECT,
-        }}
-      >
-        {renderTrigger ? renderTrigger(isOpen, selectedOption) : trigger || null}
-      </div>
+      {(trigger || renderTrigger) && (
+        <div
+          role="button"
+          tabIndex={disabled ? -1 : 0}
+          aria-expanded={isOpen}
+          aria-disabled={disabled}
+          aria-haspopup="listbox"
+          onClick={handleTriggerClick}
+          onKeyDown={handleTriggerKeyDown}
+          onMouseDown={handleTriggerMouseDown}
+          style={{
+            cursor: disabled ? 'not-allowed' : 'pointer',
+            ...NO_TEXT_SELECT,
+          }}
+        >
+          {renderTrigger ? renderTrigger(isOpen, selectedOption) : trigger}
+        </div>
+      )}
       {isOpen && (
         <Box
           ref={menuRef}
           className={`${classes.dropdownMenu} ${dropdownClassName || ''}`}
           style={menuStyle}
           role="listbox"
+          aria-label={ariaLabel}
           id={listboxId}
         >
           {showArrow && !arrowAnchoredToTrigger && (

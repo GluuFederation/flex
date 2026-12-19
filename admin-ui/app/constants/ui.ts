@@ -167,6 +167,7 @@ export const ELLIPSE_SIZE = '200% 160%'
 
 export const INPUT = {
   HEIGHT: 52,
+  COMPACT_HEIGHT: 38,
   PADDING_HORIZONTAL: 20,
   PADDING_WITH_ICON: 40,
   ICON_INSET: 17,
@@ -211,6 +212,7 @@ export const TOOLTIP = {
   BORDER_RADIUS: 3,
   OFFSET: 10,
   FONT_SIZE: '90%',
+  HINT_MAX_WIDTH: 320,
 } as const
 
 export const TOOLBAR = {
@@ -341,7 +343,7 @@ export const SUMMARY_CARD = {
 } as const
 
 export const getSegmentedButtonStyle = (isFirst: boolean, isLast: boolean) => {
-  const radius = BORDER_RADIUS.SMALL_MEDIUM
+  const radius = BORDER_RADIUS.SMALL
   return {
     borderRadius: isFirst
       ? `${radius}px 0 0 ${radius}px`

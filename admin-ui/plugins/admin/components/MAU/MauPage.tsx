@@ -12,19 +12,15 @@ import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
 import { useTheme } from '@/context/theme/themeContext'
 import customColors, { hexToRgb } from '@/customColors'
 import { THEME_DARK, DEFAULT_THEME } from '@/context/theme/constants'
-import { SummaryCard as DashboardSummaryCard } from '@/routes/Dashboards/components'
+import { GluuDateRangeSelector } from '@/components/GluuDateRangeSelector'
+import { GluuSummaryCard } from '@/components/GluuSummaryCard'
 import { useMauStyles } from './MauPage.style'
 import type { Dayjs } from 'dayjs'
-import { createDate, subtractDate } from '@/utils/dayjsUtils'
+import { createDate, isSameDate, subtractDate } from '@/utils/dayjsUtils'
 import { useMauStats } from './hooks'
-import { DEFAULT_DATE_RANGE_MONTHS } from './constants'
+import { DATE_PRESETS, DEFAULT_DATE_RANGE_MONTHS } from './constants'
 import type { MauDateRange } from './types'
-import {
-  DateRangeSelector,
-  MauTrendChart,
-  TokenDistributionChart,
-  TokenTrendChart,
-} from './components'
+import { MauTrendChart, TokenDistributionChart, TokenTrendChart } from './components'
 
 const mauResourceId = ADMIN_UI_RESOURCES.MAU
 
@@ -70,7 +66,8 @@ const MauPage: React.FC = () => {
 
   const { canRead: canViewMau } = usePermission(mauResourceId)
 
-  const dateRange: MauDateRange = useMemo(() => ({ startDate, endDate }), [startDate, endDate])
+  const pickedRange: MauDateRange = useMemo(() => ({ startDate, endDate }), [startDate, endDate])
+  const [appliedRange, setAppliedRange] = useState<MauDateRange>(pickedRange)
 
   const {
     data: mauData,
@@ -79,7 +76,7 @@ const MauPage: React.FC = () => {
     isFetching,
     isError,
     refetch,
-  } = useMauStats(dateRange, { enabled: canViewMau })
+  } = useMauStats(appliedRange, { enabled: canViewMau })
 
   const loading = isLoading || isFetching
 
@@ -104,17 +101,37 @@ const MauPage: React.FC = () => {
   }, [])
 
   const handleApply = useCallback(() => {
-    if (canViewMau) refetch()
-  }, [canViewMau, refetch])
+    const isSameMonths =
+      isSameDate(pickedRange.startDate, appliedRange.startDate, 'month') &&
+      isSameDate(pickedRange.endDate, appliedRange.endDate, 'month')
+    if (!isSameMonths) setAppliedRange(pickedRange)
+    else if (canViewMau) refetch()
+  }, [canViewMau, pickedRange, appliedRange, refetch])
 
   const hasData = mauData.length > 0
 
   const summaryCards = useMemo(
     () => [
-      { text: t('fields.total_mau'), value: summary.totalMau },
-      { text: t('fields.total_tokens'), value: summary.totalTokens },
-      { text: t('fields.cc_tokens'), value: summary.clientCredentialsTokens },
-      { text: t('fields.authz_code_tokens'), value: summary.authCodeTokens },
+      {
+        text: t('fields.total_mau'),
+        tooltip: t('fields.total_mau_hint'),
+        value: summary.totalMau,
+      },
+      {
+        text: t('fields.total_tokens'),
+        tooltip: t('fields.total_tokens_hint'),
+        value: summary.totalTokens,
+      },
+      {
+        text: t('fields.cc_tokens'),
+        tooltip: t('fields.cc_tokens_hint'),
+        value: summary.clientCredentialsTokens,
+      },
+      {
+        text: t('fields.authz_code_tokens'),
+        tooltip: t('fields.authz_code_tokens_hint'),
+        value: summary.authCodeTokens,
+      },
     ],
     [summary, t],
   )
@@ -130,7 +147,9 @@ const MauPage: React.FC = () => {
               </GluuText>
             )}
             <div className={mauClasses.sectionSpacing}>
-              <DateRangeSelector
+              <GluuDateRangeSelector
+                headingKey="titles.usage_token_analytics"
+                presets={DATE_PRESETS}
                 startDate={startDate}
                 endDate={endDate}
                 selectedPreset={selectedPreset}
@@ -148,15 +167,9 @@ const MauPage: React.FC = () => {
               </Alert>
             )}
 
-            {!isLoading && !isError && !hasData && (
-              <Alert color="info" className={mauClasses.sectionSpacing} fade={false}>
-                {t('messages.no_mau_data')}
-              </Alert>
-            )}
-
-            {hasData && (
+            {(hasData || !isError) && (
               <>
-                <Row className={mauClasses.sectionSpacing}>
+                <Row className={mauClasses.summaryRow}>
                   <Col xs={12}>
                     <Row>
                       {summaryCards.map((card) => (
@@ -167,8 +180,9 @@ const MauPage: React.FC = () => {
                           md={3}
                           className={mauClasses.summaryCol}
                         >
-                          <DashboardSummaryCard
+                          <GluuSummaryCard
                             text={card.text}
+                            tooltip={card.tooltip}
                             value={card.value}
                             classes={mauClasses}
                           />

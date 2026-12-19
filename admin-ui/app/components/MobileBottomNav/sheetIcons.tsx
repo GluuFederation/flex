@@ -11,6 +11,7 @@ import {
   ScimIcon,
   FidoIcon,
   LockIcon,
+  SamlIcon,
 } from '../SVG'
 import type { PrimaryIconKey } from './constants'
 
@@ -31,5 +32,6 @@ export const SHEET_ICON_BY_KEY: Record<string, JSX.Element> = {
   scim: <ScimIcon className={ICON_CLASS} />,
   fidomanagement: <FidoIcon className={ICON_CLASS} />,
   jans_lock: <LockIcon className={ICON_CLASS} />,
+  saml: <SamlIcon className={ICON_CLASS} />,
   notification: <NotificationsNoneOutlinedIcon className={ICON_CLASS} />,
 }
