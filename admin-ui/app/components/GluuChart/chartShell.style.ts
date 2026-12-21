@@ -125,7 +125,6 @@ export const useChartShellStyles = makeStyles<ChartStylesParams>()((
 ) => {
   const cardBorderStyle = getCardBorderStyle({ isDark, borderRadius: BORDER_RADIUS.DEFAULT })
   const cardBg = themeColors.settings?.cardBackground ?? themeColors.card?.background
-
   return {
     ...createChartFrameStyles(themeColors),
     chartCard: {
