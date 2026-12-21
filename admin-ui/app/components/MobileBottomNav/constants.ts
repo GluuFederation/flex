@@ -1,3 +1,4 @@
+import type { MenuItem } from '@/components/Sidebar'
 import { ROUTES } from '@/helpers/navigation'
 import { MOBILE_BOTTOM_NAV_HEIGHT, MOBILE_MEDIA_QUERY, MOBILE_PAGE_PADDING_X } from '@/constants/ui'
 
@@ -31,6 +32,15 @@ export const PRIMARY_TAB_DEFS = [
 export type PrimaryIconKey = (typeof PRIMARY_TAB_DEFS)[number]['iconKey']
 
 export const MORE_TAB_KEY = 'more'
+
+export const NOTIFICATION_TILE: MenuItem = { title: 'menus.notification', icon: 'notification' }
+
+export const getMoreMenus = (menus: readonly MenuItem[]): MenuItem[] =>
+  menus.filter((menu) => !PRIMARY_TAB_DEFS.some((tab) => tab.iconKey === menu.icon))
+
+export const isMenuActive = (menu: MenuItem, pathname: string): boolean =>
+  (!!menu.path && (pathname === menu.path || pathname.startsWith(`${menu.path}/`))) ||
+  !!menu.children?.some((child) => isMenuActive(child, pathname))
 
 export const BOTTOM_NAV = {
   HEIGHT: MOBILE_BOTTOM_NAV_HEIGHT,

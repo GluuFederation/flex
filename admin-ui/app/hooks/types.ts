@@ -29,7 +29,6 @@ export type ChartTheme = {
 
 export type FilteredMenus = {
   menus: PluginMenu[]
-  allowedPaths: ReadonlySet<string> | null
   firstPath: string | null
   isReady: boolean
 }

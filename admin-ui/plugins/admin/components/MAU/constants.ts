@@ -1,4 +1,4 @@
-import type { DateRangePreset } from './types'
+import type { DateRangePreset } from '@/components/GluuDateRangeSelector'
 import customColors from '@/customColors'
 import { THEME_LIGHT, THEME_DARK } from '@/context/theme/constants'
 
@@ -13,10 +13,19 @@ export const CHART_MARGIN = { top: 10, right: 40, left: 0, bottom: 0 } as const
 
 export const MOBILE_CHART_MARGIN = { top: 10, right: 40, left: 0, bottom: 0 } as const
 
+export const MOBILE_TITLE_INSET = 20
+
+export const TOKEN_CHART_HEIGHT = 250
+
+export const COUNT_AXIS = {
+  DESKTOP: { width: 54, fontSize: 12, inset: 0 },
+  MOBILE: { width: 64, fontSize: 10, inset: MOBILE_TITLE_INSET },
+} as const
+
 export const DATE_PRESETS: DateRangePreset[] = [
-  { labelKey: 'fields.date_preset_3m', months: 3 },
-  { labelKey: 'fields.date_preset_6m', months: 6 },
-  { labelKey: 'fields.date_preset_1y', months: 12 },
+  { labelKey: 'fields.date_preset_3m', value: 3 },
+  { labelKey: 'fields.date_preset_6m', value: 6 },
+  { labelKey: 'fields.date_preset_1y', value: 12 },
 ] as const
 
 const sharedMauColors = {

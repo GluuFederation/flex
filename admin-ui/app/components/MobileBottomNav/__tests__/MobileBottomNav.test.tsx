@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react'
+import type { MenuItem } from '@/components/Sidebar'
 
 let mockIsMobile = true
 jest.mock('@mui/material/useMediaQuery', () => ({
@@ -23,22 +24,33 @@ jest.mock('@/helpers/navigation', () => ({
     HOME_DASHBOARD: '/home/dashboard',
     AUTH_SERVER_CLIENTS_LIST: '/auth-server/clients',
     USER_MANAGEMENT: '/user/usersmanagement',
-    CUSTOM_SCRIPT_LIST: '/home/scripts',
-    ATTRIBUTES_LIST: '/attributes',
-    SERVICES_CACHE: '/config/cache',
-    SERVICES_PERSISTENCE: '/config/persistence',
-    SMTP_BASE: '/smtp/smtpmanagement',
-    SCIM_BASE: '/scim',
-    FIDO_BASE: '/fido/configuration',
-    FIDO_METRICS: '/fido/metrics',
-    FIDO_SECURITY_MONITOR: '/fido/security-monitor',
-    JANS_LOCK_BASE: '/jans-lock',
     PLUGIN_BASE_PATHS: {
       HOME: '/home',
       AUTH_SERVER: '/auth-server',
       USER_MANAGEMENT: '/user',
     },
   },
+}))
+
+let mockIsReady = true
+const mockMenus: MenuItem[] = [
+  {
+    title: 'menus.home',
+    icon: 'home',
+    children: [{ title: 'menus.dashboard', path: '/home/dashboard' }],
+  },
+  { title: 'menus.scripts', icon: 'scripts', path: '/home/scripts' },
+  { title: 'menus.scim', icon: 'scim', path: '/scim' },
+  {
+    title: 'menus.fido',
+    icon: 'fidomanagement',
+    path: '/fido/configuration',
+    children: [{ title: 'menus.metrics', path: '/fido/metrics' }],
+  },
+]
+jest.mock('@/hooks/useFilteredMenus', () => ({
+  __esModule: true,
+  default: () => ({ menus: mockMenus, firstPath: null, isReady: mockIsReady }),
 }))
 
 let mockPathname = '/home/dashboard'
@@ -70,6 +82,7 @@ import { getViewState, setViewState } from '@/utils/viewStateCache'
 
 beforeEach(() => {
   mockIsMobile = true
+  mockIsReady = true
   mockPathname = '/home/dashboard'
   mockNavigate.mockReset()
 })
@@ -154,6 +167,28 @@ describe('MobileBottomNav', () => {
       'aria-current',
       'page',
     )
+  })
+
+  it.each(['/home/scripts/edit/1', '/scim'])('marks More active on %s', (pathname) => {
+    mockPathname = pathname
+    render(<MobileBottomNav />)
+    expect(screen.getByRole('button', { name: 'menus.more' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+  })
+
+  it('does not mark More active on a path that only starts with the same letters', () => {
+    mockPathname = '/scimmer'
+    render(<MobileBottomNav />)
+    expect(screen.getByRole('button', { name: 'menus.more' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('marks no tab while the menus are loading', () => {
+    mockIsReady = false
+    mockPathname = '/home/scripts'
+    render(<MobileBottomNav />)
+    expect(screen.getByRole('button', { name: 'menus.home' })).not.toHaveAttribute('aria-current')
   })
 
   it('marks the tab matching the current route as active when idle', () => {

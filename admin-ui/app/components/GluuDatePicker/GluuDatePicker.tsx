@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import { INPUT } from '@/constants'
 import type { GluuDatePickerProps } from './types'
 import { isGluuDatePickerRangeProps } from './types'
 
@@ -6,11 +7,10 @@ import { isGluuDatePickerRangeProps } from './types'
 // chunk, so they load on demand. The fallback reserves the field height to avoid a layout shift.
 const DatePickerChild = lazy(() => import('./DatePickerChild'))
 
-const FIELD_HEIGHT = 56
 const RANGE_FIELD_GAP = 16
 
 const GluuDatePickerFallback = (props: GluuDatePickerProps) => {
-  const height = props.inputHeight ?? FIELD_HEIGHT
+  const height = props.inputHeight ?? INPUT.COMPACT_HEIGHT
 
   if (!isGluuDatePickerRangeProps(props)) {
     return <div aria-busy="true" style={{ height, width: '100%' }} />

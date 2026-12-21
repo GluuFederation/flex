@@ -9,7 +9,7 @@ import Grid from '@mui/material/Grid'
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import { createDate, isSameDate, DATE_FORMATS } from '@/utils/dayjsUtils'
-import { NON_MOBILE_MIN_MEDIA_QUERY } from '@/constants'
+import { INPUT, NON_MOBILE_MIN_MEDIA_QUERY } from '@/constants'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { DEFAULT_THEME, THEME_DARK } from '@/context/theme/constants'
@@ -31,9 +31,12 @@ const rangePropsEqual = (a: GluuDatePickerRangeProps, b: GluuDatePickerRangeProp
       : a.startDate === b.startDate
   const endDateSame =
     a.endDate && b.endDate ? isSameDate(a.endDate, b.endDate, 'second') : a.endDate === b.endDate
+  const maxDateSame =
+    a.maxDate && b.maxDate ? isSameDate(a.maxDate, b.maxDate, 'second') : a.maxDate === b.maxDate
   return (
     startDateSame &&
     endDateSame &&
+    maxDateSame &&
     a.layout === b.layout &&
     a.labelAsTitle === b.labelAsTitle &&
     a.showTime === b.showTime &&
@@ -43,6 +46,7 @@ const rangePropsEqual = (a: GluuDatePickerRangeProps, b: GluuDatePickerRangeProp
     a.inputHeight === b.inputHeight &&
     a.textColor === b.textColor &&
     a.backgroundColor === b.backgroundColor &&
+    a.inputBackgroundColor === b.inputBackgroundColor &&
     (a.dateFormat ?? a.format) === (b.dateFormat ?? b.format) &&
     a.onStartDateChange === b.onStartDateChange &&
     a.onEndDateChange === b.onEndDateChange &&
@@ -71,7 +75,8 @@ const DatePickerChild = memo(
       isDark: isDarkTheme,
       textColor: props.textColor,
       backgroundColor: props.backgroundColor,
-      inputHeight: props.inputHeight,
+      inputBackgroundColor: props.inputBackgroundColor,
+      inputHeight: props.inputHeight ?? INPUT.COMPACT_HEIGHT,
       labelShrink,
       forceIcon: props.forceIcon,
     })
@@ -139,6 +144,7 @@ const DatePickerChild = memo(
       prev.inputHeight === next.inputHeight &&
       prev.textColor === next.textColor &&
       prev.backgroundColor === next.backgroundColor &&
+      prev.inputBackgroundColor === next.inputBackgroundColor &&
       prev.minDate === next.minDate &&
       prev.maxDate === next.maxDate &&
       prev.disabled === next.disabled
@@ -150,6 +156,7 @@ const GluuDatePickerRange = memo(
   ({
     startDate,
     endDate,
+    maxDate,
     onStartDateChange,
     onEndDateChange,
     onStartDateAccept,
@@ -167,6 +174,7 @@ const GluuDatePickerRange = memo(
   }: GluuDatePickerRangeInternalProps) => {
     const { t } = useTranslation()
     const endOfToday = useMemo(() => createDate().endOf('day').millisecond(0), [])
+    const lastDate = maxDate ?? endOfToday
 
     const pickerCommon = useMemo(
       () => ({
@@ -194,7 +202,7 @@ const GluuDatePickerRange = memo(
             onChange={isStart ? onStartDateChange : onEndDateChange}
             onAccept={isStart ? onStartDateAccept : onEndDateAccept}
             minDateTime={isStart ? undefined : (startDate ?? undefined)}
-            maxDateTime={isStart ? (endDate ?? endOfToday) : endOfToday}
+            maxDateTime={isStart ? (endDate ?? lastDate) : lastDate}
           />
         )
       }
@@ -207,7 +215,7 @@ const GluuDatePickerRange = memo(
           onChange={isStart ? onStartDateChange : onEndDateChange}
           onAccept={isStart ? onStartDateAccept : onEndDateAccept}
           minDate={isStart ? undefined : (startDate ?? undefined)}
-          maxDate={isStart ? (endDate ?? endOfToday) : endOfToday}
+          maxDate={isStart ? (endDate ?? lastDate) : lastDate}
         />
       )
     }

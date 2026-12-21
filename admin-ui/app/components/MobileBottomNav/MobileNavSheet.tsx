@@ -20,26 +20,19 @@ import getThemeColor from '@/context/theme/config'
 import { THEME_LIGHT } from '@/context/theme/constants'
 import { ChevronIcon } from '../SVG'
 import { MOBILE_SHEET_HEIGHT_VAR } from '@/constants'
+import type { MenuItem } from '@/components/Sidebar'
 import { useStyles } from './MobileNavSheet.style'
 import { SHEET_ICON_BY_KEY } from './sheetIcons'
-import {
-  MORE_TILE_DEFS,
-  SECTION_MENUS,
-  SHEET,
-  SHEET_KEYS,
-  isSectionKey,
-  type SheetItem,
-  type SheetKey,
-} from './sheetConstants'
+import { getMoreMenus, isMenuActive, NOTIFICATION_TILE, PRIMARY_TAB_DEFS } from './constants'
+import { SHEET, SHEET_KEYS, type SheetKey } from './sheetConstants'
 import type { MobileNavSheetThemeColors } from './types'
-import useFilteredMenus from '@/hooks/useFilteredMenus'
-import { filterTreeByPaths } from '@/utils/menuFilters'
 import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 
 type MobileNavSheetProps = {
   openKey: SheetKey | null
+  menus?: readonly MenuItem[] | null
   onClose: () => void
-  onSelect?: (item: SheetItem) => void
+  onSelect?: (item: MenuItem) => void
   /** Custom sheet content. When provided, it replaces the navigation tiles. */
   children?: ReactNode
   /** Sheet heading. Defaults to the navigation title for the open key. */
@@ -48,6 +41,7 @@ type MobileNavSheetProps = {
 
 const MobileNavSheet = ({
   openKey,
+  menus,
   onClose,
   onSelect,
   children,
@@ -58,26 +52,20 @@ const MobileNavSheet = ({
   const location = useLocation()
   const isLight = state.theme === THEME_LIGHT
   const [expandedKeys, setExpandedKeys] = useState<readonly string[]>([])
-  const [drillTile, setDrillTile] = useState<SheetItem | null>(null)
+  const [drillTile, setDrillTile] = useState<MenuItem | null>(null)
   const [renderKey, setRenderKey] = useState<SheetKey | null>(openKey)
   const [entered, setEntered] = useState(false)
-  const { allowedPaths, isReady } = useFilteredMenus()
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const sheetRef = useRef<HTMLDivElement>(null)
   const prevHeightRef = useRef<number | null>(null)
 
-  const filterItems = useCallback(
-    (items: readonly SheetItem[]): SheetItem[] =>
-      allowedPaths ? filterTreeByPaths(items, allowedPaths) : [],
-    [allowedPaths],
+  const moreTiles = useMemo(() => [...getMoreMenus(menus ?? []), NOTIFICATION_TILE], [menus])
+
+  const section = PRIMARY_TAB_DEFS.find((tab) => tab.key === renderKey)
+  const sectionItems = useMemo(
+    () => (section && menus?.find((menu) => menu.icon === section.iconKey)?.children) ?? [],
+    [menus, section],
   )
-
-  const moreTiles = useMemo(() => filterItems(MORE_TILE_DEFS), [filterItems])
-
-  const sectionItems = useMemo(() => {
-    const menu = openKey && isSectionKey(openKey) ? SECTION_MENUS[openKey] : null
-    return filterItems(menu?.items ?? [])
-  }, [openKey, filterItems])
 
   const toggleExpanded = useCallback((key: string): void => {
     setExpandedKeys((keys) => (keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]))
@@ -179,9 +167,7 @@ const MobileNavSheet = ({
   )
 
   const isItemActive = useCallback(
-    (item: SheetItem): boolean =>
-      !!item.path &&
-      (location.pathname === item.path || location.pathname.startsWith(`${item.path}/`)),
+    (item: MenuItem): boolean => isMenuActive(item, location.pathname),
     [location.pathname],
   )
 
@@ -189,20 +175,13 @@ const MobileNavSheet = ({
     if (!openKey) return
     if (openKey === SHEET_KEYS.MORE) {
       setExpandedKeys([])
-      const activeTile = moreTiles.find((tile) =>
-        tile.children?.some((child) => isItemActive(child)),
-      )
-      setDrillTile((prev) => (prev?.key === activeTile?.key ? prev : (activeTile ?? null)))
+      setDrillTile(moreTiles.find((tile) => tile.children && isItemActive(tile)) ?? null)
       return
     }
     setDrillTile(null)
-    if (!isSectionKey(openKey)) {
-      setExpandedKeys([])
-      return
-    }
     const activeGroups = sectionItems
-      .filter((item) => item.children?.some((child) => isItemActive(child)))
-      .map((item) => item.key)
+      .filter((item) => item.children && isItemActive(item))
+      .map((item) => item.title ?? '')
     setExpandedKeys((prev) =>
       prev.length === activeGroups.length && prev.every((key, i) => key === activeGroups[i])
         ? prev
@@ -213,25 +192,23 @@ const MobileNavSheet = ({
   if (!renderKey || typeof document === 'undefined') return null
 
   const isMore = renderKey === SHEET_KEYS.MORE
-  const section = isSectionKey(renderKey) ? SECTION_MENUS[renderKey] : null
-  const renderSectionItems = section ? filterItems(section.items) : []
   const isDrilled = isMore && drillTile !== null
 
   const headerTitleKey = isDrilled
-    ? (drillTile?.titleKey ?? '')
+    ? (drillTile?.title ?? '')
     : isMore
       ? 'menus.allCategory'
       : (section?.titleKey ?? '')
   const headerIcon = children
     ? null
     : isDrilled
-      ? SHEET_ICON_BY_KEY[drillTile?.iconKey ?? '']
+      ? SHEET_ICON_BY_KEY[drillTile?.icon ?? '']
       : isMore
         ? null
         : SHEET_ICON_BY_KEY[section?.iconKey ?? '']
   const headerTitle = title ?? t(headerTitleKey)
 
-  const handleTileClick = (tile: SheetItem): void => {
+  const handleTileClick = (tile: MenuItem): void => {
     if (tile.children?.length) {
       setDrillTile(tile)
       return
@@ -307,7 +284,7 @@ const MobileNavSheet = ({
         <div className={classes.body}>
           {children ? (
             children
-          ) : !isReady ? (
+          ) : !menus ? (
             <GluuLoader blocking />
           ) : isDrilled ? (
             <div className={classes.list}>
@@ -315,13 +292,13 @@ const MobileNavSheet = ({
                 const childActive = isItemActive(child)
                 return (
                   <button
-                    key={child.key}
+                    key={child.title}
                     type="button"
                     className={cx(classes.listItem, childActive && classes.listItemActive)}
                     aria-current={childActive ? 'page' : undefined}
                     onClick={() => onSelect?.(child)}
                   >
-                    {t(child.titleKey)}
+                    {t(child.title ?? '')}
                   </button>
                 )
               })}
@@ -329,41 +306,42 @@ const MobileNavSheet = ({
           ) : isMore ? (
             <div className={classes.grid}>
               {moreTiles.map((tile) => {
-                const active =
-                  isItemActive(tile) || !!tile.children?.some((child) => isItemActive(child))
+                const active = isItemActive(tile)
                 return (
                   <button
-                    key={tile.key}
+                    key={tile.title}
                     type="button"
                     className={classes.tile}
                     aria-current={active ? 'page' : undefined}
-                    aria-label={t(tile.titleKey)}
+                    aria-label={t(tile.title ?? '')}
                     onClick={() => handleTileClick(tile)}
                   >
                     <span className={cx(classes.tileChip, active && classes.tileChipActive)}>
-                      {SHEET_ICON_BY_KEY[tile.iconKey ?? '']}
+                      {SHEET_ICON_BY_KEY[tile.icon ?? '']}
                     </span>
                     <span className={cx(classes.tileLabel, active && classes.tileLabelActive)}>
-                      {t(tile.titleKey)}
+                      {t(tile.title ?? '')}
                     </span>
                   </button>
                 )
               })}
             </div>
+          ) : !sectionItems.length ? (
+            <p className={classes.emptyMessage}>{t('messages.no_section_permission')}</p>
           ) : (
             <div className={classes.list}>
-              {renderSectionItems.map((item) => {
+              {sectionItems.map((item) => {
                 if (item.children?.length) {
-                  const expanded = expandedKeys.includes(item.key)
+                  const expanded = expandedKeys.includes(item.title ?? '')
                   return (
-                    <div key={item.key} className={classes.listGroup}>
+                    <div key={item.title} className={classes.listGroup}>
                       <button
                         type="button"
                         className={classes.listItem}
                         aria-expanded={expanded}
-                        onClick={() => toggleExpanded(item.key)}
+                        onClick={() => toggleExpanded(item.title ?? '')}
                       >
-                        {t(item.titleKey)}
+                        {t(item.title ?? '')}
                         <ChevronIcon
                           className={classes.chevron}
                           direction={expanded ? 'up' : 'down'}
@@ -379,7 +357,7 @@ const MobileNavSheet = ({
                               const childActive = isItemActive(child)
                               return (
                                 <button
-                                  key={child.key}
+                                  key={child.title}
                                   type="button"
                                   className={cx(
                                     classes.subListItem,
@@ -389,7 +367,7 @@ const MobileNavSheet = ({
                                   tabIndex={expanded ? 0 : -1}
                                   onClick={() => onSelect?.(child)}
                                 >
-                                  {t(child.titleKey)}
+                                  {t(child.title ?? '')}
                                 </button>
                               )
                             })}
@@ -403,13 +381,13 @@ const MobileNavSheet = ({
                 const active = isItemActive(item)
                 return (
                   <button
-                    key={item.key}
+                    key={item.title}
                     type="button"
                     className={cx(classes.listItem, active && classes.listItemActive)}
                     aria-current={active ? 'page' : undefined}
                     onClick={() => onSelect?.(item)}
                   >
-                    {t(item.titleKey)}
+                    {t(item.title ?? '')}
                   </button>
                 )
               })}

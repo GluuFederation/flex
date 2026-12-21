@@ -8,12 +8,23 @@ import smtp from '../smtp/plugin-metadata'
 import scim from '../scim/plugin-metadata'
 import fido from '../fido/plugin-metadata'
 import jansLock from '../jans-lock/plugin-metadata'
+import saml from '../saml/plugin-metadata'
 import { PRIMARY_TAB_DEFS } from '@/components/MobileBottomNav/constants'
-import { MORE_TILE_DEFS, SECTION_MENUS } from '@/components/MobileBottomNav/sheetConstants'
+import { SHEET_ICON_BY_KEY } from '@/components/MobileBottomNav/sheetIcons'
+import { ROUTES } from '@/helpers/navigation'
+import en from '@/locales/en/translation.json'
+import es from '@/locales/es/translation.json'
+import fr from '@/locales/fr/translation.json'
+import pt from '@/locales/pt/translation.json'
 
-type SidebarNode = { title: string; path?: string; children?: readonly SidebarNode[] }
+type SidebarMenu = {
+  title: string
+  icon?: string
+  path?: string
+  children?: readonly SidebarMenu[]
+}
 
-const METADATA: readonly { menus?: readonly SidebarNode[] }[] = [
+const METADATA: readonly { menus?: readonly SidebarMenu[] }[] = [
   admin,
   authServer,
   userManagement,
@@ -24,42 +35,47 @@ const METADATA: readonly { menus?: readonly SidebarNode[] }[] = [
   scim,
   fido,
   jansLock,
+  saml,
 ]
 
-const flattenSidebar = (nodes: readonly SidebarNode[]): readonly SidebarNode[] =>
-  nodes.flatMap((node) => [node, ...flattenSidebar(node.children ?? [])])
+const sidebarMenus = METADATA.flatMap((metadata) => metadata.menus ?? [])
 
-const sidebarNodes = flattenSidebar(METADATA.flatMap((metadata) => metadata.menus ?? []))
-
-const sidebarPageNames = new Map(sidebarNodes.map((node) => [node.path, node.title]))
-
-const sidebarNames = sidebarNodes.map((node) => node.title)
-
-const phoneItems = [
-  ...Object.values(SECTION_MENUS).flatMap((section) => section.items),
-  ...MORE_TILE_DEFS,
-].flatMap((item) => [item, ...(item.children ?? [])])
-
-const phonePages = phoneItems.flatMap((item) =>
-  item.path ? [[item.path, item.titleKey] as const] : [],
-)
-
-const phoneGroups = [
-  ...new Set(
-    [
-      ...PRIMARY_TAB_DEFS,
-      ...Object.values(SECTION_MENUS),
-      ...phoneItems.filter((item) => item.children),
-    ].map((group) => group.titleKey),
-  ),
-]
-
-describe('mobile navigation names', () => {
-  it.each(phonePages)('%s has the same name as in the sidebar', (path, titleKey) => {
-    expect(titleKey).toBe(sidebarPageNames.get(path))
+describe('mobile navigation', () => {
+  it.each(PRIMARY_TAB_DEFS)('tab $key has the same name as its sidebar menu', (tab) => {
+    expect(sidebarMenus.find((menu) => menu.icon === tab.iconKey)?.title).toBe(tab.titleKey)
   })
 
-  it.each(phoneGroups)('group %s is named as in the sidebar', (titleKey) => {
-    expect(sidebarNames).toContain(titleKey)
+  it.each(sidebarMenus)('sidebar menu $title has an icon on phones', ({ icon }) => {
+    expect(SHEET_ICON_BY_KEY[icon ?? '']).toBeDefined()
+  })
+})
+
+const flatten = (menus: readonly SidebarMenu[]): SidebarMenu[] =>
+  menus.flatMap((menu) => [menu, ...flatten(menu.children ?? [])])
+
+const allMenus = flatten(sidebarMenus)
+
+type Translations = { [key: string]: string | Translations }
+
+const textOf = (translation: Translations, key: string): string | Translations | undefined =>
+  key
+    .split('.')
+    .reduce<string | Translations | undefined>(
+      (node, part) => (node && typeof node === 'object' ? node[part] : undefined),
+      translation,
+    )
+
+describe('sidebar menu names', () => {
+  it.each(Object.entries({ en, es, fr, pt }))(
+    'every menu has a %s name',
+    (_locale, translation) => {
+      const missing = allMenus.filter(({ title }) => typeof textOf(translation, title) !== 'string')
+      expect(missing.map(({ title }) => title)).toEqual([])
+    },
+  )
+
+  it('calls the Auth Server metrics page Auth Metrics', () => {
+    const item = allMenus.find(({ path }) => path === ROUTES.AUTH_SERVER_METRICS)
+    expect(textOf(en, item?.title ?? '')).toBe('Auth Metrics')
   })
 })
