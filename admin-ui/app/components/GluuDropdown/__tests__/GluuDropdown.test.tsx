@@ -93,6 +93,24 @@ describe('GluuDropdown', () => {
     expect(screen.getByRole('button', { name: expected })).toHaveFocus()
   })
 
+  it('returns focus on Escape to the clicked trigger, not the control focused before the click', () => {
+    render(
+      <>
+        <button type="button">Other</button>
+        <GluuDropdown trigger="Choose fruit" options={options} />
+      </>,
+      { wrapper: Wrapper },
+    )
+    screen.getByRole('button', { name: 'Other' }).focus()
+    fireEvent.click(getTrigger())
+
+    const option = screen.getByRole('option', { name: 'Apple' })
+    option.focus()
+    fireEvent.keyDown(option, { key: 'Escape' })
+
+    expect(getTrigger()).toHaveFocus()
+  })
+
   it('returns focus to the trigger after an option is chosen with the keyboard', () => {
     render(<GluuDropdown trigger="Choose fruit" options={options} />, { wrapper: Wrapper })
     getTrigger().focus()
