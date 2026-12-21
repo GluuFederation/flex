@@ -78,6 +78,7 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
   const menuRef = useRef<HTMLDivElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const openerRef = useRef<Element | null>(null)
+  const triggerRef = useRef<HTMLDivElement>(null)
   const generatedListboxId = useId()
   const listboxId = givenListboxId ?? generatedListboxId
 
@@ -164,7 +165,11 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
   }, [isOpen, closeOnOutsideClick, setIsOpen, listboxId])
 
   useEffect(() => {
-    if (isOpen) openerRef.current = document.activeElement
+    if (!isOpen) {
+      openerRef.current = null
+      return
+    }
+    openerRef.current ??= document.activeElement
   }, [isOpen])
 
   const returnFocusToOpener = useCallback(() => {
@@ -223,9 +228,9 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
   )
 
   const handleTriggerClick = useCallback(() => {
-    if (!disabled) {
-      setIsOpen(!isOpen)
-    }
+    if (disabled) return
+    if (!isOpen) openerRef.current = triggerRef.current
+    setIsOpen(!isOpen)
   }, [disabled, isOpen, setIsOpen])
 
   const handleTriggerKeyDown = useCallback(
@@ -319,6 +324,7 @@ export const GluuDropdown = <T extends DropdownValue = DropdownValue>({
     <div className={`${classes.dropdownWrapper} ${className || ''}`} ref={dropdownRef}>
       {(trigger || renderTrigger) && (
         <div
+          ref={triggerRef}
           role="button"
           tabIndex={disabled ? -1 : 0}
           aria-expanded={isOpen}
