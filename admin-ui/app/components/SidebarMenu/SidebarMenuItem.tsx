@@ -1,4 +1,12 @@
-import React, { CSSProperties, MouseEvent, useEffect, useId, use, useMemo } from 'react'
+import React, {
+  CSSProperties,
+  KeyboardEvent,
+  MouseEvent,
+  useEffect,
+  useId,
+  use,
+  useMemo,
+} from 'react'
 import { Link } from 'react-router-dom'
 import clsx from 'clsx'
 import { MenuContext } from './MenuContext'
@@ -57,7 +65,15 @@ const SidebarMenuItemLink: React.FC<SidebarMenuItemLinkProps> = (props) => {
   ) : (
     <a
       className={`${props.classBase}__entry__link ${props.sidebarMenuActive}`}
+      role="button"
+      tabIndex={0}
+      aria-expanded={props.expanded}
       onClick={() => props.onToggle && props.onToggle()}
+      onKeyDown={(e: KeyboardEvent<HTMLAnchorElement>) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return
+        e.preventDefault()
+        props.onToggle?.()
+      }}
       style={props.textStyle}
     >
       {props.children}
@@ -170,6 +186,7 @@ export const SidebarMenuItem: React.FC<SidebarMenuItemProps> = ({
           to={to || null}
           href={href || null}
           onToggle={toggleNode}
+          expanded={children ? !!entry?.open : undefined}
           classBase={classBase}
           textStyle={getTextStyle(itemClass) || textStyle}
           sidebarMenuActive={sidebarMenuActive}

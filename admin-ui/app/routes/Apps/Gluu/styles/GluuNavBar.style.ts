@@ -57,7 +57,7 @@ const useStyles = makeStyles<{ navbarColors: NavbarColors }>()((theme, { navbarC
     color: `var(--theme-navbar-text, ${navbarColors.text}) !important`,
     margin: 0,
     padding: '0px',
-    lineHeight: 1,
+    lineHeight: 1.2,
     display: 'block',
     minWidth: 0,
     whiteSpace: 'nowrap',

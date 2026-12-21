@@ -1,6 +1,7 @@
 import React from 'react'
 import { render } from '@testing-library/react'
-import { AxisStartTick, type AxisStartTickProps } from 'Plugins/fido/shared/charts'
+import AxisStartTick from '../AxisStartTick'
+import type { AxisStartTickProps } from '../types'
 
 const renderTick = (props: AxisStartTickProps) =>
   render(
@@ -26,6 +27,10 @@ describe('AxisStartTick', () => {
     const narrow = renderTick({ y: 40, payload: { value: 0 } })
 
     expect(wide?.getAttribute('x')).toBe(narrow?.getAttribute('x'))
+  })
+
+  it('moves in by the inset when the title sits inside the canvas', () => {
+    expect(renderTick({ y: 10, payload: { value: 5 }, inset: 20 })?.getAttribute('x')).toBe('20')
   })
 
   it('applies the axis formatter, which recharts does not do for a custom tick', () => {

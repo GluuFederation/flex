@@ -12,8 +12,6 @@ import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { THEME_DARK } from '@/context/theme/constants'
-import TooltipDesign from '@/routes/Dashboards/Chart/TooltipDesign'
-import type { TooltipPayloadItem } from '@/routes/Dashboards/types'
 import { getScrollCanvasStyle, useMetricsStyles } from '../MetricsPage.style'
 import {
   ACTIVITY_LINE_AXIS_PADDING,
@@ -25,13 +23,16 @@ import {
 import { formatCompactNumber } from '../utils'
 import type { ActivityChartProps, ActivityDataPoint } from '../types'
 import {
+  AxisStartTick,
   CHART_HEIGHT,
   ChartCard,
   ChartLegend,
   MultiLineTick,
   RECHARTS_INITIAL_DIMENSION,
-} from 'Plugins/fido/shared/charts'
-import type { ChartTickProps } from 'Plugins/fido/shared/charts'
+  TooltipDesign,
+  type ChartTickProps,
+  type TooltipPayloadItem,
+} from '@/components/GluuChart'
 import { useActivityChartGeometry } from '../hooks'
 
 const ACTIVITY_ACTIVE_DOT = { r: ACTIVITY_LINE_DOT_RADIUS + 2 }
@@ -69,6 +70,8 @@ const ActivityLineChart: React.FC<ActivityChartProps> = ({
     scrollWidth,
   } = useActivityChartGeometry(data.length, axisColor)
 
+  const countTick = useMemo(() => <AxisStartTick {...axisTick} />, [axisTick])
+
   const series = useMemo(
     () =>
       [
@@ -100,13 +103,7 @@ const ActivityLineChart: React.FC<ActivityChartProps> = ({
         <ResponsiveContainer
           key={`${isMobile}-${isCompact}-${isDense}-${isFullscreen}`}
           width="100%"
-          height={
-            isFullscreen
-              ? CHART_HEIGHT.FULLSCREEN * zoom
-              : isCompact && !isMobile
-                ? CHART_HEIGHT.COMPACT
-                : height
-          }
+          height={isFullscreen ? '100%' : isCompact && !isMobile ? CHART_HEIGHT.COMPACT : height}
           initialDimension={RECHARTS_INITIAL_DIMENSION}
         >
           <LineChart data={data as ActivityDataPoint[]} margin={chartGeometry.LINE_MARGIN}>
@@ -125,7 +122,7 @@ const ActivityLineChart: React.FC<ActivityChartProps> = ({
               )}
             />
             <YAxis
-              tick={axisTick}
+              tick={countTick}
               axisLine={false}
               tickLine={false}
               width={chartGeometry.AXIS_WIDTH}

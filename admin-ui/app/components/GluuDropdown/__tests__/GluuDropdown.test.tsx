@@ -62,6 +62,194 @@ describe('GluuDropdown', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
 
+  it('closes the menu on Escape', () => {
+    render(<GluuDropdown trigger="Choose fruit" options={options} />, { wrapper: Wrapper })
+
+    fireEvent.click(getTrigger())
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['inside the menu', 'Apple', 'Opener'],
+    ['elsewhere', 'Other', 'Other'],
+  ])('on Escape with focus %s, leaves focus on the right element', (_, focused, expected) => {
+    const menu = (isOpen: boolean) => (
+      <>
+        <button type="button">Opener</button>
+        <button type="button">Other</button>
+        <GluuDropdown controlled isOpen={isOpen} options={options} />
+      </>
+    )
+    const { rerender } = render(menu(false), { wrapper: Wrapper })
+    screen.getByRole('button', { name: 'Opener' }).focus()
+    rerender(menu(true))
+
+    const target = screen.getByText(focused)
+    target.focus()
+    fireEvent.keyDown(target, { key: 'Escape' })
+
+    expect(screen.getByRole('button', { name: expected })).toHaveFocus()
+  })
+
+  it('returns focus on Escape to the clicked trigger, not the control focused before the click', () => {
+    render(
+      <>
+        <button type="button">Other</button>
+        <GluuDropdown trigger="Choose fruit" options={options} />
+      </>,
+      { wrapper: Wrapper },
+    )
+    screen.getByRole('button', { name: 'Other' }).focus()
+    fireEvent.click(getTrigger())
+
+    const option = screen.getByRole('option', { name: 'Apple' })
+    option.focus()
+    fireEvent.keyDown(option, { key: 'Escape' })
+
+    expect(getTrigger()).toHaveFocus()
+  })
+
+  it('returns focus to the trigger after an option is chosen with the keyboard', () => {
+    render(<GluuDropdown trigger="Choose fruit" options={options} />, { wrapper: Wrapper })
+    getTrigger().focus()
+    fireEvent.keyDown(getTrigger(), { key: 'Enter' })
+
+    const option = screen.getByRole('option', { name: 'Apple' })
+    option.focus()
+    fireEvent.keyDown(option, { key: 'Enter' })
+
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(getTrigger()).toHaveFocus()
+  })
+
+  it('moves through the options with the arrow, Home and End keys', () => {
+    render(
+      <GluuDropdown
+        trigger="Choose fruit"
+        options={[{ value: 'none', label: 'None', disabled: true }, ...options]}
+        selectedValue="banana"
+      />,
+      { wrapper: Wrapper },
+    )
+    getTrigger().focus()
+    fireEvent.click(getTrigger())
+
+    const press = (key: string) =>
+      fireEvent.keyDown(document.activeElement ?? document.body, { key })
+    const steps: [string, string][] = [
+      ['ArrowDown', 'Banana'],
+      ['ArrowDown', 'Cherry'],
+      ['ArrowDown', 'Cherry'],
+      ['Home', 'Apple'],
+      ['ArrowUp', 'Apple'],
+      ['End', 'Cherry'],
+      ['ArrowUp', 'Banana'],
+    ]
+
+    for (const [key, expected] of steps) {
+      press(key)
+      expect(screen.getByRole('option', { name: expected })).toHaveFocus()
+    }
+  })
+
+  it('moves into the options from a button inside the trigger', () => {
+    render(<GluuDropdown trigger={<button type="button">Bell</button>} options={options} />, {
+      wrapper: Wrapper,
+    })
+    const bell = screen.getByText('Bell')
+    bell.focus()
+    fireEvent.keyDown(bell, { key: 'Enter' })
+    fireEvent.keyDown(bell, { key: 'ArrowDown' })
+
+    expect(screen.getByRole('option', { name: 'Apple' })).toHaveFocus()
+  })
+
+  it('leaves the arrow keys alone while focus is on another control', () => {
+    const menu = (isOpen: boolean) => (
+      <>
+        <button type="button">Opener</button>
+        <input aria-label="Other" />
+        <GluuDropdown controlled isOpen={isOpen} options={options} />
+      </>
+    )
+    const { rerender } = render(menu(false), { wrapper: Wrapper })
+    screen.getByRole('button', { name: 'Opener' }).focus()
+    rerender(menu(true))
+    const other = screen.getByRole('textbox', { name: 'Other' })
+    other.focus()
+    fireEvent.keyDown(other, { key: 'ArrowDown' })
+
+    expect(other).toHaveFocus()
+  })
+
+  it('leaves the arrow keys alone in a text field that kept focus while the menu opened', () => {
+    render(
+      <>
+        <input aria-label="Other" />
+        <GluuDropdown trigger="Choose fruit" options={options} />
+      </>,
+      { wrapper: Wrapper },
+    )
+    const other = screen.getByRole('textbox', { name: 'Other' })
+    other.focus()
+    fireEvent.click(getTrigger())
+    fireEvent.keyDown(other, { key: 'ArrowDown' })
+
+    expect(other).toHaveFocus()
+  })
+
+  it('keeps Home and End for the text of the search box', () => {
+    render(<GluuDropdown trigger="Choose fruit" options={options} searchable />, {
+      wrapper: Wrapper,
+    })
+    fireEvent.click(getTrigger())
+    const search = screen.getByRole('searchbox')
+
+    fireEvent.keyDown(search, { key: 'End' })
+    expect(search).toHaveFocus()
+    fireEvent.keyDown(search, { key: 'ArrowDown' })
+    expect(screen.getByRole('option', { name: 'Apple' })).toHaveFocus()
+  })
+
+  it('leaves no empty button behind when the menu is opened from outside', () => {
+    render(<GluuDropdown controlled isOpen options={options} ariaLabel="Fruit" />, {
+      wrapper: Wrapper,
+    })
+
+    expect(screen.getByRole('listbox', { name: 'Fruit' })).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('leaves closing to the outside button that controls the menu', () => {
+    const onOpenChange = jest.fn()
+    render(
+      <>
+        <button type="button" aria-controls="fruit-menu">
+          Fruit
+        </button>
+        <GluuDropdown
+          controlled
+          isOpen
+          listboxId="fruit-menu"
+          onOpenChange={onOpenChange}
+          options={options}
+          ariaLabel="Fruit"
+        />
+      </>,
+      { wrapper: Wrapper },
+    )
+
+    expect(screen.getByRole('listbox', { name: 'Fruit' })).toHaveAttribute('id', 'fruit-menu')
+
+    fireEvent.mouseDown(screen.getByRole('button', { name: 'Fruit' }))
+    expect(onOpenChange).not.toHaveBeenCalled()
+
+    fireEvent.mouseDown(document.body)
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
   it('keeps the menu open after selection when closeOnSelect is false', () => {
     render(<GluuDropdown trigger="Choose fruit" options={options} closeOnSelect={false} />, {
       wrapper: Wrapper,

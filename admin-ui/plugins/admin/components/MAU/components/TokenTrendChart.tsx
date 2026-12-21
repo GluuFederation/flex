@@ -20,7 +20,7 @@ import { THEME_DARK } from '@/context/theme/constants'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { useMauStyles, getLegendWrapperStyle } from '../MauPage.style'
 import type { MauChartProps } from '../types'
-import TooltipDesign from '@/routes/Dashboards/Chart/TooltipDesign'
+import { TooltipDesign } from '@/components/GluuChart'
 import { getChartColors, CHART_MARGIN, MOBILE_CHART_MARGIN } from '../constants'
 import { formatMonth, formatNumber } from '../utils'
 

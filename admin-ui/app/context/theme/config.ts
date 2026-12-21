@@ -106,6 +106,7 @@ const createLightTheme = (): ThemeConfig => {
       lightBlue: customColors.chartLightBlue,
       purple: customColors.chartPurple,
       cyan: customColors.chartCyan,
+      pink: customColors.chartPink,
       cellText: customColors.darkGray,
     },
   }
@@ -213,6 +214,7 @@ const createDarkTheme = (): ThemeConfig => {
       lightBlue: customColors.chartLightBlue,
       purple: customColors.chartPurple,
       cyan: customColors.chartCyan,
+      pink: customColors.chartPink,
       cellText: customColors.darkGray,
     },
   }

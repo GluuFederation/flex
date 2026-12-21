@@ -6,7 +6,7 @@ import { CHART_EMPTY_INSET } from '../constants'
 import { buildVelocityScaffoldRows, getSecurityPalette } from '../utils'
 import SecurityChartCard from './SecurityChartCard'
 import type { VelocityHeatmapProps } from '../types'
-import { getZoomWidthStyle } from 'Plugins/fido/shared/charts'
+import { getZoomWidthStyle } from '@/components/GluuChart'
 
 const VELOCITY_EMPTY_INSET = {
   top: CHART_EMPTY_INSET.VELOCITY_HEADER_HEIGHT,

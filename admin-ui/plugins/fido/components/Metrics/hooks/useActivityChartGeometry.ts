@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { MEDIA_QUERY_OPTIONS, MOBILE_MEDIA_QUERY, TABLET_MAX_MEDIA_QUERY } from '@/constants'
-import { DESKTOP_CHART_GEOMETRY, MOBILE_CHART_GEOMETRY } from 'Plugins/fido/shared/charts'
+import { DESKTOP_CHART_GEOMETRY, MOBILE_CHART_GEOMETRY } from '@/components/GluuChart'
 import {
   ACTIVITY_COMPACT_DENSE_BUCKET_COUNT,
   ACTIVITY_DENSE_BUCKET_COUNT,

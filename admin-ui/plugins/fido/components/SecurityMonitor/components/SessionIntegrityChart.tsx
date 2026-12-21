@@ -29,7 +29,7 @@ import {
   MOBILE_CHART_GEOMETRY,
   RECHARTS_INITIAL_DIMENSION,
   getFullscreenCanvasStyle,
-} from 'Plugins/fido/shared/charts'
+} from '@/components/GluuChart'
 
 const AXIS_EMPTY_INSET = {
   top: CHART_EMPTY_INSET.TOP_MARGIN,

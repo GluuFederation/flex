@@ -157,7 +157,7 @@ const ChartCard: React.FC<ChartCardProps> = ({
             type="button"
             className={classes.chartExpandButton}
             onClick={openFullscreen}
-            aria-label={t('messages.expand')}
+            aria-label={`${t('messages.expand')}: ${title}`}
             title={t('messages.expand')}
           >
             <Fullscreen fontSize="small" aria-hidden />

@@ -49,7 +49,9 @@ const ChartLegend: React.FC<ChartLegendProps> = ({
 
       return (
         <React.Fragment key={item.key}>
-          {withHints && renderHint && item.hint ? renderHint(item.hint, content) : content}
+          {withHints && renderHint && item.hint
+            ? renderHint(item.hint, content, item.key)
+            : content}
         </React.Fragment>
       )
     })

@@ -9,7 +9,7 @@ import { THEME_DARK } from '@/context/theme/constants'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { useMauStyles, getLegendWrapperStyle } from '../MauPage.style'
 import type { MauSummary } from '../types'
-import TooltipDesign from '@/routes/Dashboards/Chart/TooltipDesign'
+import { TooltipDesign } from '@/components/GluuChart'
 import { getChartColors } from '../constants'
 
 interface TokenDistributionChartProps {

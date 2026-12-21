@@ -22,6 +22,7 @@ export type SidebarMenuItemLinkProps = {
   href?: string | null
   active?: boolean
   onToggle?: () => void
+  expanded?: boolean
   children?: ReactNode
   classBase: string
   textStyle?: CSSProperties
