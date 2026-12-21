@@ -7,7 +7,7 @@ import { useStyles } from './GluuSummaryCard.style'
 import type { GluuSummaryCardProps } from './types'
 
 const splitLastWord = (text: string): [string, string] => {
-  const index = text.lastIndexOf(' ')
+  const index = Math.max(text.lastIndexOf(' '), text.lastIndexOf('/'))
   return index < 0 ? ['', text] : [text.slice(0, index + 1), text.slice(index + 1)]
 }
 
@@ -23,6 +23,7 @@ export const GluuSummaryCard = memo<GluuSummaryCardProps>(
           {tooltip ? (
             <>
               {head}
+              {head.endsWith('/') && <wbr />}
               <span className={helpClasses.keepTogether}>
                 {lastWord}
                 <span
