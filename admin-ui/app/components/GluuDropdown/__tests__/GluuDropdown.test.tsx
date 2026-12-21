@@ -154,6 +154,18 @@ describe('GluuDropdown', () => {
     }
   })
 
+  it('moves into the options from a button inside the trigger', () => {
+    render(<GluuDropdown trigger={<button type="button">Bell</button>} options={options} />, {
+      wrapper: Wrapper,
+    })
+    const bell = screen.getByText('Bell')
+    bell.focus()
+    fireEvent.keyDown(bell, { key: 'Enter' })
+    fireEvent.keyDown(bell, { key: 'ArrowDown' })
+
+    expect(screen.getByRole('option', { name: 'Apple' })).toHaveFocus()
+  })
+
   it('leaves the arrow keys alone while focus is on another control', () => {
     const menu = (isOpen: boolean) => (
       <>
