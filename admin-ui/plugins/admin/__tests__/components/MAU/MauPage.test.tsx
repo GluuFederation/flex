@@ -101,9 +101,9 @@ describe('MauPage', () => {
       screen.getAllByRole('img', { name: /./ }).map((icon) => icon.getAttribute('aria-label')),
     ).toEqual([
       'Monthly active users added up across the months in the selected range.',
-      'Client credentials and authorization code tokens issued in the selected range.',
-      'Access tokens issued through the client credentials grant in the selected range.',
-      'Access and ID tokens issued through the authorization code grant in the selected range.',
+      'Client credentials and authorization code tokens issued across the months in the selected range.',
+      'Access tokens issued through the client credentials grant across the months in the selected range.',
+      'Access and ID tokens issued through the authorization code grant across the months in the selected range.',
     ])
   })
 
