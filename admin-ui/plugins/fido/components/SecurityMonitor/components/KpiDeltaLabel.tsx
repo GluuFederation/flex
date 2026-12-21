@@ -1,16 +1,10 @@
 import React from 'react'
-import SecurityInfoTooltip from './SecurityInfoTooltip'
 import { TrendingDownIcon, TrendingUpIcon } from '@/components/icons'
 import { useSecurityTheme } from '../hooks'
 import { useSecurityStyles } from '../SecurityMonitorPage.style'
 import type { KpiDeltaLabelProps } from '../types'
 
-const KpiDeltaLabel: React.FC<KpiDeltaLabelProps> = ({
-  delta,
-  label,
-  increaseIsGood = false,
-  hint,
-}) => {
+const KpiDeltaLabel: React.FC<KpiDeltaLabelProps> = ({ delta, label, increaseIsGood = false }) => {
   const { themeColors, isDark } = useSecurityTheme()
   const { classes, cx } = useSecurityStyles({ isDark, themeColors })
 
@@ -22,7 +16,7 @@ const KpiDeltaLabel: React.FC<KpiDeltaLabelProps> = ({
       ? classes.kpiDeltaGood
       : classes.kpiDeltaBad
 
-  const row = (
+  return (
     <p className={classes.kpiDeltaRow}>
       <span className={cx(classes.kpiDeltaBadge, toneClass)}>
         {isFlat ? null : delta.isIncrease ? <TrendingUpIcon /> : <TrendingDownIcon />}
@@ -31,8 +25,6 @@ const KpiDeltaLabel: React.FC<KpiDeltaLabelProps> = ({
       <span className={classes.kpiCaption}>{label}</span>
     </p>
   )
-
-  return <SecurityInfoTooltip title={hint}>{row}</SecurityInfoTooltip>
 }
 
 export default React.memo(KpiDeltaLabel)

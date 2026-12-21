@@ -5,8 +5,6 @@ import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { THEME_DARK } from '@/context/theme/constants'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
-import TooltipDesign from '@/routes/Dashboards/Chart/TooltipDesign'
-import type { TooltipPayloadItem } from '@/routes/Dashboards/types'
 import { getAuthCanvasStyle, useMetricsStyles } from '../MetricsPage.style'
 import { METRICS_CHART_COLORS, RADIAN } from '../constants'
 import useMediaQuery from '@mui/material/useMediaQuery'
@@ -28,8 +26,10 @@ import {
   DESKTOP_CHART_GEOMETRY,
   MOBILE_CHART_GEOMETRY,
   RECHARTS_INITIAL_DIMENSION,
+  TooltipDesign,
   useChartShellStyles,
-} from 'Plugins/fido/shared/charts'
+  type TooltipPayloadItem,
+} from '@/components/GluuChart'
 
 const PIE_LABEL_RESERVE_RATIO = 0.19
 const PIE_LABEL_RESERVE_MIN = 64
@@ -70,6 +70,7 @@ const PasskeyAuthChart: React.FC<PasskeyAuthChartProps> = ({ dateRange }) => {
     ],
     [t, errorsData],
   )
+  const isEmpty = data.every((entry) => entry.value === 0)
 
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY, MEDIA_QUERY_OPTIONS)
   const isStacked = useMediaQuery(STACKED_CHART_MAX_MEDIA_QUERY, MEDIA_QUERY_OPTIONS)
@@ -169,13 +170,7 @@ const PasskeyAuthChart: React.FC<PasskeyAuthChartProps> = ({ dateRange }) => {
       PIE_STACKED_MAX_HEIGHT,
       Math.max(PIE_STACKED_MIN_HEIGHT, canvasWidth - labelReserve * 2 + PIE_STACKED_PADDING * 2),
     )
-    const canvasHeight = isFullscreen
-      ? CHART_HEIGHT.FULLSCREEN * zoom
-      : isCompact
-        ? CHART_HEIGHT.COMPACT
-        : sizeByWidth
-          ? stackedHeight
-          : undefined
+    const canvasHeight = isCompact ? CHART_HEIGHT.COMPACT : sizeByWidth ? stackedHeight : undefined
 
     const canvas = (
       <div
@@ -225,6 +220,7 @@ const PasskeyAuthChart: React.FC<PasskeyAuthChartProps> = ({ dateRange }) => {
             />
           </PieChart>
         </ResponsiveContainer>
+        {isEmpty && <div className={shell.emptyState}>{t('fields.no_data')}</div>}
       </div>
     )
 
@@ -258,7 +254,7 @@ const PasskeyAuthChart: React.FC<PasskeyAuthChartProps> = ({ dateRange }) => {
       bodyClassName={shell.chartCardBody}
       hideTitle
       zoomable
-      isEmpty={data.every((entry) => entry.value === 0)}
+      isEmpty={isEmpty}
     >
       {renderChart}
     </ChartCard>

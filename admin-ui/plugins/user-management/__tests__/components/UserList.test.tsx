@@ -49,6 +49,11 @@ describe('UserList', () => {
     expect(screen.getByText(/Search/i)).toBeInTheDocument()
   })
 
+  it('shows the page title as the page heading', () => {
+    render(<UserList />, { wrapper: Wrapper })
+    expect(screen.getByText('User Management', { selector: 'h1' })).toBeInTheDocument()
+  })
+
   it('renders Add user button when user has write permission', () => {
     jest.mocked(useCedarling).mockReturnValue(makeMockCedarling())
     render(<UserList />, { wrapper: Wrapper })

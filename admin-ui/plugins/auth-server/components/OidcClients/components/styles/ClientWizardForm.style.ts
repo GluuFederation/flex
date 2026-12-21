@@ -130,7 +130,7 @@ export const useStyles = makeStyles<ClientWizardFormStyleParams>()((_, { themeCo
       '& .wizard': {
         'flexWrap': 'nowrap',
         'columnGap': WIZARD_STEP_GAP,
-        'justifyContent': 'flex-start',
+        'justifyContent': 'space-between',
         'overflowX': 'auto',
         'scrollbarWidth': 'none',
         'msOverflowStyle': 'none',

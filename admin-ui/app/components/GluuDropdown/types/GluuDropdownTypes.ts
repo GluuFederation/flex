@@ -45,6 +45,8 @@ export type GluuDropdownProps<T extends DropdownValue = DropdownValue> = {
   ) => React.ReactNode
   centerText?: boolean
   optionPadding?: string
+  ariaLabel?: string
+  listboxId?: string
 }
 
 export type DropdownState = {

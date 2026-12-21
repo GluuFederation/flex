@@ -10,18 +10,21 @@ const AxisStartTick: React.FC<AxisStartTickProps> = ({
   index = 0,
   fill,
   fontSize,
+  fontFamily,
+  inset = 0,
 }) => {
   const raw = payload?.value
   const label = tickFormatter ? tickFormatter(raw as never, index) : String(raw ?? '')
 
   return (
     <text
-      x={0}
+      x={inset}
       y={y}
       dy={AXIS_TICK_MIDDLE_SHIFT}
       textAnchor="start"
       fill={fill}
       fontSize={fontSize}
+      fontFamily={fontFamily}
     >
       {label}
     </text>

@@ -201,8 +201,7 @@ describe('SecurityKpiStrip', () => {
 
     expect(screen.getByText('3')).toBeInTheDocument()
     expect(screen.getByText('1,240')).toBeInTheDocument()
-    expect(screen.getByText('87')).toBeInTheDocument()
-    expect(screen.getByText('%')).toBeInTheDocument()
+    expect(screen.getByText('87%')).toBeInTheDocument()
     expect(screen.getByText('2')).toBeInTheDocument()
     expect(screen.getByText('1 critical · 1 warning')).toBeInTheDocument()
   })
@@ -291,7 +290,7 @@ describe('SecurityKpiStrip', () => {
 
     expect(screen.getByText('47')).toBeInTheDocument()
     expect(screen.getByText('18,340')).toBeInTheDocument()
-    expect(screen.getByText('93')).toBeInTheDocument()
+    expect(screen.getByText('93%')).toBeInTheDocument()
   })
 
   it('moves the anomaly count with the selected period', () => {
@@ -324,8 +323,8 @@ describe('VelocityWatchHeatmap', () => {
   })
 })
 
-describe('SecurityKpiStrip delta tooltips', () => {
-  it('explains every delta and the siege breakdown', async () => {
+describe('SecurityKpiStrip help tooltips', () => {
+  const renderStrip = () =>
     render(
       <SecurityKpiStrip
         summary={summary}
@@ -335,13 +334,44 @@ describe('SecurityKpiStrip delta tooltips', () => {
       { wrapper: Wrapper },
     )
 
-    fireEvent.mouseOver(screen.getByText('vs baseline'))
-    expect(
-      await screen.findByText('Failed or abandoned passkey sign-ins vs previous period'),
-    ).toBeInTheDocument()
+  it('explains each KPI with a help icon beside its title', () => {
+    renderStrip()
 
-    fireEvent.mouseOver(screen.getByText('1 critical · 1 warning'))
-    expect(await screen.findByText('Critical-level accounts vs the rest')).toBeInTheDocument()
+    expect(
+      screen.getAllByRole('img', { name: /./ }).map((icon) => icon.getAttribute('aria-label')),
+    ).toEqual([
+      'Anomalies detected in the selected period. The badge shows the change from the previous period.',
+      'Failed or abandoned passkey sign-ins in the selected period. The badge shows the percent change from the previous period.',
+      'Share of passkey sign-ins that succeeded in the selected period. The badge shows the change from the previous period, in percentage points.',
+      'Accounts with 5 or more failed or abandoned passkey sign-ins, or 3 or more with at least 60% failing. Critical: 10 or more, or 5 or more with at least 80% failing.',
+    ])
+  })
+
+  it('opens the explanation when the help icon is hovered', async () => {
+    renderStrip()
+
+    fireEvent.mouseOver(screen.getAllByRole('img', { name: /./ })[1])
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Failed or abandoned passkey sign-ins in the selected period.',
+    )
+  })
+
+  it('lists every targeted account when the account chips are hovered', async () => {
+    render(
+      <SecurityKpiStrip
+        summary={summary}
+        usersUnderSiege={[criticalUser, warningUser]}
+        period={KPI_PERIODS.TODAY}
+      />,
+      { wrapper: Wrapper },
+    )
+
+    fireEvent.mouseOver(screen.getByText('john +1'))
+
+    const tooltip = await screen.findByRole('tooltip')
+    expect(tooltip).toHaveTextContent('john')
+    expect(tooltip).toHaveTextContent('berry')
   })
 })
 
@@ -382,7 +412,7 @@ describe('SecurityChartCard layout', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Expand' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Expand: Top Targeted User Accounts' }))
 
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByText('Top Targeted User Accounts')).toBeInTheDocument()
@@ -390,6 +420,20 @@ describe('SecurityChartCard layout', () => {
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('shows a legend hint above the full-screen view', async () => {
+    render(<TopTargetedAccountsChart userStats={[criticalUser]} />, { wrapper: Wrapper })
+    fireEvent.click(screen.getByRole('button', { name: 'Expand: Top Targeted User Accounts' }))
+    const dialog = screen.getByRole('dialog')
+
+    fireEvent.mouseOver(within(within(dialog).getByTestId('chart-legend')).getByText('Critical'))
+
+    const hints = await screen.findAllByText(/^1 accounts/)
+    hints.forEach((hint) => {
+      const popper = hint.closest<HTMLElement>('[role="tooltip"]')
+      expect(Number(popper?.style.zIndex)).toBeGreaterThan(Number(getComputedStyle(dialog).zIndex))
+    })
   })
 
   it('keeps the status badge beside the title instead of under it', () => {

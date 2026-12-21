@@ -34,7 +34,7 @@ export const useStyles = makeStyles()(() => ({
     },
     '& .react-toggle-screenreader-only': {
       border: 0,
-      clip: 'rect(0 0 0 0)',
+      clipPath: 'inset(50%)',
       height: 1,
       margin: -1,
       overflow: 'hidden',

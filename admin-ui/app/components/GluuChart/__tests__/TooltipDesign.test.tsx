@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import i18n from '@/i18n'
 import TooltipDesign from '../TooltipDesign'
-import type { TooltipDesignProps } from '../../types'
+import type { TooltipDesignProps } from '../types'
 
 const renderTooltip = (props: TooltipDesignProps) =>
   render(
@@ -59,6 +59,15 @@ describe('TooltipDesign', () => {
       formatter: (v) => `formatted-${String(v)}`,
     })
     expect(screen.getByText(/formatted-10/)).toBeInTheDocument()
+  })
+
+  it('shows the title above the rows when one is given', () => {
+    renderTooltip({
+      active: true,
+      title: 'Nov-16 – Dec-06',
+      payload: [{ dataKey: 'mau', value: 42 }],
+    })
+    expect(screen.getByText('Nov-16 – Dec-06')).toBeInTheDocument()
   })
 
   it('renders one row per payload item', () => {

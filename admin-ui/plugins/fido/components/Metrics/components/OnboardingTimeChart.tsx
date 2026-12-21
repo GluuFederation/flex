@@ -15,8 +15,6 @@ import { MEDIA_QUERY_OPTIONS, MOBILE_MEDIA_QUERY, TABLET_MAX_MEDIA_QUERY } from 
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { THEME_DARK } from '@/context/theme/constants'
-import TooltipDesign from '@/routes/Dashboards/Chart/TooltipDesign'
-import type { TooltipPayloadItem } from '@/routes/Dashboards/types'
 import { useMetricsStyles } from '../MetricsPage.style'
 import { METRICS_CHART_COLORS } from '../constants'
 import { formatChartValue, toNumber } from '../utils'
@@ -28,8 +26,10 @@ import {
   DESKTOP_CHART_GEOMETRY,
   MOBILE_CHART_GEOMETRY,
   RECHARTS_INITIAL_DIMENSION,
+  TooltipDesign,
   getFullscreenCanvasStyle,
-} from 'Plugins/fido/shared/charts'
+  type TooltipPayloadItem,
+} from '@/components/GluuChart'
 
 const ONBOARDING_DURATION_ROWS = [
   {

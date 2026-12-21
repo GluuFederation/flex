@@ -72,6 +72,7 @@ export type ThemeConfig = {
     lightBlue: string
     purple: string
     cyan: string
+    pink: string
     cellText: string
   }
 }

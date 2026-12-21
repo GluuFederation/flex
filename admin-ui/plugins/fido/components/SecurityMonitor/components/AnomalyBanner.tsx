@@ -1,6 +1,6 @@
-import React from 'react'
+import React, { useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import SecurityInfoTooltip from './SecurityInfoTooltip'
+import GluuTooltip from 'Routes/Apps/Gluu/GluuTooltip'
 import { GluuBadge } from '@/components/GluuBadge'
 import { getBadgeBackground } from '../utils'
 import { RECENT_ANOMALY_WINDOW_HOURS } from '../constants'
@@ -12,6 +12,7 @@ const AnomalyBanner: React.FC<AnomalyBannerProps> = ({ anomalies }) => {
   const { t } = useTranslation()
   const { themeColors, isDark } = useSecurityTheme()
   const { classes, cx } = useSecurityStyles({ isDark, themeColors })
+  const hintId = useId()
 
   const hasAnomalies = anomalies.count > 0
   const chipBackground = getBadgeBackground(
@@ -22,8 +23,14 @@ const AnomalyBanner: React.FC<AnomalyBannerProps> = ({ anomalies }) => {
 
   return (
     <div className={classes.anomalySummary} role="status">
-      <SecurityInfoTooltip
-        title={t('fields.active_anomalies_hint', { hours: RECENT_ANOMALY_WINDOW_HOURS })}
+      <GluuTooltip
+        doc_entry={`${hintId}-total`}
+        place="top"
+        content={
+          <div className={classes.hintText}>
+            {t('fields.active_anomalies_hint', { hours: RECENT_ANOMALY_WINDOW_HOURS })}
+          </div>
+        }
       >
         <span className={cx(classes.anomalyCount, !hasAnomalies && classes.anomalyCountClear)}>
           {t('fields.active_anomalies', {
@@ -31,7 +38,7 @@ const AnomalyBanner: React.FC<AnomalyBannerProps> = ({ anomalies }) => {
             hours: RECENT_ANOMALY_WINDOW_HOURS,
           })}
         </span>
-      </SecurityInfoTooltip>
+      </GluuTooltip>
       {anomalies.chips.map((chip) => {
         const badge = (
           <GluuBadge
@@ -44,14 +51,20 @@ const AnomalyBanner: React.FC<AnomalyBannerProps> = ({ anomalies }) => {
         )
 
         return chip.detail?.length ? (
-          <SecurityInfoTooltip
+          <GluuTooltip
             key={chip.kind}
-            title={chip.detail.map((entry) => (
-              <div key={entry}>{entry}</div>
-            ))}
+            doc_entry={`${hintId}-${chip.kind}`}
+            place="top"
+            content={
+              <div className={classes.hintText}>
+                {chip.detail.map((entry) => (
+                  <div key={entry}>{entry}</div>
+                ))}
+              </div>
+            }
           >
             {badge}
-          </SecurityInfoTooltip>
+          </GluuTooltip>
         ) : (
           <React.Fragment key={chip.kind}>{badge}</React.Fragment>
         )

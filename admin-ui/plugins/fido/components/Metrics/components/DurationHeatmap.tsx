@@ -26,7 +26,7 @@ import {
   useChartShellStyles,
   useChartZoom,
   useFullscreenModal,
-} from 'Plugins/fido/shared/charts'
+} from '@/components/GluuChart'
 
 const ColorBar: React.FC<{
   minVal: number

@@ -1,15 +1,12 @@
-import React, { useMemo } from 'react'
+import React, { useCallback, useId, useMemo } from 'react'
+import GluuTooltip from 'Routes/Apps/Gluu/GluuTooltip'
 import { GluuBadge } from '@/components/GluuBadge'
 import { getBadgeBackground, getBadgeTextColor } from '../utils'
-import SecurityInfoTooltip from './SecurityInfoTooltip'
 import { useSecurityTheme } from '../hooks'
 import { useSecurityStyles } from '../SecurityMonitorPage.style'
 import type { SecurityChartCardProps } from '../types'
-import { ChartCard, ChartLegend } from 'Plugins/fido/shared/charts'
-
-const renderLegendHint = (hint: React.ReactNode, content: React.ReactNode) => (
-  <SecurityInfoTooltip title={hint}>{content}</SecurityInfoTooltip>
-)
+import { ChartCard, ChartLegend } from '@/components/GluuChart'
+import { SHEET } from '@/components/MobileBottomNav/sheetConstants'
 
 const SecurityChartCard: React.FC<SecurityChartCardProps> = ({
   title,
@@ -34,6 +31,21 @@ const SecurityChartCard: React.FC<SecurityChartCardProps> = ({
   )
 
   const statusText = getBadgeTextColor(statusTone, isDark)
+  const legendId = useId()
+
+  const renderLegendHint = useCallback(
+    (hint: React.ReactNode, content: React.ReactNode, key: string) => (
+      <GluuTooltip
+        doc_entry={`${legendId}-${key}`}
+        place="top"
+        zIndex={SHEET.Z_BAR_ELEVATED + 3}
+        content={<div className={classes.hintText}>{hint}</div>}
+      >
+        {content}
+      </GluuTooltip>
+    ),
+    [legendId, classes.hintText],
+  )
 
   const legendItems = useMemo(
     () =>

@@ -49,4 +49,12 @@ describe('useChartTheme', () => {
       isDark: false,
     })
   })
+
+  it('passes a title through to the tooltip', () => {
+    const { result } = renderHook(() => useChartTheme())
+
+    const tooltip = result.current.renderTooltip({ active: true, payload: [] }, undefined, 'Dec-07')
+
+    expect(tooltip.props).toMatchObject({ title: 'Dec-07' })
+  })
 })

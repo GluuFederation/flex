@@ -74,6 +74,7 @@ const customColors = {
   chartPurple: '#8979ff',
   chartCoral: '#ff928a',
   chartCyan: '#3cc3df',
+  chartPink: '#ee7fac',
   chartLightBlue: '#90caf9',
   heatmapStop0: '#fff9c4',
   heatmapStop1: '#ffcc80',

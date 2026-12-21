@@ -2,6 +2,7 @@ import { makeStyles } from 'tss-react/mui'
 import customColors, { getLoadingOverlayRgba, hexToRgb } from '@/customColors'
 import {
   BORDER_RADIUS,
+  getScrollbarStyles,
   MOBILE_PAGE_PADDING_X,
   MOBILE_QUERY,
   OPACITY,
@@ -11,15 +12,36 @@ import {
 import { SHEET } from '@/components/MobileBottomNav/sheetConstants'
 import { fontFamily, fontWeights, fontSizes, lineHeights } from '@/styles/fonts'
 import { getCardBorderStyle } from '@/styles/cardBorderStyles'
-import { CHART_SCROLLBAR_GUTTER, MODAL_COMPACT_MAX_HEIGHT } from './constants'
+import type { ThemeConfig } from '@/context/theme/config'
+import {
+  CHART_HEIGHT,
+  CHART_LEGEND_DROP,
+  CHART_LEGEND_DROP_VAR,
+  CHART_SCROLLBAR_GUTTER,
+  getCompactFullscreenFrameHeight,
+  getFullscreenFrameHeight,
+  MODAL_COMPACT_MAX_HEIGHT,
+  MODAL_MAX_HEIGHT,
+} from './constants'
 import type { ChartStylesParams } from './types'
 
 const MOBILE_CARD_PADDING = 18
+const SCROLLBAR_THUMB_INSET = 3
+const FULLSCREEN_FRAME_HEIGHT = getFullscreenFrameHeight(
+  CHART_HEIGHT.MOBILE,
+  CHART_HEIGHT.FULLSCREEN,
+)
+const FULLSCREEN_FRAME_COMPACT_HEIGHT = getCompactFullscreenFrameHeight(CHART_HEIGHT.MOBILE)
 const MOBILE_CARD_PADDING_BOTTOM = 10
 const CHART_EXPAND_BUTTON_RESERVE = 44
 const CHART_HEADER_MAIN_BASIS = 260
 const COMPACT_LEGEND_FONT_SIZE = 'clamp(9px, 2.6vw, 12px)'
 const COMPACT_LEGEND_GAP = 'clamp(24px, 7vw, 44px)'
+const LEGEND_LINE_HEIGHT = 1.2
+const LEGEND_DOT_SIZE = 10
+const LEGEND_DASH_HEIGHT = 4
+const firstLineOffset = (markerHeight: number) =>
+  `calc((${LEGEND_LINE_HEIGHT}em - ${markerHeight}px) / 2)`
 
 const MODAL_OVERLAY_LIGHT = getLoadingOverlayRgba(customColors.black, 0.55)
 const MODAL_OVERLAY_DARK = getLoadingOverlayRgba(customColors.black, 0.7)
@@ -38,14 +60,73 @@ export const getFullscreenCanvasStyle = (isFullscreen: boolean, zoom: number) =>
 export const getZoomWidthStyle = (isFullscreen: boolean, zoom: number) =>
   isFullscreen ? { width: `${zoom * 100}%` } : undefined
 
+export const createChartFrameStyles = (themeColors: ThemeConfig) => ({
+  chartFullscreenFrame: {
+    ...getScrollbarStyles(themeColors),
+    '&::-webkit-scrollbar': {
+      width: CHART_SCROLLBAR_GUTTER,
+      height: CHART_SCROLLBAR_GUTTER,
+    },
+    '&::-webkit-scrollbar-thumb': {
+      backgroundColor: themeColors.borderColor,
+      borderRadius: CHART_SCROLLBAR_GUTTER,
+      border: `${SCROLLBAR_THUMB_INSET}px solid transparent`,
+      backgroundClip: 'content-box' as const,
+    },
+    'width': '100%',
+    'paddingBottom': CHART_SCROLLBAR_GUTTER,
+    'marginBottom': CHART_SCROLLBAR_GUTTER,
+    'height': FULLSCREEN_FRAME_HEIGHT,
+    'minHeight': FULLSCREEN_FRAME_HEIGHT,
+    'maxHeight': FULLSCREEN_FRAME_HEIGHT,
+    'overflow': 'auto' as const,
+    'overscrollBehavior': 'contain' as const,
+    'scrollbarGutter': 'stable' as const,
+    'display': 'flex',
+    'flexDirection': 'column' as const,
+    'justifyContent': 'safe center',
+    'flexShrink': 0,
+    [TABLET_MAX_QUERY]: {
+      height: FULLSCREEN_FRAME_COMPACT_HEIGHT,
+      minHeight: FULLSCREEN_FRAME_COMPACT_HEIGHT,
+      maxHeight: FULLSCREEN_FRAME_COMPACT_HEIGHT,
+    },
+  },
+  chartBody: {
+    position: 'relative' as const,
+    display: 'flex',
+    flexDirection: 'column' as const,
+    justifyContent: 'center',
+    flex: '0 0 auto',
+    minWidth: 0,
+  },
+  emptyState: {
+    position: 'absolute' as const,
+    inset: 0,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    pointerEvents: 'none' as const,
+    zIndex: 1,
+    fontFamily,
+    fontSize: fontSizes.lg,
+    fontWeight: fontWeights.medium,
+    color: themeColors.fontColor,
+    borderRadius: BORDER_RADIUS.SMALL_MEDIUM,
+    [MOBILE_QUERY]: {
+      fontSize: fontSizes.md,
+    },
+  },
+})
+
 export const useChartShellStyles = makeStyles<ChartStylesParams>()((
   theme,
   { isDark, themeColors },
 ) => {
   const cardBorderStyle = getCardBorderStyle({ isDark, borderRadius: BORDER_RADIUS.DEFAULT })
   const cardBg = themeColors.settings?.cardBackground ?? themeColors.card?.background
-
   return {
+    ...createChartFrameStyles(themeColors),
     chartCard: {
       'width': '100%',
       'backgroundColor': cardBg,
@@ -54,6 +135,7 @@ export const useChartShellStyles = makeStyles<ChartStylesParams>()((
       'padding': '24px 28px',
       [MOBILE_QUERY]: {
         padding: `${MOBILE_CARD_PADDING}px ${MOBILE_CARD_PADDING}px ${MOBILE_CARD_PADDING_BOTTOM}px`,
+        [CHART_LEGEND_DROP_VAR]: `${CHART_LEGEND_DROP.COMPACT}px`,
       },
       'boxSizing': 'border-box' as const,
       'height': '100%',
@@ -115,7 +197,7 @@ export const useChartShellStyles = makeStyles<ChartStylesParams>()((
       marginBottom: 8,
       color: themeColors.fontColor,
       [MOBILE_QUERY]: {
-        fontSize: fontSizes.xs,
+        fontSize: fontSizes.sm,
         marginBottom: 8,
       },
     },
@@ -172,7 +254,7 @@ export const useChartShellStyles = makeStyles<ChartStylesParams>()((
       width: 'min(1400px, 95vw)',
       maxWidth: '95vw',
       height: 'auto',
-      maxHeight: '92vh',
+      maxHeight: MODAL_MAX_HEIGHT,
       zIndex: 1050,
       padding: 0,
       boxSizing: 'border-box' as const,
@@ -257,7 +339,7 @@ export const useChartShellStyles = makeStyles<ChartStylesParams>()((
       'cursor': 'pointer',
       'borderRadius': BORDER_RADIUS.SMALL,
       'fontFamily': fontFamily,
-      'fontSize': fontSizes.xs,
+      'fontSize': fontSizes.pill,
       'fontWeight': fontWeights.semiBold,
       'color': themeColors.fontColor,
       '&:hover': {
@@ -283,6 +365,7 @@ export const useChartShellStyles = makeStyles<ChartStylesParams>()((
       },
     },
     chartModalBody: {
+      [CHART_LEGEND_DROP_VAR]: `${CHART_LEGEND_DROP.COMPACT}px`,
       flex: '0 1 auto',
       minHeight: 0,
       padding: 24,
@@ -298,9 +381,11 @@ export const useChartShellStyles = makeStyles<ChartStylesParams>()((
     },
     chartLegendWrapper: {
       position: 'relative' as const,
+      top: `var(${CHART_LEGEND_DROP_VAR}, ${CHART_LEGEND_DROP.DEFAULT}px)`,
       width: '100%',
       minWidth: 0,
       overflow: 'hidden' as const,
+      flexShrink: 0,
     },
     chartLegendWrapperGutter: {
       paddingTop: CHART_SCROLLBAR_GUTTER,
@@ -324,6 +409,10 @@ export const useChartShellStyles = makeStyles<ChartStylesParams>()((
         gridColumn: '1 / -1',
         justifySelf: 'center',
       },
+      '& span:last-of-type': {
+        whiteSpace: 'normal' as const,
+        overflowWrap: 'anywhere' as const,
+      },
     },
     chartLegendProbe: {
       position: 'absolute' as const,
@@ -340,21 +429,24 @@ export const useChartShellStyles = makeStyles<ChartStylesParams>()((
     chartLegendItem: {
       display: 'flex',
       flexDirection: 'row' as const,
-      alignItems: 'center',
+      alignItems: 'flex-start',
       gap: 8,
       minWidth: 0,
+      fontSize: COMPACT_LEGEND_FONT_SIZE,
     },
     chartLegendDot: {
       display: 'inline-block',
-      width: 10,
-      height: 10,
+      width: LEGEND_DOT_SIZE,
+      height: LEGEND_DOT_SIZE,
+      marginTop: firstLineOffset(LEGEND_DOT_SIZE),
       borderRadius: '50%',
       flexShrink: 0,
     },
     chartLegendDash: {
       display: 'inline-block',
       width: 14,
-      height: 4,
+      height: LEGEND_DASH_HEIGHT,
+      marginTop: firstLineOffset(LEGEND_DASH_HEIGHT),
       borderRadius: 2,
       flexShrink: 0,
     },
@@ -362,7 +454,7 @@ export const useChartShellStyles = makeStyles<ChartStylesParams>()((
       fontFamily,
       fontSize: COMPACT_LEGEND_FONT_SIZE,
       fontWeight: fontWeights.semiBold,
-      lineHeight: lineHeights.normal,
+      lineHeight: LEGEND_LINE_HEIGHT,
       color: themeColors.fontColor,
       whiteSpace: 'nowrap' as const,
     },

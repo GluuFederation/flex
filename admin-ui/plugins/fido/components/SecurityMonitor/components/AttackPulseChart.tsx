@@ -13,23 +13,18 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import { MEDIA_QUERY_OPTIONS, MOBILE_MEDIA_QUERY } from '@/constants'
 import { useChartTheme } from '@/hooks/useChartTheme'
 import { CHART_EMPTY_INSET, SPIKE_LINE_DOT_RADIUS } from '../constants'
-import {
-  buildCountAxis,
-  buildHourScaffold,
-  findPeakSpike,
-  getSecurityPalette,
-  spikeRatio,
-} from '../utils'
+import { buildHourScaffold, findPeakSpike, getSecurityPalette, spikeRatio } from '../utils'
 import { useSecurityStyles } from '../SecurityMonitorPage.style'
 import SecurityChartCard from './SecurityChartCard'
 import type { FailureSpikeTimelineProps } from '../types'
 import {
   AxisStartTick,
+  buildCountAxis,
   DESKTOP_CHART_GEOMETRY,
   MOBILE_CHART_GEOMETRY,
   RECHARTS_INITIAL_DIMENSION,
   getFullscreenCanvasStyle,
-} from 'Plugins/fido/shared/charts'
+} from '@/components/GluuChart'
 
 const SPIKE_ACTIVE_DOT = { r: SPIKE_LINE_DOT_RADIUS + 1 }
 

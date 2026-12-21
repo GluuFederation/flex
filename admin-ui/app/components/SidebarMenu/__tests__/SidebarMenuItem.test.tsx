@@ -99,6 +99,34 @@ describe('SidebarMenuItem', () => {
     expect(getViewState('tabs:/child:a|b')).toBe('1')
   })
 
+  it.each(['Enter', ' '])('lets the keyboard reach a menu group and toggle it with %p', (key) => {
+    const closedEntries = new Proxy({} as Record<string, SidebarMenuEntry>, {
+      get: (_target, id): SidebarMenuEntry | undefined =>
+        typeof id === 'string' ? { id, exact: true, open: false } : undefined,
+    })
+    const { menuValue } = renderItem(
+      { title: 'Group', children: <SidebarMenuItem title="Child" to="/child" /> },
+      { entries: closedEntries },
+    )
+    const header = screen.getByRole('button', { name: 'Group' })
+    expect(header).toHaveAttribute('tabindex', '0')
+    expect(header).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.keyDown(header, { key })
+    expect(menuValue.updateEntry).toHaveBeenCalledWith(expect.any(String), { open: true })
+  })
+
+  it('tells assistive tech when a menu group is open', () => {
+    const openEntries = new Proxy({} as Record<string, SidebarMenuEntry>, {
+      get: (_target, id): SidebarMenuEntry | undefined =>
+        typeof id === 'string' ? { id, exact: true, open: true } : undefined,
+    })
+    renderItem(
+      { title: 'Group', children: <SidebarMenuItem title="Child" to="/child" /> },
+      { entries: openEntries },
+    )
+    expect(screen.getByRole('button', { name: 'Group' })).toHaveAttribute('aria-expanded', 'true')
+  })
+
   it('renders nothing clickable for an empty node', () => {
     const { container } = renderItem({ title: 'Group', isEmptyNode: true })
     expect(container.querySelector('a')).toBeNull()

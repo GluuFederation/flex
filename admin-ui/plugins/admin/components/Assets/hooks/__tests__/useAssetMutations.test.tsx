@@ -168,6 +168,34 @@ describe('useAssetMutations', () => {
       expect(mockLogAction).not.toHaveBeenCalled()
     })
 
+    it('shows the reason the server gives for a failed upload', async () => {
+      mockCustomInstance.mockRejectedValueOnce({
+        message: 'Request failed with status code 500',
+        response: {
+          status: 500,
+          data: { message: 'APPLICATION_ERROR', description: 'asset type is not configured' },
+        },
+      })
+      const store = buildStore()
+      const dispatchSpy = jest.spyOn(store, 'dispatch')
+      const { result } = renderHook(() => useCreateAssetWithAudit(), {
+        wrapper: createWrapper(store),
+      })
+
+      await act(async () => {
+        await expect(result.current.createAsset(formData)).rejects.toBeDefined()
+      })
+
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          payload: expect.objectContaining({
+            type: 'error',
+            message: 'asset type is not configured',
+          }),
+        }),
+      )
+    })
+
     it('falls back to a translated error toast when the server sends no message', async () => {
       mockCustomInstance.mockRejectedValueOnce({})
       const store = buildStore()

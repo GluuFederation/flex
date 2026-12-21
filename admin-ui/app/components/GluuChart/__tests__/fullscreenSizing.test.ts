@@ -1,4 +1,4 @@
-import { getFullscreenCanvasStyle } from 'Plugins/fido/shared/charts'
+import { getFullscreenCanvasStyle } from '@/components/GluuChart'
 
 describe('getFullscreenCanvasStyle', () => {
   it('fills the scroll frame exactly at 100%, so nothing overflows', () => {
