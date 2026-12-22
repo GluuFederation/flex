@@ -37,7 +37,7 @@ spec:
         checksum/ob-ca-certs: {{ .Values.global.cnObCaCerts | sha256sum | quote }}
       {{- end }}
       {{- if index .Values.global "config-api" "customAnnotations" "pod" }}
-      {{ toYaml (index .Values.global "config-api" "customAnnotations" "pod") | indent 4 }}
+        {{- toYaml (index .Values.global "config-api" "customAnnotations" "pod") | nindent 8 }}
       {{- end }}
       {{- end }}
     spec:
@@ -84,6 +84,12 @@ spec:
               subPath: ob-ca-certs.pem
             - name: ob-truststore
               mountPath: /truststore
+          {{- if .Values.global.cloud.testEnvironment }}
+          resources: {}
+          {{- else }}
+          resources:
+{{- toYaml .Values.resources | nindent 12 }}
+          {{- end }}
       {{- end }}
       containers:
         - name: {{ include "config-api.name" . }}
