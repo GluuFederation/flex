@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react'
-import { useClients } from 'Plugins/auth-server/components/OidcClients/hooks/useClients'
+import { useClients } from '../useClients'
 
 const mockDispatch = jest.fn()
 

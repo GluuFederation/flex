@@ -1,4 +1,4 @@
-import type { MauStatEntry } from 'Plugins/admin/components/MAU/types'
+import type { MauStatEntry } from '@/utils/mau/types'
 
 export type { MauStatEntry }
 

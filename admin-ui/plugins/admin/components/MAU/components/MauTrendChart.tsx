@@ -27,7 +27,7 @@ import {
 } from '@/components/GluuChart'
 import type { JsonValue } from '@/routes/Apps/Gluu/types/common'
 import { getChartColors, CHART_MARGIN, COUNT_AXIS, MOBILE_CHART_MARGIN } from '../constants'
-import { formatMonth, formatNumber } from '../utils'
+import { formatMonth, formatNumber } from '@/utils/mau'
 
 const MauTrendChart: React.FC<MauChartProps> = ({ data }) => {
   const { t } = useTranslation()

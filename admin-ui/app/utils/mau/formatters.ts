@@ -1,4 +1,4 @@
-import { MONTH_NAMES } from '../constants'
+import { MONTH_NAMES } from './constants'
 
 export const formatMonth = (yyyymm: number): string => {
   const str = yyyymm.toString()

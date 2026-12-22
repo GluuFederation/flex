@@ -28,7 +28,7 @@ import {
   labelAxisLayout,
 } from '@/components/GluuChart'
 import { getChartColors, CHART_MARGIN, COUNT_AXIS, MOBILE_CHART_MARGIN } from '../constants'
-import { formatMonth, formatNumber } from '../utils'
+import { formatMonth, formatNumber } from '@/utils/mau'
 
 const TokenTrendChart: React.FC<MauChartProps> = ({ data }) => {
   const { t } = useTranslation()

@@ -17,9 +17,9 @@ import { GluuSummaryCard } from '@/components/GluuSummaryCard'
 import { useMauStyles } from './MauPage.style'
 import type { Dayjs } from 'dayjs'
 import { createDate, isSameDate, subtractDate } from '@/utils/dayjsUtils'
-import { useMauStats } from './hooks'
+import { useMauStats } from '@/hooks/useMauStats'
 import { DATE_PRESETS, DEFAULT_DATE_RANGE_MONTHS } from './constants'
-import type { MauDateRange } from './types'
+import type { MauDateRange } from '@/utils/mau/types'
 import { MauTrendChart, TokenDistributionChart, TokenTrendChart } from './components'
 
 const mauResourceId = ADMIN_UI_RESOURCES.MAU

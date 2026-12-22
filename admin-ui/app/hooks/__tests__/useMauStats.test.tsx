@@ -5,7 +5,7 @@ import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import { useMauStats } from '../useMauStats'
 import { createDate } from '@/utils/dayjsUtils'
 import type { JsonNode, GetStatParams } from 'JansConfigApi'
-import type { MauStatEntry, MauDateRange } from '../../types'
+import type { MauStatEntry, MauDateRange } from '@/utils/mau/types'
 
 type StatSelect = (data: JsonNode[]) => MauStatEntry[]
 type StatOptions = { query: { enabled: boolean; select: StatSelect } }

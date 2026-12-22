@@ -13,6 +13,8 @@ export const STATUS_MAP = {
   [UNKNOWN_STATUS]: UNKNOWN_STATUS,
 } as const satisfies Record<string, ServiceStatusValue>
 
+export const HEALTH_PAGE_EXCLUDED_SERVICES = [JANS_SERVICES.LOCK, JANS_SERVICES.LINK] as const
+
 export const DEFAULT_STATUS: ServiceStatusValue = UNKNOWN_STATUS
 
 export const STATUS_LABEL_KEYS: Record<ServiceStatusValue, string> = {

@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useAppSelector } from '@/redux/hooks'
 import { AXIOS_INSTANCE } from 'Orval'
 import { HEALTH_CACHE_CONFIG, STATUS_MAP, DEFAULT_STATUS } from '../constants'
-import type { ServiceHealth, ServiceStatusValue } from '../types'
+import type { ServiceHealth } from '@/hooks/types'
+import type { ServiceStatusValue } from '../types'
 
 const FIDO2_HEALTH_QUERY_KEY = ['fido2', 'metrics', 'health'] as const
 

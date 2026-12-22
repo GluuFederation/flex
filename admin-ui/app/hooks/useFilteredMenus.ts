@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { processMenus } from 'Plugins/PluginMenuResolver'
-import { useHealthStatus } from 'Plugins/admin/components/Health/hooks'
+import { useHealthStatus } from '@/hooks/useHealthStatus'
 import { useCedarling } from '@/cedarling/hooks/useCedarling'
 import { useAppSelector } from '@/redux/hooks'
 import { filterMenusByHealth, filterMenusByAuth, findFirstLeafPath } from '@/utils/menuFilters'

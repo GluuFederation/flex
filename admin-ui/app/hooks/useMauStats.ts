@@ -2,15 +2,15 @@ import { useCallback, useMemo } from 'react'
 import { useAppSelector } from '@/redux/hooks'
 import { keepPreviousData } from '@tanstack/react-query'
 import { useGetStat, type JsonNode } from 'JansConfigApi'
-import type { MauStatEntry, MauDateRange, RawStatEntry, MauSummary } from '../types'
-import { MAU_CACHE_CONFIG } from '../constants'
+import type { MauStatEntry, MauDateRange, RawStatEntry, MauSummary } from '@/utils/mau/types'
+import { MAU_CACHE_CONFIG } from '@/utils/mau/constants'
 import {
   augmentMauData,
   transformRawStatEntry,
   buildStatParams,
   orderMonthRange,
   calculatePercentChange,
-} from '../utils'
+} from '@/utils/mau'
 
 const EMPTY_DATA: MauStatEntry[] = []
 

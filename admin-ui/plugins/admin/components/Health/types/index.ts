@@ -1,6 +1,1 @@
-export type {
-  ServiceStatusValue,
-  ServiceHealth,
-  ServiceStatusCardProps,
-  ServiceStatusResponse,
-} from './HealthTypes'
+export type { ServiceStatusValue, ServiceStatusCardProps } from './HealthTypes'

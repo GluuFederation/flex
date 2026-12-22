@@ -8,7 +8,7 @@ import getThemeColor from '@/context/theme/config'
 import { THEME_DARK } from '@/context/theme/constants'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { useMauStyles } from '../MauPage.style'
-import type { MauSummary } from '../types'
+import type { MauSummary } from '@/utils/mau/types'
 import { ChartLegend, RECHARTS_INITIAL_DIMENSION, TooltipDesign } from '@/components/GluuChart'
 import { getChartColors } from '../constants'
 
