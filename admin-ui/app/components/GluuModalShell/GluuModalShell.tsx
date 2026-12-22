@@ -40,6 +40,7 @@ const GluuModalShell = ({
       type="button"
       className={commitClasses.overlay}
       onClick={onClose}
+      onKeyDown={handleModalKeyDown}
       aria-label={t('actions.close')}
     />
   ) : (

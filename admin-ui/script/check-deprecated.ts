@@ -80,5 +80,5 @@ void (() => {
   })
 
   console.log(red(`${findings.length} deprecated usage(s) across ${sorted.length} symbol(s).`))
-  process.exit(1)
+  process.exitCode = 1
 })()

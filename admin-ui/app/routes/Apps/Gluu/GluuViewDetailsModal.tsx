@@ -54,6 +54,7 @@ const GluuViewDetailModal = ({
         type="button"
         className={commitClasses.overlay}
         onClick={handleClose}
+        onKeyDown={handleModalKeyDown}
         aria-label={t('actions.close')}
       />
       <div

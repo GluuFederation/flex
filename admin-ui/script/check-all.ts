@@ -73,5 +73,5 @@ void (async () => {
   console.log(`  Markdown lint: ${formatStatus(mdLint.exitCode)}`)
   console.log(`  Type check:    ${formatStatus(typeCheck.exitCode)}`)
 
-  process.exit(lint.exitCode || deprecated.exitCode || mdLint.exitCode || typeCheck.exitCode)
+  process.exitCode = lint.exitCode || deprecated.exitCode || mdLint.exitCode || typeCheck.exitCode
 })()
