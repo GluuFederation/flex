@@ -1,5 +1,6 @@
 import json
 import logging.config
+import os
 from collections import namedtuple
 
 from jans.pycloudlib import get_manager
@@ -129,6 +130,13 @@ class Upgrade:
                 attrs["updateTokenScriptDns"] = []
                 should_update = True
             entry.attrs["jansAttrs"] = json.dumps(attrs)
+
+        # OB signs with its external signing key, which the OB JWKS publishes for PS256 only
+        if os.environ.get("CN_DISTRIBUTION") == "openbanking":
+            for column in ["jansIdTknSignedRespAlg", "jansSignedRespAlg"]:
+                if entry.attrs.get(column) in (None, "", "RS256"):
+                    entry.attrs[column] = "PS256"
+                    should_update = True
 
         if should_update:
             self.backend.modify_entry(entry.id, entry.attrs, **kwargs)
