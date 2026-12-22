@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, use, type CSSProperties } from 'react'
+import { useState, useMemo, useCallback, use } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAppSelector } from '@/redux/hooks'
 import useMediaQuery from '@mui/material/useMediaQuery'
@@ -16,7 +16,7 @@ import GluuViewWrapper from 'Routes/Apps/Gluu/GluuViewWrapper'
 import GluuLoadError from 'Routes/Apps/Gluu/GluuLoadError'
 import { isFourZeroThreeError } from 'Utils/TokenController'
 import { formatDate } from 'Utils/Util'
-import { useDebounce } from 'Utils/hooks'
+import { useSettledDateRange } from 'Utils/hooks'
 import SetTitle from 'Utils/SetTitle'
 import { useMauStats } from 'Plugins/admin/components/MAU/hooks'
 import { useHealthStatus } from 'Plugins/admin/components/Health/hooks'
@@ -24,21 +24,29 @@ import { DEFAULT_STATUS, JANS_SERVICES } from '@/constants'
 import type { MauDateRange } from 'Plugins/admin/components/MAU/types'
 import type { GenericResponse } from 'JansConfigApi'
 import DashboardChart from './Chart/DashboardChart'
-import { CHART_LEGEND_CONFIG, STATUS_DETAILS, DATE_RANGE_TYPE } from './constants'
-import type { DateRangeType } from './types'
+import { CHART_LEGEND_CONFIG, STATUS_DETAILS } from './constants'
+import { ChartLegend } from '@/components/GluuChart'
 import { GluuDatePicker } from '@/components/GluuDatePicker'
+import { GluuDateRangeError } from '@/components/GluuDateRangeSelector'
 import { useLicenseDetails } from '@/routes/License/hooks/useLicenseDetails'
 import { useClients } from 'Plugins/auth-server/components/OidcClients/hooks'
 import { useDashboardLockStats } from './hooks'
+import {
+  AuthActivityCharts,
+  METRIC_TYPES,
+  rangeForWindow,
+  toMetricRange,
+  useAuthMetricsCharts,
+} from '@/components/GluuAuthMetrics'
+import { DEFAULT_STALE_TIME } from '@/utils/queryUtils'
 import { TABLET_MAX_MEDIA_QUERY } from '@/constants'
 import { useStyles, MOBILE_MEDIA_QUERY } from './DashboardPage.style'
 import { GluuPageContent } from '@/components'
-import { StatusIndicator, SummaryCard, UserInfoItem } from './components'
+import { GluuSummaryCard } from '@/components/GluuSummaryCard'
+import { StatusIndicator, UserInfoItem } from './components'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { usePageTitle } from 'Routes/Apps/Gluu/hooks/usePageTitle'
 import {
-  isAfterDate,
-  isBeforeDate,
   createDate,
   subtractDate,
   formatDate as formatDayjsDate,
@@ -47,6 +55,9 @@ import {
 
 const DASHBOARD_RESOURCE_ID = ADMIN_UI_RESOURCES.Dashboard
 const LOCK_RESOURCE_ID = ADMIN_UI_RESOURCES.Lock
+const AUTH_METRICS_RESOURCE_ID = ADMIN_UI_RESOURCES.AuthenticationServerConfiguration
+const AUTH_ACTIVITY_DAYS = 30
+const AUTH_ACTIVITY_METRICS = [METRIC_TYPES.AUTH_SUCCESS, METRIC_TYPES.AUTH_FAILURE] as const
 
 const isLoadFailure = (error: Error | GenericResponse | null | void): boolean =>
   error instanceof Error && !isFourZeroThreeError(error)
@@ -95,13 +106,24 @@ const DashboardPage = () => {
   const [startDate, setStartDate] = useState<Dayjs>(() => subtractDate(createDate(), 3, 'months'))
   const [endDate, setEndDate] = useState<Dayjs>(() => createDate())
 
-  const debouncedStartDate = useDebounce(startDate, 400)
-  const debouncedEndDate = useDebounce(endDate, 400)
+  const pickedRange: MauDateRange = useMemo(() => ({ startDate, endDate }), [startDate, endDate])
+  const dateRange = useSettledDateRange(pickedRange)
+
+  const accessTokenLegendItems = useMemo(
+    () =>
+      CHART_LEGEND_CONFIG.map(({ dataKey, color, translationKey }) => ({
+        key: dataKey,
+        label: t(translationKey),
+        color,
+      })),
+    [t],
+  )
 
   const { hasSession } = useAppSelector((state) => state.authReducer)
 
   const { canRead: canViewDashboard } = usePermission(DASHBOARD_RESOURCE_ID)
   const { canRead: canReadLock } = usePermission(LOCK_RESOURCE_ID)
+  const { canRead: canViewAuthMetrics } = usePermission(AUTH_METRICS_RESOURCE_ID)
   const cedarInitialized = useAppSelector((state) => state.cedarPermissions?.initialized)
   const cedarIsInitializing = useAppSelector((state) => state.cedarPermissions?.isInitializing)
 
@@ -146,14 +168,6 @@ const DashboardPage = () => {
     enabled: isLockServiceAvailable && canReadLock,
   })
 
-  const dateRange: MauDateRange = useMemo(
-    () => ({
-      startDate: debouncedStartDate,
-      endDate: debouncedEndDate,
-    }),
-    [debouncedStartDate, debouncedEndDate],
-  )
-
   const {
     data: mauData,
     isLoading: mauLoading,
@@ -163,26 +177,51 @@ const DashboardPage = () => {
     enabled: hasViewPermissions && hasSession,
   })
 
+  const authActivityRange = useMemo(
+    () => toMetricRange(rangeForWindow('day', AUTH_ACTIVITY_DAYS)),
+    [],
+  )
+  const {
+    authRows,
+    acrRows,
+    acrSeries,
+    failedCharts,
+    isLoading: authActivityLoading,
+    isError: authActivityError,
+    isPartial: authActivityPartial,
+    refetch: refetchAuthActivity,
+  } = useAuthMetricsCharts({
+    range: authActivityRange,
+    metricTypes: AUTH_ACTIVITY_METRICS,
+    enabled: canViewAuthMetrics,
+    staleTime: DEFAULT_STALE_TIME,
+  })
+
   const licenseFailed = isLoadFailure(licenseError)
   const clientsFailed = isLoadFailure(clientsError)
   const healthFailed = isLoadFailure(healthError)
   const mauFailed = isLoadFailure(mauError)
-  const hasLoadFailure = licenseFailed || clientsFailed || healthFailed || mauFailed
+  const authActivityFailed = authActivityError || authActivityPartial
+  const hasLoadFailure =
+    licenseFailed || clientsFailed || healthFailed || mauFailed || authActivityFailed
 
   const handleRetry = useCallback(() => {
     if (licenseFailed) void refetchLicense()
     if (clientsFailed) void refetchClients()
     if (healthFailed) void refetchHealth()
     if (mauFailed) void refetchMau()
+    if (authActivityFailed) refetchAuthActivity()
   }, [
     licenseFailed,
     clientsFailed,
     healthFailed,
     mauFailed,
+    authActivityFailed,
     refetchLicense,
     refetchClients,
     refetchHealth,
     refetchMau,
+    refetchAuthActivity,
   ])
 
   const { mauCount, tokenCount } = useMemo(() => {
@@ -190,8 +229,8 @@ const DashboardPage = () => {
       return { mauCount: null, tokenCount: null }
     }
 
-    const selectedYear = endDate.year()
-    const selectedMonth = endDate.month() + 1
+    const selectedYear = dateRange.endDate.year()
+    const selectedMonth = dateRange.endDate.month() + 1
     const yearMonth = selectedYear * 100 + selectedMonth
 
     const selectedMonthData = mauData.find((item) => item.month === yearMonth)
@@ -202,20 +241,23 @@ const DashboardPage = () => {
       (selectedMonthData?.client_credentials_access_token_count || 0)
 
     return { mauCount: mau || null, tokenCount: token || null }
-  }, [mauData, endDate])
+  }, [mauData, dateRange.endDate])
 
   const summaryData = useMemo(() => {
     const baseData = [
       {
         text: t('dashboard.oidc_clients_count'),
+        tooltip: t('dashboard.oidc_clients_count_hint'),
         value: clientsFailed ? null : totalClientsEntries,
       },
       {
         text: t('dashboard.active_users_count'),
+        tooltip: t('dashboard.active_users_count_hint'),
         value: mauFailed ? null : (mauCount ?? 0),
       },
       {
         text: t('dashboard.token_issued_count'),
+        tooltip: t('dashboard.token_issued_count_hint'),
         value: mauFailed ? null : (tokenCount ?? 0),
       },
     ]
@@ -224,10 +266,12 @@ const DashboardPage = () => {
       baseData.push(
         {
           text: t('dashboard.mau_users'),
+          tooltip: t('dashboard.mau_users_hint'),
           value: lockStats.monthly_active_users,
         },
         {
           text: t('dashboard.mau_clients'),
+          tooltip: t('dashboard.mau_clients_hint'),
           value: lockStats.monthly_active_clients,
         },
       )
@@ -297,10 +341,14 @@ const DashboardPage = () => {
     if (cedarIsInitializing || !cedarInitialized) {
       return true
     }
-    return (licenseLoading || clientsLoading || mauLoading || lockLoading) && !hasAnyDashboardData
+    return (
+      authActivityLoading ||
+      ((licenseLoading || clientsLoading || mauLoading || lockLoading) && !hasAnyDashboardData)
+    )
   }, [
     cedarIsInitializing,
     cedarInitialized,
+    authActivityLoading,
     licenseLoading,
     clientsLoading,
     mauLoading,
@@ -308,41 +356,20 @@ const DashboardPage = () => {
     hasAnyDashboardData,
   ])
 
-  const handleDateChange = useCallback(
-    (type: DateRangeType, date: Dayjs | null) => {
-      if (!date) return
+  const handleStartDateChange = useCallback((date: Dayjs | null) => {
+    if (date) setStartDate(date)
+  }, [])
 
-      if (type === DATE_RANGE_TYPE.START) {
-        setStartDate(date)
-        if (isAfterDate(date, endDate)) {
-          setEndDate(date)
-        }
-      } else {
-        setEndDate(date)
-        if (isBeforeDate(date, startDate)) {
-          setStartDate(date)
-        }
-      }
-    },
-    [startDate, endDate],
-  )
-
-  const handleStartDateChange = useCallback(
-    (date: Dayjs | null) => handleDateChange(DATE_RANGE_TYPE.START, date),
-    [handleDateChange],
-  )
-
-  const handleEndDateChange = useCallback(
-    (date: Dayjs | null) => handleDateChange(DATE_RANGE_TYPE.END, date),
-    [handleDateChange],
-  )
+  const handleEndDateChange = useCallback((date: Dayjs | null) => {
+    if (date) setEndDate(date)
+  }, [])
 
   const dateMonths = useMemo(
     () => ({
-      start: formatDayjsDate(debouncedStartDate, DATE_FORMATS.MONTH_KEY),
-      end: formatDayjsDate(debouncedEndDate, DATE_FORMATS.MONTH_KEY),
+      start: formatDayjsDate(dateRange.startDate, DATE_FORMATS.MONTH_KEY),
+      end: formatDayjsDate(dateRange.endDate, DATE_FORMATS.MONTH_KEY),
     }),
-    [debouncedStartDate, debouncedEndDate],
+    [dateRange],
   )
 
   return (
@@ -400,9 +427,10 @@ const DashboardPage = () => {
             <div className={classes.dashboardSections}>
               <div className={classes.summaryCards}>
                 {summaryData.map((data) => (
-                  <SummaryCard
+                  <GluuSummaryCard
                     key={data.text}
                     text={data.text}
+                    tooltip={data.tooltip}
                     value={data.value}
                     classes={classes}
                   />
@@ -473,6 +501,7 @@ const DashboardPage = () => {
                           backgroundColor={dashboardThemeColors.cardBg}
                         />
                       </div>
+                      <GluuDateRangeError startDate={startDate} endDate={endDate} />
                       <div className={classes.desktopChartStyle}>
                         <div className={classes.chartBackground} />
                         <DashboardChart
@@ -486,23 +515,20 @@ const DashboardPage = () => {
                           isDark={isDark}
                         />
                       </div>
-                      <div className={classes.chartLegend}>
-                        {CHART_LEGEND_CONFIG.map((config) => (
-                          <div key={config.dataKey} className={classes.legendItem}>
-                            <div
-                              className={classes.legendColor}
-                              style={{ '--legend-swatch-color': config.color } as CSSProperties}
-                            />
-                            <GluuText variant="span" className={classes.legendLabel}>
-                              {t(config.translationKey)}
-                            </GluuText>
-                          </div>
-                        ))}
-                      </div>
+                      <ChartLegend marker="dash" items={accessTokenLegendItems} />
                     </div>
                   </Paper>
                 </div>
               </div>
+
+              {canViewAuthMetrics ? (
+                <AuthActivityCharts
+                  authRows={authRows}
+                  acrRows={acrRows}
+                  acrSeries={acrSeries}
+                  failedCharts={failedCharts}
+                />
+              ) : null}
             </div>
           </div>
         </GluuPageContent>

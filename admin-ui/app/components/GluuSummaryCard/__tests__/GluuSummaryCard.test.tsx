@@ -79,6 +79,22 @@ describe('GluuSummaryCard', () => {
     expect(icon.parentElement).toHaveStyle({ whiteSpace: 'nowrap' })
   })
 
+  it('lets a long slashed label break after the slash', () => {
+    render(
+      <GluuSummaryCard
+        text="Falhas de autenticação/abandonos"
+        value={5}
+        tooltip="Falhas."
+        classes={classes}
+      />,
+      { wrapper: AppTestWrapper },
+    )
+    const icon = screen.getByRole('img', { name: 'Falhas.' })
+
+    expect(icon.parentElement).toHaveTextContent(/^abandonos$/)
+    expect(icon.parentElement?.previousSibling?.nodeName).toBe('WBR')
+  })
+
   it('shows no help icon without an explanation', () => {
     renderCard(42)
     expect(screen.queryByRole('img')).not.toBeInTheDocument()

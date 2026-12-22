@@ -1,15 +1,15 @@
 import React, { useMemo } from 'react'
 import { Card, CardBody } from 'Components'
-import { PieChart, Pie, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+import { PieChart, Pie, Tooltip, ResponsiveContainer } from 'recharts'
 import type { TooltipContentProps } from 'recharts'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { THEME_DARK } from '@/context/theme/constants'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
-import { useMauStyles, getLegendWrapperStyle } from '../MauPage.style'
+import { useMauStyles } from '../MauPage.style'
 import type { MauSummary } from '../types'
-import { TooltipDesign } from '@/components/GluuChart'
+import { ChartLegend, RECHARTS_INITIAL_DIMENSION, TooltipDesign } from '@/components/GluuChart'
 import { getChartColors } from '../constants'
 
 interface TokenDistributionChartProps {
@@ -46,66 +46,86 @@ const TokenDistributionChart: React.FC<TokenDistributionChartProps> = ({ summary
     [summary, t, chartColors],
   )
 
+  const legendItems = useMemo(
+    () =>
+      data
+        .map(({ name, fill }) => ({ key: name, label: name, color: fill, labelColor: fill }))
+        .reverse(),
+    [data],
+  )
+
   const hasData = summary.totalTokens > 0
 
   return (
     <Card className={classes.trendCard}>
-      <CardBody>
+      <CardBody className={classes.tokenCardBody}>
         <GluuText variant="div" className={classes.trendTitle}>
           {t('titles.token_distribution')}
         </GluuText>
         {hasData ? (
-          <ResponsiveContainer width="100%" height={250} minHeight={250}>
-            <PieChart>
-              <Pie
-                data={data}
-                cx="50%"
-                cy="50%"
-                innerRadius={60}
-                outerRadius={90}
-                paddingAngle={2}
-                dataKey="value"
-                label={({
-                  cx = 0,
-                  cy = 0,
-                  midAngle = 0,
-                  innerRadius = 0,
-                  outerRadius = 0,
-                  percent = 0,
-                }) => {
-                  const RADIAN = Math.PI / 180
-                  const radius = innerRadius + (outerRadius - innerRadius) * 0.5
-                  const x = cx + radius * Math.cos(-midAngle * RADIAN)
-                  const y = cy + radius * Math.sin(-midAngle * RADIAN)
-                  return (
-                    <text
-                      x={x}
-                      y={y}
-                      fill={themeColors.fontColor}
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                    >
-                      {`${(percent * 100).toFixed(0)}%`}
-                    </text>
-                  )
-                }}
-              ></Pie>
-              <Tooltip
-                content={(props: TooltipContentProps) => (
-                  <TooltipDesign
-                    payload={props.payload}
-                    active={props.active}
-                    backgroundColor={
-                      themeColors.dashboard.supportCard ?? themeColors.menu.background
-                    }
-                    textColor={themeColors.fontColor}
-                    isDark={isDark}
+          <>
+            <div className={classes.tokenChartArea}>
+              <ResponsiveContainer
+                className={classes.tokenChart}
+                width="100%"
+                height="100%"
+                initialDimension={RECHARTS_INITIAL_DIMENSION}
+              >
+                <PieChart>
+                  <Pie
+                    data={data}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={90}
+                    paddingAngle={2}
+                    dataKey="value"
+                    labelLine={false}
+                    label={({
+                      cx = 0,
+                      cy = 0,
+                      midAngle = 0,
+                      innerRadius = 0,
+                      outerRadius = 0,
+                      percent = 0,
+                    }) => {
+                      const RADIAN = Math.PI / 180
+                      const radius = innerRadius + (outerRadius - innerRadius) * 0.5
+                      const x = cx + radius * Math.cos(-midAngle * RADIAN)
+                      const y = cy + radius * Math.sin(-midAngle * RADIAN)
+                      return (
+                        <text
+                          x={x}
+                          y={y}
+                          fill={themeColors.fontColor}
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                        >
+                          {`${(percent * 100).toFixed(0)}%`}
+                        </text>
+                      )
+                    }}
+                  ></Pie>
+                  <Tooltip
+                    content={(props: TooltipContentProps) => (
+                      <TooltipDesign
+                        payload={props.payload}
+                        active={props.active}
+                        backgroundColor={
+                          themeColors.dashboard.supportCard ?? themeColors.menu.background
+                        }
+                        textColor={themeColors.fontColor}
+                        isDark={isDark}
+                      />
+                    )}
                   />
-                )}
-              />
-              <Legend wrapperStyle={getLegendWrapperStyle(themeColors.fontColor)} />
-            </PieChart>
-          </ResponsiveContainer>
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+            <div className={classes.tokenLegend}>
+              <ChartLegend items={legendItems} />
+            </div>
+          </>
         ) : (
           <div className={classes.distributionEmptyState}>
             <GluuText variant="span" secondary>
@@ -118,4 +138,4 @@ const TokenDistributionChart: React.FC<TokenDistributionChartProps> = ({ summary
   )
 }
 
-export default TokenDistributionChart
+export default React.memo(TokenDistributionChart)

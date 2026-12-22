@@ -3,7 +3,5 @@ export type {
   RawStatEntry,
   MauDateRange,
   MauSummary,
-  DateRangePreset,
   MauChartProps,
-  DateRangeSelectorProps,
 } from './MauTypes'

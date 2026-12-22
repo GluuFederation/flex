@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import i18n from '@/i18n'
 import TokenTrendChart from '../TokenTrendChart'
@@ -39,6 +39,17 @@ describe('TokenTrendChart', () => {
     renderChart([entry(202403)])
     // formatMonth(202403) -> 'Mar 2024'
     expect(screen.getByText('Mar 2024')).toBeInTheDocument()
+  })
+
+  it('lists the three token types in the legend under the chart', () => {
+    renderChart([entry(202403)])
+    const legend = within(screen.getByTestId('chart-legend'))
+
+    expect(legend.getByText(i18n.t('dashboard.authorization_code_id_token'))).toBeInTheDocument()
+    expect(
+      legend.getByText(i18n.t('dashboard.authorization_code_access_token')),
+    ).toBeInTheDocument()
+    expect(legend.getByText(i18n.t('fields.cc_tokens'))).toBeInTheDocument()
   })
 
   it('renders without crashing for an empty dataset', () => {

@@ -9,11 +9,19 @@ import { forgetViewState } from '@/utils/viewStateCache'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { THEME_LIGHT } from '@/context/theme/constants'
+import useFilteredMenus from '@/hooks/useFilteredMenus'
+import type { MenuItem } from '@/components/Sidebar'
 import { useStyles } from './MobileBottomNav.style'
-import { MOBILE_MEDIA_QUERY, PRIMARY_TAB_DEFS, MORE_TAB_KEY } from './constants'
+import {
+  getMoreMenus,
+  isMenuActive,
+  MOBILE_MEDIA_QUERY,
+  MORE_TAB_KEY,
+  PRIMARY_TAB_DEFS,
+} from './constants'
 import MobileNavSheet from './MobileNavSheet'
 import { PRIMARY_ICON_BY_KEY } from './sheetIcons'
-import { isMoreMenuPath, type SheetItem, type SheetKey } from './sheetConstants'
+import type { SheetKey } from './sheetConstants'
 import type { MobileNavTab, MobileBottomNavThemeColors } from './types'
 
 const MobileBottomNav = (): JSX.Element | null => {
@@ -22,6 +30,7 @@ const MobileBottomNav = (): JSX.Element | null => {
   const { navigateToRoute } = useAppNavigation()
   const location = useLocation()
   const { state } = useTheme()
+  const { menus, isReady } = useFilteredMenus()
   const [openSheet, setOpenSheet] = useState<SheetKey | null>(null)
 
   const themeColors = useMemo((): MobileBottomNavThemeColors => {
@@ -58,9 +67,12 @@ const MobileBottomNav = (): JSX.Element | null => {
     ]
   }, [])
 
+  const isMorePage = getMoreMenus(menus).some((menu) => isMenuActive(menu, location.pathname))
+
   const isTabActive = (tab: MobileNavTab): boolean => {
     if (openSheet) return openSheet === tab.key
-    if (isMoreMenuPath(location.pathname)) return tab.isMore === true
+    if (!isReady) return false
+    if (isMorePage) return tab.isMore === true
     if (tab.isMore) return false
     const matchPath = tab.basePath ?? tab.path
     if (!matchPath) return false
@@ -82,7 +94,7 @@ const MobileBottomNav = (): JSX.Element | null => {
   }, [])
 
   const handleSheetSelect = useCallback(
-    (item: SheetItem): void => {
+    (item: MenuItem): void => {
       if (!item.path) return
       setOpenSheet(null)
       forgetViewState(item.path)
@@ -118,7 +130,12 @@ const MobileBottomNav = (): JSX.Element | null => {
           )
         })}
       </nav>
-      <MobileNavSheet openKey={openSheet} onClose={handleSheetClose} onSelect={handleSheetSelect} />
+      <MobileNavSheet
+        openKey={openSheet}
+        menus={isReady ? menus : null}
+        onClose={handleSheetClose}
+        onSelect={handleSheetSelect}
+      />
     </>
   )
 }
