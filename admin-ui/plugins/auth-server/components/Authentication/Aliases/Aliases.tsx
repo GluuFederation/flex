@@ -23,6 +23,7 @@ import { buildPayload } from 'Utils/auditAction'
 import type { UserAction } from 'Utils/types'
 import type { JsonValue } from 'Routes/Apps/Gluu/types/common'
 import { logger } from '@/utils/logger'
+import { focusDialog } from '@/utils/Util'
 import { getFieldPlaceholder } from '@/utils/placeholderUtils'
 import { usePermission } from '@/cedarling/hooks/usePermission'
 import { useTheme } from '@/context/theme/themeContext'
@@ -321,6 +322,7 @@ const Aliases = ({
     <GluuLoader blocking={loading}>
       <ModalLayer onClose={handleCancel}>
         <div
+          ref={focusDialog}
           className={`${commitClasses.modalContainer} ${classes.modalContainer}`}
           onClick={(e) => e.stopPropagation()}
           onKeyDown={handleModalKeyDown}

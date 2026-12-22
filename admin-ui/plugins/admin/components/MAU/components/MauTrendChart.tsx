@@ -30,7 +30,7 @@ import { getChartColors, CHART_MARGIN, COUNT_AXIS, MOBILE_CHART_MARGIN } from '.
 import { formatMonth, formatNumber } from '@/utils/mau'
 
 const MauTrendChart: React.FC<MauChartProps> = ({ data }) => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { state } = useTheme()
   const themeColors = getThemeColor(state.theme)
   const isDark = state.theme === THEME_DARK
@@ -47,7 +47,7 @@ const MauTrendChart: React.FC<MauChartProps> = ({ data }) => {
 
   const chartData = data.map((entry) => ({
     ...entry,
-    monthLabel: formatMonth(entry.month),
+    monthLabel: formatMonth(entry.month, i18n.language),
   }))
 
   const axisLayout = isMobile ? TIME_CHART_LAYOUTS.MOBILE : TIME_CHART_LAYOUTS.DESKTOP

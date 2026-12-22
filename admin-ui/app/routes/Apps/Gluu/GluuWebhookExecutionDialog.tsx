@@ -18,6 +18,7 @@ import getThemeColor from '@/context/theme/config'
 import { THEME_DARK } from '@/context/theme/constants'
 import { usePermission } from '@/cedarling/hooks/usePermission'
 import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
+import { focusDialog } from '@/utils/Util'
 import { useStyles } from './styles/GluuWebhookExecutionDialog.style'
 import { useStyles as useCommitDialogStyles } from './styles/GluuCommitDialog.style'
 import GluuText from './GluuText'
@@ -79,6 +80,7 @@ const GluuWebhookExecutionDialog = () => {
   const modalContent = (
     <ModalLayer onClose={closeModal}>
       <div
+        ref={focusDialog}
         className={`${commitClasses.modalContainer} ${classes.modalContainer}`}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleModalKeyDown}

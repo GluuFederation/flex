@@ -6,6 +6,7 @@ import { useTheme } from 'Context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { DEFAULT_THEME, THEME_DARK } from '@/context/theme/constants'
 import { GluuButton } from '@/components'
+import { focusDialog } from '@/utils/Util'
 import { useStyles } from './styles/GluuViewDetailsModal.style'
 import { useStyles as useCommitDialogStyles } from './styles/GluuCommitDialog.style'
 import type { GluuViewDetailModalProps } from './types'
@@ -63,6 +64,7 @@ const GluuViewDetailModal = ({
         role="presentation"
       >
         <div
+          ref={focusDialog}
           className={`${classes.modalContainer} ${modalClassName}`.trim()}
           style={modalStyle}
           onClick={(e) => e.stopPropagation()}

@@ -415,7 +415,9 @@ const DashboardPage = () => {
             </Grid>
 
             {hasLoadFailure && !isBlocking && (
-              <GluuLoadError message={t('dashboard.load_failed')} onRetry={handleRetry} />
+              <div className={classes.loadError}>
+                <GluuLoadError message={t('dashboard.load_failed')} onRetry={handleRetry} />
+              </div>
             )}
 
             {isTabletDown && (

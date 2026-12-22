@@ -67,3 +67,13 @@ export const trimObjectStrings = <T extends object>(obj: T): T => {
 export const filterEmptyObjects = <T extends object>(items?: T[]): T[] => {
   return (items || []).filter((item) => item && Object.keys(item).length !== 0)
 }
+
+export const focusDialog = (dialog: HTMLElement | null) => {
+  const opener = document.activeElement
+  if (!dialog || dialog.contains(opener)) return
+
+  dialog.focus()
+  return () => {
+    if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+  }
+}

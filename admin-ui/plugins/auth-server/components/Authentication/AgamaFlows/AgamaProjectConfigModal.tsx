@@ -16,6 +16,7 @@ import {
 } from 'JansConfigApi'
 import { DEFAULT_THEME, THEME_LIGHT, THEME_DARK } from '@/context/theme/constants'
 import { logger } from '@/utils/logger'
+import { focusDialog } from '@/utils/Util'
 import { GluuButton } from '@/components/GluuButton'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
@@ -288,6 +289,7 @@ const AgamaProjectConfigModal: React.FC<AgamaProjectConfigModalProps> = ({
         role="presentation"
       >
         <div
+          ref={focusDialog}
           className={`${commitClasses.modalContainer} ${classes.configModalContainer}`}
           onClick={(e) => e.stopPropagation()}
           onKeyDown={handleModalKeyDown}

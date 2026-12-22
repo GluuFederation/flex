@@ -5,6 +5,7 @@ import {
   formatDate,
   trimObjectStrings,
   filterEmptyObjects,
+  focusDialog,
 } from '@/utils/Util'
 
 describe('uuidv4', () => {
@@ -107,5 +108,46 @@ describe('filterEmptyObjects', () => {
   it('keeps all non-empty objects', () => {
     const items = [{ a: 1 }, { b: 2 }]
     expect(filterEmptyObjects(items)).toHaveLength(2)
+  })
+})
+
+describe('focusDialog', () => {
+  const addButton = (parent: HTMLElement = document.body) => {
+    const button = document.createElement('button')
+    parent.append(button)
+    return button
+  }
+
+  const addDialog = () => {
+    const dialog = document.createElement('div')
+    dialog.tabIndex = -1
+    document.body.append(dialog)
+    return dialog
+  }
+
+  afterEach(() => {
+    document.body.replaceChildren()
+  })
+
+  it('moves focus into the dialog and back to the opener on close', () => {
+    const opener = addButton()
+    opener.focus()
+    const dialog = addDialog()
+
+    const release = focusDialog(dialog)
+    expect(dialog).toHaveFocus()
+
+    release?.()
+    expect(opener).toHaveFocus()
+  })
+
+  it('keeps focus on a field that is already focused inside the dialog', () => {
+    const dialog = addDialog()
+    const field = addButton(dialog)
+    field.focus()
+
+    focusDialog(dialog)
+
+    expect(field).toHaveFocus()
   })
 })

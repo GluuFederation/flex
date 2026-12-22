@@ -15,6 +15,7 @@ import {
 import { useWebhookDialogAction } from 'Utils/hooks'
 import { logger } from '@/utils/logger'
 import { resolveApiErrorMessage } from '@/utils/apiErrorMessage'
+import { focusDialog } from '@/utils/Util'
 import { usePermission } from '@/cedarling/hooks/usePermission'
 import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
 import type { JsonValue } from './types/common'
@@ -195,6 +196,7 @@ const GluuCommitDialog = ({
           role="presentation"
         >
           <div
+            ref={focusDialog}
             className={classes.modalContainer}
             onClick={(e) => e.stopPropagation()}
             onKeyDown={handleModalKeyDown}

@@ -411,6 +411,9 @@ const useStyles = makeStyles<{ themeColors: DashboardThemeColors; isDark: boolea
         height: 'auto',
       },
     },
+    loadError: {
+      marginBottom: SPACING.SECTION_GAP,
+    },
     topGridNoMargin: {
       marginBottom: 0,
     },

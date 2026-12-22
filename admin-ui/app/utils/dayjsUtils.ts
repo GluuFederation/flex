@@ -64,6 +64,8 @@ export const isValidDate = (date: string | number | Date | Dayjs | null | undefi
 
 const FIRST_YEAR = 1900
 
+export const MONTHS_PER_YEAR = 12
+
 export const isCompleteDate = (date: Dayjs): boolean => date.isValid() && date.year() >= FIRST_YEAR
 
 export const createDate = (
@@ -114,6 +116,13 @@ export const subtractDate = (
   unit: ManipulateType,
 ): Dayjs => {
   return dayjs(date).subtract(amount, unit)
+}
+
+export const shortMonths = (language: string): string[] => {
+  const { format } = new Intl.DateTimeFormat(language, { month: 'short', timeZone: 'UTC' })
+  return Array.from({ length: MONTHS_PER_YEAR }, (_, month) =>
+    format(Date.UTC(2000, month)).replace('.', ''),
+  )
 }
 
 export const toApiDatetime = (date: Dayjs): string =>

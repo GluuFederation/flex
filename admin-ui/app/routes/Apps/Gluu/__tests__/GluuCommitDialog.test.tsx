@@ -136,6 +136,14 @@ describe('GluuCommitDialog', () => {
     await waitFor(() => expect(setFieldValue).toHaveBeenCalledWith('action_message', VALID_MESSAGE))
   })
 
+  it('takes focus on open so Escape closes it right away', () => {
+    const handler = jest.fn()
+    renderDialog(baseProps({ handler }))
+    expect(screen.getByRole('dialog')).toHaveFocus()
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(handler).toHaveBeenCalledTimes(1)
+  })
+
   it('calls the close handler when the header close button is clicked', () => {
     const handler = jest.fn()
     renderDialog(baseProps({ handler }))

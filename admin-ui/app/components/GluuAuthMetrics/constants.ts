@@ -55,8 +55,6 @@ export const HOURLY_MAX_SPAN_DAYS = 2
 
 export const DAILY_LABELS_MAX_DAYS = 31
 
-export const MONTHS_PER_YEAR = 12
-
 export const YEAR_LABEL_FORMAT = 'MMM-DD-YYYY'
 
 export const MAX_RATE_WITH_FAILURES = 99.9
