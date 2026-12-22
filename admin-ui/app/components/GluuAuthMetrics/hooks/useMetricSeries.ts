@@ -36,30 +36,32 @@ import type {
 
 const QUERY_KEY = 'metric-series'
 
-const walkPages = async <Entry>(
+const walkPages = async <Entry extends { id?: string }>(
   fetchPage: (
-    page: Pick<GetMetricEntriesParams, 'startIndex' | 'limit' | 'sortBy' | 'sortOrder'>,
+    page: Pick<GetMetricEntriesParams, 'startIndex' | 'limit'>,
   ) => Promise<{ entries?: Entry[]; totalEntriesCount?: number }>,
 ): Promise<PagedWalk<Entry>> => {
   const collected: Entry[] = []
+  const seenIds = new Set<string>()
+  let fetchedCount = 0
   let totalCount = 0
 
   for (let page = 0; page < MAX_ENTRY_PAGES; page += 1) {
-    const result = await fetchPage({
-      startIndex: collected.length,
-      limit: PAGE_SIZE,
-      sortBy: 'jansStartDate',
-      sortOrder: 'ascending',
-    })
+    const result = await fetchPage({ startIndex: fetchedCount, limit: PAGE_SIZE })
 
     const batch = result?.entries ?? []
-    collected.push(...batch)
-    totalCount = result?.totalEntriesCount ?? collected.length
+    fetchedCount += batch.length
+    totalCount = result?.totalEntriesCount ?? fetchedCount
+    batch.forEach((entry) => {
+      if (entry.id && seenIds.has(entry.id)) return
+      if (entry.id) seenIds.add(entry.id)
+      collected.push(entry)
+    })
 
-    if (batch.length === 0 || collected.length >= totalCount) break
+    if (batch.length === 0 || fetchedCount >= totalCount) break
   }
 
-  return { entries: collected, isTruncated: collected.length < totalCount }
+  return { entries: collected, isTruncated: fetchedCount < totalCount }
 }
 
 const fetchMetricSeries = async (

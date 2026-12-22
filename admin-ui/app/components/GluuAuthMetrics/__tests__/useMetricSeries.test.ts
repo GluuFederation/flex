@@ -104,7 +104,7 @@ const loadEntries = (fetcher: Source<GetMetricEntriesParams, MetricEntryPagedRes
   loadSeries({ aggregationsFetcher: aggregationsFetcher([]).fetcher, entriesFetcher: fetcher })
 
 describe('fetchMetricSeries', () => {
-  it('asks for aggregates of the requested period type, sorted by start date', async () => {
+  it('asks for aggregates of the requested period type without a server sort', async () => {
     const aggregations = aggregationsFetcher([dayRow(8, 5)])
     const entries = entriesFetcher([])
 
@@ -119,9 +119,9 @@ describe('fetchMetricSeries', () => {
       appType: 'jans_auth',
       start_date: '2026-12-08T00:00:00',
       end_date: '2026-12-15T23:59:59',
-      sortBy: 'jansStartDate',
-      sortOrder: 'ascending',
     })
+    expect(aggregations.calls[0]).not.toHaveProperty('sortBy')
+    expect(aggregations.calls[0]).not.toHaveProperty('sortOrder')
   })
 
   it('reads raw rows from an hour before the last aggregated period ends', async () => {
@@ -307,12 +307,37 @@ describe('reading every page', () => {
     ])
   })
 
-  it('pages in ascending start-date order', async () => {
+  it('pages without a server sort, since start dates are shared and would shift rows', async () => {
     const { fetcher, calls } = pagedFetcher(5)
 
     await loadEntries(fetcher)
 
-    expect(calls[0]).toMatchObject({ sortBy: 'jansStartDate', sortOrder: 'ascending' })
+    expect(calls[0]).not.toHaveProperty('sortBy')
+    expect(calls[0]).not.toHaveProperty('sortOrder')
+  })
+
+  it('keeps one copy of a row the server sends on two pages', async () => {
+    const pages = [
+      [row(0), row(1)],
+      [row(1), row(2)],
+    ]
+    const calls: GetMetricEntriesParams[] = []
+    const fetcher = (params: GetMetricEntriesParams): Promise<MetricEntryPagedResult> => {
+      calls.push(params)
+      const entries = pages[calls.length - 1] ?? []
+      return Promise.resolve({
+        start: params.startIndex ?? 0,
+        totalEntriesCount: 4,
+        entriesCount: entries.length,
+        entries,
+      })
+    }
+
+    const result = await loadEntries(fetcher)
+
+    expect(calls.map((call) => call.startIndex)).toEqual([0, 2])
+    expect(result.entries.map((entry) => entry.id)).toEqual(['row-0', 'row-1', 'row-2'])
+    expect(result.isTruncated).toBe(false)
   })
 
   it('reports truncation instead of silently returning a short series', async () => {
