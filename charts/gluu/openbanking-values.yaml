@@ -88,8 +88,24 @@ global:
   cnObTransportAlias: ""
   # -- Open banking AS transport truststore crt. This is normally generated from the OB issuing CA, OB Root CA and Signing CA. Used when .global.cnObExtSigningJwksUri is set. Used in SSA Validation. This must be encoded using base64.
   cnObTransportTrustStore: ""
-  # -- Open banking Issuing and Root CA certificates bundle in PEM format. Imported into the auth-server JVM cacerts so it can trust the OB Directory keystore serving `.global.cnObExtSigningJwksUri`. This must be encoded using base64.
+  # -- Open banking Issuing and Root CA certificates bundle in PEM format. Imported into the auth-server and config-api JVM cacerts so they trust the OB Directory keystore serving `.global.cnObExtSigningJwksUri`. This must be encoded using base64.
   cnObCaCerts: ""
+  # -- CA bundle in PEM format, base64 encoded, that issues client certificates for operator tools such as jans-cli and curl. Added to `ca.crt` of the `tls-ob-ca-certificates` secret.
+  cnObClientCaCerts: ""
+  # -- Create the `tls-ob-ca-certificates` secret from `cnObCaCerts` and `cnObClientCaCerts`. Turn off to manage the secret yourself.
+  cnObCreateCaSecret: true
+  # -- OB Directory settings for the client registration script, applied by the persistence loader. Client registration is refused until `tokenUrl` is set.
+  cnObDcr:
+    # -- OB Directory token endpoint, also used as the client assertion audience.
+    tokenUrl: ""
+    # -- OB Directory SCIM `OBThirdPartyProviders` endpoint.
+    tppUrl: ""
+    # -- OB Directory JWKS, used to verify software statements.
+    jwksUri: ""
+    # -- Scopes requested from the OB Directory. Empty keeps the script default.
+    clientScopes: ""
+    # -- kid of the AS signing key at the OB Directory. Empty uses `cnObStaticSigningKeyKid`.
+    keyId: ""
   # -- Fully qualified domain name to be used for Gluu installation. This address will be used to reach Gluu services.
   fqdn: demoexample.gluu.org
   fido2:

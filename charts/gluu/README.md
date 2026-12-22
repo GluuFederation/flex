@@ -501,7 +501,7 @@ Kubernetes: `>=v1.23.0-0`
 | global.cnConfiguratorKeyFile | string | `"/etc/jans/conf/configuration.key"` | Path to the file that contains the key to encrypt/decrypt the configuration schema file. |
 | global.cnDocumentStoreType | string | `"DB"` | Document store type to use for shibboleth files DB. |
 | global.cnGoogleApplicationCredentials | string | `"/etc/jans/conf/google-credentials.json"` | Base64 encoded service account. The sa must have roles/secretmanager.admin to use Google secrets. Leave as this is a sensible default. |
-| global.cnObCaCerts | string | `""` | Open banking Issuing and Root CA certificates bundle in PEM format. Imported into the auth-server JVM cacerts so it can trust the OB Directory keystore serving `.global.cnObExtSigningJwksUri`. This must be encoded using base64. |
+| global.cnObCaCerts | string | `""` | Open banking Issuing and Root CA certificates bundle in PEM format. Imported into the auth-server and config-api JVM cacerts so they trust the OB Directory keystore serving `.global.cnObExtSigningJwksUri`. This must be encoded using base64. |
 | global.cnObExtSigningJwksCrt | string | `""` | Open banking external signing jwks AS certificate authority string. Used in SSA Validation. This must be encoded using base64. Used when `.global.cnObExtSigningJwksUri` is set. |
 | global.cnObExtSigningJwksKey | string | `""` | Open banking external signing jwks AS key string. Used in SSA Validation. This must be encoded using base64. Used when `.global.cnObExtSigningJwksUri` is set. |
 | global.cnObExtSigningJwksKeyPassPhrase | string | `""` | Open banking external signing jwks AS key passphrase to unlock provided key. This must be encoded using base64. Used when `.global.cnObExtSigningJwksUri` is set. |

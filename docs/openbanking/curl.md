@@ -18,14 +18,19 @@
 
 1. `client.crt` and `client.key` are the certificate and key files respectively for MTLS.
 
-    Use your `ca.crt` and `ca.key` that was provided during setup to generate as many client certificates and keys as needed.
+    Sign them with a CA that the mTLS ingresses trust. On Cloud-Native that is the operator client CA from [Prepare the certificates](install-cn.md#2-prepare-the-certificates):
 
-    If you have an existing helm deployment, you can retrieve `ca.crt` and `ca.key` using the following commands:
+    ```bash
+    cp ob-certs/client-ca.pem ca.crt
+    cp ob-certs/client-ca.key ca.key
+    ```
+
+    Installs that created `tls-ob-ca-certificates` by hand with the web server CA can keep using that CA:
+
     ```bash
     kubectl get secret cn -n <namespace> --template={{.data.ssl_ca_cert}} | base64 -d > ca.crt
     kubectl get secret cn -n <namespace> --template={{.data.ssl_ca_key}} | base64 -d > ca.key
     ```
-
 
 1.  Generate client.crt and client.key files:
     ```bash
