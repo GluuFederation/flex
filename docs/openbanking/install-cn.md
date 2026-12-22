@@ -238,7 +238,7 @@ helm install gluu oci://ghcr.io/gluufederation/charts/gluu \
   --version replace-flex-version -n gluu -f openbanking-values.yaml -f ob-certs-values.yaml
 ```
 
-To include the Admin UI, add its overlay. It turns on the Admin UI and `authServerProtectedTokenCertOptional`. The persistence loader creates the `admin` user with the password from `config.adminPassword`, but not while it is the chart default `Test1234#`: set another one in `openbanking-values.yaml` first, or create the first Admin UI user afterward. See [Admin UI](configuration-instructions.md#admin-ui):
+To include the Admin UI, add its overlay. It turns on the Admin UI and `authServerProtectedTokenCertOptional`. The ingress then passes token requests without a certificate for every client: OB clients are still refused by the update-token script, while other clients, such as the one jans-cli uses, rely on their client secret alone. The persistence loader creates the `admin` user with the password from `config.adminPassword`, but not while it is the chart default `Test1234#`: set another one in `openbanking-values.yaml` first, or create the first Admin UI user afterward. See [Admin UI](configuration-instructions.md#admin-ui):
 
 ```bash
 wget https://raw.githubusercontent.com/GluuFederation/flex/vreplace-flex-version/charts/gluu/openbanking-admin-ui-values.yaml
@@ -277,7 +277,7 @@ Changes in the auth server routes when an existing installation moves to this ch
 
 From this version:
 
-* The chart creates `tls-ob-ca-certificates` when `cnObCreateCaSecret` is `true`, as in `openbanking-values.yaml`. Helm refuses to replace a secret you created. Either set `cnObCreateCaSecret: false` to keep managing it, or put every CA of its `ca.crt` in `cnObCaCerts` and `cnObClientCaCerts` and let Helm adopt it before the upgrade:
+* The chart creates `tls-ob-ca-certificates` when `cnObCreateCaSecret` is `true`, as in `openbanking-values.yaml`. Helm refuses to replace a secret you created. Either set `cnObCreateCaSecret: false` to keep managing it, or put every CA of its `ca.crt` in `cnObCaCerts` and `cnObClientCaCerts` and let Helm adopt it before the upgrade. Helm keeps the secret on rollback and uninstall; delete it by hand when no longer needed:
 
     ```bash
     kubectl annotate secret tls-ob-ca-certificates -n gluu meta.helm.sh/release-name=gluu meta.helm.sh/release-namespace=gluu
@@ -286,7 +286,7 @@ From this version:
 
 * `cnObTransportTrustStore` is no longer used by the client registration script. The auth server builds its truststore from `cnObCaCerts`, so add the OB Signing CA to `cnObCaCerts` if it is not there.
 * The persistence loader creates the `admin` user once, unless `config.adminPassword` is the chart default or `CN_OB_CREATE_ADMIN_USER` is `false` on the persistence job.
-* When `cnObDcr.tokenUrl` is set, the persistence loader overwrites the client registration script properties listed in [Client registration script properties](configuration-instructions.md#client-registration-script-properties). It does so again only when the `cnObDcr` values change and a new persistence Job runs: before that upgrade, wait until the completed Job is deleted (`jobTtlSecondsAfterFinished`) or delete it with `kubectl delete job`.
+* When `cnObDcr.tokenUrl` is set, the persistence loader overwrites the client registration script properties listed in [Client registration script properties](configuration-instructions.md#client-registration-script-properties). It does so again only when the `cnObDcr` values change and a new persistence Job runs: before that upgrade, wait until the completed Job is deleted (`jobTtlSecondsAfterFinished`) or delete it with `kubectl delete job`. A chart rollback does not restore the previous script properties; note them before upgrading and set them back by hand if you roll back.
 
 Upgrade the Open Banking scripts in the same run; see the upgrade notes under [Script properties](configuration-instructions.md#script-properties). Then run the checks in [Check the mTLS boundary](#check-the-mtls-boundary).
 

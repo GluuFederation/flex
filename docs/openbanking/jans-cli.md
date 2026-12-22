@@ -27,7 +27,7 @@ Jans-cli supports the following six operations on custom scripts:
     TESTCLIENTSECRET=$(kubectl get secret cn -n <namespace> --template={{.data.jca_client_pw}} | base64 -d)
     ```
 
-1. `client.crt` and `client.key` are the certificate and key files respectively for MTLS. We need to pass this certificate, key as the token endpoint is under MTLS and jans-cli obtains an appropriate token before performing the operation. 
+1. `client.crt` and `client.key` are the certificate and key files respectively for MTLS. We need to pass this certificate, key as the token endpoint is under MTLS and jans-cli obtains an appropriate token before performing the operation. With the Admin UI overlay (`authServerProtectedTokenCertOptional: true`) the ingress no longer requires it at the token endpoint.
     
     Sign them with a CA that the mTLS ingresses trust. On Cloud-Native that is the operator client CA from [Prepare the certificates](install-cn.md#2-prepare-the-certificates):
 
