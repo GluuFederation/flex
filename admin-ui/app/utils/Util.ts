@@ -72,7 +72,8 @@ export const focusDialog = (dialog: HTMLElement | null) => {
   const opener = document.activeElement
   if (!dialog || dialog.contains(opener)) return
 
-  dialog.focus()
+  const initialFocus = dialog.querySelector<HTMLElement>('[data-autofocus]') ?? dialog
+  initialFocus.focus()
   return () => {
     if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
   }

@@ -143,7 +143,7 @@ const ArchivePathDialog = ({
             placeholder={t(renamingDirectory ? PLACEHOLDER_KEYS.folder : PLACEHOLDER_KEYS[mode])}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? `${INPUT_ID}-error` : undefined}
-            autoFocus
+            data-autofocus
           />
         </div>
       </div>
