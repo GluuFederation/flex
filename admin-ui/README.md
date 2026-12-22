@@ -11,8 +11,6 @@ cd flex/admin-ui
 cat > .env.development <<'EOF'
 BASE_PATH=/admin/
 CONFIG_API_BASE_URL=https://<jans-server-host>/jans-config-api
-API_BASE_URL=https://<jans-server-host>/jans-config-api/admin-ui
-NPM_TOKEN=
 EOF
 
 npm install
@@ -46,13 +44,15 @@ Prerequisites: Node `24.x`, npm `10+`, a reachable Jans Server. Full walkthrough
 | `npm run start:dev`               | Vite dev server in `development` mode                                       |
 | `npm run build:dev`               | Build with `development` mode (sourcemaps, dev env)                         |
 | `npm run build:prod`              | Build with `production` mode (minified)                                     |
-| `ANALYZE=true npm run build:prod` | Prod build + `dist/sonda-report.html` + `.json`                             |
+| `ANALYZE=true npm run build:prod` | Prod build + `dist/sonda-report.html` + `.json` (shell env only)            |
 | `npm run preview:prod`            | Build prod and preview                                                      |
 | `npm run preview:prod:analyze`    | Full prod build + Sonda + knip + preview, prints report links               |
 | `npm test`                        | Jest, watch-friendly                                                        |
 | `npm run test:all`                | Jest single-pass, in-band, no watchman                                      |
 | `npm run check:all`               | ESLint + markdownlint + `tsc` (parallel)                                    |
 | `npm run format`                  | Prettier write (covers `.md` too)                                           |
+| `npm run check:deprecated`        | Deprecated API scan of `app/` and `plugins/`                                |
+| `npm run knip`                    | Unused files, exports and dependencies                                      |
 | `npm run api:orval`               | Regenerate the Jans Config API TS client from the merged OpenAPI            |
 | `npm run clean`                   | Wipe `dist/`, Vite cache, ESLint cache                                      |
 | `npm run clean:all`               | Full wipe to fresh-clone state (node_modules, lock, Orval client, coverage) |
@@ -62,12 +62,12 @@ Prerequisites: Node `24.x`, npm `10+`, a reachable Jans Server. Full walkthrough
 
 ## Pre-commit hook
 
-Husky runs Prettier, ESLint, `tsc`, markdownlint on commit against staged `.js/.jsx/.ts/.tsx/.json/.css/.scss/.md`. Only `npm run format` auto-fixes (Prettier). Other tools report. Fix the cause yourself.
+The Husky `pre-commit` hook checks that a signing key is configured, then runs Prettier, ESLint, the deprecation ESLint pass (`eslint.deprecation.cjs`) and markdownlint on staged files, plus `tsc` and knip over the whole project. `commit-msg` requires a `Signed-off-by:` trailer. `pre-push` requires every pushed commit to carry a signature (GPG or SSH). Only `npm run format` auto-fixes (Prettier). Other tools report. Fix the cause yourself.
 
-Don't bypass with `--no-verify`. Lint and type-check enforcement lives **only** in the hook; CI builds the artifact and runs tests, but never lints (see [build-deploy.md](./docs/build-deploy.md#ci)).
+Don't bypass with `--no-verify`. Lint and type-check enforcement lives **only** in the hook. `build-admin-ui.yml` runs Jest only when `run_tests` is true (the manual-dispatch default, and releases); nightly builds set it to false. On PRs only SonarCloud and CodeQL scan admin-ui, and CI never lints or type-checks (see [build-deploy.md](./docs/build-deploy.md#ci)).
 
 ## Issues & contributing
 
 - Bugs / requests: <https://github.com/GluuFederation/flex/issues>
 - Read [conventions.md](./docs/conventions.md) before opening a PR.
-- Commits must be GPG-signed (`git commit -S -s`).
+- Commits must be signed and signed off: `git commit -S -s -m "<type>(admin-ui): <summary>"`.

@@ -12,14 +12,9 @@ import { setHasSessionReader } from '../api/sessionState'
 import type { Reducer, UnknownAction } from '@reduxjs/toolkit'
 import type { ReducerMap, RootState } from '../types'
 import { hmrAccept } from '@/utils/hmr'
+import { isDevelopment } from '@/utils/env'
 
 type LooseReducerMap = Record<string, Reducer<RootState[keyof RootState], UnknownAction>>
-
-declare global {
-  interface Window {
-    dsfaStore?: ReturnType<typeof configureStore>
-  }
-}
 
 const combine = (reducersObjects: ReducerMap) => {
   const merged: LooseReducerMap = { ...(reducersObjects as LooseReducerMap) }
@@ -39,6 +34,7 @@ const store = configureStore({
     getDefaultMiddleware({ serializableCheck: false, immutableCheck: false }).prepend(
       listenerMiddleware.middleware,
     ),
+  devTools: isDevelopment,
 })
 
 const replaceRootReducer = (reducerMap: ReducerMap) => {
@@ -58,7 +54,6 @@ setHasSessionReader(
 processListeners(startAppListening)
 
 export const configStore = () => {
-  window.dsfaStore = store
   reducerRegistry.setChangeListener(replaceRootReducer)
   hmrAccept('../reducers/index', () => replaceRootReducer(reducerRegistry.getReducers()))
   return { store }

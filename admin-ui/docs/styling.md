@@ -4,35 +4,44 @@ How a page gets its look. Three layers, in the order you will meet them: compone
 
 ## Component styles: `*.style.ts` + `useStyles`
 
-Styles live in a sibling file next to the component, named after it. `Foo.tsx` has `Foo.style.ts`. Larger folders keep them in a `styles/` subfolder. Around 139 style files follow this shape:
+Styles live in a file named after the component, usually in a `styles/` subfolder next to it: `Foo.tsx` has `styles/Foo.style.ts`. Some sit beside the component as `Foo.style.ts`. Around 139 style files follow this shape:
 
 ```ts
 import { makeStyles } from 'tss-react/mui'
+import type { ThemeConfig } from '@/context/theme/config'
+import { BORDER_RADIUS, MOBILE_MEDIA_QUERY } from '@/constants'
+import { getCardBorderStyle } from '@/styles/cardBorderStyles'
 import { fontFamily, fontSizes } from '@/styles/fonts'
-import type { ThemeConfig } from '@/context/theme/types'
 
-export const useStyles = makeStyles<{ colors: ThemeConfig }>()((theme, { colors }) => ({
-  root: {
-    backgroundColor: colors.background,
-    color: colors.fontColor,
-    fontFamily,
-    fontSize: fontSizes.md,
-    [theme.breakpoints.down('sm')]: {
-      padding: 0,
+export const useStyles = makeStyles<{ isDark: boolean; themeColors: ThemeConfig }>()(
+  (theme, { isDark, themeColors }) => ({
+    root: {
+      backgroundColor: themeColors.background,
+      color: themeColors.fontColor,
+      fontFamily,
+      fontSize: fontSizes.md,
+      padding: theme.spacing(2),
+      ...getCardBorderStyle({ isDark, borderRadius: BORDER_RADIUS.DEFAULT }),
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        padding: 0,
+      },
     },
-  },
-}))
+    rootActive: {
+      borderColor: themeColors.borderColor,
+    },
+  }),
+)
 ```
 
 The component calls it and spreads the returned classes:
 
 ```tsx
-const { classes, cx } = useStyles({ colors: themeColors })
+const { classes, cx } = useStyles({ isDark, themeColors })
 
 return <div className={cx(classes.root, isActive && classes.rootActive)}>…</div>
 ```
 
-Two parameters arrive in the callback. `theme` is the MUI theme, useful for `theme.breakpoints`, `theme.zIndex` and spacing. The second is whatever the component passes in, which is almost always the resolved theme colors, and sometimes an `isDark` boolean.
+Two parameters arrive in the callback. `theme` is the MUI theme, useful for `theme.breakpoints`, `theme.zIndex` and spacing. The second is whatever the component passes in, which is usually `{ isDark, themeColors }`: the dark-mode flag and the resolved theme colors. Some files take only `themeColors` or only `isDark`, some take other values, and some take no parameters.
 
 Rules:
 
@@ -41,6 +50,7 @@ Rules:
 - Reach for the `sx` prop only for a one-off tweak that is not worth a style file. Anything reused, conditional on theme, or longer than a couple of properties belongs in `*.style.ts`.
 - Never hard-code a colour. Take it from the theme (below) or from [`app/customColors.ts`](../app/customColors.ts).
 - Font family, sizes, weights, letter spacing and line heights come from [`app/styles/fonts.ts`](../app/styles/fonts.ts).
+- Reuse the shared style fragments in `app/styles/*.ts` (`formStyles`, `accordionStyles`, `cardBorderStyles`, `dynamicListStyles` and others) and `getScrollbarStyles` in `app/constants/ui.ts` before writing your own.
 
 ## Theming
 
@@ -70,18 +80,43 @@ Opacity values and scrollbar styling are centralised in [`app/constants/ui.ts`](
 
 The app supports **320px to 1440px**: small phones at the bottom end, phones and tablets in portrait, tablets in landscape, and laptops at the top. A layout is not finished until it holds together across that whole range. Tablet widths are the ones that get skipped, because work usually gets checked on a desktop and then on a phone, with nothing in between.
 
-Named breakpoints live in [`app/constants/ui.ts`](../app/constants/ui.ts):
+Named breakpoints live in [`app/constants/ui.ts`](../app/constants/ui.ts) (all exported from `@/constants`). Each `*_MEDIA_QUERY` is a bare media condition:
 
-| Constant                        | Value                   | Meaning                                      |
-| ------------------------------- | ----------------------- | -------------------------------------------- |
-| `MOBILE_MEDIA_QUERY`            | `(max-width:767px)`     | Phone layout                                 |
-| `NON_MOBILE_MIN_MEDIA_QUERY`    | `(min-width:768px)`     | Tablet and up                                |
-| `STACKED_CHART_MAX_MEDIA_QUERY` | `(max-width:1499.98px)` | Charts stack instead of sitting side by side |
-| `MOBILE_BOTTOM_NAV_HEIGHT`      | `64`                    | Height the bottom nav occupies               |
+| Constant                           | Value                                           | Meaning                                      |
+| ---------------------------------- | ----------------------------------------------- | -------------------------------------------- |
+| **Mobile boundary**                |                                                 |                                              |
+| `MOBILE_MEDIA_QUERY`               | `(max-width:767px)`                             | Phone layout                                 |
+| `NON_MOBILE_MIN_MEDIA_QUERY`       | `(min-width:768px)`                             | Tablet and up                                |
+| `MOBILE_BOTTOM_NAV_HEIGHT`         | `64`                                            | Height the bottom nav occupies               |
+| **Smaller phones**                 |                                                 |                                              |
+| `SMALL_MAX_MEDIA_QUERY`            | `(max-width:575.98px)`                          | Small phones                                 |
+| `EXTRA_SMALL_MAX_MEDIA_QUERY`      | `(max-width:480px)`                             | Extra-small phones                           |
+| `TINY_MAX_MEDIA_QUERY`             | `(max-width:379.98px)`                          | Smallest phones                              |
+| **Tablet**                         |                                                 |                                              |
+| `TABLET_MAX_MEDIA_QUERY`           | `(max-width:1024px)`                            | Tablet and down                              |
+| `TABLET_BAND_MEDIA_QUERY`          | `(min-width:768px) and (max-width:1024px)`      | Tablet only                                  |
+| `TABLET_COLLAPSE_BAND_MEDIA_QUERY` | `(min-width:768px) and (max-width:991.98px)`    | Narrow tablet                                |
+| `SIDEBAR_OVERLAY_MAX_MEDIA_QUERY`  | `(max-width:1023.98px)`                         | Sidebar overlays the content (`Layout.tsx`)  |
+| `SIDEBAR_TOGGLE_BAND_MEDIA_QUERY`  | `(min-width:768px) and (max-width:1023.98px)`   | Navbar with the sidebar toggle               |
+| `TOOLBAR_DENSE_BAND_MEDIA_QUERY`   | `(min-width:768px) and (max-width:1200px)`      | Dense toolbar between phone and desktop      |
+| **Desktop**                        |                                                 |                                              |
+| `DESKTOP_MIN_MEDIA_QUERY`          | `(min-width:992px)`                             | Desktop and up                               |
+| `NAVBAR_TITLE_MD_MEDIA_QUERY`      | `(max-width:992px)`                             | Navbar title, medium step                    |
+| `NAVBAR_TITLE_LG_MEDIA_QUERY`      | `(max-width:1200px)`                            | Navbar title, large step                     |
+| `DESKTOP_NARROW_MEDIA_QUERY`       | `(min-width:1025px) and (max-width:1140px)`     | Narrow desktop (dashboard)                   |
+| `STATUS_GRID_MEDIA_QUERY`          | `(min-width:1025px) and (max-width:1199.98px)`  | Dashboard status grid                        |
+| `WIDE_MAX_MEDIA_QUERY`             | `(max-width:1400px)`                            | Up to wide desktop                           |
+| `STACKED_CHART_MAX_MEDIA_QUERY`    | `(max-width:1499.98px)`                         | Charts stack instead of sitting side by side |
+| **Prebuilt and options**           |                                                 |                                              |
+| `MOBILE_QUERY`                     | `` `@media ${MOBILE_MEDIA_QUERY}` ``            | Ready-made style-object key                  |
+| `TABLET_MAX_QUERY`                 | `` `@media ${TABLET_MAX_MEDIA_QUERY}` ``        | Ready-made style-object key                  |
+| `WIDE_MAX_QUERY`                   | `` `@media ${WIDE_MAX_MEDIA_QUERY}` ``          | Ready-made style-object key                  |
+| `STACKED_CHART_QUERY`              | `` `@media ${STACKED_CHART_MAX_MEDIA_QUERY}` `` | Ready-made style-object key                  |
+| `MEDIA_QUERY_OPTIONS`              | `{ noSsr: true }`                               | Second argument to `useMediaQuery`           |
 
 Two ways to respond to them, and the choice matters:
 
-**In components, branch on `useMediaQuery`.** This is the common case, used in over a hundred files, and it is how a component decides to render something different rather than merely look different:
+**In components, branch on `useMediaQuery`.** This is the common case, used in about 50 files, and it is how a component decides to render something different rather than merely look different:
 
 ```tsx
 import useMediaQuery from '@mui/material/useMediaQuery'
@@ -90,27 +125,31 @@ import { MOBILE_MEDIA_QUERY } from '@/constants'
 const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
 ```
 
-**In style files, use `theme.breakpoints`.** For pure presentation, keep the responsiveness in CSS so it costs no re-render:
+Some callers pass `MEDIA_QUERY_OPTIONS` as the second argument, so the first render already has the right value.
+
+**In style files, use the same constants as a computed key.** For pure presentation, keep the responsiveness in CSS so it costs no re-render. This is the most common pattern in style files:
 
 ```ts
-[theme.breakpoints.down('sm')]: { paddingLeft: MOBILE_PAGE_PADDING_X.SM }
+[`@media ${MOBILE_MEDIA_QUERY}`]: { paddingLeft: MOBILE_PAGE_PADDING_X.SM }
 ```
 
-No custom breakpoints are configured, so `theme.breakpoints` uses the MUI defaults: `xs` 0, `sm` 600, `md` 900, `lg` 1200, `xl` 1536. `down('md')` and `down('sm')` are the two you will see most. Note that these do not line up with `MOBILE_MEDIA_QUERY` at 767px, so a component that branches on `useMediaQuery` and styles itself with `down('sm')` will change behaviour at two different widths. Pick one boundary per element and stay on it.
+Because the style file and the component read the same constant, the CSS and the `useMediaQuery` branch switch at the same 767px boundary.
 
-Raw media-query strings do appear in a handful of style files (1024px, 1200px, 480px and others). Prefer a named constant, and add one to `app/constants/ui.ts` if the width you need is missing.
+A minority of style files use `theme.breakpoints` instead. No custom breakpoints are configured, so it uses the MUI defaults: `xs` 0, `sm` 600, `md` 900, `lg` 1200, `xl` 1536. These do not line up with `MOBILE_MEDIA_QUERY` at 767px, so a component that branches on `useMediaQuery` and styles itself with `down('sm')` will change behaviour at two different widths. Prefer the named constants, and pick one boundary per element.
+
+Raw media-query strings remain in a few style files (`GluuSearchToolbar.style.ts`, `UserForm.style.ts` and others). Prefer a named constant, and add one to `app/constants/ui.ts` if the width you need is missing.
 
 ### Mobile-only components
 
 Below the mobile breakpoint the app swaps in dedicated components rather than reflowing the desktop ones:
 
-| Component                                                                               | Replaces                 |
-| --------------------------------------------------------------------------------------- | ------------------------ |
-| [`MobileBottomNav`](../app/components/MobileBottomNav/MobileBottomNav.tsx)              | Sidebar navigation       |
-| [`MobileNavSheet`](../app/components/MobileBottomNav/MobileNavSheet.tsx)                | Sidebar submenus         |
-| [`MobileProfileDropdown`](../app/routes/components/Dropdowns/MobileProfileDropdown.tsx) | Desktop profile dropdown |
+| Component                                                                               | Replaces                             |
+| --------------------------------------------------------------------------------------- | ------------------------------------ |
+| [`MobileBottomNav`](../app/components/MobileBottomNav/MobileBottomNav.tsx)              | Sidebar navigation                   |
+| [`MobileNavSheet`](../app/components/MobileBottomNav/MobileNavSheet.tsx)                | Sidebar submenus (as a bottom sheet) |
+| [`MobileProfileDropdown`](../app/routes/components/Dropdowns/MobileProfileDropdown.tsx) | Desktop profile dropdown             |
 
-These gate themselves. `MobileBottomNav` is rendered unconditionally by [`app/layout/default.tsx`](../app/layout/default.tsx) and returns `null` when `useMediaQuery(MOBILE_MEDIA_QUERY)` is false. Follow that pattern for new mobile-only UI: let the component decide, so the layout stays readable.
+Only `MobileBottomNav` gates itself. [`app/layout/default.tsx`](../app/layout/default.tsx) renders it (lazy-loaded) only when `useMediaQuery(MOBILE_MEDIA_QUERY)` is true, and the component also returns `null` otherwise. [`GluuNavBar`](../app/routes/Apps/Gluu/GluuNavBar.tsx) gates `MobileProfileDropdown`: it renders the dropdown only when its own `isMobile` check is true. `MobileNavSheet` does not check the viewport. It is a generic sheet that its parent opens: `MobileBottomNav` uses it for submenus, and `GluuFilterPopover`, `GluuSearchToolbar` and the FIDO Metrics and Security Monitor pages reuse it. For new mobile-only UI, follow the `MobileBottomNav` pattern and have the component return `null` off mobile.
 
 ### Widths to check
 
@@ -145,7 +184,7 @@ Prefer a `*.style.ts` file for anything new. The SCSS layer exists for global re
 
 ## Checklist for a new page
 
-1. Styles in a sibling `*.style.ts` using `makeStyles` from `tss-react/mui`.
+1. Styles in a `*.style.ts` file, usually in a `styles/` subfolder next to the component, using `makeStyles` from `tss-react/mui`.
 2. Colours from `getThemeColor(state.theme)`, never literals.
 3. Verify both themes. Dark is the default, so light is the one people forget.
 4. Verify the full 320-1440px range, not just desktop and phone. Tablet widths break most often. Swap in the mobile component if the desktop one does not fit.
