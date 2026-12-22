@@ -60,10 +60,9 @@ const aggregationsFetcher = (entries: MetricAggregationEntry[]) => {
 
   const fetcher = (params: GetMetricAggregationsParams): Promise<MetricAggregationPagedResult> => {
     calls.push(params)
-    const start = params.startIndex ?? 0
-    const page = entries.slice(start, start + (params.limit ?? entries.length))
+    const page = entries.slice(0, params.limit ?? entries.length)
     return Promise.resolve({
-      start,
+      start: 0,
       totalEntriesCount: entries.length,
       entriesCount: page.length,
       entries: page,
@@ -78,10 +77,9 @@ const entriesFetcher = (entries: MetricDataEntry[]) => {
 
   const fetcher = (params: GetMetricEntriesParams): Promise<MetricEntryPagedResult> => {
     calls.push(params)
-    const start = params.startIndex ?? 0
-    const page = entries.slice(start, start + (params.limit ?? entries.length))
+    const page = entries.slice(0, params.limit ?? entries.length)
     return Promise.resolve({
-      start,
+      start: 0,
       totalEntriesCount: entries.length,
       entriesCount: page.length,
       entries: page,
@@ -104,7 +102,7 @@ const loadEntries = (fetcher: Source<GetMetricEntriesParams, MetricEntryPagedRes
   loadSeries({ aggregationsFetcher: aggregationsFetcher([]).fetcher, entriesFetcher: fetcher })
 
 describe('fetchMetricSeries', () => {
-  it('asks for aggregates of the requested period type without a server sort', async () => {
+  it('asks for aggregates of the requested period type, oldest first', async () => {
     const aggregations = aggregationsFetcher([dayRow(8, 5)])
     const entries = entriesFetcher([])
 
@@ -119,9 +117,9 @@ describe('fetchMetricSeries', () => {
       appType: 'jans_auth',
       start_date: '2026-12-08T00:00:00',
       end_date: '2026-12-15T23:59:59',
+      sortBy: 'jansStartDate',
+      sortOrder: 'ascending',
     })
-    expect(aggregations.calls[0]).not.toHaveProperty('sortBy')
-    expect(aggregations.calls[0]).not.toHaveProperty('sortOrder')
   })
 
   it('reads raw rows from an hour before the last aggregated period ends', async () => {
@@ -212,10 +210,7 @@ describe('fetchMetricSeries', () => {
     const entries = entriesFetcher([])
 
     const result = await loadSeries({
-      aggregationsFetcher: (params) =>
-        (params.startIndex ?? 0) === 0
-          ? shortAggregations()
-          : Promise.resolve({ totalEntriesCount: 500, entries: [] }),
+      aggregationsFetcher: shortAggregations,
       entriesFetcher: entries.fetcher,
     })
 
@@ -251,9 +246,11 @@ describe('fetchMetricSeries', () => {
   })
 })
 
+const FIRST_ROW_MS = Date.UTC(2026, 11, 9, 6, 0)
+
 const row = (index: number): MetricDataEntry => ({
   id: `row-${index}`,
-  startDate: '2026-12-09T06:00:00',
+  startDate: new Date(FIRST_ROW_MS + index * 60_000).toISOString().slice(0, 19),
   data: { intervalCount: 1 },
 })
 
@@ -262,15 +259,13 @@ const pagedFetcher = (total: number, serverMaxCount: number = PAGE_SIZE) => {
 
   const fetcher = (params: GetMetricEntriesParams): Promise<MetricEntryPagedResult> => {
     calls.push(params)
-    const start = params.startIndex ?? 0
-    const limit = Math.min(params.limit ?? PAGE_SIZE, serverMaxCount)
-    const entries = Array.from(
-      { length: Math.max(0, Math.min(limit, total - start)) },
-      (_, offset) => row(start + offset),
-    )
+    const first = Math.max(0, (Date.parse(`${params.start_date}Z`) - FIRST_ROW_MS) / 60_000)
+    const remaining = Math.max(0, total - first)
+    const limit = Math.min(params.limit ?? PAGE_SIZE, serverMaxCount, remaining)
+    const entries = Array.from({ length: limit }, (_, offset) => row(first + offset))
     return Promise.resolve({
-      start,
-      totalEntriesCount: total,
+      start: 0,
+      totalEntriesCount: remaining,
       entriesCount: entries.length,
       entries,
     })
@@ -278,6 +273,37 @@ const pagedFetcher = (total: number, serverMaxCount: number = PAGE_SIZE) => {
 
   return { fetcher, calls }
 }
+
+const sharedStartFetcher = (rows: MetricDataEntry[], serverMaxCount: number) => {
+  const calls: GetMetricEntriesParams[] = []
+
+  const fetcher = (params: GetMetricEntriesParams): Promise<MetricEntryPagedResult> => {
+    calls.push(params)
+    const tieOrder = calls.length % 2 === 0 ? -1 : 1
+    const matching = rows
+      .filter((entry) => (entry.startDate ?? '') >= params.start_date)
+      .sort(
+        (a, b) =>
+          (a.startDate ?? '').localeCompare(b.startDate ?? '') ||
+          tieOrder * (a.id ?? '').localeCompare(b.id ?? ''),
+      )
+    const entries = matching.slice(0, Math.min(params.limit ?? PAGE_SIZE, serverMaxCount))
+    return Promise.resolve({
+      start: 0,
+      totalEntriesCount: matching.length,
+      entriesCount: entries.length,
+      entries,
+    })
+  }
+
+  return { fetcher, calls }
+}
+
+const sharedStartRow = (id: string, startDate: string): MetricDataEntry => ({
+  id,
+  startDate,
+  data: { intervalCount: 1 },
+})
 
 describe('reading every page', () => {
   it('returns a single page whole when it already covers the total', async () => {
@@ -297,47 +323,62 @@ describe('reading every page', () => {
     const result = await loadEntries(fetcher)
 
     expect(result.entries).toHaveLength(total)
+    expect(new Set(result.entries.map((entry) => entry.id)).size).toBe(total)
     expect(result.isTruncated).toBe(false)
     expect(calls).toHaveLength(4)
-    expect(calls.map((call) => call.startIndex)).toEqual([
-      0,
-      PAGE_SIZE,
-      PAGE_SIZE * 2,
-      PAGE_SIZE * 3,
-    ])
   })
 
-  it('pages without a server sort, since start dates are shared and would shift rows', async () => {
-    const { fetcher, calls } = pagedFetcher(5)
+  it('asks for each next page from the last start time it read, oldest first', async () => {
+    const { fetcher, calls } = pagedFetcher(PAGE_SIZE + 5)
 
     await loadEntries(fetcher)
 
-    expect(calls[0]).not.toHaveProperty('sortBy')
-    expect(calls[0]).not.toHaveProperty('sortOrder')
+    expect(calls.map((call) => call.start_date)).toEqual([
+      '2026-12-07T23:00:00',
+      row(PAGE_SIZE - 1).startDate,
+    ])
+    expect(calls[1]).toMatchObject({ sortBy: 'jansStartDate', sortOrder: 'ascending' })
+    expect(calls[1]).not.toHaveProperty('startIndex')
   })
 
-  it('keeps one copy of a row the server sends on two pages', async () => {
-    const pages = [
-      [row(0), row(1)],
-      [row(1), row(2)],
+  it('reads every row once when rows that share a start time come back in another order', async () => {
+    const rows = [
+      sharedStartRow('a', '2026-12-09T06:00:00'),
+      sharedStartRow('b', '2026-12-09T06:00:00'),
+      sharedStartRow('c', '2026-12-09T06:00:00'),
+      sharedStartRow('d', '2026-12-09T06:05:00'),
+      sharedStartRow('e', '2026-12-09T06:05:00'),
+      sharedStartRow('f', '2026-12-09T06:10:00'),
+      sharedStartRow('g', '2026-12-09T06:15:00'),
     ]
-    const calls: GetMetricEntriesParams[] = []
-    const fetcher = (params: GetMetricEntriesParams): Promise<MetricEntryPagedResult> => {
-      calls.push(params)
-      const entries = pages[calls.length - 1] ?? []
-      return Promise.resolve({
-        start: params.startIndex ?? 0,
-        totalEntriesCount: 4,
-        entriesCount: entries.length,
-        entries,
-      })
-    }
+    const { fetcher, calls } = sharedStartFetcher(rows, 4)
 
     const result = await loadEntries(fetcher)
 
-    expect(calls.map((call) => call.startIndex)).toEqual([0, 2])
-    expect(result.entries.map((entry) => entry.id)).toEqual(['row-0', 'row-1', 'row-2'])
+    expect(calls.map((call) => call.start_date)).toEqual([
+      '2026-12-07T23:00:00',
+      '2026-12-09T06:05:00',
+    ])
+    expect(result.entries.map((entry) => entry.id).sort()).toEqual([
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+      'f',
+      'g',
+    ])
     expect(result.isTruncated).toBe(false)
+  })
+
+  it('reports truncation when more rows share one start time than a page holds', async () => {
+    const rows = ['a', 'b', 'c', 'd', 'e'].map((id) => sharedStartRow(id, '2026-12-09T06:00:00'))
+    const { fetcher, calls } = sharedStartFetcher(rows, 3)
+
+    const result = await loadEntries(fetcher)
+
+    expect(calls).toHaveLength(2)
+    expect(result.isTruncated).toBe(true)
   })
 
   it('reports truncation instead of silently returning a short series', async () => {
@@ -359,16 +400,16 @@ describe('reading every page', () => {
 
     expect(result.entries).toHaveLength(total)
     expect(result.isTruncated).toBe(false)
-    expect(calls.map((call) => call.startIndex)).toEqual([0, 200, 400])
+    expect(calls).toHaveLength(3)
   })
 
   it('reports truncation when the rows run out before the reported total', async () => {
     const calls: GetMetricEntriesParams[] = []
     const fetcher = (params: GetMetricEntriesParams): Promise<MetricEntryPagedResult> => {
       calls.push(params)
-      const entries = (params.startIndex ?? 0) === 0 ? [row(0)] : []
+      const entries = calls.length === 1 ? [row(0)] : []
       return Promise.resolve({
-        start: params.startIndex ?? 0,
+        start: 0,
         totalEntriesCount: 9999,
         entriesCount: entries.length,
         entries,
