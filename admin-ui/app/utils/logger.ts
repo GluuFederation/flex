@@ -1,5 +1,5 @@
 import { getLogLevel } from '@/utils/logLevel'
-import { LOG_LEVELS } from 'Plugins/auth-server/components/Logging/utils'
+import { LOG_LEVELS } from '@/constants/logging'
 import type { LogArg } from '@/utils/types'
 
 type Level = (typeof LOG_LEVELS)[number]

@@ -7,7 +7,7 @@ import {
   setWebhookModal,
   setWebhookTriggerResults,
   setFeatureToTrigger,
-} from 'Plugins/admin/redux/features/WebhookSlice'
+} from '@/redux/features/webhookSlice'
 import { useGetWebhooksByFeatureId, type WebhookEntry } from 'JansConfigApi'
 import { useTheme } from 'Context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'

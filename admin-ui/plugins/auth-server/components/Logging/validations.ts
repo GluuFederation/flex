@@ -1,6 +1,7 @@
 import * as Yup from 'yup'
 import type { TFunction } from 'i18next'
-import { LOG_LEVELS, LOG_LAYOUTS } from './utils'
+import { LOG_LEVELS } from '@/constants/logging'
+import { LOG_LAYOUTS } from './utils'
 
 const getLoggingValidationSchema = (t: TFunction) =>
   Yup.object({

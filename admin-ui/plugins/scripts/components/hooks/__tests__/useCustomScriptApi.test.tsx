@@ -4,7 +4,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { JsonValue } from 'Routes/Apps/Gluu/types/common'
 import type { CustomScript } from 'JansConfigApi'
 import {
-  useCustomScriptsByType,
   useCustomScript,
   useCustomScriptTypes,
   useCreateCustomScript,
@@ -24,7 +23,6 @@ type AuditArgs = [string, string, Record<string, JsonValue>]
 const mockPostMutateAsync = jest.fn()
 const mockPutMutateAsync = jest.fn()
 const mockDeleteMutateAsync = jest.fn()
-const mockUseGetConfigScriptsByType = jest.fn()
 const mockUseGetConfigScriptsByInum = jest.fn()
 const mockUseGetCustomScriptType = jest.fn()
 const mockLogAuditAction = jest.fn((...args: AuditArgs) => args)
@@ -38,8 +36,6 @@ const mockUpdateToast = jest.fn((show: boolean, type: string, message?: string) 
 let mockHasSession = true
 
 jest.mock('JansConfigApi', () => ({
-  useGetConfigScriptsByType: (...args: Parameters<typeof mockUseGetConfigScriptsByType>) =>
-    mockUseGetConfigScriptsByType(...args),
   useGetConfigScriptsByInum: (...args: Parameters<typeof mockUseGetConfigScriptsByInum>) =>
     mockUseGetConfigScriptsByInum(...args),
   useGetCustomScriptType: (...args: Parameters<typeof mockUseGetCustomScriptType>) =>
@@ -72,7 +68,7 @@ jest.mock('Plugins/scripts/components/helper', () => ({
   logAuditAction: (...args: AuditArgs) => mockLogAuditAction(...args),
 }))
 
-jest.mock('Plugins/admin/redux/features/WebhookSlice', () => ({
+jest.mock('@/redux/features/webhookSlice', () => ({
   triggerWebhook: (payload: WebhookArg) => mockTriggerWebhook(payload),
 }))
 
@@ -94,45 +90,8 @@ describe('useCustomScriptApi', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockHasSession = true
-    mockUseGetConfigScriptsByType.mockReturnValue({ data: undefined, error: null })
     mockUseGetConfigScriptsByInum.mockReturnValue({ data: undefined, error: null })
     mockUseGetCustomScriptType.mockReturnValue({ data: [] })
-  })
-
-  describe('useCustomScriptsByType', () => {
-    it('passes type, params and enabled flag to the underlying query', () => {
-      renderHook(() => useCustomScriptsByType('person_authentication', { limit: 5 }), {
-        wrapper: createWrapper(),
-      })
-
-      expect(mockUseGetConfigScriptsByType).toHaveBeenCalledWith(
-        'person_authentication',
-        { limit: 5 },
-        expect.objectContaining({ query: expect.objectContaining({ enabled: true }) }),
-      )
-    })
-
-    it('dispatches an error toast when the query errors', () => {
-      mockUseGetConfigScriptsByType.mockReturnValue({ data: undefined, error: new Error('boom') })
-      renderHook(() => useCustomScriptsByType('person_authentication'), {
-        wrapper: createWrapper(),
-      })
-      expect(mockUpdateToast).toHaveBeenCalledWith(true, 'error', expect.anything())
-    })
-
-    it('disables the query when external enabled is false', () => {
-      renderHook(
-        () => useCustomScriptsByType('person_authentication', undefined, { enabled: false }),
-        {
-          wrapper: createWrapper(),
-        },
-      )
-      expect(mockUseGetConfigScriptsByType).toHaveBeenCalledWith(
-        'person_authentication',
-        undefined,
-        expect.objectContaining({ query: expect.objectContaining({ enabled: false }) }),
-      )
-    })
   })
 
   describe('useCustomScript', () => {

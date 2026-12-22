@@ -4,6 +4,7 @@ import { listenerMiddleware, startAppListening } from '../listeners'
 import '../listeners/sessionListener'
 import '../listeners/authListener'
 import '../listeners/licenseListener'
+import { setupWebhookListener } from '../listeners/webhookListener'
 import processListeners from 'Plugins/PluginListenersResolver'
 import reducerRegistry from '../reducers/ReducerRegistry'
 import process from 'Plugins/PluginReducersResolver'
@@ -55,6 +56,7 @@ setHasSessionReader(
   () => (store.getState() as object as RootState).authReducer?.hasSession ?? false,
 )
 
+setupWebhookListener(startAppListening)
 processListeners(startAppListening)
 
 export const configStore = () => {

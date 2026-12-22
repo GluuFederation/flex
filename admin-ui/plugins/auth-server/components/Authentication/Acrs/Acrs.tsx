@@ -1,6 +1,11 @@
 import { useCallback, useMemo, useState, type ReactElement } from 'react'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { BORDER_RADIUS, MOBILE_MEDIA_QUERY } from '@/constants'
+import {
+  BORDER_RADIUS,
+  MOBILE_MEDIA_QUERY,
+  DEFAULT_SCRIPT_TYPE,
+  MAX_AGAMA_PROJECTS_FOR_ACR,
+} from '@/constants'
 import { Edit, VisibilityOutlined } from '@/components/icons'
 import { GluuBadge } from '@/components/GluuBadge'
 import { useAppNavigation, ROUTES } from '@/helpers/navigation'
@@ -21,11 +26,10 @@ import {
 } from '@/components/GluuTable'
 import { GluuDetailGrid, type GluuDetailGridField } from '@/components/GluuDetailGrid'
 import { AUTHN } from 'Utils/ApiResources'
-import { DEFAULT_SCRIPT_TYPE, useCustomScriptsByType } from 'Plugins/scripts/components'
+import { useCustomScriptsByType } from '@/hooks/useCustomScriptsByType'
 import { useGetAcrs, useGetAgamaPrj, useGetConfigDatabaseLdap } from 'JansConfigApi'
 import type { AuthNItem, AcrsProps, AuthnLocationState } from '../types'
 import { ACR_TYPES, AUTH_RESOURCE_ID, BUILT_IN_ACRS, PAGE_SIZE, TAB_IDS } from '../constants'
-import { MAX_AGAMA_PROJECTS_FOR_ACR } from '../DefaultAcr/constants'
 import { useStyles } from './Acrs.style'
 import { buildAcrTableRows, displayOrDash, hasPendingDeployment } from './helper/acrUtils'
 import { usePendingDeploymentPolling } from './hooks'

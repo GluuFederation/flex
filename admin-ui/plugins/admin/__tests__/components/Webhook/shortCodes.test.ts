@@ -1,4 +1,4 @@
-import shortCodes from 'Plugins/admin/helper/shortCodes.json'
+import shortCodes from '@/constants/webhookShortCodes.json'
 import { adminUiFeatures } from '@/constants'
 
 describe('webhook shortcodes', () => {

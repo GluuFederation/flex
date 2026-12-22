@@ -6,8 +6,8 @@ import {
   setWebhookTriggerResults,
   setFeatureToTrigger,
   setShowWebhookExecutionDialog,
-} from '../WebhookSlice'
-import type { WebhookTriggerResponseItem } from '../../types'
+} from '../webhookSlice'
+import type { WebhookTriggerResponseItem } from '../types/webhookTypes'
 
 const getInitial = () => reducer(undefined, { type: '@@INIT' })
 

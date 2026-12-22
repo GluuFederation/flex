@@ -1,17 +1,17 @@
 import { configureStore, createListenerMiddleware } from '@reduxjs/toolkit'
 import { setupWebhookListener } from '../webhookListener'
-import { reducer as webhookReducer, triggerWebhook } from '../../features/WebhookSlice'
+import { reducer as webhookReducer, triggerWebhook } from '../../features/webhookSlice'
 import authReducer from 'Redux/features/authSlice'
 import { customInstance } from 'Orval'
 import { postUserAction } from 'Redux/api/backend-api'
-import { webhookOutputObject } from 'Plugins/admin/helper/utils'
+import { webhookOutputObject } from '@/utils/webhookOutput'
 import type { RootState } from '@/redux/types'
 import type { AppDispatch } from '@/redux/hooks'
 
 jest.mock('Orval', () => ({ customInstance: jest.fn() }))
 jest.mock('Redux/api/backend-api')
 jest.mock('Utils/TokenController', () => ({ addAdditionalData: jest.fn() }))
-jest.mock('Plugins/admin/helper/utils', () => ({ webhookOutputObject: jest.fn() }))
+jest.mock('@/utils/webhookOutput', () => ({ webhookOutputObject: jest.fn() }))
 
 const mockedCustomInstance = customInstance as jest.MockedFunction<typeof customInstance>
 const mockedPostUserAction = postUserAction as jest.MockedFunction<typeof postUserAction>

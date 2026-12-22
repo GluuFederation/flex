@@ -1,4 +1,4 @@
-import { LOG_LEVELS } from 'Plugins/auth-server/components/Logging/utils'
+import { LOG_LEVELS } from '@/constants/logging'
 import { STORAGE_KEYS } from '@/constants'
 
 export type LogLevel = (typeof LOG_LEVELS)[number]

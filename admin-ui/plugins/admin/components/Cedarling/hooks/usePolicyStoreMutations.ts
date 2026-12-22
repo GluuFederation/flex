@@ -17,7 +17,7 @@ import { CREATE, UPDATE, DELETION } from '@/audit/UserActionType'
 import { ADMIN_UI_CEDARLING_CONFIG } from 'Plugins/admin/redux/audit/Resources'
 import { POLICY_STORE_STATUS } from '@/constants/policyStore'
 import { adminUiFeatures } from '@/constants'
-import { triggerWebhook } from 'Plugins/admin/redux/features/WebhookSlice'
+import { triggerWebhook } from '@/redux/features/webhookSlice'
 import type { JsonValue } from 'Routes/Apps/Gluu/types/common'
 import { getErrorMessage, type ApiError } from '@/utils/errorHandler'
 

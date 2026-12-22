@@ -8,18 +8,18 @@ import {
   setFeatureToTrigger,
   setShowWebhookExecutionDialog,
   triggerWebhook,
-} from 'Plugins/admin/redux/features/WebhookSlice'
+} from '@/redux/features/webhookSlice'
 import { FETCH } from '@/audit/UserActionType'
 import { updateToast } from 'Redux/features/toastSlice'
 import { addAdditionalData } from 'Utils/TokenController'
 import { postUserAction } from 'Redux/api/backend-api'
 import type { UserActionPayload } from 'Redux/api/types/BackendApi'
-import { webhookOutputObject } from 'Plugins/admin/helper/utils'
+import { webhookOutputObject } from '@/utils/webhookOutput'
 import type { JsonValue } from 'Routes/Apps/Gluu/types/common'
 import type { AppStartListening } from '@/redux/listeners'
 import type { RootState } from '@/redux/types'
 import type { AuditLog } from 'Redux/types/audit'
-import type { WebhookTriggerResponseItem } from '../types'
+import type { WebhookTriggerResponseItem } from '@/redux/features/types/webhookTypes'
 
 type WebhookErrorShape = {
   response?: { body?: { responseMessage?: string }; status?: number }

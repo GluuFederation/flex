@@ -9,7 +9,7 @@ import {
 } from 'JansConfigApi'
 import type { Scope } from 'JansConfigApi'
 import { updateToast } from 'Redux/features/toastSlice'
-import { triggerWebhook } from 'Plugins/admin/redux/features/WebhookSlice'
+import { triggerWebhook } from '@/redux/features/webhookSlice'
 import { adminUiFeatures } from '@/constants'
 import { useTranslation } from 'react-i18next'
 import { useScopeActions } from './useScopeActions'

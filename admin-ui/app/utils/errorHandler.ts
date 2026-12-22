@@ -2,6 +2,8 @@ import type { ApiError, CaughtError } from './types'
 
 export type { ApiError, CaughtError }
 
+type DetailApiError = ApiError<string | { message?: string }>
+
 const isApiError = (error: CaughtError): error is ApiError => {
   return typeof error === 'object' && error !== null && 'response' in error
 }
@@ -51,4 +53,21 @@ export const getQueryErrorMessage = (
     }
   }
   return fallback
+}
+
+export const getApiErrorDetail = (
+  error: Error | DetailApiError | string | null | undefined,
+): string => {
+  if (!error) return ''
+  if (typeof error === 'string') return error
+
+  if ('response' in error) {
+    const data = (error as DetailApiError).response?.data
+    if (typeof data === 'string' && data.trim()) return data
+    if (data && typeof data === 'object' && typeof data.message === 'string') return data.message
+  }
+  if ('message' in error && typeof error.message === 'string') {
+    return error.message
+  }
+  return String(error)
 }

@@ -32,7 +32,7 @@ import {
   HTTP_METHODS,
   isLastHeaderComplete,
 } from 'Plugins/admin/helper/webhook'
-import shortCodes from 'Plugins/admin/helper/shortCodes.json'
+import shortCodes from '@/constants/webhookShortCodes.json'
 import GluuEmptyReadOnlyField from 'Routes/Apps/Gluu/GluuEmptyReadOnlyField'
 import ShortcodePopover from './ShortcodePopover'
 import { useStyles as useFormPageStyles } from './styles/WebhookFormPage.style'

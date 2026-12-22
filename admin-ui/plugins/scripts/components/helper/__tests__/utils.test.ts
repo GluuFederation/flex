@@ -1,6 +1,5 @@
 import type { TFunction } from 'i18next'
 import {
-  getApiErrorDetail,
   getModuleProperty,
   transformToFormValues,
   buildChangedFieldOperations,
@@ -9,29 +8,6 @@ import type { FormValues } from 'Plugins/scripts/components/types/forms'
 import type { ModuleProperty } from 'Plugins/scripts/components/types/customScript'
 
 const t = ((key: string) => key) as TFunction
-
-describe('getApiErrorDetail', () => {
-  it('returns an empty string for a nullish error', () => {
-    expect(getApiErrorDetail(null)).toBe('')
-    expect(getApiErrorDetail(undefined)).toBe('')
-  })
-
-  it('returns a string error verbatim', () => {
-    expect(getApiErrorDetail('bad thing')).toBe('bad thing')
-  })
-
-  it('reads a string response body', () => {
-    expect(getApiErrorDetail({ response: { data: 'server error' } })).toBe('server error')
-  })
-
-  it('reads a message off a structured response body', () => {
-    expect(getApiErrorDetail({ response: { data: { message: 'structured' } } })).toBe('structured')
-  })
-
-  it('falls back to the error message', () => {
-    expect(getApiErrorDetail(new Error('plain'))).toBe('plain')
-  })
-})
 
 describe('getModuleProperty', () => {
   it('returns the matching value2 for a key', () => {

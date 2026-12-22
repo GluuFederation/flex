@@ -21,7 +21,12 @@ import SetTitle from 'Utils/SetTitle'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { SCRIPT_TYPES, SIMPLE_PASSWORD_AUTH, MOBILE_MEDIA_QUERY } from '@/constants'
+import {
+  SCRIPT_TYPES,
+  SIMPLE_PASSWORD_AUTH,
+  MOBILE_MEDIA_QUERY,
+  MAX_AGAMA_PROJECTS_FOR_ACR,
+} from '@/constants'
 import { CEDARLING_LOG_TYPE } from '@/cedarling/constants'
 import {
   getDefaultPagingSize,
@@ -29,12 +34,8 @@ import {
   ROWS_PER_PAGE_OPTIONS,
 } from 'Utils/pagingUtils'
 import { getLogLevel, saveLogLevel, type LogLevel } from 'Utils/logLevel'
-import { LOG_LEVELS } from 'Plugins/auth-server/components/Logging/utils'
-import {
-  buildAgamaFlowsArray,
-  buildDropdownOptions,
-} from 'Plugins/auth-server/components/Authentication/Acrs/helper/acrUtils'
-import { MAX_AGAMA_PROJECTS_FOR_ACR } from 'Plugins/auth-server/components/Authentication/DefaultAcr/constants'
+import { LOG_LEVELS } from '@/constants/logging'
+import { buildAgamaFlowsArray, buildDropdownOptions } from '@/utils/acrOptions'
 import packageJson from '../../../../package.json'
 import { getSettingsValidationSchema } from 'Plugins/admin/helper/validations/settingsValidation'
 import {

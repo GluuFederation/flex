@@ -5,7 +5,7 @@ import { usePostOauthOpenidClient, getGetOauthOpenidClientsQueryKey } from 'Jans
 import type { Client } from 'JansConfigApi'
 import { useAppDispatch } from '@/redux/hooks'
 import { updateToast } from 'Redux/features/toastSlice'
-import { triggerWebhook } from 'Plugins/admin/redux/features/WebhookSlice'
+import { triggerWebhook } from '@/redux/features/webhookSlice'
 import { adminUiFeatures } from '@/constants'
 import { logAuditUserAction } from 'Utils/AuditLogger'
 import { invalidateQueriesByKey } from '@/utils/queryUtils'

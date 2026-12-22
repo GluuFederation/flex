@@ -30,7 +30,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 import { useAppDispatch } from '@/redux/hooks'
 import { updateToast } from 'Redux/features/toastSlice'
-import { setWebhookModal } from 'Plugins/admin/redux/features/WebhookSlice'
+import { setWebhookModal } from '@/redux/features/webhookSlice'
 import {
   logUserUpdate,
   getErrorMessage,

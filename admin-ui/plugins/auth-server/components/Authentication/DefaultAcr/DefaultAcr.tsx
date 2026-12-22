@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { MOBILE_MEDIA_QUERY } from '@/constants'
+import { MOBILE_MEDIA_QUERY, DEFAULT_SCRIPT_TYPE, MAX_AGAMA_PROJECTS_FOR_ACR } from '@/constants'
 import { useAppDispatch } from '@/redux/hooks'
 import { useFormik } from 'formik'
 import { useQueryClient } from '@tanstack/react-query'
@@ -22,20 +22,15 @@ import GluuThemeFormFooter from 'Routes/Apps/Gluu/GluuThemeFormFooter'
 import GluuLoader from '@/routes/Apps/Gluu/GluuLoader'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
-import { useCustomScriptsByType } from 'Plugins/scripts/components'
-import { DEFAULT_SCRIPT_TYPE } from '@/constants'
-import {
-  buildAgamaFlowsArray,
-  buildDropdownOptions,
-  hasPendingDeployment,
-  type DropdownOption,
-} from '../Acrs/helper/acrUtils'
+import { useCustomScriptsByType } from '@/hooks/useCustomScriptsByType'
+import { buildAgamaFlowsArray, buildDropdownOptions } from '@/utils/acrOptions'
+import type { DropdownOption } from '@/utils/types'
+import { hasPendingDeployment } from '../Acrs/helper/acrUtils'
 import { updateToast } from 'Redux/features/toastSlice'
 import { useAcrAudit, usePendingDeploymentPolling } from '../Acrs/hooks'
 import { DEFAULT_THEME } from '@/context/theme/constants'
 import { logger } from '@/utils/logger'
 import { useStyles } from './DefaultAcr.style'
-import { MAX_AGAMA_PROJECTS_FOR_ACR } from './constants'
 import { AUTH_RESOURCE_ID } from '../constants'
 import type { DefaultAcrFormValues } from '../types'
 

@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { useAppDispatch } from '@/redux/hooks'
-import { triggerWebhook } from 'Plugins/admin/redux/features/WebhookSlice'
+import { triggerWebhook } from '@/redux/features/webhookSlice'
 import { adminUiFeatures } from '@/constants'
 import { logger } from '@/utils/logger'
 import type { JansAttribute } from 'JansConfigApi'

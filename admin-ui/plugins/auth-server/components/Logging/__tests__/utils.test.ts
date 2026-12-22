@@ -1,5 +1,5 @@
+import { LOG_LEVELS } from '@/constants/logging'
 import {
-  LOG_LEVELS,
   LOG_LAYOUTS,
   getLoggingInitialValues,
   getMergedValues,

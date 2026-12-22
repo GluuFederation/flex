@@ -6,6 +6,81 @@ const reactHooksPlugin = require('eslint-plugin-react-hooks')
 const jestPlugin = require('eslint-plugin-jest')
 const jsoncPlugin = require('eslint-plugin-jsonc')
 const globals = require('globals')
+const fs = require('fs')
+const path = require('path')
+
+const APP_DIR = path.join(__dirname, 'app')
+const PLUGINS_DIR = path.join(__dirname, 'plugins')
+const PLUGIN_NAMES = new Set(
+  fs
+    .readdirSync(PLUGINS_DIR, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !['__tests__', 'internal'].includes(entry.name))
+    .map((entry) => entry.name),
+)
+const JEST_MODULE_CALLS = new Set(['mock', 'doMock', 'unmock', 'requireActual', 'requireMock'])
+
+const pluginOf = (file) => {
+  const relative = path.relative(PLUGINS_DIR, file)
+  if (relative.startsWith('..') || path.isAbsolute(relative)) return null
+  const name = relative.split(path.sep)[0]
+  return PLUGIN_NAMES.has(name) ? name : null
+}
+
+const isInside = (dir, file) => {
+  const relative = path.relative(dir, file)
+  return !relative.startsWith('..') && !path.isAbsolute(relative)
+}
+
+const resolveImport = (source, file) => {
+  if (source.startsWith('Plugins/')) return path.join(PLUGINS_DIR, source.slice('Plugins/'.length))
+  if (source.startsWith('.')) return path.resolve(path.dirname(file), source)
+  return null
+}
+
+const noCrossModuleImports = {
+  meta: {
+    type: 'problem',
+    schema: [],
+    messages: {
+      plugin:
+        'Plugin "{{from}}" must not import from plugin "{{to}}". Move the shared code to app/ and import it from there.',
+      app: 'app/ must not import from plugin "{{to}}". Move the shared code to app/.',
+    },
+  },
+  create(context) {
+    const file = context.filename
+    const ownPlugin = pluginOf(file)
+    const inApp = isInside(APP_DIR, file)
+    const check = (node) => {
+      if (!node || node.type !== 'Literal' || typeof node.value !== 'string') return
+      const target = resolveImport(node.value, file)
+      const targetPlugin = target && pluginOf(target)
+      if (!targetPlugin || targetPlugin === ownPlugin) return
+      if (ownPlugin) {
+        context.report({ node, messageId: 'plugin', data: { from: ownPlugin, to: targetPlugin } })
+      } else if (inApp) {
+        context.report({ node, messageId: 'app', data: { to: targetPlugin } })
+      }
+    }
+    return {
+      ImportDeclaration: (node) => check(node.source),
+      ExportNamedDeclaration: (node) => check(node.source),
+      ExportAllDeclaration: (node) => check(node.source),
+      ImportExpression: (node) => check(node.source),
+      CallExpression: (node) => {
+        const { callee } = node
+        const isRequire = callee.type === 'Identifier' && callee.name === 'require'
+        const isJestCall =
+          callee.type === 'MemberExpression' &&
+          callee.object.type === 'Identifier' &&
+          callee.object.name === 'jest' &&
+          callee.property.type === 'Identifier' &&
+          JEST_MODULE_CALLS.has(callee.property.name)
+        if (isRequire || isJestCall) check(node.arguments[0])
+      },
+    }
+  },
+}
 
 module.exports = [
   // Base JS recommended
@@ -230,6 +305,12 @@ module.exports = [
         },
       ],
     },
+  },
+
+  {
+    files: ['app/**/*.{ts,tsx,js,jsx}', 'plugins/**/*.{ts,tsx,js,jsx}'],
+    plugins: { 'admin-ui': { rules: { 'no-cross-module-imports': noCrossModuleImports } } },
+    rules: { 'admin-ui/no-cross-module-imports': 'error' },
   },
 
   // JSON / JSONC linting

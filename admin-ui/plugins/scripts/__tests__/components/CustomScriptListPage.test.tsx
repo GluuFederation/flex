@@ -45,8 +45,11 @@ const mockUseCustomScriptsByType = jest.fn(() => ({
   refetch: jest.fn(),
 }))
 
-jest.mock('Plugins/scripts/components/hooks', () => ({
+jest.mock('@/hooks/useCustomScriptsByType', () => ({
   useCustomScriptsByType: () => mockUseCustomScriptsByType(),
+}))
+
+jest.mock('Plugins/scripts/components/hooks', () => ({
   useCustomScriptTypes: jest.fn(() => ({
     data: [
       { value: 'person_authentication', name: 'Person Authentication' },

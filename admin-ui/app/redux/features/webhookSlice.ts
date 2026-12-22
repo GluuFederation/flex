@@ -4,7 +4,7 @@ import type {
   WebhookSliceState,
   WebhookTriggerResponseItem,
   TriggerWebhookReducerPayload,
-} from '../types'
+} from './types/webhookTypes'
 
 const initialState: WebhookSliceState = {
   webhookModal: false,

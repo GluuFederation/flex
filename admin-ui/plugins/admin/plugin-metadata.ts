@@ -1,7 +1,3 @@
-import { setupWebhookListener } from './redux/listeners/webhookListener'
-
-import { reducer as webhookReducer } from 'Plugins/admin/redux/features/WebhookSlice'
-
 import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
 import { CEDAR_ACTIONS, CEDARLING_BYPASS } from '@/cedarling/constants'
 import { ROUTES } from '@/helpers/navigation'
@@ -218,8 +214,6 @@ const pluginMetadata = {
       resourceKey: ADMIN_UI_RESOURCES.AuditLogs,
     },
   ],
-  reducers: [{ name: 'webhookReducer', reducer: webhookReducer }],
-  listeners: [setupWebhookListener],
 }
 
 export default pluginMetadata

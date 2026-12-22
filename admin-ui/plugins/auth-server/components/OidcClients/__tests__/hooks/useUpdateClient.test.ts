@@ -46,7 +46,7 @@ jest.mock('Redux/features/toastSlice', () => ({
   updateToast: (show: boolean, type: string, msg?: string) => mockUpdateToast(show, type, msg),
 }))
 
-jest.mock('Plugins/admin/redux/features/WebhookSlice', () => ({
+jest.mock('@/redux/features/webhookSlice', () => ({
   triggerWebhook: (payload: WebhookPayload) => mockTriggerWebhook(payload),
 }))
 

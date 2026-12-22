@@ -1,6 +1,6 @@
+import { LOG_LEVELS } from '@/constants/logging'
 import type { ChangedFields, LoggingConfigLike, LoggingFormValues } from './types'
 
-export const LOG_LEVELS = ['TRACE', 'DEBUG', 'INFO', 'WARN', 'ERROR'] as const
 export const LOG_LAYOUTS = ['text', 'json'] as const
 
 export type LoggingLevel = (typeof LOG_LEVELS)[number]
