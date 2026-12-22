@@ -28,10 +28,13 @@ spec:
       labels:
         app: {{ .Release.Name }}-{{ include "config-api.name" . }}
         release: {{ .Release.Name }}
-      {{- if or (.Values.global.istio.ingress) (index .Values.global "config-api" "customAnnotations" "pod") }}
+      {{- if or (.Values.global.istio.ingress) (index .Values.global "config-api" "customAnnotations" "pod") (.Values.global.cnObCaCerts) }}
       annotations:
       {{- if .Values.global.istio.ingress }}
         sidecar.istio.io/rewriteAppHTTPProbers: "true"
+      {{- end }}
+      {{- if .Values.global.cnObCaCerts }}
+        checksum/ob-ca-certs: {{ .Values.global.cnObCaCerts | sha256sum | quote }}
       {{- end }}
       {{- if index .Values.global "config-api" "customAnnotations" "pod" }}
       {{ toYaml (index .Values.global "config-api" "customAnnotations" "pod") | indent 4 }}
@@ -56,6 +59,32 @@ spec:
         {{- include "config-api.topology-spread-constraints" . | indent 8 }}
       {{- end }}
       serviceAccountName: {{ .Values.global.serviceAccountName }}
+      {{- if .Values.global.cnObCaCerts }}
+      # the Admin UI plugin fetches the OB Directory JWKS, whose private CA the JVM does not trust
+      initContainers:
+        - name: ob-truststore
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            runAsUser: 1000
+            runAsNonRoot: true
+          command:
+            - /bin/sh
+            - -ec
+            - |
+                cp /opt/java/lib/security/cacerts /truststore/cacerts
+                awk '/BEGIN CERTIFICATE/{n++} n{print > ("/truststore/ob-ca-" n ".crt")}' /etc/certs/ob-ca-certs.pem
+                for crt in /truststore/ob-ca-*.crt; do
+                  keytool -importcert -noprompt -trustcacerts -alias "$(basename "$crt" .crt)" -file "$crt" -keystore /truststore/cacerts -storepass changeit
+                done
+                rm -f /truststore/ob-ca-*.crt
+          volumeMounts:
+            - name: cn-ob-ca-certs
+              mountPath: /etc/certs/ob-ca-certs.pem
+              subPath: ob-ca-certs.pem
+            - name: ob-truststore
+              mountPath: /truststore
+      {{- end }}
       containers:
         - name: {{ include "config-api.name" . }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -112,6 +141,11 @@ spec:
           {{- with (include "cn.config.schema" . | fromYaml).volumeMounts }}
 {{- toYaml . | nindent 12 }}
           {{- end }}
+          {{- if .Values.global.cnObCaCerts }}
+            - name: ob-truststore
+              mountPath: /opt/java/lib/security/cacerts
+              subPath: cacerts
+          {{- end }}
           {{- if .Values.global.cloud.testEnvironment }}
           resources: {}
           {{- else }}
@@ -129,6 +163,13 @@ spec:
         {{- end }}
       {{- with (include "cn.config.schema" . | fromYaml).volumes }}
 {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if .Values.global.cnObCaCerts }}
+        - name: cn-ob-ca-certs
+          secret:
+            secretName: {{ .Release.Name }}-ob-ca-certs
+        - name: ob-truststore
+          emptyDir: {}
       {{- end }}
       {{- if not .Values.global.isFqdnRegistered  }}
       hostAliases:
