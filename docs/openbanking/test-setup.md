@@ -15,7 +15,7 @@ Install the Open Banking distribution with a self-signed test PKI and a mock OB 
     apt-get install -y openssl openjdk-17-jre-headless jq curl python3-requests python3-cryptography
     ```
 
-Run every step in one `bash` shell, from the same directory. Keep `NS` as `gluu`: the `auth-tls-secret` annotations in `openbanking-values.yaml` name that namespace. Set `OB_TAG` to the latest [Open Banking release](https://github.com/GluuFederation/openbanking/releases):
+Run every step in one `bash` shell, from the same directory. Keep `NS` as `gluu`: the `auth-tls-secret` annotations in `openbanking-values.yaml` name that namespace. Set `OB_TAG` to the latest [Open Banking release](https://github.com/GluuFederation/openbanking/releases), or see [Nightly builds](#nightly-builds):
 
 ```bash
 export NS=gluu FQDN=demoexample.gluu.org OB_TAG=6.7.0-3
@@ -230,6 +230,8 @@ Download `openbanking-values.yaml` and write the test overrides. Every `cnOb*` v
 
 ```bash
 wget https://raw.githubusercontent.com/GluuFederation/flex/vreplace-flex-version/charts/gluu/openbanking-values.yaml
+wget https://raw.githubusercontent.com/GluuFederation/flex/vreplace-flex-version/charts/gluu/openbanking-admin-ui-values.yaml
+printf 'Aa1!%s' "$(openssl rand -hex 12)" > admin.pw && chmod 600 admin.pw
 LB_IP=$(kubectl get svc ingress-nginx-controller -n ingress-nginx -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
 b64() { base64 -w0 < "$1"; }
 cat > ob-test-values.yaml <<EOF
@@ -245,6 +247,7 @@ persistence:
     normal:
       CN_OB_AUTH_MODE: local
 config:
+  adminPassword: "$(cat admin.pw)"
   configmap:
     cnSqldbUserPassword: "$(cat mysql.pw)"
 global:
@@ -275,7 +278,7 @@ EOF
 chmod 600 ob-test-values.yaml
 ```
 
-`ob-test-values.yaml` holds the database password and the test keys. Keep it private.
+`ob-test-values.yaml` holds the passwords and the test keys. Keep it private.
 
 ## 5. Install
 
@@ -283,6 +286,8 @@ chmod 600 ob-test-values.yaml
 helm install gluu oci://ghcr.io/gluufederation/charts/gluu --version replace-flex-version \
   -n $NS -f openbanking-values.yaml -f ob-test-values.yaml
 ```
+
+To include the Admin UI, add `-f openbanking-admin-ui-values.yaml` after `ob-test-values.yaml`. Sign in at `https://$FQDN/admin` as `admin` with the password in `admin.pw`. On first sign-in the Admin UI asks for a Flex license [SSA](../install/flex/prerequisites.md#obtaining-an-ssa) from Agama Lab. See [Admin UI](configuration-instructions.md#admin-ui).
 
 The chart creates the `tls-ob-ca-certificates` secret from `cnObCaCerts`, here the test root CA. The checks below use the TPP certificate as the client certificate. Save the web CA, which signs the server certificate:
 
@@ -383,6 +388,16 @@ kubectl exec -n $NS deploy/gluu-auth-server -- tail -50 /opt/jans/jetty/jans-aut
 ```
 
 Then run the checks in [Check the mTLS boundary](install-cn.md#check-the-mtls-boundary) with `client.crt` set to `pki/tpp.pem`, `client.key` set to `pki/tpp.key` and `CLIENT_ID` set to `tpp-0001`.
+
+## Nightly builds
+
+To test unreleased changes, use the `0.0.0-nightly` images with the chart and values files from the flex `main` branch. They are rebuilt every night and may be broken. Set `OB_TAG=0.0.0-nightly`, use the values files from the clone in step 4, and install from the clone in step 5:
+
+```bash
+git clone --depth 1 https://github.com/GluuFederation/flex
+cp flex/charts/gluu/openbanking-values.yaml flex/charts/gluu/openbanking-admin-ui-values.yaml .
+helm install gluu flex/charts/gluu -n $NS -f openbanking-values.yaml -f ob-test-values.yaml
+```
 
 ## Next steps
 
