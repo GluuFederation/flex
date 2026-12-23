@@ -104,7 +104,8 @@ const SmtpForm = (props: Readonly<SmtpFormProps>) => {
 
   const formik = useFormik<SmtpFormValues>({
     initialValues,
-    onSubmit: () => {
+    onSubmit: (_values, { setSubmitting }) => {
+      setSubmitting(false)
       if (isReadOnly) return
       setCommitOperations(buildSmtpChangedFieldOperations(initialValues, formik.values, t))
       toggle()

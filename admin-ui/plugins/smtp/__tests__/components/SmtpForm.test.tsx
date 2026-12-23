@@ -355,5 +355,24 @@ describe('SmtpForm', () => {
         expect(screen.getByRole('dialog')).toBeInTheDocument()
       })
     })
+
+    it('keeps Apply and Cancel usable after the save dialog is closed without saving', async () => {
+      await renderAndWait(<SmtpForm item={mockSmtpConfig} {...defaultProps} />)
+      const applyButton = screen.getByText(/Apply/i).closest('button')
+      const cancelButton = screen.getByText(/Cancel/i).closest('button')
+      await act(async () => {
+        fireEvent.change(screen.getByTestId('host'), { target: { value: 'updated.smtp.com' } })
+      })
+      await waitFor(() => expect(applyButton).toBeEnabled())
+      await act(async () => {
+        fireEvent.click(applyButton!)
+      })
+
+      fireEvent.keyDown(await screen.findByRole('dialog'), { key: 'Escape' })
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(applyButton).toBeEnabled()
+      expect(cancelButton).toBeEnabled()
+    })
   })
 })

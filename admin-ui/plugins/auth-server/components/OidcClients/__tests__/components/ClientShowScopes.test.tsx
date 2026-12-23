@@ -128,3 +128,19 @@ it('Should render loading state when fetching scopes', () => {
   )
   expect(container).toBeTruthy()
 })
+
+it('closes once when Escape is pressed inside the popup', () => {
+  const handler = jest.fn()
+  render(<ClientShowScopes handler={handler} data={[]} isOpen={true} />, { wrapper: Wrapper })
+
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Close' }), { key: 'Escape' })
+  expect(handler).toHaveBeenCalledTimes(1)
+})
+
+it('closes once when Escape is pressed while focus is outside the popup', () => {
+  const handler = jest.fn()
+  render(<ClientShowScopes handler={handler} data={[]} isOpen={true} />, { wrapper: Wrapper })
+
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  expect(handler).toHaveBeenCalledTimes(1)
+})

@@ -143,4 +143,10 @@ describe('ProfilePage (ProfileDetails)', () => {
     expect(value).toHaveTextContent('-')
     expect(value).not.toHaveTextContent('Admin')
   })
+
+  it('lets the header divider shrink on narrow screens', async () => {
+    await renderPage()
+    expect(screen.getByRole('separator')).toHaveStyle({ width: '100%', maxWidth: '530px' })
+    expect(getComputedStyle(screen.getByRole('separator')).minWidth).not.toBe('530px')
+  })
 })

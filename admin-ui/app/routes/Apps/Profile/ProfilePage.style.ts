@@ -64,6 +64,7 @@ const styles = makeStyles<{ themeColors: ThemeConfig; isDark: boolean }>()(
       border: `2px solid ${themeColors.card.background}`,
     },
     nameText: {
+      ...createTextWrapStyles(),
       fontFamily,
       fontSize: fontSizes['2xl'],
       fontWeight: fontWeights.semiBold,
@@ -144,10 +145,9 @@ const styles = makeStyles<{ themeColors: ThemeConfig; isDark: boolean }>()(
       marginTop: theme.spacing(2),
     },
     statusDivider: {
-      margin: 0,
-      width: 530,
-      minWidth: 530,
-      flexShrink: 0,
+      margin: '0 auto',
+      width: '100%',
+      maxWidth: 530,
       borderWidth: '2px 0 0 0',
       borderColor: themeColors.navbar.border,
       opacity: OPACITY.OVERLAY,

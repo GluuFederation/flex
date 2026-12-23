@@ -379,7 +379,9 @@ const ClientWizardForm = ({
   )
 
   const onKeyDown = (keyEvent: React.KeyboardEvent<HTMLFormElement>) => {
-    if (keyEvent.key === 'Enter') {
+    const isButtonOrLink =
+      keyEvent.target instanceof Element && keyEvent.target.closest('button, a') !== null
+    if (keyEvent.key === 'Enter' && !isButtonOrLink) {
       keyEvent.preventDefault()
     }
   }

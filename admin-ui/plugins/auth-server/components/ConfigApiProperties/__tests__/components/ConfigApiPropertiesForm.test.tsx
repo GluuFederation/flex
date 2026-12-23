@@ -1,4 +1,4 @@
-import { render, waitFor } from '@testing-library/react'
+import { act, render, waitFor } from '@testing-library/react'
 import { useFormik } from 'formik'
 import ConfigApiPropertiesForm from '../../components/ConfigApiPropertiesForm'
 import type { ApiAppConfiguration, JsonPatch } from '../../types'
@@ -6,6 +6,7 @@ import type { JsonPropertyBuilderConfigApiProps } from '../../types/componentTyp
 
 // Mock dependencies
 jest.mock('formik', () => ({
+  ...jest.requireActual('formik'),
   useFormik: jest.fn(),
 }))
 
@@ -71,12 +72,14 @@ jest.mock('@/context/theme/constants', () => ({
 }))
 
 let capturedHandler: ((patch: JsonPatch) => void) | null = null
+let capturedErrors: JsonPropertyBuilderConfigApiProps['errors']
 
 type MockJsonPropertyBuilderConfigApiProps = JsonPropertyBuilderConfigApiProps
 
 jest.mock('../../components/JsonPropertyBuilderConfigApi', () => {
   return (props: MockJsonPropertyBuilderConfigApiProps) => {
     capturedHandler = props.handler
+    capturedErrors = props.errors
     return <div data-testid="json-property-builder">Mock</div>
   }
 })
@@ -470,5 +473,44 @@ describe('ConfigApiPropertiesForm - removeArrayItem', () => {
         expect(mockValidateForm).toHaveBeenCalled()
       })
     })
+  })
+})
+
+describe('ConfigApiPropertiesForm - validation while editing', () => {
+  const replaceValue = async (path: string, value: string) => {
+    await act(async () => {
+      capturedHandler!({ op: 'replace', path, value })
+    })
+    await act(async () => {
+      jest.runAllTimers()
+    })
+  }
+
+  beforeEach(() => {
+    jest.useFakeTimers()
+    ;(useFormik as jest.Mock).mockImplementation(jest.requireActual('formik').useFormik)
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('accepts an edit to a property that has no validation rule', async () => {
+    const configuration = { protectionMode: 'OAUTH' } as ApiAppConfiguration
+    render(<ConfigApiPropertiesForm configuration={configuration} onSubmit={jest.fn()} />)
+
+    await expect(replaceValue('/protectionMode', 'CEDARLING')).resolves.toBeUndefined()
+    expect(capturedErrors).toEqual({})
+  })
+
+  it('shows and clears the error of a property that has a validation rule', async () => {
+    const configuration = { authIssuerUrl: 'https://example.com' } as ApiAppConfiguration
+    render(<ConfigApiPropertiesForm configuration={configuration} onSubmit={jest.fn()} />)
+
+    await replaceValue('/authIssuerUrl', 'not a url')
+    expect(capturedErrors).toEqual({ authIssuerUrl: 'validation_messages.invalid_url_format' })
+
+    await replaceValue('/authIssuerUrl', 'https://gluu.org')
+    expect(capturedErrors).toEqual({})
   })
 })

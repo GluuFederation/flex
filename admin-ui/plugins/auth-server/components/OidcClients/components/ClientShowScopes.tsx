@@ -83,9 +83,16 @@ const ClientShowScopes = ({
     void refetch()
   }, [refetch])
 
-  const handleModalKeyDown = useCallback((e: React.KeyboardEvent) => {
-    e.stopPropagation()
-  }, [])
+  const handleModalKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      e.stopPropagation()
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        handler()
+      }
+    },
+    [handler],
+  )
 
   useEffect(() => {
     if (!isOpen) return undefined
