@@ -105,7 +105,7 @@ describe('useWebhookDialogAction', () => {
     expect(result.current.isLoadingWebhooks).toBe(false)
   })
 
-  it('dispatches reset actions when onCloseModal is called', () => {
+  it('resets the trigger state but keeps the results when onCloseModal is called', () => {
     const store = buildStore()
     const dispatchSpy = jest.spyOn(store, 'dispatch')
     const { result } = renderHook(
@@ -123,7 +123,7 @@ describe('useWebhookDialogAction', () => {
     const types = dispatchSpy.mock.calls.map((call) => (call[0] as { type: string }).type)
     expect(types).toContain('webhook/setWebhookModal')
     expect(types).toContain('webhook/completeTriggerWebhook')
-    expect(types).toContain('webhook/setWebhookTriggerResults')
+    expect(types).not.toContain('webhook/setWebhookTriggerResults')
     expect(types).toContain('webhook/setFeatureToTrigger')
   })
 

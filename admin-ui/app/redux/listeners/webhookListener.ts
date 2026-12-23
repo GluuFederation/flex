@@ -15,8 +15,10 @@ import { addAdditionalData } from 'Utils/TokenController'
 import { postUserAction } from 'Redux/api/backend-api'
 import type { UserActionPayload } from 'Redux/api/types/BackendApi'
 import { webhookOutputObject } from '@/utils/webhookOutput'
+import { logger } from '@/utils/logger'
 import type { JsonValue } from 'Routes/Apps/Gluu/types/common'
 import type { AppStartListening } from '@/redux/listeners'
+import type { AppDispatch } from '@/redux/hooks'
 import type { RootState } from '@/redux/types'
 import type { AuditLog } from 'Redux/types/audit'
 import type { WebhookTriggerResponseItem } from '@/redux/features/types/webhookTypes'
@@ -47,6 +49,15 @@ const buildAudit = (state: RootState): AuditLog => {
       user_inum: userinfo?.inum ?? '-',
       userId: userinfo?.name ?? '-',
     },
+  }
+}
+
+const recordAudit = async (audit: AuditLog, dispatch: AppDispatch): Promise<void> => {
+  try {
+    await postUserAction(audit as UserActionPayload)
+  } catch (error) {
+    logger.error('Failed to log webhook audit:', error instanceof Error ? error : String(error))
+    dispatch(updateToast(true, 'warning', i18n.t('messages.audit_logging_failed')))
   }
 }
 
@@ -122,13 +133,15 @@ export const setupWebhookListener = (startListening: AppStartListening): void =>
         })
         dispatch(setFeatureToTrigger(''))
 
-        await postUserAction(audit as UserActionPayload)
-
         if (enrichedResults.length > 0) {
           showExecutionDialog = true
           dispatch(setWebhookTriggerResults(enrichedResults))
           dispatch(setShowWebhookExecutionDialog(true))
-        } else {
+        }
+
+        await recordAudit(audit, dispatch)
+
+        if (!showExecutionDialog) {
           dispatch(updateToast(true, 'error', i18n.t('messages.failed_to_trigger_webhook')))
         }
       } catch (e) {
@@ -137,7 +150,7 @@ export const setupWebhookListener = (startListening: AppStartListening): void =>
           action: { action_data: { error: errMsg, success: false } },
         })
         audit.status = 'error'
-        await postUserAction(audit as UserActionPayload)
+        await recordAudit(audit, dispatch)
         dispatch(updateToast(true, 'error', errMsg || i18n.t('messages.webhook_trigger_failed')))
       } finally {
         dispatch(setWebhookModal(false))

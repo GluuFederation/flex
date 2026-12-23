@@ -5,7 +5,6 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import {
   completeTriggerWebhook,
   setWebhookModal,
-  setWebhookTriggerResults,
   setFeatureToTrigger,
 } from '@/redux/features/webhookSlice'
 import { useGetWebhooksByFeatureId, type WebhookEntry } from 'JansConfigApi'
@@ -97,7 +96,6 @@ const useWebhookDialogAction = ({ feature, modal }: UseWebhookDialogActionProps)
   const onCloseModal = useCallback(() => {
     dispatch(setWebhookModal(false))
     dispatch(completeTriggerWebhook())
-    dispatch(setWebhookTriggerResults([]))
     dispatch(setFeatureToTrigger(''))
   }, [dispatch])
 
