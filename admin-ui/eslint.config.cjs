@@ -17,7 +17,17 @@ const PLUGIN_NAMES = new Set(
     .filter((entry) => entry.isDirectory() && !['__tests__', 'internal'].includes(entry.name))
     .map((entry) => entry.name),
 )
-const JEST_MODULE_CALLS = new Set(['mock', 'doMock', 'unmock', 'requireActual', 'requireMock'])
+const JEST_MODULE_CALLS = new Set([
+  'mock',
+  'doMock',
+  'unmock',
+  'dontMock',
+  'deepUnmock',
+  'setMock',
+  'requireActual',
+  'requireMock',
+  'createMockFromModule',
+])
 
 const pluginOf = (file) => {
   const relative = path.relative(PLUGINS_DIR, file)
@@ -67,6 +77,8 @@ const noCrossModuleImports = {
       ExportNamedDeclaration: (node) => check(node.source),
       ExportAllDeclaration: (node) => check(node.source),
       ImportExpression: (node) => check(node.source),
+      TSImportType: (node) => check(node.source),
+      TSExternalModuleReference: (node) => check(node.expression),
       CallExpression: (node) => {
         const { callee } = node
         const isRequire = callee.type === 'Identifier' && callee.name === 'require'
