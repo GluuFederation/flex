@@ -231,7 +231,7 @@ Download `openbanking-values.yaml` and write the test overrides. Every `cnOb*` v
 ```bash
 wget https://raw.githubusercontent.com/GluuFederation/flex/vreplace-flex-version/charts/gluu/openbanking-values.yaml
 wget https://raw.githubusercontent.com/GluuFederation/flex/vreplace-flex-version/charts/gluu/openbanking-admin-ui-values.yaml
-printf 'Aa1!%s' "$(openssl rand -hex 12)" > admin.pw && chmod 600 admin.pw
+[ -s admin.pw ] || printf 'Aa1!%s' "$(openssl rand -hex 12)" > admin.pw && chmod 600 admin.pw
 LB_IP=$(kubectl get svc ingress-nginx-controller -n ingress-nginx -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
 b64() { base64 -w0 < "$1"; }
 cat > ob-test-values.yaml <<EOF
@@ -287,7 +287,7 @@ helm install gluu oci://ghcr.io/gluufederation/charts/gluu --version replace-fle
   -n $NS -f openbanking-values.yaml -f ob-test-values.yaml
 ```
 
-To include the Admin UI, add `-f openbanking-admin-ui-values.yaml` after `ob-test-values.yaml`. Sign in at `https://$FQDN/admin` as `admin` with the password in `admin.pw`. On first sign-in the Admin UI asks for a Flex license [SSA](../install/flex/prerequisites.md#obtaining-an-ssa) from Agama Lab. See [Admin UI](configuration-instructions.md#admin-ui).
+To include the Admin UI, add `-f openbanking-admin-ui-values.yaml` after `ob-test-values.yaml`.
 
 The chart creates the `tls-ob-ca-certificates` secret from `cnObCaCerts`, here the test root CA. The checks below use the TPP certificate as the client certificate. Save the web CA, which signs the server certificate:
 
@@ -303,6 +303,8 @@ kubectl rollout status deploy/gluu-config-api -n $NS --timeout=15m
 ```bash
 echo "$LB_IP $FQDN" >> /etc/hosts
 ```
+
+With the Admin UI, sign in at `https://$FQDN/admin` as `admin` with the password in `admin.pw`. On first sign-in the Admin UI asks for a Flex license [SSA](../install/flex/prerequisites.md#obtaining-an-ssa) from Agama Lab. See [Admin UI](configuration-instructions.md#admin-ui).
 
 ## 6. Check the setup
 
@@ -391,12 +393,26 @@ Then run the checks in [Check the mTLS boundary](install-cn.md#check-the-mtls-bo
 
 ## Nightly builds
 
-To test unreleased changes, use the `0.0.0-nightly` images with the chart and values files from the flex `main` branch. They are rebuilt every night and may be broken. Set `OB_TAG=0.0.0-nightly`, use the values files from the clone in step 4, and install from the clone in step 5:
+To test unreleased changes, use the `0.0.0-nightly` images with the chart and values files from the flex `main` branch. They are rebuilt every night and may be broken.
+
+Before step 4, set the tag and get the chart and values files:
 
 ```bash
+export OB_TAG=0.0.0-nightly
 git clone --depth 1 https://github.com/GluuFederation/flex
 cp flex/charts/gluu/openbanking-values.yaml flex/charts/gluu/openbanking-admin-ui-values.yaml .
+```
+
+In step 4, skip the `wget` lines. In step 5, install from the clone instead:
+
+```bash
 helm install gluu flex/charts/gluu -n $NS -f openbanking-values.yaml -f ob-test-values.yaml
+```
+
+Images are pulled only when missing. Before you reinstall on the same node, remove the cached nightly images:
+
+```bash
+k3s crictl images | awk '$2 == "0.0.0-nightly" {print $3}' | xargs -r k3s crictl rmi
 ```
 
 ## Next steps

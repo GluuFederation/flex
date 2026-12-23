@@ -70,6 +70,7 @@ EXCLUDE_NIGHTLY = {
     ".github/workflows/build-docker-images.yml",
     ".github/workflows/ops-sync-helm-chart.yml",
     "CHANGELOG.md",
+    "docs/openbanking/test-setup.md",
 }
 
 # Structured files: a single "0.0.0-nightly" in these can be EITHER a suffixed
