@@ -52,12 +52,12 @@ const IMPORT_ALIASES = new Map(
 )
 
 const resolveImport = (importPath, file) => {
-  const [source] = importPath.split('?')
+  const source = importPath.split('?')[0].replace(/^~(?=.)/, '')
   if (source.startsWith('.')) return path.resolve(path.dirname(file), source)
   if (source.startsWith('/')) return path.join(__dirname, source)
   const [alias, ...rest] = source.split('/')
   const root = IMPORT_ALIASES.get(alias)
-  return root ? path.join(root, ...rest) : null
+  return root ? path.join(root, ...rest) : path.join(__dirname, 'node_modules', source)
 }
 
 const textOf = (node) => {
