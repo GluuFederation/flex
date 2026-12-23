@@ -11,6 +11,8 @@ const path = require('path')
 
 const APP_DIR = path.join(__dirname, 'app')
 const PLUGINS_DIR = path.join(__dirname, 'plugins')
+const PLUGIN_LOADER_DIR = path.join(PLUGINS_DIR, 'internal')
+const REFERENCE_DIRECTIVE = /^\/\s*<reference\s+(?:path|types)\s*=\s*['"]([^'"]+)['"]/
 const PLUGIN_NAMES = new Set(
   fs
     .readdirSync(PLUGINS_DIR, { withFileTypes: true })
@@ -27,6 +29,7 @@ const JEST_MODULE_CALLS = new Set([
   'requireActual',
   'requireMock',
   'createMockFromModule',
+  'unstable_mockModule',
 ])
 
 const pluginOf = (file) => {
@@ -48,7 +51,8 @@ const IMPORT_ALIASES = new Map(
   ]),
 )
 
-const resolveImport = (source, file) => {
+const resolveImport = (importPath, file) => {
+  const [source] = importPath.split('?')
   if (source.startsWith('.')) return path.resolve(path.dirname(file), source)
   if (source.startsWith('/')) return path.join(__dirname, source)
   const [alias, ...rest] = source.split('/')
@@ -69,19 +73,21 @@ const noCrossModuleImports = {
     schema: [],
     messages: {
       plugin:
-        'Plugin "{{from}}" must not import from plugin "{{to}}". Move the shared code to app/ and import it from there.',
-      app: 'app/ must not import from plugin "{{to}}". Move the shared code to app/.',
+        'Plugin "{{from}}" must not reference files of plugin "{{to}}". Move the shared code to app/ and import it from there.',
+      app: 'Code outside a plugin must not reference files of plugin "{{to}}". Move the shared code to app/.',
       computed:
         'Write the import path as a plain string, so imports between plugins can be checked.',
-      glob: 'import.meta.glob is not allowed in app/ or in a plugin. Import each file by its path.',
+      glob: 'import.meta.glob is only allowed in plugins/internal. Import each file by its path.',
     },
   },
   create(context) {
     const file = context.filename
     const ownPlugin = pluginOf(file)
-    const inApp = isInside(APP_DIR, file)
-    if (!ownPlugin && !inApp) return {}
-    const report = (node, targetPlugin) => {
+    if (!ownPlugin && !isInside(APP_DIR, file) && !isInside(PLUGINS_DIR, file)) return {}
+    const isPluginLoader = isInside(PLUGIN_LOADER_DIR, file)
+    const checkPath = (node, source) => {
+      const target = source && resolveImport(source, file)
+      const targetPlugin = target && pluginOf(target)
       if (!targetPlugin || targetPlugin === ownPlugin) return
       if (ownPlugin) {
         context.report({ node, messageId: 'plugin', data: { from: ownPlugin, to: targetPlugin } })
@@ -89,50 +95,44 @@ const noCrossModuleImports = {
         context.report({ node, messageId: 'app', data: { to: targetPlugin } })
       }
     }
-    const check = (node) => {
-      if (!node) return
-      const source = textOf(node)
-      if (source === null) {
-        context.report({ node, messageId: 'computed' })
-        return
-      }
-      const target = resolveImport(source, file)
-      if (target) report(node, pluginOf(target))
+    const checkString = (node) => checkPath(node, textOf(node))
+    const requirePlainString = (node) => {
+      if (node && textOf(node) === null) context.report({ node, messageId: 'computed' })
     }
     return {
-      ImportDeclaration: (node) => check(node.source),
-      ExportNamedDeclaration: (node) => check(node.source),
-      ExportAllDeclaration: (node) => check(node.source),
-      ImportExpression: (node) => check(node.source),
-      TSImportType: (node) => check(node.source),
-      TSExternalModuleReference: (node) => check(node.expression),
-      TSModuleDeclaration: (node) => {
-        if (node.id.type === 'Literal') check(node.id)
+      Literal: checkString,
+      TemplateLiteral: checkString,
+      Program: () => {
+        context.sourceCode.getAllComments().forEach((comment) => {
+          checkPath(comment, REFERENCE_DIRECTIVE.exec(comment.value)?.[1])
+        })
       },
+      ImportExpression: (node) => requirePlainString(node.source),
       CallExpression: (node) => {
         const { callee } = node
+        const isMember = callee.type === 'MemberExpression'
+        const owner = isMember ? callee.object : null
+        const method = isMember
+          ? callee.computed
+            ? textOf(callee.property)
+            : callee.property.name
+          : null
         const isRequire = callee.type === 'Identifier' && callee.name === 'require'
-        const isJestCall =
-          callee.type === 'MemberExpression' &&
-          callee.object.type === 'Identifier' &&
-          callee.object.name === 'jest' &&
-          callee.property.type === 'Identifier' &&
-          JEST_MODULE_CALLS.has(callee.property.name)
-        if (isRequire || isJestCall) check(node.arguments[0])
-        const isGlob =
-          callee.type === 'MemberExpression' &&
-          callee.object.type === 'MetaProperty' &&
-          callee.property.name?.startsWith('glob')
-        if (isGlob) context.report({ node, messageId: 'glob' })
+        const isResolve =
+          method === 'resolve' && (owner.name === 'require' || owner.type === 'MetaProperty')
+        const isJestCall = owner?.name === 'jest' && JEST_MODULE_CALLS.has(method)
+        if (isRequire || isResolve || isJestCall) requirePlainString(node.arguments[0])
+        if (!isPluginLoader && owner?.type === 'MetaProperty' && method?.startsWith('glob')) {
+          context.report({ node, messageId: 'glob' })
+        }
       },
       NewExpression: (node) => {
         const [url, base] = node.arguments
         const isModuleUrl =
-          node.callee.type === 'Identifier' &&
-          node.callee.name === 'URL' &&
+          (node.callee.name ?? node.callee.property?.name) === 'URL' &&
           base?.type === 'MemberExpression' &&
           base.object.type === 'MetaProperty'
-        if (isModuleUrl) check(url)
+        if (isModuleUrl) requirePlainString(url)
       },
     }
   },
@@ -364,7 +364,11 @@ module.exports = [
   },
 
   {
-    files: ['app/**/*.{ts,tsx,js,jsx}', 'plugins/**/*.{ts,tsx,js,jsx}'],
+    files: [
+      'app/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}',
+      'plugins/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}',
+    ],
+    ignores: ['plugins/__tests__/**'],
     plugins: { 'admin-ui': { rules: { 'no-cross-module-imports': noCrossModuleImports } } },
     rules: { 'admin-ui/no-cross-module-imports': 'error' },
   },
