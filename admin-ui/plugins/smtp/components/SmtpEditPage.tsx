@@ -135,7 +135,7 @@ const SmtpEditPage = () => {
 
   const handleSubmit = useCallback(
     async (data: SmtpConfiguration, userMessage: string) => {
-      if (!canWriteSmtp) return
+      if (!canWriteSmtp || putSmtpMutation.isPending) return
       const state = getRootState()
       putSmtpMutation.mutate(
         { data },
@@ -205,6 +205,7 @@ const SmtpEditPage = () => {
                 formikRef={formikRef}
                 readOnly={!canWriteSmtp}
                 testButtonEnabled={testButtonEnabled}
+                isSubmitting={putSmtpMutation.isPending}
               />
             </div>
           </div>

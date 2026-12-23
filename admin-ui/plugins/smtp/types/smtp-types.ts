@@ -40,4 +40,5 @@ export type SmtpFormProps = {
   formikRef?: React.RefObject<FormikProps<SmtpFormValues> | null>
   readOnly: boolean
   testButtonEnabled: boolean
+  isSubmitting?: boolean
 }

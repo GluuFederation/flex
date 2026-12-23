@@ -42,6 +42,7 @@ const SmtpForm = (props: Readonly<SmtpFormProps>) => {
     formikRef,
     readOnly,
     testButtonEnabled,
+    isSubmitting = false,
   } = props
   const { t } = useTranslation()
   const dispatch = useAppDispatch()
@@ -558,12 +559,11 @@ const SmtpForm = (props: Readonly<SmtpFormProps>) => {
           onBack={handleNavigateBack}
           showCancel={!isReadOnly}
           onCancel={handleCancel}
-          disableCancel={!formik.dirty}
+          disableCancel={!formik.dirty || isSubmitting}
           showApply={!isReadOnly}
           onApply={handleApply}
-          disableApply={!formik.isValid || !formik.dirty}
+          disableApply={!formik.isValid || !formik.dirty || isSubmitting}
           applyButtonType="button"
-          isLoading={formik.isSubmitting ?? false}
         />
 
         {!isReadOnly && (
