@@ -47,7 +47,6 @@ const IMPORT_ALIASES = new Map(
     path.join(__dirname, target.replace('/*', '')),
   ]),
 )
-const GLOB_WILDCARD = /[*?{[]/
 
 const resolveImport = (source, file) => {
   if (source.startsWith('.')) return path.resolve(path.dirname(file), source)
@@ -58,18 +57,10 @@ const resolveImport = (source, file) => {
 }
 
 const textOf = (node) => {
-  if (node?.type === 'TemplateLiteral') return node.quasis[0].value.cooked
+  if (node?.type === 'TemplateLiteral') {
+    return node.expressions.length ? null : node.quasis[0].value.cooked
+  }
   return typeof node?.value === 'string' ? node.value : null
-}
-
-const pluginReachedByGlob = (pattern, file) => {
-  const target = resolveImport(pattern, file)
-  if (!target) return null
-  const segments = target.split(path.sep)
-  const wildcardAt = segments.findIndex((segment) => GLOB_WILDCARD.test(segment))
-  if (wildcardAt === -1) return pluginOf(target)
-  const base = segments.slice(0, wildcardAt).join(path.sep)
-  return isInside(base, PLUGINS_DIR) ? '*' : pluginOf(base)
 }
 
 const noCrossModuleImports = {
@@ -80,30 +71,33 @@ const noCrossModuleImports = {
       plugin:
         'Plugin "{{from}}" must not import from plugin "{{to}}". Move the shared code to app/ and import it from there.',
       app: 'app/ must not import from plugin "{{to}}". Move the shared code to app/.',
+      computed:
+        'Write the import path as a plain string, so imports between plugins can be checked.',
+      glob: 'import.meta.glob is not allowed in app/ or in a plugin. Import each file by its path.',
     },
   },
   create(context) {
     const file = context.filename
     const ownPlugin = pluginOf(file)
     const inApp = isInside(APP_DIR, file)
+    if (!ownPlugin && !inApp) return {}
     const report = (node, targetPlugin) => {
       if (!targetPlugin || targetPlugin === ownPlugin) return
       if (ownPlugin) {
         context.report({ node, messageId: 'plugin', data: { from: ownPlugin, to: targetPlugin } })
-      } else if (inApp) {
+      } else {
         context.report({ node, messageId: 'app', data: { to: targetPlugin } })
       }
     }
     const check = (node) => {
+      if (!node) return
       const source = textOf(node)
-      const target = source && resolveImport(source, file)
-      if (target) report(node, pluginOf(target))
-    }
-    const checkGlob = (node) => {
-      for (const pattern of node?.type === 'ArrayExpression' ? node.elements : [node]) {
-        const source = textOf(pattern)
-        if (source && !source.startsWith('!')) report(pattern, pluginReachedByGlob(source, file))
+      if (source === null) {
+        context.report({ node, messageId: 'computed' })
+        return
       }
+      const target = resolveImport(source, file)
+      if (target) report(node, pluginOf(target))
     }
     return {
       ImportDeclaration: (node) => check(node.source),
@@ -112,6 +106,9 @@ const noCrossModuleImports = {
       ImportExpression: (node) => check(node.source),
       TSImportType: (node) => check(node.source),
       TSExternalModuleReference: (node) => check(node.expression),
+      TSModuleDeclaration: (node) => {
+        if (node.id.type === 'Literal') check(node.id)
+      },
       CallExpression: (node) => {
         const { callee } = node
         const isRequire = callee.type === 'Identifier' && callee.name === 'require'
@@ -125,8 +122,8 @@ const noCrossModuleImports = {
         const isGlob =
           callee.type === 'MemberExpression' &&
           callee.object.type === 'MetaProperty' &&
-          callee.property.name === 'glob'
-        if (isGlob) checkGlob(node.arguments[0])
+          callee.property.name?.startsWith('glob')
+        if (isGlob) context.report({ node, messageId: 'glob' })
       },
       NewExpression: (node) => {
         const [url, base] = node.arguments
