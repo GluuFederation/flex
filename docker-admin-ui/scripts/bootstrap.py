@@ -23,6 +23,16 @@ logger = logging.getLogger("admin-ui")
 
 AUI_POLICY_STORE_INUM = "86007dee-fc3f-4668-8323-c4d2836748da"
 
+DEFAULT_AUTH_METHOD = "agama_org.gluu.agama.pw.main"
+#: Open Banking disables Agama; simple_password_auth is the built-in password login
+OB_AUTH_METHOD = "simple_password_auth"
+
+
+def default_auth_method():
+    if os.environ.get("CN_DISTRIBUTION") == "openbanking":
+        return OB_AUTH_METHOD
+    return DEFAULT_AUTH_METHOD
+
 
 def main():
     manager = get_manager()
@@ -91,7 +101,7 @@ class PersistenceSetup:
 
         ctx = {
             "hostname": hostname,
-            "adminui_authentication_mode": os.environ.get("GLUU_ADMIN_UI_AUTH_METHOD", "agama_org.gluu.agama.pw.main"),
+            "adminui_authentication_mode": os.environ.get("GLUU_ADMIN_UI_AUTH_METHOD") or default_auth_method(),
             "jans_auth_base_url": os.environ.get("CN_AUTH_BASE_URL", f"https://{hostname}"),
         }
 
@@ -286,6 +296,16 @@ def resolve_conf_app(old_conf, new_conf):
 
         # update/add uiConfig
         old_conf["uiConfig"] = ui_conf
+
+    # Open Banking installs created before the OB default kept the Agama ACR, which loops on login
+    web_client = old_conf.get("oidcConfig", {}).get("auiWebClient", {})
+    if all([
+        os.environ.get("CN_DISTRIBUTION") == "openbanking",
+        web_client.get("acrValues") == [DEFAULT_AUTH_METHOD],
+        new_conf["oidcConfig"]["auiWebClient"]["acrValues"] != [DEFAULT_AUTH_METHOD],
+    ]):
+        web_client["acrValues"] = new_conf["oidcConfig"]["auiWebClient"]["acrValues"]
+        should_update = True
 
     # finalized status and conf
     return should_update, old_conf
