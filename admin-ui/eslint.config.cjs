@@ -41,10 +41,35 @@ const isInside = (dir, file) => {
   return !relative.startsWith('..') && !path.isAbsolute(relative)
 }
 
+const IMPORT_ALIASES = new Map(
+  Object.entries(require('./tsconfig.json').compilerOptions.paths).map(([alias, [target]]) => [
+    alias.replace('/*', ''),
+    path.join(__dirname, target.replace('/*', '')),
+  ]),
+)
+const GLOB_WILDCARD = /[*?{[]/
+
 const resolveImport = (source, file) => {
-  if (source.startsWith('Plugins/')) return path.join(PLUGINS_DIR, source.slice('Plugins/'.length))
   if (source.startsWith('.')) return path.resolve(path.dirname(file), source)
-  return null
+  if (source.startsWith('/')) return path.join(__dirname, source)
+  const [alias, ...rest] = source.split('/')
+  const root = IMPORT_ALIASES.get(alias)
+  return root ? path.join(root, ...rest) : null
+}
+
+const textOf = (node) => {
+  if (node?.type === 'TemplateLiteral') return node.quasis[0].value.cooked
+  return typeof node?.value === 'string' ? node.value : null
+}
+
+const pluginReachedByGlob = (pattern, file) => {
+  const target = resolveImport(pattern, file)
+  if (!target) return null
+  const segments = target.split(path.sep)
+  const wildcardAt = segments.findIndex((segment) => GLOB_WILDCARD.test(segment))
+  if (wildcardAt === -1) return pluginOf(target)
+  const base = segments.slice(0, wildcardAt).join(path.sep)
+  return isInside(base, PLUGINS_DIR) ? '*' : pluginOf(base)
 }
 
 const noCrossModuleImports = {
@@ -61,15 +86,23 @@ const noCrossModuleImports = {
     const file = context.filename
     const ownPlugin = pluginOf(file)
     const inApp = isInside(APP_DIR, file)
-    const check = (node) => {
-      if (!node || node.type !== 'Literal' || typeof node.value !== 'string') return
-      const target = resolveImport(node.value, file)
-      const targetPlugin = target && pluginOf(target)
+    const report = (node, targetPlugin) => {
       if (!targetPlugin || targetPlugin === ownPlugin) return
       if (ownPlugin) {
         context.report({ node, messageId: 'plugin', data: { from: ownPlugin, to: targetPlugin } })
       } else if (inApp) {
         context.report({ node, messageId: 'app', data: { to: targetPlugin } })
+      }
+    }
+    const check = (node) => {
+      const source = textOf(node)
+      const target = source && resolveImport(source, file)
+      if (target) report(node, pluginOf(target))
+    }
+    const checkGlob = (node) => {
+      for (const pattern of node?.type === 'ArrayExpression' ? node.elements : [node]) {
+        const source = textOf(pattern)
+        if (source && !source.startsWith('!')) report(pattern, pluginReachedByGlob(source, file))
       }
     }
     return {
@@ -89,6 +122,20 @@ const noCrossModuleImports = {
           callee.property.type === 'Identifier' &&
           JEST_MODULE_CALLS.has(callee.property.name)
         if (isRequire || isJestCall) check(node.arguments[0])
+        const isGlob =
+          callee.type === 'MemberExpression' &&
+          callee.object.type === 'MetaProperty' &&
+          callee.property.name === 'glob'
+        if (isGlob) checkGlob(node.arguments[0])
+      },
+      NewExpression: (node) => {
+        const [url, base] = node.arguments
+        const isModuleUrl =
+          node.callee.type === 'Identifier' &&
+          node.callee.name === 'URL' &&
+          base?.type === 'MemberExpression' &&
+          base.object.type === 'MetaProperty'
+        if (isModuleUrl) check(url)
       },
     }
   },
