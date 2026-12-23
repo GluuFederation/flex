@@ -172,7 +172,7 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
     id: 'logging',
     title: 'titles.lock_logging',
     fields: [
-      field('loggingLevel', 'select', { selectOptions: [...jansLockConstants.LOGGING_LEVELS] }),
+      field('loggingLevel', 'select', { selectOptions: [...jansLockConstants.SERVICE_LOG_LEVELS] }),
       field('loggingLayout', 'text', { placeholder: 'placeholders.enter_logging_layout' }),
       field('externalLoggerConfiguration', 'text', {
         placeholder: 'placeholders.enter_external_logger_configuration',

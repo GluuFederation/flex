@@ -1,6 +1,6 @@
 import { makeStyles } from 'tss-react/mui'
-import { getCardBorderStyle } from '@/styles/cardBorderStyles'
-import { BORDER_RADIUS, MODAL } from '@/constants'
+import { getModalContainerStyle } from '@/styles/cardBorderStyles'
+import { MODAL } from '@/constants'
 import { fontFamily, fontWeights, fontSizes, lineHeights } from '@/styles/fonts'
 import type { ThemeConfig } from '@/context/theme/config'
 
@@ -12,24 +12,13 @@ type StylesParams = {
 const VIEW_MODAL_WIDTH = '70vw'
 
 export const useStyles = makeStyles<StylesParams>()((_theme, { isDark, themeColors }) => {
-  const cardBorderStyle = getCardBorderStyle({ isDark })
-  const modalBg = themeColors.settings?.cardBackground ?? themeColors.card.background
-
   return {
     modalContainer: {
-      ...cardBorderStyle,
-      outline: 'none',
-      position: 'relative',
-      margin: 'auto',
-      backgroundColor: modalBg,
-      borderRadius: BORDER_RADIUS.DEFAULT,
+      ...getModalContainerStyle({ isDark, themeColors }),
       width: `min(${VIEW_MODAL_WIDTH}, ${MODAL.MAX_VW})`,
       maxWidth: VIEW_MODAL_WIDTH,
       height: 'auto',
       flexShrink: 0,
-      boxSizing: 'border-box',
-      display: 'flex',
-      flexDirection: 'column',
       overflow: 'visible',
     },
     header: {

@@ -5,7 +5,7 @@ import type {
   CedarlingConfiguration1LogType,
   GrpcConfigurationServerMode,
 } from 'JansConfigApi'
-import { LOGGING_LEVELS } from '@/constants'
+import { SERVICE_LOG_LEVELS } from '@/constants'
 import type { LockFieldSpec, LockListKey, LockSectionKey } from '../types'
 
 const PROTECTION_MODES: readonly AppConfiguration4ProtectionMode[] = ['oauth', 'cedarling']
@@ -267,7 +267,7 @@ export const LOCK_LIST_SPECS: readonly {
 
 export const jansLockConstants = {
   DOC_CATEGORY: 'jans_lock',
-  LOGGING_LEVELS,
+  SERVICE_LOG_LEVELS,
   PROTECTION_MODES,
   AUDIT_PERSISTENCE_MODES,
   CEDARLING_LOG_TYPES,

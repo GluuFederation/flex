@@ -1,4 +1,4 @@
-import { LOGGING_LEVELS, PROTECTION_MODES } from '../helper/constants'
+import { SERVICE_LOG_LEVELS, PROTECTION_MODES } from '../helper/constants'
 import type { FieldConfig } from '../types'
 
 export const SCIM_FIELD_CONFIGS: FieldConfig[] = [
@@ -80,7 +80,7 @@ export const SCIM_FIELD_CONFIGS: FieldConfig[] = [
     name: 'loggingLevel',
     label: 'fields.logging_level',
     type: 'select',
-    selectOptions: LOGGING_LEVELS,
+    selectOptions: SERVICE_LOG_LEVELS,
     colSize: 6,
   },
   {
