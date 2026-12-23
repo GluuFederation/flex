@@ -83,7 +83,7 @@ jest.mock('@/cedarling/utility', () => ({
   },
 }))
 
-jest.mock('Plugins/admin/components/Health/hooks', () => ({
+jest.mock('@/hooks/useHealthStatus', () => ({
   useHealthStatus: () => ({
     allServices: [{ name: 'oxauth', status: 'up' }],
     services: [{ name: 'oxauth', status: 'up' }],

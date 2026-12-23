@@ -28,10 +28,10 @@ import {
   labelAxisLayout,
 } from '@/components/GluuChart'
 import { getChartColors, CHART_MARGIN, COUNT_AXIS, MOBILE_CHART_MARGIN } from '../constants'
-import { formatMonth, formatNumber } from '../utils'
+import { formatMonth, formatNumber } from '@/utils/mau'
 
 const TokenTrendChart: React.FC<MauChartProps> = ({ data }) => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { state } = useTheme()
   const themeColors = getThemeColor(state.theme)
   const isDark = state.theme === THEME_DARK
@@ -47,7 +47,7 @@ const TokenTrendChart: React.FC<MauChartProps> = ({ data }) => {
   const countAxis = isMobile ? COUNT_AXIS.MOBILE : COUNT_AXIS.DESKTOP
 
   const chartData = data.map((entry) => ({
-    monthLabel: formatMonth(entry.month),
+    monthLabel: formatMonth(entry.month, i18n.language),
     clientCredentials: entry.client_credentials_access_token_count,
     authzCodeAccess: entry.authz_code_access_token_count,
     authzCodeId: entry.authz_code_idtoken_count,

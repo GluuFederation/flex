@@ -3,23 +3,31 @@ import { formatMonth, formatNumber, calculatePercentChange } from '../formatters
 describe('MAU formatters', () => {
   describe('formatMonth', () => {
     it('formats a YYYYMM number into "Mon YYYY"', () => {
-      expect(formatMonth(202601)).toBe('Jan 2026')
+      expect(formatMonth(202601, 'en')).toBe('Jan 2026')
     })
 
     it('formats December correctly', () => {
-      expect(formatMonth(202512)).toBe('Dec 2025')
+      expect(formatMonth(202512, 'en')).toBe('Dec 2025')
+    })
+
+    it.each([
+      ['fr', 'févr 2026'],
+      ['pt', 'fev 2026'],
+      ['es', 'feb 2026'],
+    ])('names the month in %s', (language, label) => {
+      expect(formatMonth(202602, language)).toBe(label)
     })
 
     it('returns the raw string when the length is not 6', () => {
-      expect(formatMonth(20261)).toBe('20261')
+      expect(formatMonth(20261, 'en')).toBe('20261')
     })
 
     it('returns the raw string when month is below 1', () => {
-      expect(formatMonth(202600)).toBe('202600')
+      expect(formatMonth(202600, 'en')).toBe('202600')
     })
 
     it('returns the raw string when month is above 12', () => {
-      expect(formatMonth(202613)).toBe('202613')
+      expect(formatMonth(202613, 'en')).toBe('202613')
     })
   })
 

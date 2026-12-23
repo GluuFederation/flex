@@ -7,7 +7,7 @@ import HealthPage from 'Plugins/admin/components/Health/HealthPage'
 const mockRefetch = jest.fn()
 const mockUseFido2HealthStatus = jest.fn()
 
-jest.mock('Plugins/admin/components/Health/hooks', () => ({
+jest.mock('@/hooks/useHealthStatus', () => ({
   useHealthStatus: jest.fn(() => ({
     services: [
       { name: 'jans-auth', status: 'up' as const, lastChecked: new Date() },
@@ -22,6 +22,9 @@ jest.mock('Plugins/admin/components/Health/hooks', () => ({
     error: null,
     refetch: mockRefetch,
   })),
+}))
+
+jest.mock('Plugins/admin/components/Health/hooks', () => ({
   useFido2HealthStatus: () => mockUseFido2HealthStatus(),
 }))
 

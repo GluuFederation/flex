@@ -72,8 +72,7 @@ jest.mock('@/cedarling/hooks/useCedarling', () => ({
   })),
 }))
 
-jest.mock('Plugins/auth-server/components/OidcClients/hooks', () => ({
-  ...jest.requireActual('Plugins/auth-server/components/OidcClients/hooks'),
+jest.mock('@/hooks/useClients', () => ({
   useClients: jest.fn(() => ({
     clients: [mockClients[0]],
     totalCount: 1,
@@ -82,6 +81,10 @@ jest.mock('Plugins/auth-server/components/OidcClients/hooks', () => ({
     isError: false,
     refetch: jest.fn(),
   })),
+}))
+
+jest.mock('Plugins/auth-server/components/OidcClients/hooks', () => ({
+  ...jest.requireActual('Plugins/auth-server/components/OidcClients/hooks'),
   useDeleteClient: jest.fn(() => ({
     deleteClient: jest.fn(),
     isDeleting: false,

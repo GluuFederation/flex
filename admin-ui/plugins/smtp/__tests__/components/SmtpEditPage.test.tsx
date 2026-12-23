@@ -1,5 +1,5 @@
 import React, { act } from 'react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
@@ -165,6 +165,21 @@ describe('SmtpEditPage', () => {
       await renderAndWait()
       expect(screen.getByText(/Back/i)).toBeInTheDocument()
       expect(screen.getByText(/Cancel/i)).toBeInTheDocument()
+    })
+
+    it.each([
+      { state: 'locks', isPending: true },
+      { state: 'unlocks', isPending: false },
+    ])('$state Apply and Cancel when a save is pending: $isPending', async ({ isPending }) => {
+      mockPutConfigSmtp.mockReturnValue({ mutate: jest.fn(), isPending })
+      await renderAndWait()
+      const applyButton = screen.getByText(/Apply/i).closest('button')
+      const cancelButton = screen.getByText(/Cancel/i).closest('button')
+      fireEvent.change(screen.getByTestId('host'), { target: { value: 'updated.smtp.com' } })
+
+      await waitFor(() => expect(screen.getByText(/Test/i).closest('button')).toBeDisabled())
+      expect(applyButton).toHaveProperty('disabled', isPending)
+      expect(cancelButton).toHaveProperty('disabled', isPending)
     })
 
     it('renders Apply button in footer', async () => {

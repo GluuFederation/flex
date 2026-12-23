@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import i18n from '@/i18n'
 import ServiceStatusCard from '../ServiceStatusCard'
-import type { ServiceHealth } from '../../types'
+import type { ServiceHealth } from '@/hooks/types'
 
 const renderCard = (service: ServiceHealth, isDark = false) =>
   render(<ServiceStatusCard service={service} isDark={isDark} />, { wrapper: AppTestWrapper })

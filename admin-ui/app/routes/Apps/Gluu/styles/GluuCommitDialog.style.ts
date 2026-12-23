@@ -70,6 +70,7 @@ export const useStyles = makeStyles<StylesParams>()((_theme, { isDark, themeColo
     },
     modalContainer: {
       ...cardBorderStyle,
+      outline: 'none',
       position: 'relative',
       margin: 'auto',
       backgroundColor: modalBg,

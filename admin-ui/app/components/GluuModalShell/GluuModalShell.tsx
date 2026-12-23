@@ -6,6 +6,7 @@ import { ThemeContext } from 'Context/theme/themeContext'
 import { DEFAULT_THEME, THEME_DARK } from '@/context/theme/constants'
 import getThemeColor from '@/context/theme/config'
 import { useStyles as useCommitDialogStyles } from '@/routes/Apps/Gluu/styles/GluuCommitDialog.style'
+import { focusDialog } from '@/utils/Util'
 import type { GluuModalShellProps } from './types'
 
 const GluuModalShell = ({
@@ -39,6 +40,7 @@ const GluuModalShell = ({
       type="button"
       className={commitClasses.overlay}
       onClick={onClose}
+      onKeyDown={handleModalKeyDown}
       aria-label={t('actions.close')}
     />
   ) : (
@@ -56,6 +58,7 @@ const GluuModalShell = ({
         role="presentation"
       >
         <div
+          ref={focusDialog}
           className={
             containerClassName
               ? `${commitClasses.modalContainer} ${containerClassName}`

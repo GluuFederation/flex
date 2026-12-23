@@ -119,6 +119,7 @@ const ProfileDetails: React.FC = () => {
 
             <Box
               sx={{
+                width: '100%',
                 textAlign: 'center',
               }}
             >

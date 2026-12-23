@@ -1,6 +1,6 @@
 import dayjs from 'dayjs'
 import { formatDateForApi, transformRawStatEntry, augmentMauData } from '../dataAugmentation'
-import type { MauStatEntry, RawStatEntry } from '../../types'
+import type { MauStatEntry, RawStatEntry } from '../types'
 
 describe('MAU dataAugmentation', () => {
   describe('formatDateForApi', () => {

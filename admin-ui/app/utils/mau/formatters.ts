@@ -1,6 +1,6 @@
-import { MONTH_NAMES } from '../constants'
+import { shortMonths } from '@/utils/dayjsUtils'
 
-export const formatMonth = (yyyymm: number): string => {
+export const formatMonth = (yyyymm: number, language: string): string => {
   const str = yyyymm.toString()
   if (str.length !== 6) return str
   const year = str.substring(0, 4)
@@ -8,7 +8,7 @@ export const formatMonth = (yyyymm: number): string => {
   if (Number.isNaN(monthNumber) || monthNumber < 1 || monthNumber > 12) {
     return str
   }
-  const monthName = MONTH_NAMES[monthNumber - 1]
+  const monthName = shortMonths(language)[monthNumber - 1]
   return `${monthName} ${year}`
 }
 

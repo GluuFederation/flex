@@ -35,6 +35,7 @@ import AgamaProjectConfigModal from './AgamaProjectConfigModal'
 import { updateToast } from 'Redux/features/toastSlice'
 import { useAuthServerJsonPropertiesQuery } from 'Plugins/auth-server/hooks/useAuthServerJsonProperties'
 import { logger } from '@/utils/logger'
+import { focusDialog } from '@/utils/Util'
 import { hasPendingDeployment } from '../Acrs/helper/acrUtils'
 import { usePendingDeploymentPolling } from '../Acrs/hooks'
 import { resolveApiErrorMessage } from '@/utils/apiErrorMessage'
@@ -918,6 +919,7 @@ const AgamaFlows: React.FC = () => {
         role="presentation"
       >
         <div
+          ref={focusDialog}
           className={`${commitClasses.modalContainer} ${classes.addModalContainer}`}
           onClick={(e) => e.stopPropagation()}
           onKeyDown={handleAddModalKeyDown}

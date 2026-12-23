@@ -12,10 +12,11 @@ import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { GluuRefreshButton } from '@/components/GluuSearchToolbar'
 import { RefreshIcon } from '@/components/SVG'
-import { useHealthStatus, useFido2HealthStatus } from './hooks'
+import { useHealthStatus } from '@/hooks/useHealthStatus'
+import { useFido2HealthStatus } from './hooks'
 import ServiceStatusCard from './components/ServiceStatusCard'
 import { useStyles } from './HealthPage.style'
-import type { ServiceHealth } from './types'
+import type { ServiceHealth } from '@/hooks/types'
 
 const FIDO2_FALLBACK_DOWN: ServiceHealth = { name: 'fido2-metrics', status: 'down' }
 const FIDO2_FALLBACK_UNKNOWN: ServiceHealth = { name: 'fido2-metrics', status: 'unknown' }

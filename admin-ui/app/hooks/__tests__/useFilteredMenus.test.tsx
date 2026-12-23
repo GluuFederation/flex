@@ -9,7 +9,6 @@ type HealthService = { name: string; status?: string }
 
 const mockAuthorizeHelper = jest.fn()
 const mockUseHealthStatus = jest.fn()
-const mockUseFido2HealthStatus = jest.fn()
 const mockProcessMenus = jest.fn()
 const mockFilterMenusByHealth = jest.fn()
 const mockFilterMenusByAuth = jest.fn()
@@ -19,9 +18,8 @@ jest.mock('@/cedarling/hooks/useCedarling', () => ({
   useCedarling: () => ({ authorizeHelper: mockAuthorizeHelper }),
 }))
 
-jest.mock('Plugins/admin/components/Health/hooks', () => ({
+jest.mock('@/hooks/useHealthStatus', () => ({
   useHealthStatus: () => mockUseHealthStatus(),
-  useFido2HealthStatus: () => mockUseFido2HealthStatus(),
 }))
 
 jest.mock('Plugins/PluginMenuResolver', () => ({
@@ -56,7 +54,6 @@ describe('useFilteredMenus', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockUseHealthStatus.mockReturnValue({ allServices: [{ name: 'oxauth', status: 'up' }] })
-    mockUseFido2HealthStatus.mockReturnValue({ data: undefined })
     mockProcessMenus.mockResolvedValue(menus)
     mockFilterMenusByHealth.mockImplementation((m: MenuItem[]) => m)
     mockFilterMenusByAuth.mockResolvedValue(menus)
@@ -116,7 +113,6 @@ describe('useFilteredMenus', () => {
   it('builds the menus without waiting for the FIDO2 metrics check', async () => {
     const services = [{ name: 'jans-fido2', status: 'up' }]
     mockUseHealthStatus.mockReturnValue({ allServices: services, isLoading: false })
-    mockUseFido2HealthStatus.mockReturnValue({ data: undefined, isLoading: true })
     const store = buildStore(true)
     const { result } = renderHook(() => useFilteredMenus(), {
       wrapper: createWrapper(store),
@@ -126,7 +122,6 @@ describe('useFilteredMenus', () => {
       expect(result.current.isReady).toBe(true)
     })
     expect(mockFilterMenusByHealth).toHaveBeenCalledWith(menus, services)
-    expect(mockUseFido2HealthStatus).not.toHaveBeenCalled()
   })
 
   it('returns a null path when no leaf path can be resolved', async () => {

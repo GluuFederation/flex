@@ -41,6 +41,15 @@ describe('GluuViewDetailModal', () => {
     expect(handleClose).toHaveBeenCalledTimes(1)
   })
 
+  it('calls handleClose when Escape is pressed on the overlay', () => {
+    const handleClose = jest.fn()
+    renderModal(baseProps({ handleClose }))
+    const [overlay] = screen.getAllByRole('button', { name: /close/i })
+    expect(screen.getByRole('dialog')).not.toContainElement(overlay!)
+    fireEvent.keyDown(overlay!, { key: 'Escape' })
+    expect(handleClose).toHaveBeenCalledTimes(1)
+  })
+
   it('hides the footer when hideFooter is true', () => {
     renderModal(baseProps({ hideFooter: true }))
     // Only the header X close button remains (aria-label close), no footer "Close" text button

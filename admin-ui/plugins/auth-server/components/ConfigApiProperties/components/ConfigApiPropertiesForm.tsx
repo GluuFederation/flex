@@ -252,7 +252,7 @@ const ConfigApiPropertiesForm: React.FC<ConfigApiPropertiesFormProps> = ({
         formik.setTouched(setIn(formik.touched, formikPath, true), false)
 
         setTimeout(() => {
-          formik.validateField(formikPath)
+          formik.validateForm()
         }, 0)
       }
 
@@ -268,13 +268,7 @@ const ConfigApiPropertiesForm: React.FC<ConfigApiPropertiesFormProps> = ({
         return [...filteredPatches, patch]
       })
     },
-    [
-      removeArrayItem,
-      formik.setFieldValue,
-      formik.setTouched,
-      formik.touched,
-      formik.validateField,
-    ],
+    [removeArrayItem, formik.setFieldValue, formik.setTouched, formik.touched, formik.validateForm],
   )
 
   const toggle = useCallback(() => {

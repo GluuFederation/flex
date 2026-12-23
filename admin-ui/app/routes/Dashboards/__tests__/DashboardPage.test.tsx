@@ -4,11 +4,11 @@ import { Provider } from 'react-redux'
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import DashboardPage from 'Routes/Dashboards/DashboardPage'
-import { useHealthStatus } from 'Plugins/admin/components/Health/hooks'
-import { useClients } from 'Plugins/auth-server/components/OidcClients/hooks'
+import { useHealthStatus } from '@/hooks/useHealthStatus'
+import { useClients } from '@/hooks/useClients'
 import { useLicenseDetails } from '@/routes/License/hooks/useLicenseDetails'
 import { useDashboardLockStats } from 'Routes/Dashboards/hooks'
-import { useMauStats } from 'Plugins/admin/components/MAU/hooks'
+import { useMauStats } from '@/hooks/useMauStats'
 import { GluuDatePicker } from '@/components/GluuDatePicker'
 import { createDate, formatDate } from '@/utils/dayjsUtils'
 import { JANS_SERVICES } from '@/constants/jansServices'
@@ -80,7 +80,7 @@ jest.mock('@/routes/License/hooks/useLicenseDetails', () => ({
   })),
 }))
 
-jest.mock('Plugins/auth-server/components/OidcClients/hooks', () => ({
+jest.mock('@/hooks/useClients', () => ({
   useClients: jest.fn(() => ({
     clients: [],
     totalCount: 5,
@@ -97,7 +97,7 @@ jest.mock('Routes/Dashboards/hooks', () => ({
   })),
 }))
 
-jest.mock('Plugins/admin/components/Health/hooks', () => ({
+jest.mock('@/hooks/useHealthStatus', () => ({
   useHealthStatus: jest.fn(() => ({
     services: [],
     allServices: [],
@@ -111,7 +111,7 @@ jest.mock('Plugins/admin/components/Health/hooks', () => ({
   })),
 }))
 
-jest.mock('Plugins/admin/components/MAU/hooks', () => ({
+jest.mock('@/hooks/useMauStats', () => ({
   useMauStats: jest.fn(() => ({
     data: null,
     isLoading: false,

@@ -1,5 +1,5 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import ClientWizardForm from 'Plugins/auth-server/components/OidcClients/components/ClientWizardForm'
 import { Provider } from 'react-redux'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
@@ -17,7 +17,13 @@ import type { SetStateAction } from 'react'
 
 jest.mock('Plugins/auth-server/components/OidcClients/components/ClientBasicPanel', () => ({
   __esModule: true,
-  default: jest.fn(() => <div data-testid="panel-basic" />),
+  default: jest.fn(() => (
+    <div data-testid="panel-basic">
+      <input aria-label="text field" />
+      <select aria-label="select field" />
+      <input type="checkbox" aria-label="switch" />
+    </div>
+  )),
 }))
 jest.mock('Plugins/auth-server/components/OidcClients/components/ClientTokensPanel', () => ({
   __esModule: true,
@@ -268,4 +274,34 @@ it('Should render for a new client (no inum)', () => {
     { wrapper: Wrapper },
   )
   expect(container).toBeTruthy()
+})
+
+describe('Enter key in the client form', () => {
+  const renderForm = () =>
+    render(
+      <ClientWizardForm
+        client_data={mockClientData}
+        viewOnly={false}
+        scripts={[]}
+        oidcConfiguration={undefined}
+        isEdit={true}
+        modifiedFields={{}}
+        setModifiedFields={mockSetModifiedFields}
+        customOnSubmit={jest.fn()}
+      />,
+      { wrapper: Wrapper },
+    )
+
+  it.each(['text field', 'select field', 'switch'])('does not submit from a %s', (label) => {
+    renderForm()
+    expect(fireEvent.keyDown(screen.getByLabelText(label), { key: 'Enter' })).toBe(false)
+  })
+
+  it('works on buttons and on step links', () => {
+    renderForm()
+    const applyButton = screen.getByRole('button', { name: /Apply/i })
+    const [stepLink] = screen.getAllByRole('link')
+    expect(fireEvent.keyDown(applyButton, { key: 'Enter' })).toBe(true)
+    expect(fireEvent.keyDown(stepLink, { key: 'Enter' })).toBe(true)
+  })
 })

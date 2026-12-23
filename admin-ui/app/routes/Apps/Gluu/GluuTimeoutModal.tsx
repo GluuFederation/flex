@@ -9,6 +9,7 @@ import getThemeColor from '@/context/theme/config'
 import { DEFAULT_THEME, THEME_DARK } from '@/context/theme/constants'
 import { Close, RefreshIcon } from '@/components/icons'
 import { ModalLayer } from '@/components/ModalLayer'
+import { focusDialog } from '@/utils/Util'
 import { useStyles } from './styles/GluuTimeoutModal.style'
 import GluuText from './GluuText'
 import GluuThemeFormFooter from './GluuThemeFormFooter'
@@ -46,6 +47,7 @@ const GluuTimeoutModal = () => {
   const modalContent = (
     <ModalLayer onClose={handleSignOut}>
       <div
+        ref={focusDialog}
         className={classes.modalContainer}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleModalKeyDown}

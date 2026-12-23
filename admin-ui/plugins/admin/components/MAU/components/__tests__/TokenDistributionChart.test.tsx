@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import i18n from '@/i18n'
 import TokenDistributionChart from '../TokenDistributionChart'
-import type { MauSummary } from '../../types'
+import type { MauSummary } from '@/utils/mau/types'
 
 jest.mock('recharts', () => {
   const actual = jest.requireActual('recharts')

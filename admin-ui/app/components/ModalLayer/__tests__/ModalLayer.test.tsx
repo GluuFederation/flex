@@ -37,6 +37,12 @@ describe('ModalLayer', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  it('calls onClose when Escape is pressed on the overlay', () => {
+    const { onClose } = renderModalLayer()
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Close' }), { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
   it('calls onClose when the scroll container itself is clicked', () => {
     const { onClose } = renderModalLayer()
     const presentation = screen.getByRole('presentation')

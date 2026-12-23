@@ -1,4 +1,11 @@
-import { createUtcDate, toApiDatetime, toApiEndDatetime, type Dayjs } from '@/utils/dayjsUtils'
+import {
+  MONTHS_PER_YEAR,
+  createUtcDate,
+  shortMonths,
+  toApiDatetime,
+  toApiEndDatetime,
+  type Dayjs,
+} from '@/utils/dayjsUtils'
 import type { ThemeConfig } from '@/context/theme/config'
 import type { JsonNode, MetricAggregationEntry, MetricDataEntry } from 'JansConfigApi'
 import {
@@ -7,7 +14,6 @@ import {
   DAILY_LABELS_MAX_DAYS,
   HOURLY_MAX_SPAN_DAYS,
   MAX_RATE_WITH_FAILURES,
-  MONTHS_PER_YEAR,
   PERIOD_LABEL_FORMATS,
   PERIOD_STEP_MS,
   SERIES_KEYS,
@@ -160,13 +166,6 @@ const plainPoints = (points: readonly MetricPoint[]): MetricPoint[] =>
 
 const sumCounts = (points: readonly MetricPoint[]): number =>
   points.reduce((total, { count }) => total + count, 0)
-
-const shortMonths = (language: string): string[] => {
-  const { format } = new Intl.DateTimeFormat(language, { month: 'short', timeZone: 'UTC' })
-  return Array.from({ length: MONTHS_PER_YEAR }, (_, month) =>
-    format(Date.UTC(2000, month)).replace('.', ''),
-  )
-}
 
 const monthRepeats = (startMs: number, endMs: number): boolean =>
   createUtcDate(endMs).startOf('month').diff(createUtcDate(startMs).startOf('month'), 'month') >=

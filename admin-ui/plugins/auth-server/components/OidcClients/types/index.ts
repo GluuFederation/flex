@@ -64,14 +64,6 @@ export type ScopeItem = Scope & {
   clients?: ClientRow[]
 }
 
-export type UseClientsParams = {
-  limit?: number
-  pattern?: string
-  startIndex?: number
-  sortBy?: string
-  sortOrder?: string
-}
-
 export type DeleteClientParams = {
   inum: string
   message: string

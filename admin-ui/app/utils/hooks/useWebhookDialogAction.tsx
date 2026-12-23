@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Close } from '@/components/icons'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
@@ -25,6 +25,7 @@ import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { GluuButton } from '@/components'
 import { useStyles as useCommitDialogStyles } from '@/routes/Apps/Gluu/styles/GluuCommitDialog.style'
 import { useWebhookTriggerModalStyles } from '@/utils/styles/WebhookTriggerModal.style'
+import { focusDialog } from '@/utils/Util'
 
 interface UseWebhookDialogActionProps {
   feature?: string
@@ -148,25 +149,6 @@ const useWebhookDialogAction = ({ feature, modal }: UseWebhookDialogActionProps)
     [webhookModalDetermined, canReadWebhooks, enabledFeatureWebhooks],
   )
 
-  const modalRef = useRef<HTMLDivElement>(null)
-  const previouslyFocusedRef = useRef<Element | null>(null)
-
-  useEffect(() => {
-    if (webhookModal && canReadWebhooks) {
-      previouslyFocusedRef.current = document.activeElement as Element | null
-      const frame = requestAnimationFrame(() => {
-        modalRef.current?.focus()
-      })
-      return () => {
-        cancelAnimationFrame(frame)
-        const prevEl = previouslyFocusedRef.current as HTMLElement | null
-        if (prevEl && typeof prevEl.focus === 'function') {
-          prevEl.focus()
-        }
-      }
-    }
-  }, [webhookModal, canReadWebhooks])
-
   const handleAcceptWebhookTrigger = () => {
     dispatch(setWebhookModal(false))
     if (feature) {
@@ -233,7 +215,7 @@ const useWebhookDialogAction = ({ feature, modal }: UseWebhookDialogActionProps)
           role="presentation"
         >
           <div
-            ref={modalRef}
+            ref={focusDialog}
             className={`${commitClasses.modalContainer} ${webhookClasses.modalContainer}`}
             onClick={(e) => e.stopPropagation()}
             onKeyDown={handleModalKeyDown}

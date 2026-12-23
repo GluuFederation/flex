@@ -28,6 +28,7 @@ import type {
   CustomUser,
 } from '../types'
 import { logger } from '@/utils/logger'
+import { focusDialog } from '@/utils/Util'
 import {
   getPasswordChangeValidationSchema,
   logPasswordChange,
@@ -267,6 +268,7 @@ const PasswordChangeModal = ({
         role="presentation"
       >
         <div
+          ref={focusDialog}
           className={commitClasses.modalContainer}
           onClick={(e) => e.stopPropagation()}
           onKeyDown={handleModalKeyDown}

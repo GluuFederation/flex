@@ -4,7 +4,7 @@ import { Provider } from 'react-redux'
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import { useHealthStatus } from '../useHealthStatus'
 import type { JsonNode } from 'JansConfigApi'
-import type { ServiceHealth } from '../../types'
+import type { ServiceHealth } from '../types'
 
 type ServiceStatusSelect = (data: JsonNode | undefined) => ServiceHealth[]
 type ServiceStatusOptions = { query: { enabled: boolean; select: ServiceStatusSelect } }

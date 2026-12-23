@@ -97,6 +97,22 @@ describe('GluuModalShell', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  it('closes on Escape key pressed on the overlay', () => {
+    const onClose = jest.fn()
+    render(
+      <GluuModalShell onClose={onClose}>
+        <p>Body</p>
+      </GluuModalShell>,
+      { wrapper: Wrapper },
+    )
+
+    const [overlay] = screen.getAllByRole('button', { name: /close/i })
+    expect(screen.getByRole('dialog')).not.toContainElement(overlay!)
+    fireEvent.keyDown(overlay!, { key: 'Escape' })
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
   it('does not call onClose when a click originates inside the dialog content', () => {
     const onClose = jest.fn()
     render(

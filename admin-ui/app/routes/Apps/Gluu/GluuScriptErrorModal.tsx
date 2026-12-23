@@ -11,6 +11,7 @@ import { ThemeContext } from 'Context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { DEFAULT_THEME, THEME_DARK } from '@/context/theme/constants'
 import { logger } from '@/utils/logger'
+import { focusDialog } from '@/utils/Util'
 import type { GluuScriptErrorModalProps } from './types'
 
 const GluuScriptErrorModal = ({
@@ -64,6 +65,7 @@ const GluuScriptErrorModal = ({
   const modalContent = (
     <ModalLayer onClose={handleClose}>
       <div
+        ref={focusDialog}
         className={`${commitClasses.modalContainer} ${classes.modalContainer}`}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleModalKeyDown}

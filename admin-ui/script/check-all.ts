@@ -41,9 +41,11 @@ const formatStatus = (exitCode: number): string =>
   exitCode === 0 ? green('PASS') : red(`FAIL (${exitCode})`)
 
 void (async () => {
-  console.log(cyan('▶ Running lint, markdown lint, and type-check in parallel...') + '\n')
+  console.log(
+    cyan('▶ Running lint, deprecated API, markdown lint, and type-check in parallel...') + '\n',
+  )
 
-  const [lint, mdLint, typeCheck] = await Promise.all([
+  const [lint, deprecated, mdLint, typeCheck] = await Promise.all([
     runTask('Lint check (eslint)', 'npx', [
       'eslint',
       '.',
@@ -52,11 +54,12 @@ void (async () => {
       '--no-warn-ignored',
       '--max-warnings=0',
     ]),
+    runTask('Deprecated API check (eslint)', 'npm', ['run', '--silent', 'check:deprecated']),
     runTask('Markdown lint (markdownlint)', 'npx', ['markdownlint-cli2']),
     runTask('Type check (tsc)', 'npx', ['tsc', '--noEmit']),
   ])
 
-  for (const result of [lint, mdLint, typeCheck]) {
+  for (const result of [lint, deprecated, mdLint, typeCheck]) {
     console.log(cyan(`▶ ${result.label}`))
     if (result.output.trim()) {
       console.log(result.output.trimEnd())
@@ -66,8 +69,9 @@ void (async () => {
 
   console.log(cyan('▶ Summary'))
   console.log(`  Lint:          ${formatStatus(lint.exitCode)}`)
+  console.log(`  Deprecated:    ${formatStatus(deprecated.exitCode)}`)
   console.log(`  Markdown lint: ${formatStatus(mdLint.exitCode)}`)
   console.log(`  Type check:    ${formatStatus(typeCheck.exitCode)}`)
 
-  process.exit(lint.exitCode || mdLint.exitCode || typeCheck.exitCode)
+  process.exitCode = lint.exitCode || deprecated.exitCode || mdLint.exitCode || typeCheck.exitCode
 })()

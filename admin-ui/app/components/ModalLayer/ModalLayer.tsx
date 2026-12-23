@@ -24,6 +24,9 @@ const ModalLayer = ({ onClose, overlayClassName, children }: ModalLayerProps) =>
         type="button"
         className={overlayClass}
         onClick={onClose}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') onClose()
+        }}
         aria-label={t('actions.close')}
       />
       <div

@@ -1,13 +1,13 @@
 import { useMemo, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAppSelector, useAppDispatch } from '@/redux/hooks'
-import { useGetOauthOpenidClients } from 'JansConfigApi'
+import { useGetOauthOpenidClients, type Client } from 'JansConfigApi'
 import { updateToast } from 'Redux/features/toastSlice'
 import { getQueryErrorMessage } from '@/utils/errorHandler'
 import { isFourZeroThreeError } from '@/utils/TokenController'
-import type { UseClientsParams, ClientRow } from '../types'
+import type { UseClientsParams } from './types'
 
-export const useClients = <T = ClientRow>(params?: UseClientsParams) => {
+export const useClients = <T = Client>(params?: UseClientsParams) => {
   const { t } = useTranslation()
   const dispatch = useAppDispatch()
   const hasSession = useAppSelector((state) => state.authReducer?.hasSession)

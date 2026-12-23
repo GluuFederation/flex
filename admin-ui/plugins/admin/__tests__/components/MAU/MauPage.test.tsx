@@ -2,7 +2,7 @@ import React from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import MauPage from 'Plugins/admin/components/MAU/MauPage'
-import { useMauStats } from 'Plugins/admin/components/MAU/hooks'
+import { useMauStats } from '@/hooks/useMauStats'
 import { GluuDatePicker } from '@/components/GluuDatePicker'
 import { ResponsiveContainer } from 'recharts'
 import { createDate, formatDate } from '@/utils/dayjsUtils'
@@ -51,7 +51,7 @@ const mockLoadedStats = {
 }
 let mockStats: typeof mockEmptyStats | typeof mockLoadedStats = mockEmptyStats
 
-jest.mock('Plugins/admin/components/MAU/hooks', () => ({
+jest.mock('@/hooks/useMauStats', () => ({
   useMauStats: jest.fn(() => ({
     ...mockStats,
     isLoading: false,

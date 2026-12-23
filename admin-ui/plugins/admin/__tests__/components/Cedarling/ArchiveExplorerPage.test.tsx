@@ -338,6 +338,21 @@ describe('ArchiveExplorerPage', () => {
     expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled()
   })
 
+  it('focuses the path field and returns focus to the opener on Escape', async () => {
+    await mockStoreWithStatus('inactive')
+    onEditRoute()
+    render(<ArchiveExplorerPage />, { wrapper: Wrapper })
+
+    const addFile = await screen.findByRole('button', { name: 'Add file' })
+    addFile.focus()
+    fireEvent.click(addFile)
+    const pathField = screen.getByLabelText('File path')
+    expect(pathField).toHaveFocus()
+
+    fireEvent.keyDown(pathField, { key: 'Escape' })
+    expect(addFile).toHaveFocus()
+  })
+
   it('rejects an empty or duplicate file path', async () => {
     await mockStoreWithStatus('inactive')
     onEditRoute()

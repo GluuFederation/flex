@@ -1,5 +1,5 @@
 import { type Dayjs } from 'dayjs'
-import type { MauStatEntry, RawStatEntry } from '../types'
+import type { MauStatEntry, RawStatEntry } from './types'
 import { DATE_FORMATS } from '@/utils/dayjsUtils'
 
 export const formatDateForApi = (date: Dayjs): string => date.format(DATE_FORMATS.MONTH_KEY)
