@@ -1,5 +1,5 @@
 import type { ApiAppConfiguration } from '../types'
-import { LOG_LEVELS } from '../../Logging/utils'
+import { LOG_LEVELS } from '@/constants/logging'
 
 export const LOGGING_LEVEL_FIELD_KEYS = new Set(['logginglevel', 'loglevel'])
 export const ARRAY_ROWS_PER_CHUNK = 10

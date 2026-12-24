@@ -1,4 +1,3 @@
-import { reducer as scopeReducer } from './redux/features/scopeSlice'
 import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
 import { CEDAR_ACTIONS } from '@/cedarling/constants'
 import { ROUTES } from '@/helpers/navigation'
@@ -220,7 +219,6 @@ const pluginMetadata = {
       resourceKey: ADMIN_UI_RESOURCES.AuthenticationServerConfiguration,
     },
   ],
-  reducers: [{ name: 'scopeReducer', reducer: scopeReducer }],
 }
 
 export default pluginMetadata

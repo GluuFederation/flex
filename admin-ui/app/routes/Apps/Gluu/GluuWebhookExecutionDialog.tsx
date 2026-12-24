@@ -10,7 +10,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import {
   setShowWebhookExecutionDialog,
   setWebhookTriggerResults,
-} from 'Plugins/admin/redux/features/WebhookSlice'
+} from '@/redux/features/webhookSlice'
 import { Close } from '@/components/icons'
 import { ModalLayer } from '@/components/ModalLayer'
 import { useTheme } from 'Context/theme/themeContext'
@@ -23,7 +23,7 @@ import { useStyles } from './styles/GluuWebhookExecutionDialog.style'
 import { useStyles as useCommitDialogStyles } from './styles/GluuCommitDialog.style'
 import GluuText from './GluuText'
 import { GluuButton } from '@/components'
-import type { WebhookTriggerResponseItem } from 'Plugins/admin/redux/types'
+import type { WebhookTriggerResponseItem } from '@/redux/features/types/webhookTypes'
 import GluuLoader from './GluuLoader'
 
 const isWebhookSuccess = (item: WebhookTriggerResponseItem): boolean =>

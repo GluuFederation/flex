@@ -78,7 +78,7 @@ jest.mock('../../Acrs/hooks', () => ({
   })),
 }))
 
-jest.mock('Plugins/scripts/components/hooks', () => ({
+jest.mock('@/hooks/useCustomScriptsByType', () => ({
   useCustomScriptsByType: jest.fn(() => ({
     data: { entries: mockScripts },
     isLoading: false,

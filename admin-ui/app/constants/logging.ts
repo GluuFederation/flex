@@ -1,1 +1,3 @@
-export const LOGGING_LEVELS = ['TRACE', 'DEBUG', 'INFO', 'WARN', 'ERROR', 'FATAL', 'OFF']
+export const LOG_LEVELS = ['TRACE', 'DEBUG', 'INFO', 'WARN', 'ERROR'] as const
+
+export const SERVICE_LOG_LEVELS = [...LOG_LEVELS, 'FATAL', 'OFF']

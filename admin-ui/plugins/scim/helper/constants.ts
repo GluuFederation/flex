@@ -1,4 +1,4 @@
-export { LOGGING_LEVELS } from '@/constants'
+export { SERVICE_LOG_LEVELS } from '@/constants'
 
 export const PROTECTION_MODES = ['OAUTH', 'BYPASS'] as const
 

@@ -1,5 +1,5 @@
 import { CustomScriptItem, ModuleProperty, ConfigurationProperty } from '../types/customScript'
-import type { ApiError, PropertyInput, PropertyLike } from '../types'
+import type { PropertyInput, PropertyLike } from '../types'
 import { REGEX_CONSECUTIVE_WHITESPACE } from '@/utils/regex'
 
 import { FormValues } from '../types/forms'
@@ -8,21 +8,6 @@ import type { CustomScript, SimpleCustomProperty } from 'JansConfigApi'
 import type { GluuCommitDialogOperation } from 'Routes/Apps/Gluu/types/index'
 import type { JsonValue } from 'Routes/Apps/Gluu/types/common'
 import type { TFunction } from 'i18next'
-
-export const getApiErrorDetail = (error: Error | ApiError | string | null | undefined): string => {
-  if (!error) return ''
-  if (typeof error === 'string') return error
-
-  if ('response' in error) {
-    const data = (error as ApiError).response?.data
-    if (typeof data === 'string' && data.trim()) return data
-    if (data && typeof data === 'object' && typeof data.message === 'string') return data.message
-  }
-  if ('message' in error && typeof error.message === 'string') {
-    return error.message
-  }
-  return String(error)
-}
 
 export const getModuleProperty = (
   key: string,

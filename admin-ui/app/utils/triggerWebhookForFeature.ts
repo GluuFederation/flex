@@ -1,7 +1,7 @@
 import store from 'Redux/store'
 import type { AppDispatch } from '@/redux/hooks'
 import { logger } from '@/utils/logger'
-import { triggerWebhook } from 'Plugins/admin/redux/features/WebhookSlice'
+import { triggerWebhook } from '@/redux/features/webhookSlice'
 import type { JsonValue } from 'Routes/Apps/Gluu/types/common'
 
 export const triggerWebhookForFeature = (

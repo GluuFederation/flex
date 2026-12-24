@@ -104,7 +104,7 @@ jest.mock('@/redux/hooks', () => ({
   useAppSelector: jest.fn(() => ({})),
 }))
 
-jest.mock('Plugins/auth-server/redux/features/scopeSlice', () => ({
+jest.mock('@/redux/features/scopeSlice', () => ({
   setClientSelectedScopes: jest.fn((payload: Record<string, string | boolean | string[]>[]) => ({
     type: 'scope/setClientSelectedScopes',
     payload,

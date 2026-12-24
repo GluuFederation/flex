@@ -1,18 +1,26 @@
 import {
-  LOGGING_LEVELS,
+  SERVICE_LOG_LEVELS,
   PROTECTION_MODES,
   DOC_CATEGORY,
   AUDIT_RESOURCE,
 } from 'Plugins/scim/helper/constants'
 
 describe('SCIM constants', () => {
-  describe('LOGGING_LEVELS', () => {
+  describe('SERVICE_LOG_LEVELS', () => {
     it('contains expected logging levels', () => {
-      expect(LOGGING_LEVELS).toEqual(['TRACE', 'DEBUG', 'INFO', 'WARN', 'ERROR', 'FATAL', 'OFF'])
+      expect(SERVICE_LOG_LEVELS).toEqual([
+        'TRACE',
+        'DEBUG',
+        'INFO',
+        'WARN',
+        'ERROR',
+        'FATAL',
+        'OFF',
+      ])
     })
 
     it('has 7 levels', () => {
-      expect(LOGGING_LEVELS).toHaveLength(7)
+      expect(SERVICE_LOG_LEVELS).toHaveLength(7)
     })
   })
 

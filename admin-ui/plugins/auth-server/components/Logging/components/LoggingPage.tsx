@@ -10,13 +10,8 @@ import GluuThemeFormFooter from 'Routes/Apps/Gluu/GluuThemeFormFooter'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import type { GluuCommitDialogOperation } from 'Routes/Apps/Gluu/types/index'
 import { JSON_CONFIG } from 'Utils/ApiResources'
-import {
-  LOG_LEVELS,
-  LOG_LAYOUTS,
-  getLoggingInitialValues,
-  getMergedValues,
-  getChangedFields,
-} from '../utils'
+import { LOG_LEVELS } from '@/constants/logging'
+import { LOG_LAYOUTS, getLoggingInitialValues, getMergedValues, getChangedFields } from '../utils'
 import type { LoggingFormValues } from '../utils'
 import { Formik } from 'formik'
 import { useLoggingConfig, useUpdateLoggingConfig } from '../hooks'

@@ -1,7 +1,8 @@
 import * as Yup from 'yup'
 import type { TFunction } from 'i18next'
 import type { ApiAppConfiguration } from '../types'
-import { LOG_LEVELS, LOG_LAYOUTS } from '../../Logging/utils'
+import { LOG_LEVELS } from '@/constants/logging'
+import { LOG_LAYOUTS } from '../../Logging/utils'
 
 const API_PROTECTION_TYPE = 'OAuth2'
 

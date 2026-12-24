@@ -1,4 +1,4 @@
-import { getErrorMessage, getQueryErrorMessage } from '@/utils/errorHandler'
+import { getApiErrorDetail, getErrorMessage, getQueryErrorMessage } from '@/utils/errorHandler'
 import type { ApiError } from '@/utils/types'
 
 const t = (key: string): string => `t:${key}`
@@ -79,5 +79,28 @@ describe('getQueryErrorMessage', () => {
 
   it('returns the fallback for an object without a usable message', () => {
     expect(getQueryErrorMessage({ other: 'x' }, 'fb')).toBe('fb')
+  })
+})
+
+describe('getApiErrorDetail', () => {
+  it('returns an empty string for a nullish error', () => {
+    expect(getApiErrorDetail(null)).toBe('')
+    expect(getApiErrorDetail(undefined)).toBe('')
+  })
+
+  it('returns a string error verbatim', () => {
+    expect(getApiErrorDetail('bad thing')).toBe('bad thing')
+  })
+
+  it('reads a string response body', () => {
+    expect(getApiErrorDetail({ response: { data: 'server error' } })).toBe('server error')
+  })
+
+  it('reads a message off a structured response body', () => {
+    expect(getApiErrorDetail({ response: { data: { message: 'structured' } } })).toBe('structured')
+  })
+
+  it('falls back to the error message', () => {
+    expect(getApiErrorDetail(new Error('plain'))).toBe('plain')
   })
 })

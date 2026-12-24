@@ -12,7 +12,7 @@ jest.mock('@/redux/hooks', () => ({
   useAppDispatch: () => mockDispatch,
 }))
 
-jest.mock('Plugins/admin/redux/features/WebhookSlice', () => ({
+jest.mock('@/redux/features/webhookSlice', () => ({
   triggerWebhook: (payload: WebhookArg) => mockTriggerWebhook(payload),
 }))
 

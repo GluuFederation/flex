@@ -3,7 +3,7 @@ import {
   LOCK_LIST_SPECS,
   jansLockConstants,
 } from 'Plugins/jans-lock/helper/constants'
-import shortCodes from 'Plugins/admin/helper/shortCodes.json'
+import shortCodes from '@/constants/webhookShortCodes.json'
 
 describe('jansLockConstants', () => {
   it('has correct DOC_CATEGORY', () => {

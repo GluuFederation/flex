@@ -6,6 +6,137 @@ const reactHooksPlugin = require('eslint-plugin-react-hooks')
 const jestPlugin = require('eslint-plugin-jest')
 const jsoncPlugin = require('eslint-plugin-jsonc')
 const globals = require('globals')
+const fs = require('fs')
+const path = require('path')
+
+const APP_DIR = path.join(__dirname, 'app')
+const PLUGINS_DIR = path.join(__dirname, 'plugins')
+const PLUGIN_LOADER_DIR = path.join(PLUGINS_DIR, 'internal')
+const REFERENCE_DIRECTIVE = /^\/\s*<reference\s+(?:path|types)\s*=\s*['"]([^'"]+)['"]/
+const PLUGIN_NAMES = new Set(
+  fs
+    .readdirSync(PLUGINS_DIR, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !['__tests__', 'internal'].includes(entry.name))
+    .map((entry) => entry.name),
+)
+const JEST_MODULE_CALLS = new Set([
+  'mock',
+  'doMock',
+  'unmock',
+  'dontMock',
+  'deepUnmock',
+  'setMock',
+  'requireActual',
+  'requireMock',
+  'createMockFromModule',
+  'unstable_mockModule',
+])
+
+const pluginOf = (file) => {
+  const relative = path.relative(PLUGINS_DIR, file)
+  if (relative.startsWith('..') || path.isAbsolute(relative)) return null
+  const name = relative.split(path.sep)[0]
+  return PLUGIN_NAMES.has(name) ? name : null
+}
+
+const isInside = (dir, file) => {
+  const relative = path.relative(dir, file)
+  return !relative.startsWith('..') && !path.isAbsolute(relative)
+}
+
+const IMPORT_ALIASES = new Map(
+  Object.entries(require('./tsconfig.json').compilerOptions.paths).map(([alias, [target]]) => [
+    alias.replace('/*', ''),
+    path.join(__dirname, target.replace('/*', '')),
+  ]),
+)
+
+const resolveImport = (importPath, file) => {
+  const source = importPath.split('?')[0].replace(/^~(?=.)/, '')
+  if (source.startsWith('.')) return path.resolve(path.dirname(file), source)
+  if (source.startsWith('/')) return path.join(__dirname, source)
+  const [alias, ...rest] = source.split('/')
+  const root = IMPORT_ALIASES.get(alias)
+  return root ? path.join(root, ...rest) : path.join(__dirname, 'node_modules', source)
+}
+
+const textOf = (node) => {
+  if (node?.type === 'TemplateLiteral') {
+    return node.expressions.length ? null : node.quasis[0].value.cooked
+  }
+  return typeof node?.value === 'string' ? node.value : null
+}
+
+const noCrossModuleImports = {
+  meta: {
+    type: 'problem',
+    schema: [],
+    messages: {
+      plugin:
+        'Plugin "{{from}}" must not reference files of plugin "{{to}}". Move the shared code to app/ and import it from there.',
+      app: 'Code outside a plugin must not reference files of plugin "{{to}}". Move the shared code to app/.',
+      computed:
+        'Write the import path as a plain string, so imports between plugins can be checked.',
+      glob: 'import.meta.glob is only allowed in plugins/internal. Import each file by its path.',
+    },
+  },
+  create(context) {
+    const file = context.filename
+    const ownPlugin = pluginOf(file)
+    if (!ownPlugin && !isInside(APP_DIR, file) && !isInside(PLUGINS_DIR, file)) return {}
+    const isPluginLoader = isInside(PLUGIN_LOADER_DIR, file)
+    const checkPath = (node, source) => {
+      const target = source && resolveImport(source, file)
+      const targetPlugin = target && pluginOf(target)
+      if (!targetPlugin || targetPlugin === ownPlugin) return
+      if (ownPlugin) {
+        context.report({ node, messageId: 'plugin', data: { from: ownPlugin, to: targetPlugin } })
+      } else {
+        context.report({ node, messageId: 'app', data: { to: targetPlugin } })
+      }
+    }
+    const checkString = (node) => checkPath(node, textOf(node))
+    const requirePlainString = (node) => {
+      if (node && textOf(node) === null) context.report({ node, messageId: 'computed' })
+    }
+    return {
+      Literal: checkString,
+      TemplateLiteral: checkString,
+      Program: () => {
+        context.sourceCode.getAllComments().forEach((comment) => {
+          checkPath(comment, REFERENCE_DIRECTIVE.exec(comment.value)?.[1])
+        })
+      },
+      ImportExpression: (node) => requirePlainString(node.source),
+      CallExpression: (node) => {
+        const { callee } = node
+        const isMember = callee.type === 'MemberExpression'
+        const owner = isMember ? callee.object : null
+        const method = isMember
+          ? callee.computed
+            ? textOf(callee.property)
+            : callee.property.name
+          : null
+        const isRequire = callee.type === 'Identifier' && callee.name === 'require'
+        const isResolve =
+          method === 'resolve' && (owner.name === 'require' || owner.type === 'MetaProperty')
+        const isJestCall = owner?.name === 'jest' && JEST_MODULE_CALLS.has(method)
+        if (isRequire || isResolve || isJestCall) requirePlainString(node.arguments[0])
+        if (!isPluginLoader && owner?.type === 'MetaProperty' && method?.startsWith('glob')) {
+          context.report({ node, messageId: 'glob' })
+        }
+      },
+      NewExpression: (node) => {
+        const [url, base] = node.arguments
+        const isModuleUrl =
+          (node.callee.name ?? node.callee.property?.name) === 'URL' &&
+          base?.type === 'MemberExpression' &&
+          base.object.type === 'MetaProperty'
+        if (isModuleUrl) requirePlainString(url)
+      },
+    }
+  },
+}
 
 module.exports = [
   // Base JS recommended
@@ -230,6 +361,16 @@ module.exports = [
         },
       ],
     },
+  },
+
+  {
+    files: [
+      'app/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}',
+      'plugins/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}',
+    ],
+    ignores: ['plugins/__tests__/**'],
+    plugins: { 'admin-ui': { rules: { 'no-cross-module-imports': noCrossModuleImports } } },
+    rules: { 'admin-ui/no-cross-module-imports': 'error' },
   },
 
   // JSON / JSONC linting

@@ -4,8 +4,11 @@ import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import type { Store } from '@reduxjs/toolkit'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import GluuWebhookExecutionDialog from 'Routes/Apps/Gluu/GluuWebhookExecutionDialog'
-import { reducer as webhookReducer } from 'Plugins/admin/redux/features/WebhookSlice'
-import type { WebhookSliceState, WebhookTriggerResponseItem } from 'Plugins/admin/redux/types'
+import { reducer as webhookReducer } from '@/redux/features/webhookSlice'
+import type {
+  WebhookSliceState,
+  WebhookTriggerResponseItem,
+} from '@/redux/features/types/webhookTypes'
 
 const mockCanRead = { value: true }
 jest.mock('@/cedarling/hooks/usePermission', () => ({

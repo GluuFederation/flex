@@ -1,14 +1,10 @@
-import { DEFAULT_SCRIPT_TYPE, SIMPLE_PASSWORD_AUTH } from '@/constants'
+import { DEFAULT_SCRIPT_TYPE } from '@/constants'
+import { AGAMA_ACR_PREFIX, getLaunchableFlows } from '@/utils/acrOptions'
 import type { Deployment, GluuLdapConfiguration } from 'JansConfigApi'
 import type { GluuDetailGridField } from '@/components/GluuDetailGrid'
 import type { AuthNItem, ConfigurationProperty, PropertyConfig } from '../../types'
 import { EMPTY_PLACEHOLDER } from '../constants'
 import { ACR_TYPES, AUTH_METHOD_NAMES, BUILT_IN_ACRS } from '../../constants'
-
-export type DropdownOption = {
-  label: string
-  value: string
-}
 
 export const displayOrDash = (value: GluuDetailGridField['value']): GluuDetailGridField['value'] =>
   value === null || value === undefined || value === '' ? EMPTY_PLACEHOLDER : value
@@ -44,25 +40,8 @@ export const transformConfigurationProperties = (
     }))
 }
 
-type ScriptOption = {
-  key: string
-  value: string
-}
-
-const AGAMA_ACR_PREFIX = 'agama_'
-
 export const hasPendingDeployment = (deployments: Deployment[] | undefined): boolean =>
   deployments?.some((deployment) => !deployment.finishedAt) ?? false
-
-const getLaunchableFlows = (deployment: Deployment): string[] => {
-  const details = deployment?.details
-  const flows = details?.flowsError
-  if (!flows) return []
-  const noDirectLaunch = new Set(details.projectMetadata?.noDirectLaunch ?? [])
-  return Object.entries(flows)
-    .filter(([flow, error]) => !error && !noDirectLaunch.has(flow))
-    .map(([flow]) => flow)
-}
 
 export const buildAgamaAcrItems = (deployments: Deployment[] | undefined): AuthNItem[] => {
   if (!Array.isArray(deployments)) return []
@@ -75,13 +54,6 @@ export const buildAgamaAcrItems = (deployments: Deployment[] | undefined): AuthN
       agamaProject,
     }))
   })
-}
-
-export const buildAgamaFlowsArray = (agamaList: Deployment[]): string[] => {
-  if (!Array.isArray(agamaList)) return []
-  return agamaList.flatMap((deployment) =>
-    getLaunchableFlows(deployment).map((flow) => `${AGAMA_ACR_PREFIX}${flow}`),
-  )
 }
 
 const byLevel = (a: AuthNItem, b: AuthNItem): number => (a.level || 0) - (b.level || 0)
@@ -132,19 +104,4 @@ export const buildAcrTableRows = ({
     ...scripts.filter((script) => script.enabled === true).map(toScriptAcrItem),
   ].sort(byLevel)
   return [...BUILT_IN_ACRS, ...levelled, ...buildAgamaAcrItems(deployments).sort(byAcrName)]
-}
-
-export const buildDropdownOptions = (
-  filteredScripts: ScriptOption[],
-  agamaFlows: string[],
-): DropdownOption[] => {
-  return [
-    { label: `${SIMPLE_PASSWORD_AUTH} (builtin)`, value: SIMPLE_PASSWORD_AUTH },
-    ...filteredScripts
-      .map((s) => ({ label: `${s.key} (script)`, value: s.key }))
-      .sort((a, b) => a.value.localeCompare(b.value)),
-    ...agamaFlows
-      .map((flow) => ({ label: `${flow} (agama)`, value: flow }))
-      .sort((a, b) => a.value.localeCompare(b.value)),
-  ]
 }

@@ -1,6 +1,6 @@
 import customColors, { hexToRgb } from '@/customColors'
 import { BORDER_RADIUS, ELLIPSE_SIZE, GRADIENT_POSITION } from '@/constants'
-import type { CardBorderStyleOptions } from './types'
+import type { CardBorderStyleOptions, ModalContainerStyleOptions } from './types'
 
 export const getCardBorderStyle = (options: CardBorderStyleOptions) => {
   const {
@@ -61,3 +61,15 @@ export const getCardBorderStyle = (options: CardBorderStyleOptions) => {
     borderImage: 'none',
   }
 }
+
+export const getModalContainerStyle = ({ isDark, themeColors }: ModalContainerStyleOptions) => ({
+  ...getCardBorderStyle({ isDark }),
+  outline: 'none',
+  position: 'relative' as const,
+  margin: 'auto',
+  backgroundColor: themeColors.settings?.cardBackground ?? themeColors.card.background,
+  borderRadius: BORDER_RADIUS.DEFAULT,
+  display: 'flex',
+  flexDirection: 'column' as const,
+  boxSizing: 'border-box' as const,
+})

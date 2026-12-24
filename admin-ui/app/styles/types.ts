@@ -1,3 +1,5 @@
+import type { ThemeConfig } from '@/context/theme/config'
+
 export type CardBorderStyleOptions = {
   isDark: boolean
   borderRadius?: number | string
@@ -18,4 +20,9 @@ export type DynamicListColorOptions = {
   fontColor: string
   textMuted: string
   errorColor: string
+}
+
+export type ModalContainerStyleOptions = {
+  isDark: boolean
+  themeColors: ThemeConfig
 }

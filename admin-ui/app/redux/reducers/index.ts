@@ -8,6 +8,8 @@ import licenseReducer from '../features/licenseSlice'
 import toastReducer from '../features/toastSlice'
 import cedarPermissionsReducer from '../features/cedarPermissionsSlice'
 import sessionReducer from '../features/sessionSlice'
+import { reducer as scopeReducer } from '../features/scopeSlice'
+import { reducer as webhookReducer } from '../features/webhookSlice'
 
 const appReducers = {
   authReducer,
@@ -17,6 +19,8 @@ const appReducers = {
   toastReducer,
   cedarPermissions: cedarPermissionsReducer,
   sessionReducer,
+  scopeReducer,
+  webhookReducer,
 }
 
 export default appReducers

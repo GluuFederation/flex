@@ -1,10 +1,9 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback } from 'react'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import { useQueryClient } from '@tanstack/react-query'
 import type { UseMutationResult } from '@tanstack/react-query'
 import {
   useGetConfigScriptsByInum,
-  useGetConfigScriptsByType,
   usePostConfigScripts,
   usePutConfigScripts,
   useDeleteConfigScriptsByInum,
@@ -13,18 +12,15 @@ import {
   getGetConfigScriptsByTypeQueryKey,
   getGetConfigScriptsByInumQueryKey,
   type CustomScript,
-  type GetConfigScriptsByTypeParams,
 } from 'JansConfigApi'
 import { CREATE, UPDATE, DELETION } from '@/audit/UserActionType'
 import { logger } from '@/utils/logger'
-import { triggerWebhook } from 'Plugins/admin/redux/features/WebhookSlice'
-import type { TriggerWebhookReducerPayload } from 'Plugins/admin/redux/types'
+import { triggerWebhook } from '@/redux/features/webhookSlice'
+import type { TriggerWebhookReducerPayload } from '@/redux/features/types/webhookTypes'
 import type { JsonValue } from 'Routes/Apps/Gluu/types/common'
 import { adminUiFeatures } from '@/constants'
 import type { AdditionalPayload } from 'Utils/TokenController'
 import { logAuditAction } from '../helper'
-import { getApiErrorDetail } from '../helper/utils'
-import { updateToast } from '@/redux/features/toastSlice'
 import {
   SCRIPT_AUDIT_RESOURCE,
   SCRIPT_CACHE_CONFIG,
@@ -56,34 +52,6 @@ const useWebhookTrigger = () => {
     },
     [dispatch],
   )
-}
-
-export const useCustomScriptsByType = (
-  type: string,
-  params?: Omit<GetConfigScriptsByTypeParams, 'type'>,
-  options?: { enabled?: boolean },
-) => {
-  const dispatch = useAppDispatch()
-  const hasSession = useAppSelector((state) => state.authReducer?.hasSession)
-
-  const externalEnabled = options?.enabled ?? true
-  const result = useGetConfigScriptsByType(type, params, {
-    query: {
-      enabled: !!type && hasSession === true && externalEnabled,
-      staleTime: SCRIPT_CACHE_CONFIG.STALE_TIME,
-      gcTime: SCRIPT_CACHE_CONFIG.GC_TIME,
-      retry: false,
-    },
-  })
-
-  const queryError = result.error
-  useEffect(() => {
-    if (queryError) {
-      dispatch(updateToast(true, 'error', getApiErrorDetail(queryError)))
-    }
-  }, [queryError, dispatch])
-
-  return result
 }
 
 export const useCustomScript = (inum: string) => {

@@ -29,7 +29,7 @@ import { adminUiFeatures } from '@/constants'
 import {
   setShowWebhookExecutionDialog,
   setWebhookTriggerResults,
-} from 'Plugins/admin/redux/features/WebhookSlice'
+} from '@/redux/features/webhookSlice'
 import { usePolicyStoreMutations } from './hooks/usePolicyStoreMutations'
 import { fileToBase64 } from '@/utils/policyStore'
 import { CJAR_EXTENSION } from '@/constants/policyStore'

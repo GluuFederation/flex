@@ -1,6 +1,6 @@
 import { PublicKeyCredentialHints, AttestationMode } from '../types'
 import type { AutocompleteOption } from 'Routes/Apps/Gluu/types/GluuAutocomplete.types'
-import { LOGGING_LEVELS } from '@/constants'
+import { SERVICE_LOG_LEVELS } from '@/constants'
 
 export const LABEL_SIZE = 12
 export const INPUT_SIZE = 12
@@ -22,7 +22,7 @@ export const fidoConstants = {
   DYNAMIC: 'dynamic',
   STATIC: 'static',
 
-  LOGGING_LEVELS,
+  SERVICE_LOG_LEVELS,
 
   BUTTON_TEXT: {
     ADD_CLASSES: 'actions.add_properties',

@@ -1,10 +1,9 @@
+import { buildAgamaFlowsArray, buildDropdownOptions } from '@/utils/acrOptions'
 import {
   displayOrDash,
   getPropertiesConfig,
   isDefaultAuthNMethod,
   transformConfigurationProperties,
-  buildAgamaFlowsArray,
-  buildDropdownOptions,
   buildAgamaAcrItems,
   buildAcrTableRows,
   hasPendingDeployment,

@@ -1,7 +1,7 @@
 import { makeStyles } from 'tss-react/mui'
 import type { ThemeConfig } from '@/context/theme/config'
 import { fontFamily, fontSizes, fontWeights, lineHeights } from '@/styles/fonts'
-import { getCardBorderStyle } from '@/styles/cardBorderStyles'
+import { getModalContainerStyle } from '@/styles/cardBorderStyles'
 import { BORDER_RADIUS, MOBILE_MEDIA_QUERY, MODAL } from '@/constants'
 
 // This dialog carries one short message, so it is sized for reading rather than reusing the
@@ -21,23 +21,12 @@ interface StylesParams {
 }
 
 export const useStyles = makeStyles<StylesParams>()((_theme, { isDark, themeColors }) => {
-  const cardBorderStyle = getCardBorderStyle({ isDark })
-  const modalBg = themeColors.settings?.cardBackground ?? themeColors.card.background
-
   return {
     modalContainer: {
-      ...cardBorderStyle,
-      outline: 'none',
-      position: 'relative',
-      margin: 'auto',
-      backgroundColor: modalBg,
-      borderRadius: BORDER_RADIUS.DEFAULT,
+      ...getModalContainerStyle({ isDark, themeColors }),
       width: `min(${TIMEOUT_MODAL_WIDTH}px, ${MODAL.MAX_VW})`,
-      display: 'flex',
-      flexDirection: 'column',
       gap: CONTENT_GAP,
       padding: CONTENT_PADDING,
-      boxSizing: 'border-box',
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
         borderRadius: BORDER_RADIUS.MEDIUM_SMALL,
         padding: MOBILE_CONTENT_PADDING,

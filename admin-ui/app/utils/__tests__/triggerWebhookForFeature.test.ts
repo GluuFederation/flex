@@ -14,7 +14,7 @@ const mockTriggerWebhook = jest.fn((payload: WebhookPayload) => ({
   type: 'triggerWebhook',
   payload,
 }))
-jest.mock('Plugins/admin/redux/features/WebhookSlice', () => ({
+jest.mock('@/redux/features/webhookSlice', () => ({
   triggerWebhook: (payload: WebhookPayload) => mockTriggerWebhook(payload),
 }))
 

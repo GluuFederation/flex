@@ -34,7 +34,7 @@ jest.mock('Plugins/auth-server/components/Scopes/hooks/useScopeMutations', () =>
   invalidateScopeQueries: (queryClient: object) => mockInvalidateScopeQueries(queryClient),
 }))
 
-jest.mock('Plugins/admin/redux/features/WebhookSlice', () => ({
+jest.mock('@/redux/features/webhookSlice', () => ({
   triggerWebhook: jest.fn(() => ({ type: 'webhook/trigger' })),
 }))
 

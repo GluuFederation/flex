@@ -39,7 +39,7 @@ jest.mock('Redux/features/toastSlice', () => ({
   },
 }))
 
-jest.mock('Plugins/admin/redux/features/WebhookSlice', () => ({
+jest.mock('@/redux/features/webhookSlice', () => ({
   triggerWebhook: (payload: {
     createdFeatureValue: Record<string, JsonValue>
     feature: string

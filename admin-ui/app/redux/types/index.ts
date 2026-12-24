@@ -2,7 +2,7 @@ import type { Reducer, UnknownAction } from '@reduxjs/toolkit'
 import type { ProfileDetails } from 'Routes/Apps/Profile/types'
 import type { JsonValue } from 'Routes/Apps/Gluu/types/common'
 import type { CedarPermissionsState } from '@/cedarling/types'
-import type { WebhookSliceState } from 'Plugins/admin/redux/types'
+import type { WebhookSliceState } from '@/redux/features/types/webhookTypes'
 
 type BackendStatus = {
   active: boolean
