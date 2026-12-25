@@ -6,6 +6,7 @@ import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import JansLockConfiguration from 'Plugins/jans-lock/components/JansLockConfiguration'
 import type { JansLockFormClasses, LockConfig } from 'Plugins/jans-lock/types'
+import { clearViewState } from '@/utils/viewStateCache'
 
 jest.mock('@/cedarling', () => ({
   useCedarling: jest.fn(() => ({
@@ -140,70 +141,115 @@ const lockConfig: LockConfig = {
 
 const onUpdate = jest.fn()
 
-const renderForm = (props: { lockConfig?: LockConfig; canWriteLock?: boolean } = {}) =>
-  render(
-    <Wrapper>
-      <JansLockConfiguration
-        lockConfig={props.lockConfig ?? lockConfig}
-        onUpdate={onUpdate}
-        canWriteLock={props.canWriteLock ?? true}
-        classes={classes}
-      />
-    </Wrapper>,
-  )
+const form = (props: { lockConfig?: LockConfig; canWriteLock?: boolean } = {}) => (
+  <JansLockConfiguration
+    lockConfig={props.lockConfig ?? lockConfig}
+    onUpdate={onUpdate}
+    canWriteLock={props.canWriteLock ?? true}
+    classes={classes}
+  />
+)
+
+const renderForm = (props?: Parameters<typeof form>[0]) => render(form(props), { wrapper: Wrapper })
 
 const field = (name: string) => document.querySelector(`[name="${name}"]`) as HTMLInputElement
 const applyButton = () => document.querySelector('button[type="submit"]') as HTMLButtonElement
-const section = (title: RegExp) => screen.getByRole('region', { name: title })
+const tab = (title: RegExp) => screen.getByRole('tab', { name: title })
+const openTab = (title: RegExp) => {
+  fireEvent.click(tab(title))
+  return screen.getByRole('tabpanel', { name: title })
+}
 
 describe('JansLockConfiguration', () => {
-  beforeEach(() => onUpdate.mockClear())
-
-  it('renders every section the server returned', () => {
-    renderForm()
-    ;[
-      /general/i,
-      /protection/i,
-      /cedarling/i,
-      /grpc/i,
-      /trace/i,
-      /logging/i,
-      /metrics/i,
-      /metric aggregation/i,
-      /clean/i,
-    ]
-      .map(section)
-      .forEach((region) => expect(region).toBeInTheDocument())
+  beforeEach(() => {
+    onUpdate.mockClear()
+    clearViewState()
   })
 
-  it('shows each section as an open accordion with its title', () => {
+  it('shows a tab for every section the server returned', () => {
     renderForm()
-    const trace = section(/trace/i)
-    expect(trace.querySelector('.card.b-primary')).toBeInTheDocument()
-    expect(within(trace).getByText(/trace/i, { selector: '.card-header' })).toBeVisible()
+    expect(screen.getAllByRole('tab').map(({ textContent }) => textContent)).toEqual([
+      'General',
+      'Protection & Audit',
+      'Cedarling',
+      'gRPC',
+      'TRACE',
+      'Logging',
+      'Metrics & Statistics',
+      'Metric Aggregation',
+      'Clean Service',
+    ])
+  })
+
+  it('opens on General and shows one section at a time with its description', () => {
+    renderForm()
+    expect(screen.getByRole('tabpanel', { name: /general/i })).toHaveTextContent(
+      'Lock identity and connection to the Auth Server.',
+    )
+    expect(field('baseEndpoint')).toBeVisible()
+    expect(field('traceConfiguration.maxJsonDepth')).toBeNull()
+
+    expect(openTab(/trace/i)).toHaveTextContent('Signed evidence ingestion.')
     expect(field('traceConfiguration.maxJsonDepth')).toBeVisible()
+    expect(field('baseEndpoint')).toBeNull()
+  })
+
+  it('keeps the values of a tab when another tab is opened', async () => {
+    renderForm()
+    fireEvent.change(field('clientId'), { target: { value: '2200.xyz' } })
+    openTab(/grpc/i)
+    await waitFor(() => expect(applyButton()).toBeEnabled())
+    openTab(/general/i)
+    expect(field('clientId')).toHaveValue('2200.xyz')
+  })
+
+  it('names the tabs with an invalid value, so Apply is not disabled without a reason', async () => {
+    renderForm()
+    expect(screen.queryByRole('alert')).toBeNull()
+    openTab(/grpc/i)
+    fireEvent.change(field('grpcConfiguration.grpcPort'), { target: { value: '70000' } })
+    openTab(/logging/i)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Fix the errors in: gRPC')
+    expect(applyButton()).toBeDisabled()
+
+    openTab(/grpc/i)
+    fireEvent.change(field('grpcConfiguration.grpcPort'), { target: { value: '50052' } })
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    expect(applyButton()).toBeEnabled()
+  })
+
+  it('comes back to the tab that was open once the settings are loaded', () => {
+    const { unmount } = renderForm()
+    openTab(/trace/i)
+    unmount()
+
+    const { rerender } = renderForm({ lockConfig: {} })
+    expect(screen.queryByRole('tab', { name: /trace/i })).toBeNull()
+    rerender(form())
+    expect(tab(/trace/i)).toHaveAttribute('aria-selected', 'true')
   })
 
   it('hides sections the server did not return', () => {
     renderForm({ lockConfig: { ...lockConfig, traceConfiguration: undefined } })
-    expect(screen.queryByRole('region', { name: /trace/i })).toBeNull()
-    expect(field('traceConfiguration.maxJsonDepth')).toBeNull()
+    expect(screen.queryByRole('tab', { name: /trace/i })).toBeNull()
+    expect(tab(/logging/i)).toBeInTheDocument()
   })
 
   it('shows the TRACE and metric aggregation settings', () => {
     renderForm()
+    openTab(/trace/i)
     expect(field('traceConfiguration.defaultAllowedProducerIds')).toBeVisible()
     expect(field('traceConfiguration.policyMismatchGraceSeconds')).toHaveValue(300)
     expect(field('traceConfiguration.chainRegistrationMode')).toHaveValue('PRE_REGISTERED')
     expect(field('traceConfiguration.batchIngestEnabled')).not.toBeChecked()
-    const aggregation = section(/metric aggregation/i)
-    expect(aggregation).toContainElement(field('metricAggregationConfiguration.keepMonthlyDays'))
+    openTab(/metric aggregation/i)
+    expect(field('metricAggregationConfiguration.keepMonthlyDays')).toHaveValue(3650)
     expect(field('metricAggregationConfiguration.enabled')).toBeChecked()
   })
 
   it('shows the metric aggregation defaults when the server has not stored the section', async () => {
     renderForm({ lockConfig: { ...lockConfig, metricAggregationConfiguration: undefined } })
-    expect(section(/metric aggregation/i)).toBeVisible()
+    openTab(/metric aggregation/i)
     expect(field('metricAggregationConfiguration.keepDailyDays')).toHaveValue(730)
     await waitFor(() => expect(applyButton()).toBeDisabled())
     fireEvent.click(field('metricAggregationConfiguration.enabled'))
@@ -213,8 +259,11 @@ describe('JansLockConfiguration', () => {
   it('offers an empty choice only while a setting has no value', () => {
     renderForm({ lockConfig: { ...lockConfig, loggingLevel: undefined } })
     const emptyChoice = (name: string) => field(name).querySelector('option[value=""]')
+    openTab(/trace/i)
     expect(emptyChoice('traceConfiguration.cryptoProvider')).toBeNull()
+    openTab(/protection/i)
     expect(emptyChoice('protectionMode')).toBeNull()
+    openTab(/logging/i)
     expect(emptyChoice('loggingLevel')).toBeInTheDocument()
   })
 
@@ -226,30 +275,38 @@ describe('JansLockConfiguration', () => {
         metricAggregationConfiguration: undefined,
       },
     })
+    openTab(/trace/i)
     expect(field('traceConfiguration.maxJsonDepth')).toBeVisible()
     expect(field('traceConfiguration.defaultAllowedProducerIds')).toBeNull()
     expect(field('traceConfiguration.maxFutureSkewSeconds')).toBeNull()
     expect(field('traceConfiguration.cryptoProvider')).toBeNull()
-    expect(screen.queryByRole('region', { name: /metric aggregation/i })).toBeNull()
+    expect(screen.queryByRole('tab', { name: /metric aggregation/i })).toBeNull()
 
+    openTab(/grpc/i)
     fireEvent.change(field('grpcConfiguration.grpcPort'), { target: { value: '50052' } })
     await waitFor(() => expect(applyButton()).toBeEnabled())
   })
 
   it('does not render removed legacy fields', () => {
     renderForm()
-    ;['metricChannel', 'pdpType', 'policiesJsonUris', 'policiesZipUris'].forEach((name) =>
-      expect(field(name)).toBeNull(),
-    )
+    screen.getAllByRole('tab').forEach((item) => {
+      fireEvent.click(item)
+      ;['metricChannel', 'pdpType', 'policiesJsonUris', 'policiesZipUris'].forEach((name) =>
+        expect(field(name)).toBeNull(),
+      )
+    })
   })
 
   it('shows loaded values, including list rows', () => {
     renderForm()
+    openTab(/grpc/i)
     expect(field('grpcConfiguration.grpcPort')).toHaveValue(50051)
+    openTab(/cedarling/i)
     expect(field('cedarlingConfiguration.policySources.0.policyStoreUri')).toHaveValue(
       'https://a.example.org/store',
     )
     expect(field('cedarlingConfiguration.policySources.0.enabled')).not.toBeChecked()
+    openTab(/trace/i)
     expect(field('traceConfiguration.clientDomainBindings.0.allowedProducerIds')).toHaveValue('*')
   })
 
@@ -263,23 +320,26 @@ describe('JansLockConfiguration', () => {
   it('keeps apply disabled until something changes', async () => {
     renderForm()
     await waitFor(() => expect(applyButton()).toBeDisabled())
+    openTab(/grpc/i)
     fireEvent.change(field('grpcConfiguration.grpcPort'), { target: { value: '50052' } })
     await waitFor(() => expect(applyButton()).toBeEnabled())
   })
 
-  it.each(['clientId', 'cedarlingConfiguration.policySources.0.policyStoreUri'])(
-    're-renders only %s while it is edited',
-    async (name) => {
-      renderForm()
-      mockRenderedFields.length = 0
-      fireEvent.change(field(name), { target: { value: 'https://b.example.org/store' } })
-      await waitFor(() => expect(applyButton()).toBeEnabled())
-      expect(new Set(mockRenderedFields)).toEqual(new Set([name]))
-    },
-  )
+  it.each([
+    ['clientId', /general/i],
+    ['cedarlingConfiguration.policySources.0.policyStoreUri', /cedarling/i],
+  ])('re-renders only %s while it is edited', async (name, title) => {
+    renderForm()
+    openTab(title)
+    mockRenderedFields.length = 0
+    fireEvent.change(field(name), { target: { value: 'https://b.example.org/store' } })
+    await waitFor(() => expect(applyButton()).toBeEnabled())
+    expect(new Set(mockRenderedFields)).toEqual(new Set([name]))
+  })
 
   it('keeps apply disabled while a value is invalid', async () => {
     renderForm()
+    openTab(/grpc/i)
     fireEvent.change(field('grpcConfiguration.grpcPort'), { target: { value: '70000' } })
     await waitFor(() => expect(applyButton()).toBeDisabled())
   })
@@ -294,15 +354,18 @@ describe('JansLockConfiguration', () => {
         },
       },
     })
+    openTab(/grpc/i)
     fireEvent.change(field('grpcConfiguration.grpcPort'), { target: { value: '50052' } })
     await waitFor(() => expect(applyButton()).toBeEnabled())
+    openTab(/cedarling/i)
     fireEvent.click(field('cedarlingConfiguration.policySources.0.enabled'))
     await waitFor(() => expect(applyButton()).toBeDisabled())
   })
 
   it('marks required fields and explains an invalid evidence domain id', async () => {
     renderForm()
-    expect(within(section(/general/i)).getAllByText('*')).toHaveLength(3)
+    expect(screen.getAllByText('*')).toHaveLength(3)
+    openTab(/trace/i)
     fireEvent.change(field('traceConfiguration.clientDomainBindings.0.evidenceDomainId'), {
       target: { value: 'my domain' },
     })
@@ -312,7 +375,7 @@ describe('JansLockConfiguration', () => {
 
   it('adds and removes policy source rows', async () => {
     renderForm()
-    const cedarling = section(/cedarling/i)
+    const cedarling = openTab(/cedarling/i)
     fireEvent.click(within(cedarling).getByRole('button', { name: /add policy source/i }))
     await waitFor(() =>
       expect(field('cedarlingConfiguration.policySources.1.policyStoreUri')).toBeInTheDocument(),
@@ -327,15 +390,20 @@ describe('JansLockConfiguration', () => {
 
   it('hides list and form controls in read-only mode', () => {
     renderForm({ canWriteLock: false })
+    openTab(/cedarling/i)
     expect(screen.queryByRole('button', { name: /add policy source/i })).toBeNull()
+    openTab(/trace/i)
     expect(screen.queryByRole('button', { name: /add client binding/i })).toBeNull()
+    openTab(/grpc/i)
     expect(field('grpcConfiguration.grpcPort')).toBeDisabled()
     expect(applyButton()).toBeNull()
   })
 
   it('sends only the changed paths after the commit dialog', async () => {
     renderForm()
+    openTab(/grpc/i)
     fireEvent.change(field('grpcConfiguration.grpcPort'), { target: { value: '50052' } })
+    openTab(/cedarling/i)
     fireEvent.click(field('cedarlingConfiguration.policySources.0.enabled'))
     await waitFor(() => expect(applyButton()).toBeEnabled())
 
