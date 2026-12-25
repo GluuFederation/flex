@@ -25,6 +25,7 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
   {
     id: 'general',
     title: 'titles.lock_general',
+    description: 'messages.lock_general_description',
     fields: [
       field('baseEndpoint', 'text', {
         placeholder: 'placeholders.enter_lock_base_endpoint',
@@ -47,6 +48,7 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
   {
     id: 'protection',
     title: 'titles.lock_protection_and_audit',
+    description: 'messages.lock_protection_and_audit_description',
     fields: [
       field('protectionMode', 'select', { selectOptions: [...jansLockConstants.PROTECTION_MODES] }),
       field('auditPersistenceMode', 'select', {
@@ -57,6 +59,7 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
   {
     id: 'cedarling',
     title: 'titles.lock_cedarling',
+    description: 'messages.lock_cedarling_description',
     requires: 'cedarlingConfiguration',
     fields: [
       field('cedarlingConfiguration.logType', 'select', {
@@ -99,6 +102,7 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
   {
     id: 'grpc',
     title: 'titles.lock_grpc',
+    description: 'messages.lock_grpc_description',
     requires: 'grpcConfiguration',
     fields: [
       field('grpcConfiguration.serverMode', 'select', {
@@ -117,6 +121,7 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
   {
     id: 'trace',
     title: 'titles.lock_trace',
+    description: 'messages.lock_trace_description',
     requires: 'traceConfiguration',
     fields: [
       field('traceConfiguration.defaultEvidenceDomainId', 'text', {
@@ -190,6 +195,7 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
   {
     id: 'logging',
     title: 'titles.lock_logging',
+    description: 'messages.lock_logging_description',
     fields: [
       field('loggingLevel', 'select', { selectOptions: [...jansLockConstants.SERVICE_LOG_LEVELS] }),
       field('loggingLayout', 'text', { placeholder: 'placeholders.enter_logging_layout' }),
@@ -203,6 +209,7 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
   {
     id: 'metrics',
     title: 'titles.lock_metrics_and_stats',
+    description: 'messages.lock_metrics_and_stats_description',
     fields: [
       field('metricReporterInterval', 'number', {
         placeholder: 'placeholders.enter_metric_reporter_interval',
@@ -218,6 +225,7 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
   {
     id: 'metric_aggregation',
     title: 'titles.lock_metric_aggregation',
+    description: 'messages.lock_metric_aggregation_description',
     requires: 'metricAggregationConfiguration',
     fields: [
       field('metricAggregationConfiguration.runIntervalSeconds', 'number'),
@@ -237,6 +245,7 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
   {
     id: 'cleanup',
     title: 'titles.lock_clean_service',
+    description: 'messages.lock_clean_service_description',
     fields: [
       field('cleanServiceInterval', 'number', {
         placeholder: 'placeholders.enter_clean_service_interval',

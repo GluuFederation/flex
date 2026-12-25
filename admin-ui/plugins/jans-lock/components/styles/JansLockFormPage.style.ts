@@ -10,7 +10,6 @@ import {
 } from '@/constants'
 import { fontSizes } from '@/styles/fonts'
 import { getDynamicListStyles } from '@/styles/dynamicListStyles'
-import { getAccordionStyles } from '@/styles/accordionStyles'
 import type { ThemeConfig } from '@/context/theme/config'
 import { createFormCardStyles } from '@/styles/formStyles'
 import { createDisabledInputStyles } from '@/styles/disabledFieldStyles'
@@ -81,16 +80,7 @@ export const useStyles = makeStyles<JansLockFormPageStylesParams>()((
         borderRadius: BORDER_RADIUS.DEFAULT,
       },
     },
-    content: {
-      ...formCardStyles.content,
-      ...getAccordionStyles(
-        isDark,
-        themeColors,
-        themeColors.fontColor,
-        formInputBg,
-        inputBorderColor,
-      ),
-    },
+    content: formCardStyles.content,
     section: {
       width: '100%',
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
@@ -99,8 +89,15 @@ export const useStyles = makeStyles<JansLockFormPageStylesParams>()((
         },
       },
     },
-    accordionSpacing: {
-      marginBottom: SPACING.CARD_CONTENT_GAP,
+    sectionDescription: {
+      color: themeColors.fontColor,
+      fontSize: fontSizes.base,
+      marginBottom: SPACING.SECTION_GAP,
+    },
+    tabErrors: {
+      color: themeColors.errorColor,
+      fontSize: fontSizes.base,
+      marginTop: SPACING.CARD_CONTENT_GAP,
     },
     fieldsGrid: {
       display: 'grid',

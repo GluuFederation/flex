@@ -163,6 +163,7 @@ type LockListConfig = {
 export type LockFormSection = {
   id: string
   title: string
+  description: string
   requires?: LockSectionKey
   fields: FieldConfig[]
   list?: LockListConfig
@@ -170,7 +171,8 @@ export type LockFormSection = {
 
 export type JansLockFormClasses = {
   section: string
-  accordionSpacing: string
+  sectionDescription: string
+  tabErrors: string
   fieldsGrid: string
   formLabels: string
   formWithInputs: string
