@@ -177,6 +177,7 @@ const ROUTES = {
   JANS_LOCK_AUDIT_LOGS: `${PLUGIN_BASE_PATHS.JANS_LOCK}/audit-logs`,
   JANS_LOCK_HEALTH: `${PLUGIN_BASE_PATHS.JANS_LOCK}/health`,
   JANS_LOCK_TELEMETRY: `${PLUGIN_BASE_PATHS.JANS_LOCK}/telemetry`,
+  JANS_LOCK_TRACE: `${PLUGIN_BASE_PATHS.JANS_LOCK}/trace`,
 
   // ========== Core app pages ==========
 

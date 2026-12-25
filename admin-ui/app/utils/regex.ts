@@ -169,5 +169,7 @@ export const REGEX_BASE64URL_MINUS = /-/g
 export const REGEX_BASE64URL_UNDERSCORE = /_/g
 export const REGEX_APPAUTH_STORAGE_KEY = /(^|_)appauth_/
 export const REGEX_ARCHIVE_FILE_EXTENSION = /^(.*?)(\.[^./\\]+)?$/
+/** Matches the 403 answer of the Admin UI backend when the session cookie has no session on the server. */
+export const REGEX_ADMIN_UI_SESSION_LOST = /session is not present/i
 export const REGEX_NON_RECOVERABLE_401 =
   /insufficient[ _]scope|issuer is invalid|denied by external script|does not correspond to user token/i

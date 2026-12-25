@@ -1,16 +1,14 @@
-import React, { useCallback, useMemo, useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GluuButton } from '@/components/GluuButton'
 import { GluuTable, type ColumnDef } from '@/components/GluuTable'
 import { ChevronIcon } from '@/components/SVG'
 import { SearchIcon } from '@/components/icons'
 import { ICON_SIZE, INPUT } from '@/constants'
-import { useAppDispatch } from '@/redux/hooks'
-import { updateToast } from 'Redux/features/toastSlice'
-import { logger } from '@/utils/logger'
 import { getRowsPerPageOptions } from '@/utils/pagingUtils'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { toKeyValueRows } from '../helper'
+import { useCopyText } from '../hooks/useCopyText'
 import { useLockListStyles } from '../hooks/useLockListStyles'
 import { usePagedRows } from '../hooks/usePagedRows'
 import type { KeyValueRow, KeyValueView, LockKeyValuePanelProps } from '../types'
@@ -21,7 +19,7 @@ const getRowKey = ({ key }: KeyValueRow) => key
 
 const LockKeyValuePanel = ({ entries, valueLabel }: LockKeyValuePanelProps) => {
   const { t, i18n } = useTranslation()
-  const dispatch = useAppDispatch()
+  const copy = useCopyText()
   const { classes, cx, themeColors, toolbarClasses } = useLockListStyles()
   const [pattern, setPattern] = useState('')
   const [view, setView] = useState<KeyValueView>('highest')
@@ -55,19 +53,6 @@ const LockKeyValuePanel = ({ entries, valueLabel }: LockKeyValuePanelProps) => {
       },
     ]
   }, [t, i18n.language, classes, valueLabel])
-
-  const handleCopy = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(entries, null, 2))
-      dispatch(updateToast(true, 'success', t('messages.copied')))
-    } catch (error) {
-      logger.error(
-        'Failed to copy Lock entry data:',
-        error instanceof Error ? error : String(error),
-      )
-      dispatch(updateToast(true, 'error', t('messages.copy_failed')))
-    }
-  }, [entries, dispatch, t])
 
   return (
     <div className={classes.panel}>
@@ -112,7 +97,7 @@ const LockKeyValuePanel = ({ entries, valueLabel }: LockKeyValuePanelProps) => {
         <GluuButton
           type="button"
           outlined
-          onClick={handleCopy}
+          onClick={() => void copy(JSON.stringify(entries, null, 2))}
           minHeight={INPUT.HEIGHT}
           textColor={themeColors.fontColor}
           borderColor={themeColors.formFooter.cancel.borderColor}

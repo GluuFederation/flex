@@ -1,4 +1,5 @@
 import { makeStyles } from 'tss-react/mui'
+import customColors from '@/customColors'
 import type { ThemeConfig } from '@/context/theme/config'
 import {
   BORDER_RADIUS,
@@ -67,9 +68,19 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       color: themeColors.fontColor,
       overflowWrap: 'anywhere',
     },
+    searchBy: {
+      flex: '0 0 auto',
+      minWidth: TOOLBAR.CONTROL_WIDTH,
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        width: '100%',
+      },
+    },
     searchField: {
       flex: '1 1 200px',
       minWidth: 0,
+    },
+    requiredMark: {
+      color: customColors.accentRed,
     },
     searchActions: {
       flex: '0 0 auto',
@@ -93,6 +104,12 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       color: themeColors.warningColor,
       fontSize: fontSizes.base,
       margin: `0 0 ${SPACING.CARD_CONTENT_GAP}px`,
+    },
+    badgeGroup: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+      gap: SPACING.CARD_CONTENT_GAP / 2,
     },
     nodeReport: {
       color: themeColors.fontColor,
@@ -124,6 +141,69 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
     },
     panelToolbar: {
       marginBottom: SPACING.CARD_CONTENT_GAP,
+    },
+    resultsTitle: {
+      marginBottom: SPACING.CARD_CONTENT_GAP,
+    },
+    link: {
+      'color': themeColors.badges.filledBadgeBg,
+      'textDecoration': 'underline',
+      'overflowWrap': 'anywhere',
+      '&:hover': {
+        color: themeColors.badges.filledBadgeBg,
+        textDecoration: 'underline',
+      },
+    },
+    breadcrumb: {
+      color: themeColors.fontColor,
+      fontSize: fontSizes.base,
+      margin: `0 0 ${SPACING.CARD_BUTTON_GAP}px`,
+      overflowWrap: 'anywhere',
+    },
+    detailCard: {
+      ...createSearchCardStyle({ cardBg, isDark }),
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'flex-start',
+      gap: SPACING.CARD_CONTENT_GAP,
+    },
+    detailFields: {
+      flex: '1 1 320px',
+      minWidth: 0,
+    },
+    linkStatus: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: SPACING.CARD_CONTENT_GAP / 2,
+    },
+    findingsTitle: {
+      marginTop: SPACING.SECTION_GAP,
+    },
+    recordSections: {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))',
+      gap: SPACING.SECTION_GAP,
+    },
+    copyButtons: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      gap: SPACING.CARD_CONTENT_GAP,
+      margin: `${SPACING.SECTION_GAP}px 0 ${SPACING.CARD_BUTTON_GAP}px`,
+    },
+    assertion: {
+      margin: 0,
+      maxHeight: 400,
+      overflow: 'auto',
+      padding: SPACING.CARD_CONTENT_GAP,
+      borderRadius: BORDER_RADIUS.SMALL,
+      border: `1px solid ${themeColors.borderColor}`,
+      backgroundColor: themeColors.inputBackground,
+      color: themeColors.fontColor,
+      fontFamily: 'monospace',
+      fontSize: fontSizes.sm,
+      whiteSpace: 'pre-wrap',
+      overflowWrap: 'anywhere',
     },
     contextList: {
       margin: 0,

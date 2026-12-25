@@ -82,6 +82,7 @@ describe('sidebar menu names', () => {
       ['/jans-lock/audit-logs', 'Audit Logs'],
       ['/jans-lock/health', 'Health'],
       ['/jans-lock/telemetry', 'Telemetry'],
+      ['/jans-lock/trace', 'Trace'],
     ])
   })
 

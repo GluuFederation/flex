@@ -195,6 +195,33 @@ describe('GluuTable', () => {
     fireEvent.click(buttons[0])
     expect(onClick).not.toHaveBeenCalled()
   })
+  it.each([
+    [true, '1-3 of 3+', false],
+    [false, '1-3 of 3', true],
+  ])('with hasMore %s shows %s and next disabled %s', (hasMore, label, disabled) => {
+    const onPageChange = jest.fn()
+    render(
+      <GluuTable
+        columns={columns}
+        data={data}
+        pagination={{
+          page: 0,
+          rowsPerPage: 3,
+          totalItems: 3,
+          hasMore,
+          onPageChange,
+          onRowsPerPageChange: jest.fn(),
+        }}
+      />,
+      { wrapper: Wrapper },
+    )
+    expect(screen.getByText(label)).toBeInTheDocument()
+    const next = screen.getByTitle(/next page/i)
+    expect(next.hasAttribute('disabled')).toBe(disabled)
+    fireEvent.click(next)
+    expect(onPageChange).toHaveBeenCalledTimes(disabled ? 0 : 1)
+  })
+
   it('widens numeric and pixel-string fixed columns to fit their rendered header labels', () => {
     const labelWidths: Record<string, number> = {
       'Name': 30,

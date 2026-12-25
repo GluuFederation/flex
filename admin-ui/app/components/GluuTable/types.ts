@@ -42,6 +42,7 @@ export type PaginationConfig = {
   page: number
   rowsPerPage: number
   totalItems: number
+  hasMore?: boolean
   rowsPerPageOptions?: number[]
   onPageChange: (page: number) => void
   onRowsPerPageChange: (rowsPerPage: number) => void

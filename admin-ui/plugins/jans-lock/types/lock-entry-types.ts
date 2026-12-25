@@ -21,14 +21,17 @@ export type EntrySearchValues = LockDateRange & {
 
 type LockSearchForm = Pick<
   FormikProps<LockDateRange>,
-  'values' | 'getFieldProps' | 'getFieldMeta' | 'setFieldValue' | 'handleSubmit'
+  'getFieldProps' | 'getFieldMeta' | 'setFieldValue' | 'handleSubmit' | 'submitCount'
 >
+
+export type PagingState = Omit<ReturnType<typeof usePaginationState>, 'onPagingSizeSync'>
 
 export type LockSearchOptions<TValues extends LockDateRange, TParams extends object> = {
   getDefaults: () => TValues
   getSchema: (t: TFunction) => ObjectSchema<Partial<LockDateRange>>
   toParams: (values: TValues) => TParams
   getQueryKey: (params: TParams) => QueryKey
+  getRoute?: (values: TValues) => string | undefined
 }
 
 export type LockSearchField = {
@@ -36,12 +39,25 @@ export type LockSearchField = {
   label: string
   placeholder?: string
   maxLength?: number
+  required?: boolean
 }
 
-export type LockSearchCardProps = {
+type LockSearchBy<T extends string> = {
+  value: T
+  options: { value: T; label: string }[]
+  onChange: (value: T) => void
+}
+
+export type LockSearchCardProps<T extends string> = {
   form: LockSearchForm
+  searchBy?: LockSearchBy<T>
   fields?: LockSearchField[]
+  dates?: LockDateRange
+  datesOptional?: boolean
+  startDateLabel?: string
+  endDateLabel?: string
   onRefresh: () => void
+  refreshDisabled?: boolean
   loading: boolean
 }
 
@@ -102,7 +118,7 @@ export type LockKeyValuePanelProps = {
 export type LockEntriesPageProps<T extends { id: string }> = {
   title: string
   canRead: boolean
-  form: LockSearchForm
+  form: LockSearchForm & { values: LockDateRange }
   fields?: LockSearchField[]
   onRefresh: () => void
   rows: T[]

@@ -42,7 +42,13 @@ const LockEntriesPage = <T extends { id: string }>({
           <GluuText variant="h1" className={classes.mobilePageTitle}>
             {title}
           </GluuText>
-          <LockSearchCard form={form} fields={fields} onRefresh={onRefresh} loading={isFetching} />
+          <LockSearchCard
+            form={form}
+            fields={fields}
+            dates={form.values}
+            onRefresh={onRefresh}
+            loading={isFetching}
+          />
           <div className={classes.tableCard}>
             {currentRows.length >= SEARCH_LIMIT && (
               <GluuText variant="p" disableThemeColor role="status" className={classes.limitNotice}>

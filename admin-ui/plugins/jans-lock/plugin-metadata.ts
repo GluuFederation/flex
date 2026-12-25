@@ -31,6 +31,11 @@ const PAGES = [
     path: ROUTES.JANS_LOCK_TELEMETRY,
     component: createLazyRoute(() => import('./components/LockTelemetryPage')),
   },
+  {
+    title: 'menus.lock_trace',
+    path: ROUTES.JANS_LOCK_TRACE,
+    component: createLazyRoute(() => import('./components/LockTracePage')),
+  },
 ]
 
 const pluginMetadata = {

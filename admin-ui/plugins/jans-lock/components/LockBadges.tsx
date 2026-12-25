@@ -36,6 +36,13 @@ export const SeverityBadge = ({ value }: { value: string }) => (
   <LockBadge tone={getSeverityTone(value)}>{value}</LockBadge>
 )
 
+export const DateTimeCell = ({ date, time }: { date: string; time: string }) => (
+  <>
+    <DateBadge date={date} />
+    <div>{time}</div>
+  </>
+)
+
 export const DateBadge = ({ date }: { date: string }) => {
   const { classes, themeColors } = useLockListStyles()
   if (!date) return null
