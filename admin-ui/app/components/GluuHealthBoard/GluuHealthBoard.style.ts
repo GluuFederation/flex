@@ -1,6 +1,7 @@
 import { makeStyles } from 'tss-react/mui'
 import { createMobilePageTitleStyle } from '@/constants'
 import type { Theme } from '@mui/material/styles'
+import type { ThemeConfig } from '@/context/theme/config'
 import { SPACING, BORDER_RADIUS } from '@/constants'
 import { fontFamily, fontWeights, fontSizes, lineHeights } from '@/styles/fonts'
 import { getCardBorderStyle } from '@/styles/cardBorderStyles'
@@ -8,20 +9,10 @@ import { getCardBorderStyle } from '@/styles/cardBorderStyles'
 const MOBILE_MEDIA_QUERY = '(max-width:767px)'
 const NARROW_MEDIA_QUERY = '(max-width:350px)'
 
-interface HealthPageThemeColors {
-  cardBg: string
-  navbarBorder: string
-  text: string
-  errorColor: string
-  infoMessageColor: string
-}
-
-const useStyles = makeStyles<{ themeColors: HealthPageThemeColors; isDark: boolean }>()((
+const useStyles = makeStyles<{ themeColors: ThemeConfig; isDark: boolean }>()((
   theme: Theme,
-  params,
+  { themeColors, isDark },
 ) => {
-  const { themeColors, isDark } = params
-
   const cardBorderStyle = getCardBorderStyle({
     isDark,
   })
@@ -33,9 +24,9 @@ const useStyles = makeStyles<{ themeColors: HealthPageThemeColors; isDark: boole
         boxSizing: 'border-box',
       },
     },
-    mobilePageTitle: createMobilePageTitleStyle(themeColors.text),
+    mobilePageTitle: createMobilePageTitleStyle(themeColors.fontColor),
     healthCard: {
-      backgroundColor: themeColors.cardBg,
+      backgroundColor: themeColors.settings?.cardBackground ?? themeColors.card.background,
       ...cardBorderStyle,
       borderRadius: BORDER_RADIUS.DEFAULT,
       padding: 0,
@@ -73,7 +64,7 @@ const useStyles = makeStyles<{ themeColors: HealthPageThemeColors; isDark: boole
       fontWeight: fontWeights.medium,
       fontSize: fontSizes.md,
       lineHeight: lineHeights.tight,
-      color: themeColors.text,
+      color: themeColors.fontColor,
       margin: 0,
       minWidth: 0,
       overflow: 'hidden',
@@ -88,7 +79,7 @@ const useStyles = makeStyles<{ themeColors: HealthPageThemeColors; isDark: boole
       left: 0,
       bottom: 0,
       width: '100%',
-      borderBottom: `1px solid ${themeColors.navbarBorder}`,
+      borderBottom: `1px solid ${themeColors.navbar?.border ?? themeColors.borderColor}`,
       zIndex: 0,
     },
     refreshButtonWrapper: {
@@ -145,7 +136,7 @@ const useStyles = makeStyles<{ themeColors: HealthPageThemeColors; isDark: boole
       color: themeColors.errorColor,
     },
     infoMessage: {
-      color: themeColors.infoMessageColor,
+      color: themeColors.textMuted,
     },
     errorIcon: {
       color: 'inherit',
@@ -155,7 +146,7 @@ const useStyles = makeStyles<{ themeColors: HealthPageThemeColors; isDark: boole
       color: 'inherit',
       flexShrink: 0,
     },
-    servicesGrid: {
+    grid: {
       paddingTop: `${SPACING.SECTION_GAP}px`,
       paddingLeft: `${SPACING.CONTENT_PADDING}px`,
       paddingRight: `${SPACING.CONTENT_PADDING}px`,
@@ -179,10 +170,6 @@ const useStyles = makeStyles<{ themeColors: HealthPageThemeColors; isDark: boole
         paddingRight: '28.5px',
         paddingBottom: '26px',
       },
-    },
-    serviceCardWrapper: {
-      minWidth: 0,
-      display: 'flex',
     },
     refreshIcon: {
       fontSize: 16,

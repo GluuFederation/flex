@@ -4,8 +4,8 @@ import i18n from '@/i18n'
 import ServiceStatusCard from '../ServiceStatusCard'
 import type { ServiceHealth } from '@/hooks/types'
 
-const renderCard = (service: ServiceHealth, isDark = false) =>
-  render(<ServiceStatusCard service={service} isDark={isDark} />, { wrapper: AppTestWrapper })
+const renderCard = (service: ServiceHealth) =>
+  render(<ServiceStatusCard service={service} />, { wrapper: AppTestWrapper })
 
 describe('ServiceStatusCard', () => {
   it('formats a hyphenated service name into title case', () => {

@@ -75,6 +75,7 @@ const useLayoutStyles = makeStyles<{ labelColor: string }>()((_, { labelColor })
     },
     titleLabel: { ...titleLabelBase, marginBottom: 0 },
     titleLabelGrid: { ...titleLabelBase, marginBottom: '6px' },
+    requiredMark: { color: customColors.accentRed },
   }
 })
 

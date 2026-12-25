@@ -64,6 +64,7 @@ export type GluuDatePickerRangeProps = GluuDatePickerBase & {
   onEndDateAccept?: (date: Dayjs | null) => void
   layout?: 'grid' | 'row'
   labelAsTitle?: boolean
+  required?: boolean
   showTime?: boolean
   startDateLabel?: string
   endDateLabel?: string
