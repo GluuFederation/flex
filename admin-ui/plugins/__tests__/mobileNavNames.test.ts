@@ -74,6 +74,13 @@ describe('sidebar menu names', () => {
     },
   )
 
+  it('opens the Lock configuration from the Jans Lock menu', () => {
+    const lock = jansLock.menus.find(({ icon }) => icon === 'jans_lock')
+    expect(lock?.children.map(({ path, title }) => [path, textOf(en, title)])).toEqual([
+      ['/jans-lock/configuration', 'Configuration'],
+    ])
+  })
+
   it('calls the Auth Server metrics page Auth Metrics', () => {
     const item = allMenus.find(({ path }) => path === ROUTES.AUTH_SERVER_METRICS)
     expect(textOf(en, item?.title ?? '')).toBe('Auth Metrics')

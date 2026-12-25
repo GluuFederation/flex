@@ -66,6 +66,20 @@ const classes = new Proxy({} as JansLockFormClasses, {
   get: (_target, key) => String(key),
 })
 
+const OLDER_TRACE_LIMITS = {
+  latenessThresholdSeconds: 300,
+  maxRequestBytes: 262144,
+  maxJsonDepth: 32,
+  maxStringLength: 8192,
+  maxArrayLength: 256,
+  maxObjectMembers: 256,
+  receiptAllocationRetryLimit: 8,
+  receiptRepairIntervalSeconds: 300,
+  pendingReceiptTimeoutSeconds: 120,
+  maxBulkRecords: 100,
+  maxBulkRequestBytes: 4194304,
+}
+
 const lockConfig: LockConfig = {
   baseEndpoint: 'https://lock.example.org/jans-lock/api/v1',
   openIdIssuer: 'https://lock.example.org',
@@ -94,17 +108,33 @@ const lockConfig: LockConfig = {
     clientDomainBindings: [
       { clientId: '2200.abc', evidenceDomainId: 'default', allowedProducerIds: ['*'] },
     ],
-    latenessThresholdSeconds: 300,
-    maxRequestBytes: 262144,
-    maxJsonDepth: 32,
-    maxStringLength: 8192,
-    maxArrayLength: 256,
-    maxObjectMembers: 256,
-    receiptAllocationRetryLimit: 8,
-    receiptRepairIntervalSeconds: 300,
-    pendingReceiptTimeoutSeconds: 120,
-    maxBulkRecords: 100,
-    maxBulkRequestBytes: 4194304,
+    ...OLDER_TRACE_LIMITS,
+    policyMismatchGraceSeconds: 300,
+    policyReleaseRetentionDays: 30,
+    maxFutureSkewSeconds: 300,
+    rangeAllocationRetryLimit: 32,
+    rangeAllocationBackoffMs: 5,
+    rangeAllocationMaxBackoffMs: 250,
+    batchIngestEnabled: false,
+    batchVerifyThreads: 0,
+    postCommitCorrelationThreads: 0,
+    correlationRetryLimit: 3,
+    chainRegistrationMode: 'PRE_REGISTERED',
+    cryptoProvider: 'JAVA',
+  },
+  metricAggregationConfiguration: {
+    enabled: true,
+    runIntervalSeconds: 300,
+    maxBucketsPerRun: 48,
+    recomputeHourly: 2,
+    recomputeDaily: 1,
+    recomputeWeekly: 1,
+    recomputeMonthly: 1,
+    keepHourlyDays: 90,
+    keepDailyDays: 730,
+    keepWeeklyDays: 1825,
+    keepMonthlyDays: 3650,
+    leaseSeconds: 600,
   },
 }
 
@@ -131,7 +161,17 @@ describe('JansLockConfiguration', () => {
 
   it('renders every section the server returned', () => {
     renderForm()
-    ;[/general/i, /protection/i, /cedarling/i, /grpc/i, /trace/i, /logging/i, /metrics/i, /clean/i]
+    ;[
+      /general/i,
+      /protection/i,
+      /cedarling/i,
+      /grpc/i,
+      /trace/i,
+      /logging/i,
+      /metrics/i,
+      /metric aggregation/i,
+      /clean/i,
+    ]
       .map(section)
       .forEach((region) => expect(region).toBeInTheDocument())
   })
@@ -148,6 +188,35 @@ describe('JansLockConfiguration', () => {
     renderForm({ lockConfig: { ...lockConfig, traceConfiguration: undefined } })
     expect(screen.queryByRole('region', { name: /trace/i })).toBeNull()
     expect(field('traceConfiguration.maxJsonDepth')).toBeNull()
+  })
+
+  it('shows the TRACE and metric aggregation settings', () => {
+    renderForm()
+    expect(field('traceConfiguration.defaultAllowedProducerIds')).toBeVisible()
+    expect(field('traceConfiguration.policyMismatchGraceSeconds')).toHaveValue(300)
+    expect(field('traceConfiguration.chainRegistrationMode')).toHaveValue('PRE_REGISTERED')
+    expect(field('traceConfiguration.batchIngestEnabled')).not.toBeChecked()
+    const aggregation = section(/metric aggregation/i)
+    expect(aggregation).toContainElement(field('metricAggregationConfiguration.keepMonthlyDays'))
+    expect(field('metricAggregationConfiguration.enabled')).toBeChecked()
+  })
+
+  it('hides the settings an older server does not return and can still save', async () => {
+    renderForm({
+      lockConfig: {
+        ...lockConfig,
+        traceConfiguration: { enabled: true, ...OLDER_TRACE_LIMITS },
+        metricAggregationConfiguration: undefined,
+      },
+    })
+    expect(field('traceConfiguration.maxJsonDepth')).toBeVisible()
+    expect(field('traceConfiguration.defaultAllowedProducerIds')).toBeNull()
+    expect(field('traceConfiguration.maxFutureSkewSeconds')).toBeNull()
+    expect(field('traceConfiguration.cryptoProvider')).toBeNull()
+    expect(screen.queryByRole('region', { name: /metric aggregation/i })).toBeNull()
+
+    fireEvent.change(field('grpcConfiguration.grpcPort'), { target: { value: '50052' } })
+    await waitFor(() => expect(applyButton()).toBeEnabled())
   })
 
   it('does not render removed legacy fields', () => {

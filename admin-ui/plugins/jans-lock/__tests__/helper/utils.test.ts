@@ -3,6 +3,7 @@ import {
   buildLockChangedFieldOperations,
   createPatchOperations,
   getLockSections,
+  getUnsupportedLockFields,
   transformToFormValues,
 } from 'Plugins/jans-lock/helper/utils'
 import type { JansLockConfigFormValues, LockConfig } from 'Plugins/jans-lock/types'
@@ -42,6 +43,32 @@ const liveConfig: LockConfig = {
     pendingReceiptTimeoutSeconds: 120,
     maxBulkRecords: 100,
     maxBulkRequestBytes: 4194304,
+    policyMismatchGraceSeconds: 300,
+    policyReleaseRetentionDays: 30,
+    maxFutureSkewSeconds: 300,
+    rangeAllocationRetryLimit: 32,
+    rangeAllocationBackoffMs: 5,
+    rangeAllocationMaxBackoffMs: 250,
+    batchIngestEnabled: false,
+    batchVerifyThreads: 0,
+    postCommitCorrelationThreads: 0,
+    correlationRetryLimit: 3,
+    chainRegistrationMode: 'PRE_REGISTERED',
+    cryptoProvider: 'JAVA',
+  },
+  metricAggregationConfiguration: {
+    enabled: true,
+    runIntervalSeconds: 300,
+    maxBucketsPerRun: 48,
+    recomputeHourly: 2,
+    recomputeDaily: 1,
+    recomputeWeekly: 1,
+    recomputeMonthly: 1,
+    keepHourlyDays: 90,
+    keepDailyDays: 730,
+    keepWeeklyDays: 1825,
+    keepMonthlyDays: 3650,
+    leaseSeconds: 600,
   },
   clientId: '2200.abc',
   clientPassword: 'encrypted==',
@@ -74,12 +101,41 @@ describe('getLockSections', () => {
       cedarlingConfiguration: true,
       grpcConfiguration: true,
       traceConfiguration: true,
+      metricAggregationConfiguration: true,
     })
     expect(getLockSections({ grpcConfiguration: {} })).toEqual({
       cedarlingConfiguration: false,
       grpcConfiguration: true,
       traceConfiguration: false,
+      metricAggregationConfiguration: false,
     })
+  })
+})
+
+describe('getUnsupportedLockFields', () => {
+  it('supports every field when the server returns all of them', () => {
+    expect(getUnsupportedLockFields(liveConfig).size).toBe(0)
+  })
+
+  it('reports the TRACE settings an older server does not return', () => {
+    const olderTrace = {
+      ...liveConfig.traceConfiguration,
+      rangeAllocationRetryLimit: undefined,
+      batchIngestEnabled: undefined,
+    }
+    expect([
+      ...getUnsupportedLockFields({ ...liveConfig, traceConfiguration: olderTrace }),
+    ]).toEqual([
+      'traceConfiguration.rangeAllocationRetryLimit',
+      'traceConfiguration.batchIngestEnabled',
+    ])
+  })
+
+  it('reads support for the default producer list from a value the server always returns', () => {
+    const path = 'traceConfiguration.defaultAllowedProducerIds'
+    expect(liveConfig.traceConfiguration).not.toHaveProperty('defaultAllowedProducerIds')
+    expect(getUnsupportedLockFields(liveConfig).has(path)).toBe(false)
+    expect(getUnsupportedLockFields({ traceConfiguration: { enabled: true } }).has(path)).toBe(true)
   })
 })
 
@@ -142,7 +198,11 @@ describe('createPatchOperations', () => {
   })
 
   it('returns no operations when defaults are shown for missing values', () => {
-    const sparse: LockConfig = { cedarlingConfiguration: {}, traceConfiguration: {} }
+    const sparse: LockConfig = {
+      cedarlingConfiguration: {},
+      traceConfiguration: {},
+      metricAggregationConfiguration: {},
+    }
     expect(createPatchOperations(transformToFormValues(sparse), sparse)).toEqual([])
   })
 
@@ -167,6 +227,33 @@ describe('createPatchOperations', () => {
       { op: 'replace', path: '/cedarlingConfiguration/logLevel', value: 'DEBUG' },
       { op: 'replace', path: '/grpcConfiguration/grpcPort', value: 50052 },
       { op: 'replace', path: '/traceConfiguration/maxJsonDepth', value: 16 },
+    ])
+  })
+
+  it('patches the TRACE and metric aggregation settings by their own path', () => {
+    const values = edit((v) => {
+      v.traceConfiguration.defaultAllowedProducerIds = 'gateway-1, gateway-2'
+      v.traceConfiguration.batchVerifyThreads = 4
+      v.traceConfiguration.batchIngestEnabled = true
+      v.traceConfiguration.chainRegistrationMode = 'FIRST_OBSERVED'
+      v.metricAggregationConfiguration.keepHourlyDays = 30
+      v.metricAggregationConfiguration.enabled = false
+    })
+    expect(createPatchOperations(values, liveConfig)).toEqual([
+      {
+        op: 'add',
+        path: '/traceConfiguration/defaultAllowedProducerIds',
+        value: ['gateway-1', 'gateway-2'],
+      },
+      { op: 'replace', path: '/traceConfiguration/batchIngestEnabled', value: true },
+      { op: 'replace', path: '/traceConfiguration/batchVerifyThreads', value: 4 },
+      {
+        op: 'replace',
+        path: '/traceConfiguration/chainRegistrationMode',
+        value: 'FIRST_OBSERVED',
+      },
+      { op: 'replace', path: '/metricAggregationConfiguration/enabled', value: false },
+      { op: 'replace', path: '/metricAggregationConfiguration/keepHourlyDays', value: 30 },
     ])
   })
 

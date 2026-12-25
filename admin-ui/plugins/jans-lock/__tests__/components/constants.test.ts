@@ -37,6 +37,7 @@ describe('JANS_LOCK_SECTIONS', () => {
       cedarling: 'cedarlingConfiguration',
       grpc: 'grpcConfiguration',
       trace: 'traceConfiguration',
+      metric_aggregation: 'metricAggregationConfiguration',
     })
   })
 

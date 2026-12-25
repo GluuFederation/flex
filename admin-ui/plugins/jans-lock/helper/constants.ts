@@ -28,10 +28,13 @@ const GRPC_SERVER_MODES: readonly GrpcConfigurationServerMode[] = [
   'plain_server',
   'tls_server',
 ]
+const CHAIN_REGISTRATION_MODES = ['PRE_REGISTERED', 'FIRST_OBSERVED'] as const
+const CRYPTO_PROVIDERS = ['JAVA', 'NATIVE'] as const
 
 const CEDARLING: LockSectionKey = 'cedarlingConfiguration'
 const GRPC: LockSectionKey = 'grpcConfiguration'
 const TRACE: LockSectionKey = 'traceConfiguration'
+const METRIC_AGGREGATION: LockSectionKey = 'metricAggregationConfiguration'
 
 export const LOCK_FIELD_SPECS: readonly LockFieldSpec[] = [
   { path: 'baseDN', kind: 'string', label: 'fields.base_dn', readOnly: true },
@@ -138,10 +141,38 @@ export const LOCK_FIELD_SPECS: readonly LockFieldSpec[] = [
     section: TRACE,
   },
   {
+    path: 'traceConfiguration.defaultAllowedProducerIds',
+    kind: 'csv',
+    label: 'fields.lock_trace_default_allowed_producer_ids',
+    section: TRACE,
+    supportedBy: 'traceConfiguration.policyMismatchGraceSeconds',
+  },
+  {
     path: 'traceConfiguration.latenessThresholdSeconds',
     kind: 'number',
     label: 'fields.lock_trace_lateness_threshold_seconds',
     section: TRACE,
+  },
+  {
+    path: 'traceConfiguration.policyMismatchGraceSeconds',
+    kind: 'number',
+    label: 'fields.lock_trace_policy_mismatch_grace_seconds',
+    section: TRACE,
+    supportedBy: 'traceConfiguration.policyMismatchGraceSeconds',
+  },
+  {
+    path: 'traceConfiguration.policyReleaseRetentionDays',
+    kind: 'number',
+    label: 'fields.lock_trace_policy_release_retention_days',
+    section: TRACE,
+    supportedBy: 'traceConfiguration.policyReleaseRetentionDays',
+  },
+  {
+    path: 'traceConfiguration.maxFutureSkewSeconds',
+    kind: 'number',
+    label: 'fields.lock_trace_max_future_skew_seconds',
+    section: TRACE,
+    supportedBy: 'traceConfiguration.maxFutureSkewSeconds',
   },
   {
     path: 'traceConfiguration.maxRequestBytes',
@@ -180,6 +211,56 @@ export const LOCK_FIELD_SPECS: readonly LockFieldSpec[] = [
     section: TRACE,
   },
   {
+    path: 'traceConfiguration.rangeAllocationRetryLimit',
+    kind: 'number',
+    label: 'fields.lock_trace_range_allocation_retry_limit',
+    section: TRACE,
+    supportedBy: 'traceConfiguration.rangeAllocationRetryLimit',
+  },
+  {
+    path: 'traceConfiguration.rangeAllocationBackoffMs',
+    kind: 'number',
+    label: 'fields.lock_trace_range_allocation_backoff_ms',
+    section: TRACE,
+    supportedBy: 'traceConfiguration.rangeAllocationBackoffMs',
+  },
+  {
+    path: 'traceConfiguration.rangeAllocationMaxBackoffMs',
+    kind: 'number',
+    label: 'fields.lock_trace_range_allocation_max_backoff_ms',
+    section: TRACE,
+    supportedBy: 'traceConfiguration.rangeAllocationMaxBackoffMs',
+  },
+  {
+    path: 'traceConfiguration.batchIngestEnabled',
+    kind: 'boolean',
+    label: 'fields.lock_trace_batch_ingest_enabled',
+    defaultValue: false,
+    section: TRACE,
+    supportedBy: 'traceConfiguration.batchIngestEnabled',
+  },
+  {
+    path: 'traceConfiguration.batchVerifyThreads',
+    kind: 'number',
+    label: 'fields.lock_trace_batch_verify_threads',
+    section: TRACE,
+    supportedBy: 'traceConfiguration.batchVerifyThreads',
+  },
+  {
+    path: 'traceConfiguration.postCommitCorrelationThreads',
+    kind: 'number',
+    label: 'fields.lock_trace_post_commit_correlation_threads',
+    section: TRACE,
+    supportedBy: 'traceConfiguration.postCommitCorrelationThreads',
+  },
+  {
+    path: 'traceConfiguration.correlationRetryLimit',
+    kind: 'number',
+    label: 'fields.lock_trace_correlation_retry_limit',
+    section: TRACE,
+    supportedBy: 'traceConfiguration.correlationRetryLimit',
+  },
+  {
     path: 'traceConfiguration.receiptRepairIntervalSeconds',
     kind: 'number',
     label: 'fields.lock_trace_receipt_repair_interval_seconds',
@@ -202,6 +283,22 @@ export const LOCK_FIELD_SPECS: readonly LockFieldSpec[] = [
     kind: 'number',
     label: 'fields.lock_trace_max_bulk_request_bytes',
     section: TRACE,
+  },
+  {
+    path: 'traceConfiguration.chainRegistrationMode',
+    kind: 'string',
+    label: 'fields.lock_trace_chain_registration_mode',
+    defaultValue: CHAIN_REGISTRATION_MODES[0],
+    section: TRACE,
+    supportedBy: 'traceConfiguration.chainRegistrationMode',
+  },
+  {
+    path: 'traceConfiguration.cryptoProvider',
+    kind: 'string',
+    label: 'fields.lock_trace_crypto_provider',
+    defaultValue: CRYPTO_PROVIDERS[0],
+    section: TRACE,
+    supportedBy: 'traceConfiguration.cryptoProvider',
   },
   { path: 'loggingLevel', kind: 'string', label: 'fields.logging_level' },
   { path: 'loggingLayout', kind: 'string', label: 'fields.logging_layout' },
@@ -240,6 +337,79 @@ export const LOCK_FIELD_SPECS: readonly LockFieldSpec[] = [
     kind: 'number',
     label: 'fields.lock_stat_timer_interval_in_seconds',
   },
+  {
+    path: 'metricAggregationConfiguration.enabled',
+    kind: 'boolean',
+    label: 'fields.lock_metric_aggregation_enabled',
+    defaultValue: true,
+    section: METRIC_AGGREGATION,
+  },
+  {
+    path: 'metricAggregationConfiguration.runIntervalSeconds',
+    kind: 'number',
+    label: 'fields.lock_metric_aggregation_run_interval_seconds',
+    section: METRIC_AGGREGATION,
+  },
+  {
+    path: 'metricAggregationConfiguration.maxBucketsPerRun',
+    kind: 'number',
+    label: 'fields.lock_metric_aggregation_max_buckets_per_run',
+    section: METRIC_AGGREGATION,
+  },
+  {
+    path: 'metricAggregationConfiguration.recomputeHourly',
+    kind: 'number',
+    label: 'fields.lock_metric_aggregation_recompute_hourly',
+    section: METRIC_AGGREGATION,
+  },
+  {
+    path: 'metricAggregationConfiguration.recomputeDaily',
+    kind: 'number',
+    label: 'fields.lock_metric_aggregation_recompute_daily',
+    section: METRIC_AGGREGATION,
+  },
+  {
+    path: 'metricAggregationConfiguration.recomputeWeekly',
+    kind: 'number',
+    label: 'fields.lock_metric_aggregation_recompute_weekly',
+    section: METRIC_AGGREGATION,
+  },
+  {
+    path: 'metricAggregationConfiguration.recomputeMonthly',
+    kind: 'number',
+    label: 'fields.lock_metric_aggregation_recompute_monthly',
+    section: METRIC_AGGREGATION,
+  },
+  {
+    path: 'metricAggregationConfiguration.keepHourlyDays',
+    kind: 'number',
+    label: 'fields.lock_metric_aggregation_keep_hourly_days',
+    section: METRIC_AGGREGATION,
+  },
+  {
+    path: 'metricAggregationConfiguration.keepDailyDays',
+    kind: 'number',
+    label: 'fields.lock_metric_aggregation_keep_daily_days',
+    section: METRIC_AGGREGATION,
+  },
+  {
+    path: 'metricAggregationConfiguration.keepWeeklyDays',
+    kind: 'number',
+    label: 'fields.lock_metric_aggregation_keep_weekly_days',
+    section: METRIC_AGGREGATION,
+  },
+  {
+    path: 'metricAggregationConfiguration.keepMonthlyDays',
+    kind: 'number',
+    label: 'fields.lock_metric_aggregation_keep_monthly_days',
+    section: METRIC_AGGREGATION,
+  },
+  {
+    path: 'metricAggregationConfiguration.leaseSeconds',
+    kind: 'number',
+    label: 'fields.lock_metric_aggregation_lease_seconds',
+    section: METRIC_AGGREGATION,
+  },
   { path: 'cleanServiceInterval', kind: 'number', label: 'fields.clean_service_interval' },
   {
     path: 'cleanServiceBatchChunkSize',
@@ -273,5 +443,8 @@ export const jansLockConstants = {
   CEDARLING_LOG_TYPES,
   CEDARLING_LOG_LEVELS,
   GRPC_SERVER_MODES,
+  CHAIN_REGISTRATION_MODES,
+  CRYPTO_PROVIDERS,
   MAX_PORT: 65535,
+  MAX_TRACE_THREADS: 64,
 } as const

@@ -10,6 +10,7 @@ import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 import {
   getLockValidationSchema,
   getLockSections,
+  getUnsupportedLockFields,
   transformToFormValues,
   createPatchOperations,
   buildLockChangedFieldOperations,
@@ -32,11 +33,21 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
   const [modal, setModal] = useState(false)
 
   const sections = useMemo(() => getLockSections(lockConfig), [lockConfig])
+  const unsupportedFields = useMemo(() => getUnsupportedLockFields(lockConfig), [lockConfig])
   const visibleSections = useMemo(
-    () => JANS_LOCK_SECTIONS.filter(({ requires }) => !requires || sections[requires]),
-    [sections],
+    () =>
+      JANS_LOCK_SECTIONS.filter(({ requires }) => !requires || sections[requires]).map(
+        (section) => ({
+          ...section,
+          fields: section.fields.filter(({ name }) => !unsupportedFields.has(name)),
+        }),
+      ),
+    [sections, unsupportedFields],
   )
-  const validationSchema = useMemo(() => getLockValidationSchema(t, sections), [t, sections])
+  const validationSchema = useMemo(
+    () => getLockValidationSchema(t, sections, unsupportedFields),
+    [t, sections, unsupportedFields],
+  )
 
   useEffect(() => {
     if (isReadOnly) {

@@ -1,6 +1,10 @@
 import i18next from 'i18next'
 import { getLockValidationSchema } from 'Plugins/jans-lock/helper/validations'
-import { transformToFormValues } from 'Plugins/jans-lock/helper/utils'
+import {
+  getLockSections,
+  getUnsupportedLockFields,
+  transformToFormValues,
+} from 'Plugins/jans-lock/helper/utils'
 import type { JansLockConfigFormValues, LockConfig } from 'Plugins/jans-lock/types'
 
 const t = i18next.t.bind(i18next)
@@ -76,7 +80,33 @@ const validValues = (): JansLockConfigFormValues => {
       pendingReceiptTimeoutSeconds: 120,
       maxBulkRecords: 100,
       maxBulkRequestBytes: 4194304,
+      policyMismatchGraceSeconds: 300,
+      policyReleaseRetentionDays: 30,
+      maxFutureSkewSeconds: 300,
+      rangeAllocationRetryLimit: 32,
+      rangeAllocationBackoffMs: 5,
+      rangeAllocationMaxBackoffMs: 250,
+      batchIngestEnabled: false,
+      batchVerifyThreads: 0,
+      postCommitCorrelationThreads: 0,
+      correlationRetryLimit: 3,
+      chainRegistrationMode: 'PRE_REGISTERED',
+      cryptoProvider: 'JAVA',
       clientDomainBindings: [],
+    },
+    metricAggregationConfiguration: {
+      enabled: true,
+      runIntervalSeconds: 300,
+      maxBucketsPerRun: 48,
+      recomputeHourly: 2,
+      recomputeDaily: 1,
+      recomputeWeekly: 1,
+      recomputeMonthly: 1,
+      keepHourlyDays: 90,
+      keepDailyDays: 730,
+      keepWeeklyDays: 1825,
+      keepMonthlyDays: 3650,
+      leaseSeconds: 600,
     },
   })
   return values
@@ -90,7 +120,12 @@ describe('getLockValidationSchema', () => {
   })
 
   it('accepts the configuration a fresh 2.5.0 install returns', () => {
-    expect(schema.isValidSync(transformToFormValues(freshInstallConfig))).toBe(true)
+    const olderServerSchema = getLockValidationSchema(
+      t,
+      getLockSections(freshInstallConfig),
+      getUnsupportedLockFields(freshInstallConfig),
+    )
+    expect(olderServerSchema.isValidSync(transformToFormValues(freshInstallConfig))).toBe(true)
   })
 
   it.each([
@@ -129,6 +164,48 @@ describe('getLockValidationSchema', () => {
     const values = validValues()
     values.traceConfiguration.maxJsonDepth = 0
     expect(schema.isValidSync(values)).toBe(false)
+  })
+
+  it.each([
+    ['policyMismatchGraceSeconds', 0, true],
+    ['policyMismatchGraceSeconds', -1, false],
+    ['policyReleaseRetentionDays', 0, false],
+    ['maxFutureSkewSeconds', 0, false],
+    ['rangeAllocationRetryLimit', 0, false],
+    ['rangeAllocationBackoffMs', 0, true],
+    ['rangeAllocationBackoffMs', -1, false],
+    ['rangeAllocationMaxBackoffMs', 0, false],
+    ['batchVerifyThreads', 0, true],
+    ['batchVerifyThreads', 64, true],
+    ['batchVerifyThreads', 65, false],
+    ['postCommitCorrelationThreads', 0, true],
+    ['postCommitCorrelationThreads', 65, false],
+    ['correlationRetryLimit', 0, false],
+    ['correlationRetryLimit', '', false],
+  ] as const)('checks TRACE %s = %p the way Lock reads it', (key, value, valid) => {
+    const values = validValues()
+    values.traceConfiguration[key] = value
+    expect(schema.isValidSync(values)).toBe(valid)
+  })
+
+  it.each([
+    'runIntervalSeconds',
+    'maxBucketsPerRun',
+    'recomputeHourly',
+    'recomputeDaily',
+    'recomputeWeekly',
+    'recomputeMonthly',
+    'keepHourlyDays',
+    'keepDailyDays',
+    'keepWeeklyDays',
+    'keepMonthlyDays',
+    'leaseSeconds',
+  ] as const)('requires metric aggregation %s to be at least 1', (key) => {
+    const values = validValues()
+    values.metricAggregationConfiguration[key] = 0
+    expect(schema.isValidSync(values)).toBe(false)
+    values.metricAggregationConfiguration[key] = 1
+    expect(schema.isValidSync(values)).toBe(true)
   })
 
   it.each(['baseEndpoint', 'openIdIssuer'])('requires an http(s) %s', (path) => {
@@ -213,10 +290,12 @@ describe('getLockValidationSchema', () => {
     const values = validValues()
     values.grpcConfiguration.grpcPort = ''
     values.traceConfiguration.maxJsonDepth = ''
+    values.metricAggregationConfiguration.leaseSeconds = ''
     const partial = getLockValidationSchema(t, {
       cedarlingConfiguration: true,
       grpcConfiguration: false,
       traceConfiguration: false,
+      metricAggregationConfiguration: false,
     })
     expect(partial.isValidSync(values)).toBe(true)
   })

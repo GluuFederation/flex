@@ -11,8 +11,14 @@ const pluginMetadata = {
       title: 'titles.jans_lock',
       icon: 'jans_lock',
       path: ROUTES.JANS_LOCK_BASE,
-      action: CEDAR_ACTIONS.READ,
-      resourceKey: ADMIN_UI_RESOURCES.Lock,
+      children: [
+        {
+          title: 'menus.configuration',
+          path: ROUTES.JANS_LOCK_BASE,
+          action: CEDAR_ACTIONS.READ,
+          resourceKey: ADMIN_UI_RESOURCES.Lock,
+        },
+      ],
     },
   ],
   routes: [

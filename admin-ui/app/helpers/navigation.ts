@@ -172,7 +172,7 @@ const ROUTES = {
   SMTP_BASE: `${PLUGIN_BASE_PATHS.SMTP}/smtpmanagement`,
 
   // ========== Jans Lock Plugin ==========
-  JANS_LOCK_BASE: PLUGIN_BASE_PATHS.JANS_LOCK,
+  JANS_LOCK_BASE: `${PLUGIN_BASE_PATHS.JANS_LOCK}/configuration`,
 
   // ========== Core app pages ==========
 

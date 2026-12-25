@@ -20,6 +20,8 @@ describe('jansLockConstants', () => {
       'plain_server',
       'tls_server',
     ])
+    expect(jansLockConstants.CHAIN_REGISTRATION_MODES).toEqual(['PRE_REGISTERED', 'FIRST_OBSERVED'])
+    expect(jansLockConstants.CRYPTO_PROVIDERS).toEqual(['JAVA', 'NATIVE'])
   })
 })
 

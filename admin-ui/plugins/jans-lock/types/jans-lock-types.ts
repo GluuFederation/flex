@@ -44,18 +44,46 @@ type GrpcFormValues = {
 type TraceFormValues = {
   enabled: boolean
   defaultEvidenceDomainId: string
+  defaultAllowedProducerIds: string
   clientDomainBindings: TraceBindingFormValues[]
   latenessThresholdSeconds: NumberInput
+  policyMismatchGraceSeconds: NumberInput
+  policyReleaseRetentionDays: NumberInput
+  maxFutureSkewSeconds: NumberInput
   maxRequestBytes: NumberInput
   maxJsonDepth: NumberInput
   maxStringLength: NumberInput
   maxArrayLength: NumberInput
   maxObjectMembers: NumberInput
   receiptAllocationRetryLimit: NumberInput
+  rangeAllocationRetryLimit: NumberInput
+  rangeAllocationBackoffMs: NumberInput
+  rangeAllocationMaxBackoffMs: NumberInput
+  batchIngestEnabled: boolean
+  batchVerifyThreads: NumberInput
+  postCommitCorrelationThreads: NumberInput
+  correlationRetryLimit: NumberInput
   receiptRepairIntervalSeconds: NumberInput
   pendingReceiptTimeoutSeconds: NumberInput
   maxBulkRecords: NumberInput
   maxBulkRequestBytes: NumberInput
+  chainRegistrationMode: string
+  cryptoProvider: string
+}
+
+type MetricAggregationFormValues = {
+  enabled: boolean
+  runIntervalSeconds: NumberInput
+  maxBucketsPerRun: NumberInput
+  recomputeHourly: NumberInput
+  recomputeDaily: NumberInput
+  recomputeWeekly: NumberInput
+  recomputeMonthly: NumberInput
+  keepHourlyDays: NumberInput
+  keepDailyDays: NumberInput
+  keepWeeklyDays: NumberInput
+  keepMonthlyDays: NumberInput
+  leaseSeconds: NumberInput
 }
 
 export type JansLockConfigFormValues = {
@@ -84,9 +112,14 @@ export type JansLockConfigFormValues = {
   cedarlingConfiguration: CedarlingFormValues
   grpcConfiguration: GrpcFormValues
   traceConfiguration: TraceFormValues
+  metricAggregationConfiguration: MetricAggregationFormValues
 }
 
-export type LockSectionKey = 'cedarlingConfiguration' | 'grpcConfiguration' | 'traceConfiguration'
+export type LockSectionKey =
+  | 'cedarlingConfiguration'
+  | 'grpcConfiguration'
+  | 'traceConfiguration'
+  | 'metricAggregationConfiguration'
 
 export type LockSections = Record<LockSectionKey, boolean>
 
@@ -112,6 +145,7 @@ export type LockFieldSpec = {
   defaultValue?: boolean | string
   readOnly?: boolean
   section?: LockSectionKey
+  supportedBy?: string
 }
 
 export type LockListKey =

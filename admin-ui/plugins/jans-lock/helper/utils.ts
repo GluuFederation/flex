@@ -59,7 +59,15 @@ export const getLockSections = (config: LockConfig = {}): LockSections => ({
   cedarlingConfiguration: isRecord(config.cedarlingConfiguration),
   grpcConfiguration: isRecord(config.grpcConfiguration),
   traceConfiguration: isRecord(config.traceConfiguration),
+  metricAggregationConfiguration: isRecord(config.metricAggregationConfiguration),
 })
+
+export const getUnsupportedLockFields = (config: LockConfig = {}): ReadonlySet<string> =>
+  new Set(
+    LOCK_FIELD_SPECS.filter(
+      ({ supportedBy }) => supportedBy && getPath(config, supportedBy) == null,
+    ).map(({ path }) => path),
+  )
 
 const toFormValue = (spec: LockFieldSpec, value: LockValue): FormValue => {
   switch (spec.kind) {
