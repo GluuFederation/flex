@@ -3,8 +3,10 @@ import type { ThemeConfig } from '@/context/theme/config'
 import {
   BORDER_RADIUS,
   ICON_SIZE,
+  INPUT,
   MOBILE_MEDIA_QUERY,
   SPACING,
+  TOOLBAR,
   createMobilePageTitleStyle,
 } from '@/constants'
 import { getCardBorderStyle } from '@/styles/cardBorderStyles'
@@ -57,6 +59,76 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
     },
     breakableCell: {
       color: themeColors.fontColor,
+      overflowWrap: 'anywhere',
+    },
+    logEntry: {
+      display: 'inline-block',
+      minWidth: 260,
+      color: themeColors.fontColor,
+      overflowWrap: 'anywhere',
+    },
+    searchField: {
+      flex: '1 1 200px',
+      minWidth: 0,
+    },
+    searchActions: {
+      flex: '0 0 auto',
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        flex: '1 1 100%',
+      },
+    },
+    searchButton: {
+      flex: '0 0 auto',
+      minWidth: TOOLBAR.CONTROL_WIDTH,
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        flex: '1 1 0',
+        minWidth: 0,
+      },
+    },
+    searchInput: {
+      paddingLeft: INPUT.PADDING_HORIZONTAL,
+      paddingRight: INPUT.PADDING_HORIZONTAL,
+    },
+    limitNotice: {
+      color: themeColors.warningColor,
+      fontSize: fontSizes.base,
+      margin: `0 0 ${SPACING.CARD_CONTENT_GAP}px`,
+    },
+    nodeReport: {
+      color: themeColors.fontColor,
+      fontSize: fontSizes.base,
+    },
+    nodeComponents: {
+      display: 'flex',
+      marginTop: SPACING.CARD_CONTENT_GAP / 2,
+      flexWrap: 'wrap',
+      gap: SPACING.CARD_CONTENT_GAP / 2,
+    },
+    dateBadge: {
+      gap: 6,
+      verticalAlign: 'middle',
+    },
+    dateIcon: {
+      fontSize: ICON_SIZE.SM - 2,
+    },
+    panel: {
+      width: '100%',
+      boxSizing: 'border-box',
+      textAlign: 'left',
+    },
+    panelTitle: {
+      fontSize: fontSizes.lg,
+      fontWeight: fontWeights.bold,
+      color: themeColors.fontColor,
+      margin: `0 0 ${SPACING.CARD_CONTENT_GAP}px`,
+    },
+    panelToolbar: {
+      marginBottom: SPACING.CARD_CONTENT_GAP,
+    },
+    contextList: {
+      margin: 0,
+      padding: 0,
+      listStyle: 'none',
       overflowWrap: 'anywhere',
     },
     actionIcon: {

@@ -5,5 +5,4 @@ export type { ServiceStatusValue }
 
 export type ServiceStatusCardProps = {
   service: ServiceHealth
-  isDark: boolean
 }

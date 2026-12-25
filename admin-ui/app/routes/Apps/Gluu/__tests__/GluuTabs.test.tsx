@@ -52,6 +52,24 @@ describe('GluuTabs', () => {
     expect(screen.getByText('Panel Advanced')).toBeInTheDocument()
   })
 
+  it('builds the ids from idPrefix so two tab groups can share a page', () => {
+    render(
+      <AppTestWrapper>
+        <GluuTabs {...baseProps()} />
+        <GluuTabs {...baseProps({ idPrefix: 'row-1' })} />
+      </AppTestWrapper>,
+    )
+    expect(screen.getAllByRole('tab').map(({ id }) => id)).toEqual([
+      'simple-tab-0',
+      'simple-tab-1',
+      'row-1-tab-0',
+      'row-1-tab-1',
+    ])
+    const [, prefixed] = screen.getAllByRole('tabpanel')
+    expect(prefixed).toHaveAttribute('id', 'row-1-tabpanel-0')
+    expect(prefixed).toHaveAttribute('aria-labelledby', 'row-1-tab-0')
+  })
+
   it('selects the initial tab according to defaultTab', () => {
     renderTabs(baseProps({ defaultTab: 1 }))
     expect(screen.getByText('Panel Advanced')).toBeInTheDocument()

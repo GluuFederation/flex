@@ -1,0 +1,234 @@
+import type { TFunction } from 'i18next'
+import { createDate } from '@/utils/dayjsUtils'
+import {
+  getEntryRangeParams,
+  getEntrySearchDefaults,
+  getEntrySearchSchema,
+  getLogSearchParams,
+  getStatusTone,
+  toKeyValueRows,
+  toLogRows,
+  toNodeHealth,
+  toTelemetryRows,
+} from 'Plugins/jans-lock/helper'
+
+const t = ((key: string) => key) as TFunction
+
+const errorOf = async (changes: object) => {
+  try {
+    await getEntrySearchSchema(t).validate({ ...getEntrySearchDefaults(), ...changes })
+    return null
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error)
+  }
+}
+
+describe('audit search defaults and parameters', () => {
+  it('starts with today up to now', () => {
+    const { startDate, endDate, requestId } = getEntrySearchDefaults()
+    expect(startDate?.format('HH:mm')).toBe('00:00')
+    expect(startDate?.isSame(createDate(), 'day')).toBe(true)
+    expect(Math.abs(createDate().diff(endDate, 'second'))).toBeLessThan(5)
+    expect(requestId).toBe('')
+  })
+
+  it('sends the range in UTC and includes the last minute', () => {
+    const params = getEntryRangeParams({
+      ...getEntrySearchDefaults(),
+      startDate: createDate('2026-12-02T00:00:20.500Z'),
+      endDate: createDate('2026-12-02T19:20:05Z'),
+    })
+    expect(params).toEqual({
+      eventStartDate: '2026-12-02T00:00:00.000Z',
+      eventEndDate: '2026-12-02T19:20:59.999Z',
+      limit: 1000,
+    })
+  })
+
+  it('adds only the filled log filters, without spaces around them', () => {
+    const params = getLogSearchParams({
+      ...getEntrySearchDefaults(),
+      requestId: '  req-1 ',
+      policyStoreVersion: '   ',
+    })
+    expect(params).toMatchObject({ requestId: 'req-1', limit: 1000 })
+    expect(params).not.toHaveProperty('policyStoreId')
+    expect(params).not.toHaveProperty('policyStoreVersion')
+  })
+})
+
+describe('getEntrySearchSchema', () => {
+  it('accepts the defaults', async () => {
+    expect(await errorOf({})).toBeNull()
+  })
+
+  it.each([
+    ['no start date', { startDate: null }, 'messages.both_dates_required'],
+    ['no end date', { endDate: null }, 'messages.both_dates_required'],
+    ['a half-typed date', { startDate: createDate().year(2) }, 'messages.both_dates_required'],
+    [
+      'a start after the end',
+      { startDate: createDate('2026-12-03'), endDate: createDate('2026-12-02') },
+      'messages.start_date_after_end',
+    ],
+  ])('rejects %s', async (_name, changes, message) => {
+    expect(await errorOf(changes)).toBe(message)
+  })
+})
+
+describe('getStatusTone', () => {
+  it.each([
+    ['success', 'ok'],
+    ['running', 'ok'],
+    ['OK', 'ok'],
+    ['ALLOW', 'ok'],
+    ['failure', 'error'],
+    ['stopped', 'error'],
+    ['DENY', 'error'],
+    ['degraded', 'warning'],
+    ['stale', 'warning'],
+    ['unknown', 'warning'],
+  ])('shows %s as %s', (value, tone) => {
+    expect(getStatusTone(value)).toBe(tone)
+  })
+})
+
+describe('toLogRows', () => {
+  const entry = {
+    inum: 'log-1',
+    eventTime: '2026-12-02T10:02:09.402Z',
+    principalId: 'user-0042',
+    action: 'Jans::Action::"delete"',
+    requestedResource: 'Jans::Document::"d-17"',
+    decisionResult: 'DENY' as const,
+  }
+
+  it('builds a readable entry with local date and time', () => {
+    const local = createDate(entry.eventTime)
+    expect(toLogRows([entry])[0]).toMatchObject({
+      id: 'log-1',
+      serial: 1,
+      date: local.format('DD-MM-YYYY'),
+      time: local.format('HH:mm:ss.SSS'),
+      logEntry: 'user-0042 delete Jans::Document::"d-17"',
+      decision: 'DENY',
+    })
+  })
+
+  it('puts the newest entry first and entries without a time last', () => {
+    const rows = toLogRows([
+      { inum: 'no-time' },
+      { inum: 'old', eventTime: '2026-12-01T00:00:00Z' },
+      { inum: 'new', eventTime: '2026-12-02T00:00:00Z' },
+    ])
+    expect(rows.map(({ id, serial }) => [id, serial])).toEqual([
+      ['new', 1],
+      ['old', 2],
+      ['no-time', 3],
+    ])
+    expect(rows[2]).toMatchObject({ date: '', time: '', logEntry: '', decision: '' })
+  })
+
+  it('keeps an action that is not in Cedar form', () => {
+    expect(toLogRows([{ action: 'read' }])[0].logEntry).toBe('read')
+  })
+
+  it('handles a missing response', () => {
+    expect(toLogRows(undefined)).toEqual([])
+  })
+})
+
+describe('toNodeHealth', () => {
+  const report = {
+    eventTime: '2026-12-02T10:00:00Z',
+    service: 'Cedarling',
+    nodeName: 'b',
+    status: 'running',
+    engineStatus: { core: 'success' },
+  }
+
+  it('keeps the newest report of every node, whatever order the server used', () => {
+    const nodes = toNodeHealth([
+      { ...report, status: 'degraded' },
+      { ...report, eventTime: '2026-12-02T10:05:00Z' },
+      { ...report, eventTime: '2026-12-02T09:55:00Z', status: 'unknown' },
+      { ...report, service: 'Lock Server' },
+    ])
+    expect(nodes.map(({ name, status }) => [name, status])).toEqual([
+      ['Cedarling', 'running'],
+      ['Lock Server', 'running'],
+    ])
+    expect(nodes[0].lastReport).toBe(
+      createDate('2026-12-02T10:05:00Z').format('DD-MM-YYYY HH:mm:ss'),
+    )
+  })
+
+  it.each([
+    ['running with every component fine', {}, true],
+    ['degraded', { status: 'degraded' }, false],
+    ['without a status', { status: undefined }, false],
+    ['running with a failed component', { engineStatus: { data: 'failure' } }, false],
+    ['running without components', { engineStatus: undefined }, true],
+  ])('judges a node that is %s', (_name, changes, healthy) => {
+    expect(toNodeHealth([{ ...report, ...changes }])[0].healthy).toBe(healthy)
+  })
+
+  it('lists nodes with a problem first, then by name', () => {
+    const nodes = toNodeHealth([
+      report,
+      { ...report, nodeName: 'a' },
+      { ...report, nodeName: 'c', status: 'degraded' },
+    ])
+    expect(nodes.map(({ nodeName }) => nodeName)).toEqual(['c', 'a', 'b'])
+  })
+
+  it('uses the node ID as name when the service has none', () => {
+    expect(toNodeHealth([{ ...report, service: '' }])[0]).toMatchObject({ name: 'b', nodeName: '' })
+  })
+
+  it('handles a missing response', () => {
+    expect(toNodeHealth(undefined)).toEqual([])
+  })
+})
+
+describe('toTelemetryRows', () => {
+  it('reads telemetry entries by creation date', () => {
+    const [row] = toTelemetryRows([
+      {
+        inum: 't-1',
+        creationDate: '2026-12-02T09:00:05Z',
+        intervalSecs: 5,
+        policyStats: { a: 2 },
+      },
+    ])
+    expect(row).toMatchObject({
+      date: createDate('2026-12-02T09:00:05Z').format('DD-MM-YYYY'),
+      intervalSecs: 5,
+      policyStats: { a: 2 },
+      errorCounters: {},
+    })
+  })
+})
+
+describe('toKeyValueRows', () => {
+  const counters = { beta: 57, alpha: 412, gamma: 57 }
+
+  it('sorts numbers from high to low, equal ones by key', () => {
+    expect(toKeyValueRows(counters, '', 'highest').map(({ key }) => key)).toEqual([
+      'alpha',
+      'beta',
+      'gamma',
+    ])
+  })
+
+  it('sorts by key', () => {
+    expect(toKeyValueRows({ b: 2, a: 1 }, '', 'key').map(({ key }) => key)).toEqual(['a', 'b'])
+  })
+
+  it('filters by key or value in any case', () => {
+    expect(toKeyValueRows({ Core: 12, data: 34 }, 'core', 'key')).toHaveLength(1)
+    expect(toKeyValueRows({ Core: 12, data: 34 }, '34', 'key')).toEqual([
+      { key: 'data', value: 34 },
+    ])
+  })
+})

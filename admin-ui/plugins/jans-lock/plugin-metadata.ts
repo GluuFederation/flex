@@ -3,8 +3,35 @@ import { CEDAR_ACTIONS } from '@/cedarling/constants'
 import { ROUTES } from '@/helpers/navigation'
 import { createLazyRoute } from '@/utils/RouteLoader'
 
-const JansLock = createLazyRoute(() => import('./components/JansLock'))
-const LockPolicyStoresPage = createLazyRoute(() => import('./components/LockPolicyStoresPage'))
+const READ_LOCK = { action: CEDAR_ACTIONS.READ, resourceKey: ADMIN_UI_RESOURCES.Lock }
+
+const PAGES = [
+  {
+    title: 'menus.configuration',
+    path: ROUTES.JANS_LOCK_BASE,
+    component: createLazyRoute(() => import('./components/JansLock')),
+  },
+  {
+    title: 'menus.lock_policy_stores',
+    path: ROUTES.JANS_LOCK_POLICY_STORES,
+    component: createLazyRoute(() => import('./components/LockPolicyStoresPage')),
+  },
+  {
+    title: 'menus.audit_logs',
+    path: ROUTES.JANS_LOCK_AUDIT_LOGS,
+    component: createLazyRoute(() => import('./components/LockAuditLogsPage')),
+  },
+  {
+    title: 'menus.health',
+    path: ROUTES.JANS_LOCK_HEALTH,
+    component: createLazyRoute(() => import('./components/LockHealthPage')),
+  },
+  {
+    title: 'menus.lock_telemetry',
+    path: ROUTES.JANS_LOCK_TELEMETRY,
+    component: createLazyRoute(() => import('./components/LockTelemetryPage')),
+  },
+]
 
 const pluginMetadata = {
   menus: [
@@ -12,36 +39,10 @@ const pluginMetadata = {
       title: 'titles.jans_lock',
       icon: 'jans_lock',
       path: ROUTES.JANS_LOCK_BASE,
-      children: [
-        {
-          title: 'menus.configuration',
-          path: ROUTES.JANS_LOCK_BASE,
-          action: CEDAR_ACTIONS.READ,
-          resourceKey: ADMIN_UI_RESOURCES.Lock,
-        },
-        {
-          title: 'menus.lock_policy_stores',
-          path: ROUTES.JANS_LOCK_POLICY_STORES,
-          action: CEDAR_ACTIONS.READ,
-          resourceKey: ADMIN_UI_RESOURCES.Lock,
-        },
-      ],
+      children: PAGES.map(({ title, path }) => ({ title, path, ...READ_LOCK })),
     },
   ],
-  routes: [
-    {
-      component: JansLock,
-      path: ROUTES.JANS_LOCK_BASE,
-      action: CEDAR_ACTIONS.READ,
-      resourceKey: ADMIN_UI_RESOURCES.Lock,
-    },
-    {
-      component: LockPolicyStoresPage,
-      path: ROUTES.JANS_LOCK_POLICY_STORES,
-      action: CEDAR_ACTIONS.READ,
-      resourceKey: ADMIN_UI_RESOURCES.Lock,
-    },
-  ],
+  routes: PAGES.map(({ component, path }) => ({ component, path, ...READ_LOCK })),
   reducers: [],
 }
 

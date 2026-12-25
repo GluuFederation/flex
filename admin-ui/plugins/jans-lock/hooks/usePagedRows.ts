@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { getRowsPerPageOptions } from '@/utils/pagingUtils'
 import type { usePaginationState } from '@/utils/pagingUtils'
 
-type PagingState = ReturnType<typeof usePaginationState>
+type PagingState = Omit<ReturnType<typeof usePaginationState>, 'onPagingSizeSync'>
 
 export const usePagedRows = <T>(
   rows: T[],
