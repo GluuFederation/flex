@@ -39,16 +39,15 @@ export const getLockValidationSchema = (
         Object.entries(shape).filter(([key]) => !unsupportedFields.has(`${section}.${key}`)),
       ),
     )
-  const integer = (min?: number, max?: number) => {
+  const integer = (min?: number, max: number = jansLockConstants.MAX_INTEGER) => {
     const schema = Yup.number()
       .transform(emptyStringToNull)
       .nullable()
       .required(t('messages.lock_field_required'))
       .typeError(t('messages.lock_field_integer'))
       .integer(t('messages.lock_field_integer'))
-    const atLeast =
-      min === undefined ? schema : schema.min(min, t('messages.lock_field_min', { min }))
-    return max === undefined ? atLeast : atLeast.max(max, t('messages.lock_field_max', { max }))
+      .max(max, t('messages.lock_field_max', { max }))
+    return min === undefined ? schema : schema.min(min, t('messages.lock_field_min', { min }))
   }
   const url = () => Yup.string().test('valid-url', t('messages.lock_url_invalid'), isValidUrl)
   const required = () => Yup.string().trim().required(t('messages.lock_field_required'))

@@ -86,6 +86,8 @@ const liveConfig: LockConfig = {
   errorReasonEnabled: false,
 }
 
+const upgradedConfig: LockConfig = { ...liveConfig, metricAggregationConfiguration: undefined }
+
 const edit = (
   mutate: (values: JansLockConfigFormValues) => void,
   config: LockConfig = liveConfig,
@@ -109,6 +111,10 @@ describe('getLockSections', () => {
       traceConfiguration: false,
       metricAggregationConfiguration: false,
     })
+  })
+
+  it('has metric aggregation when the server supports it but has not stored it yet', () => {
+    expect(getLockSections(upgradedConfig).metricAggregationConfiguration).toBe(true)
   })
 })
 
@@ -272,6 +278,24 @@ describe('createPatchOperations', () => {
     ])
   })
 
+  it('shows the server defaults for metric aggregation that is not stored yet', () => {
+    const values = transformToFormValues(upgradedConfig)
+    expect(values.metricAggregationConfiguration).toEqual(liveConfig.metricAggregationConfiguration)
+    expect(createPatchOperations(values, upgradedConfig)).toEqual([])
+  })
+
+  it('creates the metric aggregation section before it sets a value in it', () => {
+    const values = edit((v) => {
+      v.metricAggregationConfiguration.enabled = false
+      v.metricAggregationConfiguration.keepDailyDays = 365
+    }, upgradedConfig)
+    expect(createPatchOperations(values, upgradedConfig)).toEqual([
+      { op: 'add', path: '/metricAggregationConfiguration', value: {} },
+      { op: 'add', path: '/metricAggregationConfiguration/enabled', value: false },
+      { op: 'add', path: '/metricAggregationConfiguration/keepDailyDays', value: 365 },
+    ])
+  })
+
   it('never patches read-only fields', () => {
     const values = edit((v) => {
       v.clientPassword = 'plain-text'
@@ -389,6 +413,18 @@ describe('buildLockChangedFieldOperations', () => {
       { path: 't:fields.lock_grpc_port', value: 1 },
       { path: 't:fields.lock_policy_sources', value: [] },
     ])
+  })
+
+  it('leaves out the step that only creates a section', () => {
+    expect(
+      buildLockChangedFieldOperations(
+        [
+          { op: 'add', path: '/metricAggregationConfiguration', value: {} },
+          { op: 'add', path: '/metricAggregationConfiguration/enabled', value: false },
+        ],
+        t,
+      ),
+    ).toEqual([{ path: 't:fields.lock_metric_aggregation_enabled', value: false }])
   })
 
   it('falls back to the JSON pointer for unknown paths', () => {
