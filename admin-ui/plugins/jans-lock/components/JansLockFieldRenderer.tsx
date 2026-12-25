@@ -72,6 +72,7 @@ const JansLockFieldRenderer: React.FC<JansLockFieldRendererProps> = ({
             name={name}
             value={value == null ? '' : String(value)}
             values={selectOptions}
+            hideChooseOption={Boolean(value)}
             formik={formik}
             lsize={LABEL_SIZE}
             rsize={INPUT_SIZE}

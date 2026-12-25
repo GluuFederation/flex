@@ -7,6 +7,7 @@ import type {
   LockConfig,
   LockFieldSpec,
   LockListKey,
+  LockSectionKey,
   LockSections,
   PatchOperation,
   PolicySourceFormValues,
@@ -59,7 +60,9 @@ export const getLockSections = (config: LockConfig = {}): LockSections => ({
   cedarlingConfiguration: isRecord(config.cedarlingConfiguration),
   grpcConfiguration: isRecord(config.grpcConfiguration),
   traceConfiguration: isRecord(config.traceConfiguration),
-  metricAggregationConfiguration: isRecord(config.metricAggregationConfiguration),
+  metricAggregationConfiguration:
+    isRecord(config.metricAggregationConfiguration) ||
+    config.traceConfiguration?.rangeAllocationRetryLimit != null,
 })
 
 export const getUnsupportedLockFields = (config: LockConfig = {}): ReadonlySet<string> =>
@@ -74,7 +77,7 @@ const toFormValue = (spec: LockFieldSpec, value: LockValue): FormValue => {
     case 'boolean':
       return asBoolean(value, spec.defaultValue === true)
     case 'number':
-      return asNumberInput(value)
+      return asNumberInput(value ?? spec.defaultValue)
     case 'csv':
       return splitCsv(value).join(', ')
     default:
@@ -169,6 +172,7 @@ export const createPatchOperations = (
 ): PatchOperation[] => {
   const sections = getLockSections(originalConfig)
   const operations: PatchOperation[] = []
+  const missingSections = new Set<LockSectionKey>()
 
   LOCK_FIELD_SPECS.forEach((spec) => {
     if (spec.readOnly || (spec.section && !sections[spec.section])) return
@@ -176,6 +180,7 @@ export const createPatchOperations = (
     if (next === undefined) return
     const previous = toComparable(spec, getPath(originalConfig, spec.path))
     if (isSameValue(previous, next)) return
+    if (spec.section && !isRecord(originalConfig[spec.section])) missingSections.add(spec.section)
     operations.push(buildOperation(originalConfig, spec.path, next))
   })
 
@@ -188,7 +193,12 @@ export const createPatchOperations = (
     operations.push(buildOperation(originalConfig, path, next))
   })
 
-  return operations
+  const newSections = [...missingSections].map((section): PatchOperation => ({
+    op: 'add',
+    path: toPointer(section),
+    value: {},
+  }))
+  return [...newSections, ...operations]
 }
 
 const LABELS_BY_POINTER = new Map<string, string>(
@@ -199,10 +209,12 @@ export const buildLockChangedFieldOperations = (
   patches: PatchOperation[],
   t: TFunction,
 ): GluuCommitDialogOperation[] =>
-  patches.map(({ path, value }) => {
-    const label = LABELS_BY_POINTER.get(path)
-    return { path: label ? t(label) : path, value }
-  })
+  patches
+    .filter(({ value }) => !isRecord(value))
+    .map(({ path, value }) => {
+      const label = LABELS_BY_POINTER.get(path)
+      return { path: label ? t(label) : path, value }
+    })
 
 export const hasSameFieldState = (
   prev: FormikProps<JansLockConfigFormValues>,

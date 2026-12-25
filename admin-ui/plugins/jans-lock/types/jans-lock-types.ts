@@ -142,7 +142,7 @@ export type LockFieldSpec = {
   path: string
   kind: FieldKind
   label: string
-  defaultValue?: boolean | string
+  defaultValue?: boolean | string | number
   readOnly?: boolean
   section?: LockSectionKey
   supportedBy?: string

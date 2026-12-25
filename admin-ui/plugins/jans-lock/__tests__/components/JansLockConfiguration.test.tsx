@@ -201,6 +201,23 @@ describe('JansLockConfiguration', () => {
     expect(field('metricAggregationConfiguration.enabled')).toBeChecked()
   })
 
+  it('shows the metric aggregation defaults when the server has not stored the section', async () => {
+    renderForm({ lockConfig: { ...lockConfig, metricAggregationConfiguration: undefined } })
+    expect(section(/metric aggregation/i)).toBeVisible()
+    expect(field('metricAggregationConfiguration.keepDailyDays')).toHaveValue(730)
+    await waitFor(() => expect(applyButton()).toBeDisabled())
+    fireEvent.click(field('metricAggregationConfiguration.enabled'))
+    await waitFor(() => expect(applyButton()).toBeEnabled())
+  })
+
+  it('offers an empty choice only while a setting has no value', () => {
+    renderForm({ lockConfig: { ...lockConfig, loggingLevel: undefined } })
+    const emptyChoice = (name: string) => field(name).querySelector('option[value=""]')
+    expect(emptyChoice('traceConfiguration.cryptoProvider')).toBeNull()
+    expect(emptyChoice('protectionMode')).toBeNull()
+    expect(emptyChoice('loggingLevel')).toBeInTheDocument()
+  })
+
   it('hides the settings an older server does not return and can still save', async () => {
     renderForm({
       lockConfig: {

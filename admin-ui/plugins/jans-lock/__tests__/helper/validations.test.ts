@@ -137,6 +137,7 @@ describe('getLockValidationSchema', () => {
     ['statTimerIntervalInSeconds', ''],
     ['statTimerIntervalInSeconds', 1.5],
     ['cleanServiceBatchChunkSize', 0],
+    ['cleanServiceBatchChunkSize', 2147483648],
   ])('rejects %s = %p', (path, value) => {
     const values = { ...validValues(), [path]: value }
     expect(schema.isValidSync(values)).toBe(false)
@@ -182,6 +183,8 @@ describe('getLockValidationSchema', () => {
     ['postCommitCorrelationThreads', 65, false],
     ['correlationRetryLimit', 0, false],
     ['correlationRetryLimit', '', false],
+    ['correlationRetryLimit', 2147483647, true],
+    ['correlationRetryLimit', 2147483648, false],
   ] as const)('checks TRACE %s = %p the way Lock reads it', (key, value, valid) => {
     const values = validValues()
     values.traceConfiguration[key] = value
