@@ -13,7 +13,7 @@ import GluuViewWrapper from 'Routes/Apps/Gluu/GluuViewWrapper'
 import SetTitle from 'Utils/SetTitle'
 import { usePermission } from '@/cedarling/hooks/usePermission'
 import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
-import { BORDER_RADIUS, MOBILE_MEDIA_QUERY, TOOLBAR } from '@/constants'
+import { BORDER_RADIUS, MOBILE_MEDIA_QUERY, TOOLBAR, adminUiFeatures } from '@/constants'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { THEME_DARK } from '@/context/theme/constants'
@@ -205,7 +205,7 @@ const LockPolicyStoresPage: React.FC = () => {
   )
 
   const getRowKey = useCallback(
-    ({ policyStoreUri }: LockPolicySource, index: number) => policyStoreUri || `source-${index}`,
+    ({ policyStoreUri }: LockPolicySource, index: number) => `${policyStoreUri}-${index}`,
     [],
   )
 
@@ -280,6 +280,7 @@ const LockPolicyStoresPage: React.FC = () => {
           modal={dialog?.step === 'confirm' || dialog?.step === 'delete'}
           onAccept={handleCommit}
           operations={operations}
+          feature={adminUiFeatures.jans_link_write}
           label={
             dialog?.step === 'delete'
               ? `${t('messages.action_deletion_for')} ${t('messages.lock_policy_source_entity')} (${dialog.source.policyStoreUri})`

@@ -10,6 +10,8 @@ const mockPost = jest.fn()
 const mockDelete = jest.fn()
 const mockRefetch = jest.fn()
 const mockAudit = jest.fn()
+const mockTriggerWebhook = jest.fn()
+const mockGetLockConfig = jest.fn()
 let mockIsMobile = false
 
 jest.mock('@mui/material/useMediaQuery', () => ({
@@ -24,6 +26,10 @@ jest.mock('@/utils/AuditLogger', () => ({
   },
 }))
 
+jest.mock('@/utils/triggerWebhookForFeature', () => ({
+  triggerWebhookForFeature: (...args: object[]) => mockTriggerWebhook(...args),
+}))
+
 jest.mock('@/cedarling', () => ({
   useCedarling: jest.fn(),
   ADMIN_UI_RESOURCES: { Lock: 'Lock' },
@@ -36,6 +42,10 @@ jest.mock('JansConfigApi', () => ({
   useDeleteLockPolicyStore: jest.fn(() => ({ mutateAsync: mockDelete, isPending: false })),
   getGetLockPolicyStoresQueryKey: jest.fn(() => ['/lock/policy-stores']),
   getGetLockPropertiesQueryKey: jest.fn(() => ['/lock/lockConfig']),
+  getGetLockPropertiesQueryOptions: jest.fn(() => ({
+    queryKey: ['/lock/lockConfig'],
+    queryFn: mockGetLockConfig,
+  })),
   useGetWebhooksByFeatureId: jest.fn(() => ({ data: [], isFetching: false, isFetched: true })),
 }))
 
@@ -43,6 +53,7 @@ const PAYMENTS = 'https://example.org/stores/payments.cjar?token=secret'
 const HR = 'https://example.org/stores/hr.json'
 const PLAIN_HTTP = 'http://example.org/stores/old.json'
 const COMMIT_MESSAGE = 'reviewed with the team'
+const LOCK_CONFIG = { baseEndpoint: 'https://example.org/jans-lock' }
 
 const setSources = (sources: object[], rest: object = {}) =>
   jest.requireMock('JansConfigApi').useGetLockPolicyStores.mockReturnValue({
@@ -116,6 +127,7 @@ describe('LockPolicyStoresPage', () => {
     mockIsMobile = false
     mockPost.mockResolvedValue({})
     mockDelete.mockResolvedValue(undefined)
+    mockGetLockConfig.mockResolvedValue(LOCK_CONFIG)
     setPermissions(true, true)
     setSources([
       { policyStoreUri: PAYMENTS, enabled: true },
@@ -171,6 +183,7 @@ describe('LockPolicyStoresPage', () => {
       }),
     )
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(mockTriggerWebhook).toHaveBeenCalledTimes(1))
     expect(lastToast()).toMatchObject({ type: 'success' })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['/lock/policy-stores'] })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['/lock/lockConfig'] })
@@ -234,6 +247,29 @@ describe('LockPolicyStoresPage', () => {
     expect(mockAudit).toHaveBeenCalledWith(expect.objectContaining({ action: 'DELETION' }))
   })
 
+  it('runs the Jans Lock webhooks with the saved configuration', async () => {
+    renderPage()
+    fireEvent.click(within(rowOf(PAYMENTS)).getByRole('button', { name: 'Delete' }))
+    await confirmWith(COMMIT_MESSAGE)
+    await waitFor(() =>
+      expect(mockTriggerWebhook).toHaveBeenCalledWith(LOCK_CONFIG, 'jans_link_write'),
+    )
+    const { useGetWebhooksByFeatureId } = jest.requireMock('JansConfigApi')
+    expect(useGetWebhooksByFeatureId).toHaveBeenCalledWith('jans_link_write', expect.anything())
+  })
+
+  it('lists a source that is stored twice on two rows', () => {
+    const logError = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    setSources([
+      { policyStoreUri: HR, enabled: true },
+      { policyStoreUri: HR, enabled: false },
+    ])
+    renderPage()
+    expect(screen.getAllByText(HR)).toHaveLength(2)
+    expect(logError).not.toHaveBeenCalled()
+    logError.mockRestore()
+  })
+
   it('keeps the commit dialog open and shows the server message when saving fails', async () => {
     mockDelete.mockRejectedValue({
       response: { data: { message: 'Policy store source is not registered' } },
@@ -249,6 +285,7 @@ describe('LockPolicyStoresPage', () => {
     )
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(mockAudit).not.toHaveBeenCalled()
+    expect(mockTriggerWebhook).not.toHaveBeenCalled()
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['/lock/policy-stores'] })
   })
 

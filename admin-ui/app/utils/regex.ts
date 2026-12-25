@@ -90,6 +90,9 @@ export const REGEX_EMAIL = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.
 /** Validates normalized webhook URL format: https://host[:port][/path][?query][#hash]. Host: domain, IPv4, or IPv6. Port: 1–5 digits (0–65535). */
 export const REGEX_WEBHOOK_URL =
   /^https:\/\/(([\w-]+\.)+[\w-]+|\[[\da-fA-F:]+\])(:\d{1,5})?(\/[^\s?#]*)?(\?[^\s#]*)?(#[^\s]*)?$/i
+/** Validates an absolute HTTPS URI the way java.net.URI reads it on the server: ASCII host without underscores, no spaces or unescaped reserved characters, only valid percent escapes. */
+export const REGEX_HTTPS_URI =
+  /^https:\/\/(?:[^\s/?#@"<>\\^`{|}]+@)?(?:[a-z\d-]+(?:\.[a-z\d-]+)*\.?|\[[\da-f:.]+\])(?::\d+)?(?:[/?#](?:[^\s%"<>\\^`{|}]|%[\da-f]{2})*)?$/i
 /** Matches a hostname starting with 100.x. for carrier-grade NAT range detection (100.64.0.0/10, RFC 6598). Capture group [1] is the second octet. */
 export const REGEX_CGNAT_IP_PREFIX = /^100\.(\d+)\./
 /** Matches a hostname starting with 172.x. for private IP range detection (172.16.0.0/12). Capture group [1] is the second octet. */

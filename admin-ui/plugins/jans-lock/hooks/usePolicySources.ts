@@ -7,6 +7,7 @@ import {
   useDeleteLockPolicyStore,
   getGetLockPolicyStoresQueryKey,
   getGetLockPropertiesQueryKey,
+  getGetLockPropertiesQueryOptions,
 } from 'JansConfigApi'
 import { useAppDispatch } from '@/redux/hooks'
 import { updateToast } from 'Redux/features/toastSlice'
@@ -15,6 +16,9 @@ import { logAuditUserAction } from '@/utils/AuditLogger'
 import { getErrorMessage, type CaughtError } from '@/utils/errorHandler'
 import { invalidateQueriesByKey } from '@/utils/queryUtils'
 import { logger } from '@/utils/logger'
+import { triggerWebhookForFeature } from '@/utils/triggerWebhookForFeature'
+import { adminUiFeatures } from '@/constants'
+import type { JsonValue } from 'Routes/Apps/Gluu/types/common'
 import { redactUri, toLockPolicySources } from '../helper'
 import type { LockPolicySource, PolicySourceChange } from '../types'
 
@@ -58,6 +62,11 @@ export const usePolicySources = (canRead: boolean) => {
     [userinfo, client_id],
   )
 
+  const runWebhooks = useCallback(async () => {
+    const config = await queryClient.query(getGetLockPropertiesQueryOptions()).catch(() => ({}))
+    triggerWebhookForFeature(config as Record<string, JsonValue>, adminUiFeatures.jans_link_write)
+  }, [queryClient])
+
   const applyChange = useCallback(
     async ({ request, action, source, message, successKey, errorKey }: PolicySourceChange) => {
       try {
@@ -71,8 +80,9 @@ export const usePolicySources = (canRead: boolean) => {
       } finally {
         refresh()
       }
+      void runWebhooks()
     },
-    [audit, dispatch, refresh, t],
+    [audit, dispatch, refresh, runWebhooks, t],
   )
 
   const savePolicySource = useCallback(

@@ -1,6 +1,7 @@
 import * as Yup from 'yup'
 import type { TFunction } from 'i18next'
 import type { JsonNode } from 'JansConfigApi'
+import { REGEX_HTTPS_URI } from '@/utils/regex'
 import type { LockPolicySource } from '../types'
 
 export const toLockPolicySources = (response: JsonNode | undefined): LockPolicySource[] => {
@@ -33,10 +34,7 @@ const parseUri = (value: string): URL | null => {
   }
 }
 
-export const isHttpsUri = (value: string): boolean => {
-  const uri = parseUri(value)
-  return uri?.protocol === 'https:' && Boolean(uri.hostname)
-}
+export const isHttpsUri = (value: string): boolean => REGEX_HTTPS_URI.test(value)
 
 export const redactUri = (value: string): string => {
   const uri = parseUri(value)

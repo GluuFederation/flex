@@ -49,6 +49,19 @@ describe('isHttpsUri', () => {
     ['example.org/a.cjar', false],
     ['https://', false],
     ['', false],
+    ['https://localhost:8443/a.cjar?token=a%20b#top', true],
+    ['https://user:pass@example.org/a.cjar', true],
+    ['https://10.0.0.5/a.json', true],
+    ['https://[2001:db8::1]:8443/a.json', true],
+    ['https://example.org/bücher.json', true],
+    ['https:example.org/a.cjar', false],
+    ['https:/example.org/a.cjar', false],
+    ['https://example.org/my store.cjar', false],
+    ['https://my_host/a.cjar', false],
+    ['https://example.org/a|b', false],
+    ['https://example.org/{id}.cjar', false],
+    ['https://bücher.example/a', false],
+    ['https://example.org/%zz', false],
   ])('%s -> %s', (uri, expected) => {
     expect(isHttpsUri(uri)).toBe(expected)
   })
