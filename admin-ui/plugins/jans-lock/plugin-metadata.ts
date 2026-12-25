@@ -4,6 +4,7 @@ import { ROUTES } from '@/helpers/navigation'
 import { createLazyRoute } from '@/utils/RouteLoader'
 
 const JansLock = createLazyRoute(() => import('./components/JansLock'))
+const LockPolicyStoresPage = createLazyRoute(() => import('./components/LockPolicyStoresPage'))
 
 const pluginMetadata = {
   menus: [
@@ -18,6 +19,12 @@ const pluginMetadata = {
           action: CEDAR_ACTIONS.READ,
           resourceKey: ADMIN_UI_RESOURCES.Lock,
         },
+        {
+          title: 'menus.lock_policy_stores',
+          path: ROUTES.JANS_LOCK_POLICY_STORES,
+          action: CEDAR_ACTIONS.READ,
+          resourceKey: ADMIN_UI_RESOURCES.Lock,
+        },
       ],
     },
   ],
@@ -25,6 +32,12 @@ const pluginMetadata = {
     {
       component: JansLock,
       path: ROUTES.JANS_LOCK_BASE,
+      action: CEDAR_ACTIONS.READ,
+      resourceKey: ADMIN_UI_RESOURCES.Lock,
+    },
+    {
+      component: LockPolicyStoresPage,
+      path: ROUTES.JANS_LOCK_POLICY_STORES,
       action: CEDAR_ACTIONS.READ,
       resourceKey: ADMIN_UI_RESOURCES.Lock,
     },

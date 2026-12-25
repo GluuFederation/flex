@@ -1011,6 +1011,7 @@
     "target_configuration": "Configuración de Destino",
     "keycloack_configuration": "Configuración Keycloack",
     "lock": "Bloqueo",
+    "lock_policy_stores": "Almacenes de políticas",
     "cache": "Caché",
     "clients": "Clientes OIDC",
     "configuration": "Configuración",
@@ -1444,6 +1445,14 @@
     "lock_url_invalid": "Ingrese una URL http(s) válida",
     "lock_trace_domain_id_invalid": "Use de 1 a 64 letras, dígitos, puntos, guiones bajos, dos puntos o guiones",
     "lock_no_policy_sources": "No hay fuentes de políticas configuradas",
+    "lock_policy_sources_description": "Fuentes registradas en la configuración de Lock. Lock carga un cambio en su próxima actualización de políticas. Los tokens se definen en la página de configuración de Jans Lock.",
+    "lock_policy_source_entity": "fuente de políticas",
+    "lock_policy_source_saved": "Fuente de políticas guardada correctamente",
+    "lock_policy_source_save_failed": "No se pudo guardar la fuente de políticas",
+    "lock_policy_source_removed": "Fuente de políticas eliminada correctamente",
+    "lock_policy_source_remove_failed": "No se pudo eliminar la fuente de políticas",
+    "lock_policy_source_exists": "Esta URI del almacén de políticas ya está registrada",
+    "lock_https_uri_invalid": "Introduzca una URI https válida",
     "lock_no_client_bindings": "No hay vínculos de cliente configurados",
     "license_expiry_warning_one": "Su licencia de Admin UI vence el {{date}} (queda {{count}} día). Contacte al equipo de ventas de Gluu en <0>{{email}}</0> para renovar su suscripción.",
     "license_expiry_warning_other": "Su licencia de Admin UI vence el {{date}} (quedan {{count}} días). Contacte al equipo de ventas de Gluu en <0>{{email}}</0> para renovar su suscripción."
@@ -1687,6 +1696,7 @@
     "enter_lock_message_consumer_type": "Ingrese el tipo de consumidor de mensajes",
     "enter_lock_external_policy_store_uri": "Ingrese la URI del almacén de políticas externo",
     "enter_lock_policy_store_uri": "Ingrese la URI del almacén de políticas",
+    "search_lock_policy_store_uri": "Buscar URI del almacén de políticas",
     "enter_lock_policy_authorization_token": "Ingrese el token de autorización",
     "enter_lock_grpc_tls_cert_chain_file_path": "Ingrese la ruta del archivo PEM de la cadena de certificados",
     "enter_lock_grpc_tls_private_key_file_path": "Ingrese la ruta del archivo PEM de la clave privada",
@@ -1879,7 +1889,9 @@
     "lock_logging": "Registro",
     "lock_metrics_and_stats": "Métricas y estadísticas",
     "lock_metric_aggregation": "Agregación de métricas",
-    "lock_clean_service": "Servicio de limpieza"
+    "lock_clean_service": "Servicio de limpieza",
+    "lock_policy_stores": "Almacenes de políticas",
+    "lock_edit_policy_source": "Editar fuente de políticas"
   },
   "options": {
     "admin": "ADMIN",
@@ -2562,6 +2574,10 @@
         "logLevel": "Nivel de registro de Cedarling.",
         "externalPolicyStoreUri": "URI de un almacén de políticas externo para Cedarling.",
         "maxEntries": "Número máximo de entradas en un archivo del almacén de políticas. 0 significa sin límite."
+      },
+      "policyStores": {
+        "policyStoreUri": "Dirección desde la que Lock descarga el almacén de políticas. Debe empezar por https y puede apuntar a un archivo JSON, un zip o un archivo .cjar. No se puede cambiar después.",
+        "enabled": "Lock carga este almacén de políticas solo cuando está habilitado."
       },
       "grpcConfiguration": {
         "serverMode": "Modo gRPC: disabled, bridge (a través del servidor web), plain_server o tls_server.",

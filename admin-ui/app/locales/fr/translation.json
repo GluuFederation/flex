@@ -103,6 +103,7 @@
       "policyStoreHistory": "Gestion des politiques"
     },
     "lock": "Verrouillage",
+    "lock_policy_stores": "Magasins de politiques",
     "cache": "Cache",
     "clients": "Clients OIDC",
     "service_providers": "SSO de site web",
@@ -1446,6 +1447,14 @@
     "lock_url_invalid": "Saisissez une URL http(s) valide",
     "lock_trace_domain_id_invalid": "Utilisez de 1 à 64 lettres, chiffres, points, tirets bas, deux-points ou tirets",
     "lock_no_policy_sources": "Aucune source de politiques configurée",
+    "lock_policy_sources_description": "Sources enregistrées dans la configuration de Lock. Lock charge une modification à sa prochaine actualisation des politiques. Les jetons se définissent sur la page de configuration de Verrou Jans.",
+    "lock_policy_source_entity": "source de politiques",
+    "lock_policy_source_saved": "Source de politiques enregistrée avec succès",
+    "lock_policy_source_save_failed": "Échec de l'enregistrement de la source de politiques",
+    "lock_policy_source_removed": "Source de politiques supprimée avec succès",
+    "lock_policy_source_remove_failed": "Échec de la suppression de la source de politiques",
+    "lock_policy_source_exists": "Cette URI du magasin de politiques est déjà enregistrée",
+    "lock_https_uri_invalid": "Saisissez une URI https valide",
     "lock_no_client_bindings": "Aucune liaison client configurée",
     "license_expiry_warning_one": "Votre licence Admin UI expire le {{date}} ({{count}} jour restant). Contactez l’équipe commerciale de Gluu à <0>{{email}}</0> pour renouveler votre abonnement.",
     "license_expiry_warning_other": "Votre licence Admin UI expire le {{date}} ({{count}} jours restants). Contactez l’équipe commerciale de Gluu à <0>{{email}}</0> pour renouveler votre abonnement."
@@ -1689,6 +1698,7 @@
     "enter_lock_message_consumer_type": "Saisissez le type de consommateur de messages",
     "enter_lock_external_policy_store_uri": "Saisissez l'URI du magasin de politiques externe",
     "enter_lock_policy_store_uri": "Saisissez l'URI du magasin de politiques",
+    "search_lock_policy_store_uri": "Rechercher l'URI du magasin de politiques",
     "enter_lock_policy_authorization_token": "Saisissez le jeton d'autorisation",
     "enter_lock_grpc_tls_cert_chain_file_path": "Saisissez le chemin du fichier PEM de la chaîne de certificats",
     "enter_lock_grpc_tls_private_key_file_path": "Saisissez le chemin du fichier PEM de la clé privée",
@@ -1881,7 +1891,9 @@
     "lock_logging": "Journalisation",
     "lock_metrics_and_stats": "Métriques et statistiques",
     "lock_metric_aggregation": "Agrégation des métriques",
-    "lock_clean_service": "Service de nettoyage"
+    "lock_clean_service": "Service de nettoyage",
+    "lock_policy_stores": "Magasins de politiques",
+    "lock_edit_policy_source": "Modifier la source de politiques"
   },
   "options": {
     "admin": "ADMINISTRER",
@@ -2607,6 +2619,10 @@
         "logLevel": "Niveau de journalisation de Cedarling.",
         "externalPolicyStoreUri": "URI d'un magasin de politiques externe pour Cedarling.",
         "maxEntries": "Nombre maximal d'entrées dans une archive du magasin de politiques. 0 signifie sans limite."
+      },
+      "policyStores": {
+        "policyStoreUri": "Adresse à partir de laquelle Lock télécharge le magasin de politiques. Elle doit commencer par https et peut désigner un fichier JSON, un zip ou une archive .cjar. Elle ne peut pas être modifiée ensuite.",
+        "enabled": "Lock charge ce magasin de politiques uniquement lorsqu'il est activé."
       },
       "grpcConfiguration": {
         "serverMode": "Mode gRPC : disabled, bridge (via le serveur web), plain_server ou tls_server.",

@@ -173,6 +173,7 @@ const ROUTES = {
 
   // ========== Jans Lock Plugin ==========
   JANS_LOCK_BASE: `${PLUGIN_BASE_PATHS.JANS_LOCK}/configuration`,
+  JANS_LOCK_POLICY_STORES: `${PLUGIN_BASE_PATHS.JANS_LOCK}/policy-stores`,
 
   // ========== Core app pages ==========
 

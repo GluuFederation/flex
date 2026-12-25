@@ -74,10 +74,11 @@ describe('sidebar menu names', () => {
     },
   )
 
-  it('opens the Lock configuration from the Jans Lock menu', () => {
+  it('lists the Lock pages under the Jans Lock menu', () => {
     const lock = jansLock.menus.find(({ icon }) => icon === 'jans_lock')
     expect(lock?.children.map(({ path, title }) => [path, textOf(en, title)])).toEqual([
       ['/jans-lock/configuration', 'Configuration'],
+      ['/jans-lock/policy-stores', 'Policy Stores'],
     ])
   })
 
