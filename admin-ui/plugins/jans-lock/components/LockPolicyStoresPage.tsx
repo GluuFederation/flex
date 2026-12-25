@@ -17,8 +17,9 @@ import { BORDER_RADIUS, MOBILE_MEDIA_QUERY, TOOLBAR } from '@/constants'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { THEME_DARK } from '@/context/theme/constants'
-import { getRowsPerPageOptions, usePaginationState } from '@/utils/pagingUtils'
+import { usePaginationState } from '@/utils/pagingUtils'
 import { filterPolicySources, isHttpsUri } from '../helper'
+import { usePagedRows } from '../hooks/usePagedRows'
 import { usePolicySources } from '../hooks/usePolicySources'
 import type { LockPolicySource, PolicySourceDialogState } from '../types'
 import PolicySourceDialog from './PolicySourceDialog'
@@ -37,7 +38,8 @@ const LockPolicyStoresPage: React.FC = () => {
   const themeColors = useMemo(() => getThemeColor(themeState.theme), [themeState.theme])
   const { classes } = useStyles({ isDark: themeState.theme === THEME_DARK, themeColors })
 
-  const { limit, setLimit, pageNumber, setPageNumber, onPagingSizeSync } = usePaginationState()
+  const paging = usePaginationState()
+  const { setPageNumber, onPagingSizeSync } = paging
   const [pattern, setPattern] = useState('')
   const [status, setStatus] = useState(ALL)
   const [dialog, setDialog] = useState<PolicySourceDialogState | null>(null)
@@ -67,12 +69,7 @@ const LockPolicyStoresPage: React.FC = () => {
     () => sources.map(({ policyStoreUri }) => policyStoreUri),
     [sources],
   )
-  const lastPage = Math.max(0, Math.ceil(filteredSources.length / limit) - 1)
-  const page = Math.min(pageNumber, lastPage)
-  const pageRows = useMemo(
-    () => filteredSources.slice(page * limit, (page + 1) * limit),
-    [filteredSources, page, limit],
-  )
+  const { pageRows, pagination } = usePagedRows(filteredSources, paging)
 
   const handleSearch = useCallback(
     (value: string) => {
@@ -205,21 +202,6 @@ const LockPolicyStoresPage: React.FC = () => {
           }
         : undefined,
     [canEdit, classes, t],
-  )
-
-  const pagination = useMemo(
-    () => ({
-      page,
-      rowsPerPage: limit,
-      totalItems: filteredSources.length,
-      rowsPerPageOptions: getRowsPerPageOptions(),
-      onPageChange: setPageNumber,
-      onRowsPerPageChange: (rowsPerPage: number) => {
-        setLimit(rowsPerPage)
-        setPageNumber(0)
-      },
-    }),
-    [page, limit, filteredSources.length, setLimit, setPageNumber],
   )
 
   const getRowKey = useCallback(
