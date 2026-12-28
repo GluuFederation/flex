@@ -8,7 +8,7 @@ import {
   MOBILE_MEDIA_QUERY,
   createMobilePageTitleStyle,
 } from '@/constants'
-import { fontSizes } from '@/styles/fonts'
+import { fontSizes, fontWeights } from '@/styles/fonts'
 import { getDynamicListStyles } from '@/styles/dynamicListStyles'
 import type { ThemeConfig } from '@/context/theme/config'
 import { createFormCardStyles } from '@/styles/formStyles'
@@ -28,6 +28,9 @@ type JansLockFormPageStylesParams = {
 
 const SELECT_ARROW_SPACE = 44
 const ERROR_SPACE = 20
+const DOCS_LINK_PADDING = 9
+const DOCS_LINK_ICON_WIDTH = 45
+const DOCS_LINK_ICON_HEIGHT = 42
 
 const formGroupBase = createFormGroupOverrides()
 
@@ -55,6 +58,7 @@ export const useStyles = makeStyles<JansLockFormPageStylesParams>()((
   const formCardStyles = createFormCardStyles({ isDark, cardBg })
   const formInputBg = themeColors.settings?.formInputBackground ?? themeColors.inputBackground
   const inputBorderColor = themeColors.settings?.inputBorder ?? themeColors.borderColor
+  const secondaryText = isDark ? themeColors.fontColor : themeColors.textMuted
   const inputColors = {
     inputBg: formInputBg,
     inputBorderColor,
@@ -90,9 +94,53 @@ export const useStyles = makeStyles<JansLockFormPageStylesParams>()((
       },
     },
     sectionDescription: {
-      color: themeColors.fontColor,
-      fontSize: fontSizes.base,
+      color: secondaryText,
+      fontSize: fontSizes.md,
       marginBottom: SPACING.SECTION_GAP,
+    },
+    docsLink: {
+      'display': 'flex',
+      'alignItems': 'center',
+      'gap': SPACING.CARD_BUTTON_GAP,
+      'padding': DOCS_LINK_PADDING,
+      'marginBottom': SPACING.SECTION_GAP,
+      'backgroundColor': formInputBg,
+      'border': `1px solid ${inputBorderColor}`,
+      'borderRadius': BORDER_RADIUS.SMALL,
+      '&, &:hover, &:focus': {
+        textDecoration: 'none',
+      },
+      '&:hover, &:focus-visible': {
+        borderColor: themeColors.formFooter.back.backgroundColor,
+      },
+    },
+    docsLinkIcon: {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexShrink: 0,
+      width: DOCS_LINK_ICON_WIDTH,
+      height: DOCS_LINK_ICON_HEIGHT,
+      color: themeColors.formFooter.back.textColor,
+      backgroundColor: themeColors.formFooter.back.backgroundColor,
+      borderRadius: BORDER_RADIUS.SMALL,
+    },
+    docsLinkText: {
+      display: 'flex',
+      flexDirection: 'column' as const,
+      minWidth: 0,
+      overflowWrap: 'anywhere' as const,
+      lineHeight: 1.3,
+    },
+    docsLinkTitle: {
+      color: themeColors.fontColor,
+      fontSize: fontSizes.description,
+      fontWeight: fontWeights.semiBold,
+    },
+    docsLinkUrl: {
+      color: secondaryText,
+      fontSize: fontSizes.base,
+      fontWeight: fontWeights.medium,
     },
     tabErrors: {
       color: themeColors.errorColor,

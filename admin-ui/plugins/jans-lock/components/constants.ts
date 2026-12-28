@@ -156,8 +156,8 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
       field('traceConfiguration.cryptoProvider', 'select', {
         selectOptions: [...jansLockConstants.CRYPTO_PROVIDERS],
       }),
-      field('traceConfiguration.batchIngestEnabled', 'toggle'),
       field('traceConfiguration.enabled', 'toggle'),
+      field('traceConfiguration.batchIngestEnabled', 'toggle'),
     ],
     list: {
       name: 'traceConfiguration.clientDomainBindings',
@@ -211,15 +211,15 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
     title: 'titles.lock_metrics_and_stats',
     description: 'messages.lock_metrics_and_stats_description',
     fields: [
+      field('statTimerIntervalInSeconds', 'number'),
       field('metricReporterInterval', 'number', {
         placeholder: 'placeholders.enter_metric_reporter_interval',
       }),
       field('metricReporterKeepDataDays', 'number', {
         placeholder: 'placeholders.enter_metric_reporter_keep_data_days',
       }),
-      field('statTimerIntervalInSeconds', 'number'),
-      field('metricReporterEnabled', 'toggle'),
       field('statEnabled', 'toggle'),
+      field('metricReporterEnabled', 'toggle'),
     ],
   },
   {
