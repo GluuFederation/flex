@@ -1559,7 +1559,7 @@
     "lock_tabs_with_errors": "Corrija os erros em: {{tabs}}",
     "lock_general_description": "Identidade do servidor Lock e conexão com o servidor de autenticação.",
     "lock_protection_and_audit_description": "Como os endpoints do Lock são protegidos e onde as entradas de auditoria são armazenadas.",
-    "lock_cedarling_description": "Mecanismo de políticas integrado e suas fontes de políticas.",
+    "lock_cedarling_description": "Mecanismo de políticas integrado. As fontes de políticas também são gerenciadas na página Repositórios de políticas.",
     "lock_grpc_description": "Servidor gRPC para clientes Cedarling e TRACE.",
     "lock_trace_description": "Recebimento de evidências assinadas.",
     "lock_logging_description": "Configurações de log.",

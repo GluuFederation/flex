@@ -1561,7 +1561,7 @@
     "lock_tabs_with_errors": "Fix the errors in: {{tabs}}",
     "lock_general_description": "Lock server identity and connection to the Auth Server.",
     "lock_protection_and_audit_description": "How Lock endpoints are protected and where audit entries are stored.",
-    "lock_cedarling_description": "Embedded policy engine and its policy sources.",
+    "lock_cedarling_description": "Embedded policy engine. Policy sources are also managed on the Policy Stores page.",
     "lock_grpc_description": "gRPC server for Cedarling and TRACE clients.",
     "lock_trace_description": "Signed evidence ingestion.",
     "lock_logging_description": "Logger settings.",

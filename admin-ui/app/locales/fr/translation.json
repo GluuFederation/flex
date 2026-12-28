@@ -1563,7 +1563,7 @@
     "lock_tabs_with_errors": "Corrigez les erreurs dans : {{tabs}}",
     "lock_general_description": "Identité du serveur Lock et connexion au serveur d'authentification.",
     "lock_protection_and_audit_description": "Mode de protection des points d'accès de Lock et emplacement des entrées d'audit.",
-    "lock_cedarling_description": "Moteur de politiques intégré et ses sources de politiques.",
+    "lock_cedarling_description": "Moteur de politiques intégré. Les sources de politiques se gèrent aussi sur la page Magasins de politiques.",
     "lock_grpc_description": "Serveur gRPC pour les clients Cedarling et TRACE.",
     "lock_trace_description": "Réception des preuves signées.",
     "lock_logging_description": "Paramètres de journalisation.",
