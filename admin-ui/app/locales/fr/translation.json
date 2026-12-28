@@ -1482,7 +1482,7 @@
     "lock_seconds": "{{total}} s",
     "lock_no_client_bindings": "Aucune liaison client configurée",
     "lock_tabs_with_errors": "Corrigez les erreurs dans : {{tabs}}",
-    "lock_general_description": "Identité de Lock et connexion au serveur d'authentification.",
+    "lock_general_description": "Identité du serveur Lock et connexion au serveur d'authentification.",
     "lock_protection_and_audit_description": "Mode de protection des points d'accès de Lock et emplacement des entrées d'audit.",
     "lock_cedarling_description": "Moteur de politiques intégré et ses sources de politiques.",
     "lock_grpc_description": "Serveur gRPC pour les clients Cedarling et TRACE.",
@@ -1919,6 +1919,7 @@
     "auth_token_activity": "Activité d'authentification et de jetons",
     "policy_store_history": "Gestion des politiques",
     "policy_store_contents": "Contenu du magasin de politiques",
+    "admin_ui_documentation": "Documentation de Gluu Flex Admin UI",
     "lock_general": "Général",
     "lock_protection_and_audit": "Protection et audit",
     "lock_cedarling": "Cedarling",
@@ -2659,7 +2660,6 @@
         "externalPolicyStoreUri": "URI d'un magasin de politiques externe pour Cedarling.",
         "maxEntries": "Nombre maximal d'entrées dans une archive du magasin de politiques. 0 signifie sans limite."
       },
-      "policyStores": {},
       "auditLog": {
         "requestId": "ID attribué par Cedarling à cette demande d'autorisation.",
         "eventType": "Type de l'événement journalisé, par exemple Decision.",

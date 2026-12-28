@@ -6,6 +6,7 @@ import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import JansLockConfiguration from 'Plugins/jans-lock/components/JansLockConfiguration'
 import type { JansLockFormClasses, LockConfig } from 'Plugins/jans-lock/types'
+import { EXTERNAL_LINKS } from '@/constants'
 import { clearViewState } from '@/utils/viewStateCache'
 
 jest.mock('@/cedarling', () => ({
@@ -184,7 +185,7 @@ describe('JansLockConfiguration', () => {
   it('opens on General and shows one section at a time with its description', () => {
     renderForm()
     expect(screen.getByRole('tabpanel', { name: /general/i })).toHaveTextContent(
-      'Lock identity and connection to the Auth Server.',
+      'Lock server identity and connection to the Auth Server.',
     )
     expect(field('baseEndpoint')).toBeVisible()
     expect(field('traceConfiguration.maxJsonDepth')).toBeNull()
@@ -192,6 +193,19 @@ describe('JansLockConfiguration', () => {
     expect(openTab(/trace/i)).toHaveTextContent('Signed evidence ingestion.')
     expect(field('traceConfiguration.maxJsonDepth')).toBeVisible()
     expect(field('baseEndpoint')).toBeNull()
+  })
+
+  it('links to the documentation from every tab', () => {
+    renderForm()
+    screen.getAllByRole('tab').forEach((item) => {
+      fireEvent.click(item)
+      const link = within(screen.getByRole('tabpanel')).getByRole('link', {
+        name: /admin ui documentation/i,
+      })
+      expect(link).toHaveAttribute('href', EXTERNAL_LINKS.ADMIN_UI_DOCS)
+      expect(link).toHaveAttribute('target', '_blank')
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    })
   })
 
   it('keeps the values of a tab when another tab is opened', async () => {
