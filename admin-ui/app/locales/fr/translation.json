@@ -1522,7 +1522,7 @@
     "lock_url_invalid": "Saisissez une URL http(s) valide",
     "lock_trace_domain_id_invalid": "Utilisez de 1 à 64 lettres, chiffres, points, tirets bas, deux-points ou tirets",
     "lock_no_policy_sources": "Aucune source de politiques configurée",
-    "lock_policy_sources_description": "Sources enregistrées dans la configuration de Lock. Lock charge une modification à sa prochaine actualisation des politiques. Les jetons se définissent sur la page de configuration de Verrou Jans.",
+    "lock_policy_sources_description": "Lock charge les modifications à sa prochaine actualisation des politiques.",
     "lock_policy_source_entity": "source de politiques",
     "lock_policy_source_saved": "Source de politiques enregistrée avec succès",
     "lock_policy_source_save_failed": "Échec de l'enregistrement de la source de politiques",
@@ -2763,7 +2763,7 @@
         "maxEntries": "Nombre maximal d'entrées dans une archive du magasin de politiques. 0 signifie sans limite."
       },
       "policyStores": {
-        "policyStoreUri": "Adresse à partir de laquelle Lock télécharge le magasin de politiques. Elle doit commencer par https et peut désigner un fichier JSON, un zip ou une archive .cjar. Elle ne peut pas être modifiée ensuite.",
+        "policyStoreUri": "Adresse à partir de laquelle Lock télécharge le magasin de politiques. Elle doit commencer par https et peut désigner un fichier JSON, un zip ou une archive .cjar. Elle ne peut pas être modifiée ensuite. Si elle nécessite un jeton, définissez-le sur la page de configuration de Verrou Jans.",
         "enabled": "Lock charge ce magasin de politiques uniquement lorsqu'il est activé."
       },
       "auditLog": {

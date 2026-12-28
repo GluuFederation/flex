@@ -124,12 +124,11 @@ const LockPolicyStoresPage: React.FC = () => {
       {
         key: 'policyStoreUri',
         label: t('fields.lock_policy_store_uri'),
-        render: (_value, { policyStoreUri }) =>
-          policyStoreUri && (
-            <GluuText variant="span" disableThemeColor className={classes.breakableCell}>
-              {policyStoreUri}
-            </GluuText>
-          ),
+        render: (_value, { policyStoreUri }) => (
+          <GluuText variant="span" disableThemeColor className={classes.breakableCell}>
+            {policyStoreUri}
+          </GluuText>
+        ),
       },
       {
         key: 'enabled',
@@ -165,7 +164,6 @@ const LockPolicyStoresPage: React.FC = () => {
               kind: ROW_ACTION_KIND.DELETE,
               icon: <DeleteOutlined className={classes.actionIcon} />,
               tooltip: t('actions.delete'),
-              show: ({ policyStoreUri }) => Boolean(policyStoreUri),
               onClick: (source) => setDialog({ step: 'delete', source, original: source }),
             },
           ]

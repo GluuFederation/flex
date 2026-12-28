@@ -1518,7 +1518,7 @@
     "lock_url_invalid": "Informe uma URL http(s) válida",
     "lock_trace_domain_id_invalid": "Use de 1 a 64 letras, dígitos, pontos, sublinhados, dois-pontos ou hifens",
     "lock_no_policy_sources": "Nenhuma fonte de políticas configurada",
-    "lock_policy_sources_description": "Fontes registradas na configuração do Lock. O Lock carrega uma alteração na próxima atualização de políticas. Os tokens são definidos na página de configuração do Trava Jans.",
+    "lock_policy_sources_description": "O Lock carrega as alterações na próxima atualização de políticas.",
     "lock_policy_source_entity": "fonte de políticas",
     "lock_policy_source_saved": "Fonte de políticas salva com sucesso",
     "lock_policy_source_save_failed": "Falha ao salvar a fonte de políticas",
@@ -2981,7 +2981,7 @@
         "maxEntries": "Número máximo de entradas em um arquivo do repositório de políticas. 0 significa sem limite."
       },
       "policyStores": {
-        "policyStoreUri": "Endereço de onde o Lock baixa o repositório de políticas. Deve começar com https e pode apontar para um arquivo JSON, um zip ou um arquivo .cjar. Não pode ser alterado depois.",
+        "policyStoreUri": "Endereço de onde o Lock baixa o repositório de políticas. Deve começar com https e pode apontar para um arquivo JSON, um zip ou um arquivo .cjar. Não pode ser alterado depois. Se precisar de um token, defina-o na página de configuração do Trava Jans.",
         "enabled": "O Lock carrega este repositório de políticas somente quando está habilitado."
       },
       "auditLog": {

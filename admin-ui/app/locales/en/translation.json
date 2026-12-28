@@ -1520,7 +1520,7 @@
     "lock_url_invalid": "Enter a valid http(s) URL",
     "lock_trace_domain_id_invalid": "Use 1–64 letters, digits, dots, underscores, colons or hyphens",
     "lock_no_policy_sources": "No policy sources configured",
-    "lock_policy_sources_description": "Sources registered in the Lock configuration. Lock loads a change on its next policy refresh. Tokens are set on the Jans Lock Configuration page.",
+    "lock_policy_sources_description": "Lock loads changes on its next policy refresh.",
     "lock_policy_source_entity": "policy source",
     "lock_policy_source_saved": "Policy source saved successfully",
     "lock_policy_source_save_failed": "Failed to save the policy source",
@@ -2718,7 +2718,7 @@
         "maxEntries": "Maximum number of entries in a policy store archive. 0 means no limit."
       },
       "policyStores": {
-        "policyStoreUri": "Address Lock downloads the policy store from. It must start with https and can point to a JSON file, a zip or a .cjar archive. It cannot be changed later.",
+        "policyStoreUri": "Address Lock downloads the policy store from. It must start with https and can point to a JSON file, a zip or a .cjar archive. It cannot be changed later. If it needs a token, set it on the Jans Lock Configuration page.",
         "enabled": "Lock loads this policy store only when it is enabled."
       },
       "auditLog": {

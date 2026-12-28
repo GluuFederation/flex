@@ -17,10 +17,13 @@ describe('toLockPolicySources', () => {
     expect(toLockPolicySources({ sources: [PAYMENTS, HR], loaded: null })).toEqual([PAYMENTS, HR])
   })
 
-  it('keeps a source that has no URI', () => {
-    expect(toLockPolicySources({ sources: [{ enabled: false }] })).toEqual([
-      { policyStoreUri: '', enabled: false },
-    ])
+  it.each([
+    [{ enabled: false }],
+    [{ policyStoreUri: '', enabled: false }],
+    [{ policyStoreUri: '  ', enabled: true }],
+    [null],
+  ])('leaves out the empty source %j', (source) => {
+    expect(toLockPolicySources({ sources: [source, HR] })).toEqual([HR])
   })
 
   it.each([[undefined], [{}], [{ sources: null }]])('returns no sources for %j', (response) => {

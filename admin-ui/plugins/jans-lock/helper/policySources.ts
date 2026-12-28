@@ -7,10 +7,12 @@ import type { LockPolicySource } from '../types'
 export const toLockPolicySources = (response: JsonNode | undefined): LockPolicySource[] => {
   const sources = response?.sources
   if (!Array.isArray(sources)) return []
-  return sources.map((source: Partial<LockPolicySource> | null) => ({
-    policyStoreUri: source?.policyStoreUri ?? '',
-    enabled: source?.enabled === true,
-  }))
+  return sources
+    .map((source: Partial<LockPolicySource> | null) => ({
+      policyStoreUri: source?.policyStoreUri ?? '',
+      enabled: source?.enabled === true,
+    }))
+    .filter(({ policyStoreUri }) => policyStoreUri.trim() !== '')
 }
 
 export const filterPolicySources = (

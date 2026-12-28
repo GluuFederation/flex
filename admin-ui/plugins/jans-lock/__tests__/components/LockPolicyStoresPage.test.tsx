@@ -162,8 +162,15 @@ describe('LockPolicyStoresPage', () => {
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
   })
 
+  it('shows the empty message when the server only has the default empty source', () => {
+    setSources([{ enabled: false }])
+    renderPage()
+    expect(screen.getByText('No policy sources configured')).toBeInTheDocument()
+    expect(screen.queryByText('No')).not.toBeInTheDocument()
+  })
+
   it('offers only what the server accepts for a source', () => {
-    setSources([{ enabled: false }, { policyStoreUri: PLAIN_HTTP, enabled: true }])
+    setSources([{ policyStoreUri: PLAIN_HTTP, enabled: true }])
     renderPage()
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(1)

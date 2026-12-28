@@ -1520,7 +1520,7 @@
     "lock_url_invalid": "Ingrese una URL http(s) válida",
     "lock_trace_domain_id_invalid": "Use de 1 a 64 letras, dígitos, puntos, guiones bajos, dos puntos o guiones",
     "lock_no_policy_sources": "No hay fuentes de políticas configuradas",
-    "lock_policy_sources_description": "Fuentes registradas en la configuración de Lock. Lock carga un cambio en su próxima actualización de políticas. Los tokens se definen en la página de configuración de Jans Lock.",
+    "lock_policy_sources_description": "Lock carga los cambios en su próxima actualización de políticas.",
     "lock_policy_source_entity": "fuente de políticas",
     "lock_policy_source_saved": "Fuente de políticas guardada correctamente",
     "lock_policy_source_save_failed": "No se pudo guardar la fuente de políticas",
@@ -2718,7 +2718,7 @@
         "maxEntries": "Número máximo de entradas en un archivo del almacén de políticas. 0 significa sin límite."
       },
       "policyStores": {
-        "policyStoreUri": "Dirección desde la que Lock descarga el almacén de políticas. Debe empezar por https y puede apuntar a un archivo JSON, un zip o un archivo .cjar. No se puede cambiar después.",
+        "policyStoreUri": "Dirección desde la que Lock descarga el almacén de políticas. Debe empezar por https y puede apuntar a un archivo JSON, un zip o un archivo .cjar. No se puede cambiar después. Si necesita un token, defínalo en la página de configuración de Jans Lock.",
         "enabled": "Lock carga este almacén de políticas solo cuando está habilitado."
       },
       "auditLog": {
