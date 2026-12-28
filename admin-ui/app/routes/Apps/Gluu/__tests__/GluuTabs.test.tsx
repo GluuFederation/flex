@@ -52,11 +52,8 @@ describe('GluuTabs', () => {
     expect(screen.getByText('Panel Advanced')).toBeInTheDocument()
   })
 
-  it('spreads the tabs only when asked to', () => {
-    const { unmount } = renderTabs(baseProps())
-    expect(screen.getByRole('tablist')).not.toHaveStyle({ justifyContent: 'space-between' })
-    unmount()
-    renderTabs(baseProps({ spaceBetween: true }))
+  it('spreads the tabs over the full width', () => {
+    renderTabs(baseProps())
     expect(screen.getByRole('tablist')).toHaveStyle({ justifyContent: 'space-between' })
   })
 

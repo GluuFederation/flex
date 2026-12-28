@@ -209,11 +209,6 @@ describe('JansLockConfiguration', () => {
     })
   })
 
-  it('spreads the tabs over the full width', () => {
-    renderForm()
-    expect(screen.getByRole('tablist')).toHaveStyle({ justifyContent: 'space-between' })
-  })
-
   it('keeps the values of a tab when another tab is opened', async () => {
     renderForm()
     fireEvent.change(field('clientId'), { target: { value: '2200.xyz' } })

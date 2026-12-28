@@ -41,8 +41,6 @@ export const TAB_ORDER: readonly TabId[] = [
 export const getTabIndex = (tabId?: string): number =>
   Math.max(TAB_ORDER.indexOf(tabId as TabId), 0)
 
-export const ALIASES_TAB_INDEX = getTabIndex(TAB_IDS.ALIASES)
-
 export const ACR_TYPES = {
   BUILTIN: 'builtin',
   LDAP: 'ldap',

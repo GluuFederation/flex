@@ -42,6 +42,7 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       'padding': SPACING.CARD_PADDING,
       'position': 'relative',
       'boxSizing': 'border-box',
+      'containerType': 'inline-size',
       '& table td, & table th': {
         verticalAlign: 'middle',
         lineHeight: lineHeights.relaxed,
@@ -127,6 +128,11 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
     },
     dateIcon: {
       fontSize: ICON_SIZE.SM - 2,
+    },
+    expandedContent: {
+      position: 'sticky',
+      left: SPACING.CARD_PADDING,
+      width: `calc(100cqi - ${SPACING.CARD_PADDING * 2}px)`,
     },
     panel: {
       width: '100%',
