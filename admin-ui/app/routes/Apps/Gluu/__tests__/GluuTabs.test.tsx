@@ -52,6 +52,14 @@ describe('GluuTabs', () => {
     expect(screen.getByText('Panel Advanced')).toBeInTheDocument()
   })
 
+  it('spreads the tabs only when asked to', () => {
+    const { unmount } = renderTabs(baseProps())
+    expect(screen.getByRole('tablist')).not.toHaveStyle({ justifyContent: 'space-between' })
+    unmount()
+    renderTabs(baseProps({ spaceBetween: true }))
+    expect(screen.getByRole('tablist')).toHaveStyle({ justifyContent: 'space-between' })
+  })
+
   it('builds the ids from idPrefix so two tab groups can share a page', () => {
     render(
       <AppTestWrapper>

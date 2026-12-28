@@ -195,17 +195,23 @@ describe('JansLockConfiguration', () => {
     expect(field('baseEndpoint')).toBeNull()
   })
 
-  it('links to the documentation from every tab', () => {
+  it('links to the documentation only on the General tab', () => {
     renderForm()
-    screen.getAllByRole('tab').forEach((item) => {
+    const [general, ...others] = screen.getAllByRole('tab')
+    fireEvent.click(general)
+    const link = screen.getByRole('link', { name: /admin ui documentation/i })
+    expect(link).toHaveAttribute('href', EXTERNAL_LINKS.ADMIN_UI_DOCS)
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    others.forEach((item) => {
       fireEvent.click(item)
-      const link = within(screen.getByRole('tabpanel')).getByRole('link', {
-        name: /admin ui documentation/i,
-      })
-      expect(link).toHaveAttribute('href', EXTERNAL_LINKS.ADMIN_UI_DOCS)
-      expect(link).toHaveAttribute('target', '_blank')
-      expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+      expect(screen.queryByRole('link')).not.toBeInTheDocument()
     })
+  })
+
+  it('spreads the tabs over the full width', () => {
+    renderForm()
+    expect(screen.getByRole('tablist')).toHaveStyle({ justifyContent: 'space-between' })
   })
 
   it('keeps the values of a tab when another tab is opened', async () => {
