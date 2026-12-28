@@ -1922,6 +1922,7 @@
     "auth_token_activity": "Actividad de autenticación y tokens",
     "policy_store_history": "Gestión de políticas",
     "policy_store_contents": "Contenido del almacén de políticas",
+    "admin_ui_documentation": "Documentación de Gluu Flex Admin UI",
     "lock_general": "General",
     "lock_protection_and_audit": "Protección y auditoría",
     "lock_cedarling": "Cedarling",

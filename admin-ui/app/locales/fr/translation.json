@@ -1924,6 +1924,7 @@
     "auth_token_activity": "Activité d'authentification et de jetons",
     "policy_store_history": "Gestion des politiques",
     "policy_store_contents": "Contenu du magasin de politiques",
+    "admin_ui_documentation": "Documentation de Gluu Flex Admin UI",
     "lock_general": "Général",
     "lock_protection_and_audit": "Protection et audit",
     "lock_cedarling": "Cedarling",

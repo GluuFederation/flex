@@ -1,3 +1,4 @@
+import { EXTERNAL_LINKS } from '@/constants'
 import { LOCK_FIELD_SPECS, LOCK_LIST_SPECS, jansLockConstants } from '../helper/constants'
 import type { FieldConfig, FieldType, LockFormSection, LockListKey } from '../types'
 
@@ -26,6 +27,7 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
     id: 'general',
     title: 'titles.lock_general',
     description: 'messages.lock_general_description',
+    docsUrl: EXTERNAL_LINKS.ADMIN_UI_DOCS,
     fields: [
       field('baseEndpoint', 'text', {
         placeholder: 'placeholders.enter_lock_base_endpoint',

@@ -6,6 +6,7 @@ import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import JansLockConfiguration from 'Plugins/jans-lock/components/JansLockConfiguration'
 import type { JansLockFormClasses, LockConfig } from 'Plugins/jans-lock/types'
+import { EXTERNAL_LINKS } from '@/constants'
 import { clearViewState } from '@/utils/viewStateCache'
 
 jest.mock('@/cedarling', () => ({
@@ -190,6 +191,20 @@ describe('JansLockConfiguration', () => {
     openTab(/trace/i)
     expect(field('traceConfiguration.maxJsonDepth')).toBeVisible()
     expect(field('baseEndpoint')).toBeNull()
+  })
+
+  it('links to the documentation only on the General tab', () => {
+    renderForm()
+    const [general, ...others] = screen.getAllByRole('tab')
+    fireEvent.click(general)
+    const link = screen.getByRole('link', { name: /admin ui documentation/i })
+    expect(link).toHaveAttribute('href', EXTERNAL_LINKS.ADMIN_UI_DOCS)
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    others.forEach((item) => {
+      fireEvent.click(item)
+      expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    })
   })
 
   it('keeps the values of a tab when another tab is opened', async () => {

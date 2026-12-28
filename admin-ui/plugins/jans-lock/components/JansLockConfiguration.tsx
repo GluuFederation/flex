@@ -4,6 +4,7 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTranslation } from 'react-i18next'
 import { Form } from 'Components'
 import GluuCommitDialog from 'Routes/Apps/Gluu/GluuCommitDialog'
+import { OpenInNew } from '@/components/icons'
 import { adminUiFeatures, MOBILE_MEDIA_QUERY } from '@/constants'
 import GluuThemeFormFooter from 'Routes/Apps/Gluu/GluuThemeFormFooter'
 import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
@@ -113,6 +114,22 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
     if (!section) return null
     return (
       <div className={classes.section}>
+        {section.docsUrl && (
+          <a
+            href={section.docsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={classes.docsLink}
+          >
+            <span className={classes.docsLinkIcon}>
+              <OpenInNew fontSize="small" />
+            </span>
+            <span className={classes.docsLinkText}>
+              <span className={classes.docsLinkTitle}>{t('titles.admin_ui_documentation')}</span>{' '}
+              <span className={classes.docsLinkUrl}>{section.docsUrl}</span>
+            </span>
+          </a>
+        )}
         <div className={fieldsGridClassName}>
           {section.fields.map((fieldConfig) => (
             <JansLockFieldRenderer
