@@ -1,6 +1,6 @@
 import { makeStyles } from 'tss-react/mui'
 import type { Theme } from '@mui/material/styles'
-import { ICON_SIZE, createMobilePageTitleStyle } from '@/constants'
+import { ICON_SIZE, SPACING, createMobilePageTitleStyle } from '@/constants'
 import { createFormCardStyles } from '@/styles/formStyles'
 import type { ThemeConfig } from '@/context/theme/config'
 
@@ -20,6 +20,11 @@ export const useStyles = makeStyles<AuthenticationStylesParams>()((
 
   return {
     addIcon: { fontSize: ICON_SIZE.MD },
+    tabAction: {
+      display: 'flex',
+      justifyContent: 'flex-end',
+      marginBottom: SPACING.CARD_CONTENT_GAP,
+    },
     mobilePageTitle: createMobilePageTitleStyle(themeColors.fontColor),
     formCard: formCardStyles.formCard,
     content: {

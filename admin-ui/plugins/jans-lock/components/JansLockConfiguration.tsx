@@ -168,7 +168,6 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
           tabNames={tabNames}
           tabToShow={tabToShow}
           panelPt={TAB_PANEL_SPACING}
-          spaceBetween
         />
 
         {isFormDirty && tabsWithErrors.length > 0 && (

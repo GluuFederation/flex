@@ -17,7 +17,7 @@ import Acrs from './Acrs/Acrs'
 import Aliases from './Aliases/Aliases'
 import AgamaFlows from './AgamaFlows/AgamaFlows'
 import { useStyles } from './styles/Authentication.style'
-import { ALIASES_TAB_INDEX, TAB_IDS, getTabIndex } from './constants'
+import { TAB_IDS, getTabIndex } from './constants'
 import type { AuthnLocationState, TabName } from './types'
 
 const Authentication = (): ReactElement => {
@@ -37,7 +37,6 @@ const Authentication = (): ReactElement => {
   const { classes } = useStyles({ isDark, themeColors })
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
 
-  const [activeTab, setActiveTab] = useState(defaultTab ?? 0)
   const [canEditAliases, setCanEditAliases] = useState(false)
 
   const aliasAddHandlerRef = useRef<(() => void) | null>(null)
@@ -63,7 +62,7 @@ const Authentication = (): ReactElement => {
 
   const addMappingButton = useMemo(
     () =>
-      !isMobile && activeTab === ALIASES_TAB_INDEX && canEditAliases ? (
+      !isMobile && canEditAliases ? (
         <GluuButton
           type="button"
           size="md"
@@ -79,7 +78,7 @@ const Authentication = (): ReactElement => {
           {t('actions.add_mapping')}
         </GluuButton>
       ) : null,
-    [isMobile, activeTab, canEditAliases, themeColors, handleAddMapping, t, classes],
+    [isMobile, canEditAliases, themeColors, handleAddMapping, t, classes],
   )
 
   const tabToShow = useCallback(
@@ -93,10 +92,13 @@ const Authentication = (): ReactElement => {
           return <Acrs />
         case TAB_IDS.ALIASES:
           return (
-            <Aliases
-              onRegisterAddHandler={handleRegisterAliasAdd}
-              onWritePermissionChange={setCanEditAliases}
-            />
+            <>
+              {addMappingButton && <div className={classes.tabAction}>{addMappingButton}</div>}
+              <Aliases
+                onRegisterAddHandler={handleRegisterAliasAdd}
+                onWritePermissionChange={setCanEditAliases}
+              />
+            </>
           )
         case TAB_IDS.AGAMA_PROJECTS:
           return <AgamaFlows />
@@ -104,7 +106,7 @@ const Authentication = (): ReactElement => {
           return undefined
       }
     },
-    [handleRegisterAliasAdd],
+    [handleRegisterAliasAdd, addMappingButton, classes],
   )
 
   return (
@@ -120,8 +122,6 @@ const Authentication = (): ReactElement => {
             tabToShow={tabToShow}
             withNavigation={true}
             defaultTab={defaultTab}
-            rightAction={addMappingButton}
-            onTabChange={setActiveTab}
           />
         </div>
       </div>

@@ -119,27 +119,29 @@ const LockTelemetryPage: React.FC = () => {
       }
       const keys = ['policyStats', 'errorCounters', 'operationalStats'] as const
       return (
-        <GluuTabs
-          idPrefix={row.id}
-          tabNames={keys.map((key) => ({
-            id: key,
-            name: `${t(panels[key].label)} (${Object.keys(row[key]).length})`,
-          }))}
-          tabToShow={(id) =>
-            keys
-              .filter((key) => key === id)
-              .map((key) => (
-                <LockKeyValuePanel
-                  key={key}
-                  entries={row[key]}
-                  valueLabel={panels[key].valueLabel}
-                />
-              ))
-          }
-        />
+        <div className={classes.expandedContent}>
+          <GluuTabs
+            idPrefix={row.id}
+            tabNames={keys.map((key) => ({
+              id: key,
+              name: `${t(panels[key].label)} (${Object.keys(row[key]).length})`,
+            }))}
+            tabToShow={(id) =>
+              keys
+                .filter((key) => key === id)
+                .map((key) => (
+                  <LockKeyValuePanel
+                    key={key}
+                    entries={row[key]}
+                    valueLabel={panels[key].valueLabel}
+                  />
+                ))
+            }
+          />
+        </div>
       )
     },
-    [t],
+    [t, classes],
   )
 
   return (
