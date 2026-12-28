@@ -8,7 +8,6 @@ import { adminUiFeatures, MOBILE_MEDIA_QUERY } from '@/constants'
 import GluuThemeFormFooter from 'Routes/Apps/Gluu/GluuThemeFormFooter'
 import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 import GluuTabs from 'Routes/Apps/Gluu/GluuTabs'
-import GluuText from 'Routes/Apps/Gluu/GluuText'
 import {
   getLockValidationSchema,
   getLockSections,
@@ -27,6 +26,7 @@ const TAB_PANEL_SPACING = 3
 const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
   lockConfig,
   onUpdate,
+  isLoading = false,
   isSubmitting,
   canWriteLock = false,
   classes,
@@ -49,8 +49,8 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
     [sections, unsupportedFields],
   )
   const validationSchema = useMemo(
-    () => getLockValidationSchema(t, sections, unsupportedFields),
-    [t, sections, unsupportedFields],
+    () => lockConfig && getLockValidationSchema(t, sections, unsupportedFields),
+    [t, lockConfig, sections, unsupportedFields],
   )
 
   useEffect(() => {
@@ -88,7 +88,12 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
   const fieldsGridClassName = `${classes.fieldsGrid} ${classes.formLabels} ${classes.formWithInputs}`
 
   const tabNames = useMemo(
-    () => visibleSections.map(({ id, title }) => ({ id, name: t(title) })),
+    () =>
+      visibleSections.map(({ id, title }) => ({
+        id,
+        name: t(title),
+        // description: t(description),
+      })),
     [visibleSections, t],
   )
   const tabSetKey = tabNames.map(({ id }) => id).join()
@@ -108,9 +113,6 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
     if (!section) return null
     return (
       <div className={classes.section}>
-        <GluuText variant="p" className={classes.sectionDescription} disableThemeColor>
-          {t(section.description)}
-        </GluuText>
         <div className={fieldsGridClassName}>
           {section.fields.map((fieldConfig) => (
             <JansLockFieldRenderer
@@ -120,6 +122,7 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
               fieldItemClass={classes.fieldItem}
               fieldItemFullWidthClass={classes.fieldItemFullWidth}
               viewOnly={isReadOnly}
+              isLoading={isLoading}
             />
           ))}
         </div>
@@ -129,6 +132,7 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
             formik={formik}
             classes={classes}
             viewOnly={isReadOnly}
+            isLoading={isLoading}
           />
         )}
       </div>
@@ -151,7 +155,6 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
           tabNames={tabNames}
           tabToShow={tabToShow}
           panelPt={TAB_PANEL_SPACING}
-          spaceBetween
         />
 
         {isFormDirty && tabsWithErrors.length > 0 && (

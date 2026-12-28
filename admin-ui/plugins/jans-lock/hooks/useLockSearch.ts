@@ -24,7 +24,7 @@ export const useLockSearch = <TValues extends LockDateRange, TParams extends obj
       const next = toParams(values)
       setPageNumber(0)
       setParams(next)
-      void queryClient.invalidateQueries({ queryKey: getQueryKey(next) })
+      void queryClient.invalidateQueries({ queryKey: getQueryKey(next), exact: true })
     },
     [toParams, setPageNumber, queryClient, getQueryKey],
   )

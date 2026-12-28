@@ -171,7 +171,6 @@ export type LockFormSection = {
 
 export type JansLockFormClasses = {
   section: string
-  sectionDescription: string
   tabErrors: string
   fieldsGrid: string
   formLabels: string
@@ -191,8 +190,9 @@ export type JansLockFormClasses = {
 }
 
 export type JansLockConfigurationProps = {
-  lockConfig: LockConfig
+  lockConfig?: LockConfig
   onUpdate: (patches: PatchOperation[]) => void
+  isLoading?: boolean
   isSubmitting?: boolean
   canWriteLock?: boolean
   classes: JansLockFormClasses
@@ -204,6 +204,7 @@ export type JansLockFieldRendererProps = {
   fieldItemClass: string
   fieldItemFullWidthClass: string
   viewOnly: boolean
+  isLoading?: boolean
 }
 
 export type JansLockListEditorProps = {
@@ -211,4 +212,5 @@ export type JansLockListEditorProps = {
   formik: FormikProps<JansLockConfigFormValues>
   classes: JansLockFormClasses
   viewOnly: boolean
+  isLoading?: boolean
 }

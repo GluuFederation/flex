@@ -55,7 +55,6 @@ export const useStyles = makeStyles<JansLockFormPageStylesParams>()((
   const formCardStyles = createFormCardStyles({ isDark, cardBg })
   const formInputBg = themeColors.settings?.formInputBackground ?? themeColors.inputBackground
   const inputBorderColor = themeColors.settings?.inputBorder ?? themeColors.borderColor
-  const secondaryText = isDark ? themeColors.fontColor : themeColors.textMuted
   const inputColors = {
     inputBg: formInputBg,
     inputBorderColor,
@@ -89,11 +88,6 @@ export const useStyles = makeStyles<JansLockFormPageStylesParams>()((
           pointerEvents: 'none' as const,
         },
       },
-    },
-    sectionDescription: {
-      color: secondaryText,
-      fontSize: fontSizes.md,
-      marginBottom: SPACING.SECTION_GAP,
     },
     tabErrors: {
       color: themeColors.errorColor,

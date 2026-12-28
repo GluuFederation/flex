@@ -5,6 +5,7 @@ import type { QueryKey } from '@tanstack/react-query'
 import type { ObjectSchema } from 'yup'
 import type { LogEntry } from 'JansConfigApi'
 import type { ColumnDef } from '@/components/GluuTable'
+import type { ServiceStatusValue } from '@/constants'
 import type { usePaginationState } from '@/utils/pagingUtils'
 import type { Dayjs } from '@/utils/dayjsUtils'
 
@@ -68,9 +69,8 @@ export type LockNodeHealth = {
   id: string
   name: string
   nodeName: string
-  status: string
+  status: ServiceStatusValue
   lastReport: string
-  healthy: boolean
   engineStatus: [string, string][]
 }
 

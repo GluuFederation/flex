@@ -52,11 +52,36 @@ const Authentication = (): ReactElement => {
 
   const tabNames = useMemo<TabName[]>(
     () => [
-      { id: TAB_IDS.DEFAULT_ACR, name: t('menus.default_acr'), path: '' },
-      { id: TAB_IDS.BUILT_IN, name: t('menus.builtIn'), path: '' },
-      { id: TAB_IDS.ACRS, name: t('menus.acrs'), path: '' },
-      { id: TAB_IDS.ALIASES, name: t('menus.aliases'), path: '' },
-      { id: TAB_IDS.AGAMA_PROJECTS, name: t('menus.agama_projects'), path: '' },
+      {
+        id: TAB_IDS.DEFAULT_ACR,
+        name: t('menus.default_acr'),
+        // description: t('messages.default_acr_description'),
+        path: '',
+      },
+      {
+        id: TAB_IDS.BUILT_IN,
+        name: t('menus.builtIn'),
+        // description: t('messages.built_in_acrs_description'),
+        path: '',
+      },
+      {
+        id: TAB_IDS.ACRS,
+        name: t('menus.acrs'),
+        // description: t('messages.acrs_description'),
+        path: '',
+      },
+      {
+        id: TAB_IDS.ALIASES,
+        name: t('menus.aliases'),
+        // description: t('messages.acr_aliases_description'),
+        path: '',
+      },
+      {
+        id: TAB_IDS.AGAMA_PROJECTS,
+        name: t('menus.agama_projects'),
+        // description: t('messages.agama_projects_description'),
+        path: '',
+      },
     ],
     [t],
   )
@@ -120,6 +145,7 @@ const Authentication = (): ReactElement => {
             tabToShow={tabToShow}
             withNavigation={true}
             defaultTab={defaultTab}
+            panelPt={3}
             rightAction={addMappingButton}
             onTabChange={setActiveTab}
           />

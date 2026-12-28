@@ -57,7 +57,7 @@ const LockEntriesPage = <T extends { id: string }>({
               pagination={pagination}
               onPagingSizeSync={paging.onPagingSizeSync}
               getRowKey={getRowKey}
-              emptyMessage={t('messages.lock_no_entries')}
+              emptyMessage={isFetching ? '\u00A0' : t('messages.lock_no_entries')}
               loadFailed={isError}
               onRetry={onRetry}
             />

@@ -13,6 +13,9 @@ import { getCardBorderStyle } from '@/styles/cardBorderStyles'
 import { fontFamily, fontSizes, lineHeights } from '@/styles/fonts'
 import { createSearchCardStyle } from '@/styles/searchCardStyle'
 
+const ONE_ROW_BOARD_HEIGHT = 340.5
+const MOBILE_ONE_CARD_BOARD_HEIGHT = 279
+
 type LockListPageStylesParams = {
   isDark: boolean
   themeColors: ThemeConfig
@@ -89,9 +92,20 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       fontSize: fontSizes.base,
       margin: `0 0 ${SPACING.CARD_CONTENT_GAP}px`,
     },
+    healthBoard: {
+      minHeight: ONE_ROW_BOARD_HEIGHT,
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        minHeight: MOBILE_ONE_CARD_BOARD_HEIGHT,
+      },
+    },
     nodeReport: {
-      color: themeColors.fontColor,
+      display: 'flex',
+      flexWrap: 'wrap',
+      columnGap: SPACING.CARD_CONTENT_GAP * 2,
+      fontFamily,
       fontSize: fontSizes.base,
+      color: themeColors.fontColor,
+      overflowWrap: 'anywhere',
     },
     nodeComponents: {
       display: 'flex',

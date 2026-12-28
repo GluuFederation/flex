@@ -171,7 +171,23 @@ describe('LockAuditLogsPage', () => {
       }),
     )
     expect(searchedWith('log')).not.toHaveProperty('policyStoreId')
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['log', searchedWith('log')] })
+    expect(invalidate).toHaveBeenCalledWith(
+      expect.objectContaining({ queryKey: ['log', searchedWith('log')] }),
+    )
+  })
+
+  it('does not load the previous search again when a filter is removed', async () => {
+    renderPage(LockAuditLogsPage)
+    type(/version/i, '1.4.0')
+    search()
+    await waitFor(() => expect(searchedWith('log')).toHaveProperty('policyStoreVersion', '1.4.0'))
+    const previous = ['log', searchedWith('log')]
+    queryClient.setQueryData(previous, [LOG])
+
+    type(/version/i, '')
+    search()
+    await waitFor(() => expect(searchedWith('log')).not.toHaveProperty('policyStoreVersion'))
+    expect(queryClient.getQueryState(previous)?.isInvalidated).toBe(false)
   })
 
   it('has no limit field, like the other list pages', () => {
@@ -228,6 +244,13 @@ describe('LockAuditLogsPage', () => {
     expect(screen.getByText('No entries found for this search')).toBeInTheDocument()
   })
 
+  it('does not say that nothing was found before the server answers', () => {
+    setEntries('log', undefined, { isFetching: true })
+    renderPage(LockAuditLogsPage)
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.queryByText('No entries found for this search')).not.toBeInTheDocument()
+  })
+
   it('asks the server for nothing without read permission', () => {
     setCanRead(false)
     renderPage(LockAuditLogsPage)
@@ -268,9 +291,21 @@ describe('LockHealthPage', () => {
     renderPage(LockHealthPage)
     const [first, second] = await cards()
     expect(within(first).getByText('node-2')).toBeInTheDocument()
-    expect(within(first).getByText('degraded')).toBeInTheDocument()
     expect(within(first).getByText('policy_load: failure')).toBeInTheDocument()
-    expect(within(second).getByText('running')).toBeInTheDocument()
+    expect(within(second).getByText('node-1')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['running', 'Active', 'Service is running normally'],
+    ['degraded', 'Degraded', 'Service is experiencing issues'],
+    ['stopped', 'Inactive', 'Service is currently unavailable'],
+    ['unknown', 'Inactive', 'Service status could not be determined'],
+  ])('describes a %s node like the Services Health page', async (status, label, message) => {
+    getHealth.mockResolvedValue([{ ...REPORT, status }])
+    renderPage(LockHealthPage)
+    const [card] = await cards()
+    expect(within(card).getByText(label)).toBeInTheDocument()
+    expect(within(card).getByText(message)).toBeInTheDocument()
   })
 
   it('shows only the newest report of a node', async () => {
@@ -298,6 +333,18 @@ describe('LockHealthPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     expect(await cards()).toHaveLength(1)
     expect(getHealth).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows no cards and no empty message until the server answers', async () => {
+    let answer: (reports: object[]) => void = () => undefined
+    getHealth.mockImplementation(() => new Promise((resolve) => (answer = resolve)))
+    renderPage(LockHealthPage)
+    await waitFor(() => expect(getHealth).toHaveBeenCalledTimes(1))
+    expect(screen.queryByTestId(/^service-card-/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^No node sent/)).not.toBeInTheDocument()
+
+    answer([])
+    expect(await screen.findByText(/^No node sent/)).toBeInTheDocument()
   })
 
   it('says when there were more reports than it can load', async () => {

@@ -18,6 +18,7 @@ const JansLockFieldRenderer: React.FC<JansLockFieldRendererProps> = ({
   fieldItemClass,
   fieldItemFullWidthClass,
   viewOnly,
+  isLoading,
 }) => {
   const { t } = useTranslation()
   const {
@@ -55,6 +56,7 @@ const JansLockFieldRenderer: React.FC<JansLockFieldRendererProps> = ({
             rsize={INPUT_SIZE}
             required={required}
             disabled={isDisabled}
+            isLoading={isLoading}
             allowPasswordToggleWhenDisabled={type === 'password'}
             showError={!!errorMessage}
             errorMessage={errorMessage}
@@ -109,6 +111,7 @@ const arePropsEqual = (
 ): boolean =>
   prev.config === next.config &&
   prev.viewOnly === next.viewOnly &&
+  prev.isLoading === next.isLoading &&
   prev.fieldItemClass === next.fieldItemClass &&
   prev.fieldItemFullWidthClass === next.fieldItemFullWidthClass &&
   hasSameFieldState(prev.formik, next.formik, next.config.name)

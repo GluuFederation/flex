@@ -10,6 +10,7 @@ import { useStyles } from './styles/GluuTabs.style'
 import getThemeColor from '@/context/theme/config'
 import { DEFAULT_THEME, THEME_DARK } from '@/context/theme/constants'
 import { getViewState, setViewState } from '@/utils/viewStateCache'
+import GluuText from './GluuText'
 const a11yProps = (idPrefix: string, index: number) => {
   return {
     'id': `${idPrefix}-tab-${index}`,
@@ -58,6 +59,8 @@ const getTabLabel = (tab: TabItem) => (typeof tab === 'string' ? tab : tab.name)
 
 const getTabId = (tab: TabItem) => (typeof tab === 'string' ? tab : (tab.id ?? tab.name))
 
+const getTabDescription = (tab?: TabItem) => (typeof tab === 'object' ? tab.description : undefined)
+
 const getSavedTab = (key: string, tabCount: number): number | null => {
   const saved = Number(getViewState(key))
   return Number.isInteger(saved) && saved >= 0 && saved < tabCount ? saved : null
@@ -78,7 +81,6 @@ const GluuTabs = ({
   panelPx = 0,
   panelPt = 2,
   idPrefix = 'simple',
-  spaceBetween = false,
 }: GluuTabsProps) => {
   const path = useLocation()
   const { navigateToRoute } = useAppNavigation()
@@ -90,7 +92,7 @@ const GluuTabs = ({
     }),
     [themeState?.theme],
   )
-  const { classes, cx } = useStyles({ isDark, themeColors })
+  const { classes } = useStyles({ isDark, themeColors })
 
   const tabIds = useMemo(() => tabNames.map(getTabId), [tabNames])
   const hasNavTabs = useMemo(() => tabNames.some(isNavigationTab), [tabNames])
@@ -193,19 +195,27 @@ const GluuTabs = ({
 
   const tabPanels = useMemo(
     () =>
-      tabLabels.map((label, index) => (
-        <TabPanel
-          value={value}
-          key={`tabpanel-${index}`}
-          index={index}
-          idPrefix={idPrefix}
-          px={panelPx}
-          pt={panelPt}
-        >
-          {tabToShow(tabIds[index] ?? label)}
-        </TabPanel>
-      )),
-    [tabLabels, tabIds, value, tabToShow, idPrefix, panelPx, panelPt],
+      tabLabels.map((label, index) => {
+        const description = getTabDescription(tabNames[index])
+        return (
+          <TabPanel
+            value={value}
+            key={`tabpanel-${index}`}
+            index={index}
+            idPrefix={idPrefix}
+            px={panelPx}
+            pt={panelPt}
+          >
+            {description && (
+              <GluuText variant="p" className={classes.description} disableThemeColor>
+                {description}
+              </GluuText>
+            )}
+            {tabToShow(tabIds[index] ?? label)}
+          </TabPanel>
+        )
+      }),
+    [tabLabels, tabNames, tabIds, value, tabToShow, idPrefix, panelPx, panelPt, classes],
   )
 
   return (
@@ -215,8 +225,9 @@ const GluuTabs = ({
           <Tabs
             value={value}
             variant="scrollable"
+            allowScrollButtonsMobile
             onChange={handleChange}
-            className={cx(classes.tabs, spaceBetween && classes.tabsSpaceBetween)}
+            className={classes.tabs}
           >
             {tabElements}
           </Tabs>

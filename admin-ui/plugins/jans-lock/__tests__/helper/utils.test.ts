@@ -118,9 +118,38 @@ describe('getLockSections', () => {
   })
 })
 
+describe('before the configuration is loaded', () => {
+  it('hides no section and no field', () => {
+    expect(Object.values(getLockSections(undefined))).toEqual([true, true, true, true])
+    expect(getUnsupportedLockFields(undefined).size).toBe(0)
+  })
+
+  it('has nothing to save', () => {
+    expect(createPatchOperations(transformToFormValues(undefined), undefined)).toEqual([])
+  })
+})
+
 describe('getUnsupportedLockFields', () => {
+  const fullConfig: LockConfig = { ...liveConfig, baseDN: 'ou=lock,o=jans' }
+
   it('supports every field when the server returns all of them', () => {
-    expect(getUnsupportedLockFields(liveConfig).size).toBe(0)
+    expect(getUnsupportedLockFields(fullConfig).size).toBe(0)
+  })
+
+  it('reports Base DN when the server does not return it', () => {
+    expect([...getUnsupportedLockFields(liveConfig)]).toEqual(['baseDN'])
+  })
+
+  it('keeps optional settings the server leaves out while they are empty', () => {
+    const optional = [
+      'tokenChannels',
+      'cedarlingConfiguration.externalPolicyStoreUri',
+      'grpcConfiguration.tlsCertChainFilePath',
+      'grpcConfiguration.tlsPrivateKeyFilePath',
+      'externalLoggerConfiguration',
+    ]
+    const unsupported = getUnsupportedLockFields({ grpcConfiguration: { serverMode: 'bridge' } })
+    expect(optional.filter((path) => unsupported.has(path))).toEqual([])
   })
 
   it('reports the TRACE settings an older server does not return', () => {
@@ -130,7 +159,7 @@ describe('getUnsupportedLockFields', () => {
       batchIngestEnabled: undefined,
     }
     expect([
-      ...getUnsupportedLockFields({ ...liveConfig, traceConfiguration: olderTrace }),
+      ...getUnsupportedLockFields({ ...fullConfig, traceConfiguration: olderTrace }),
     ]).toEqual([
       'traceConfiguration.rangeAllocationRetryLimit',
       'traceConfiguration.batchIngestEnabled',

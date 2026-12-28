@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { ServiceStatusValue } from '@/constants'
 
 export type GluuHealthBoardProps = {
   title: string
@@ -7,14 +8,14 @@ export type GluuHealthBoardProps = {
   onRefresh: () => void
   error?: string
   info?: string
+  className?: string
   children?: ReactNode
 }
 
 export type GluuHealthCardProps = {
   id: string
   name: string
-  message: ReactNode
-  status: string
-  healthy: boolean
+  status: ServiceStatusValue
+  message?: string
   children?: ReactNode
 }

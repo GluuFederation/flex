@@ -42,7 +42,7 @@ const LockHealthPage: React.FC = () => {
         summary={
           data && !isError
             ? t('messages.lock_nodes_healthy_count', {
-                healthyCount: nodes.filter(({ healthy }) => healthy).length,
+                healthyCount: nodes.filter(({ status }) => status === 'up').length,
                 totalCount: nodes.length,
               })
             : undefined
@@ -51,19 +51,14 @@ const LockHealthPage: React.FC = () => {
         onRefresh={() => void refetch()}
         error={isError ? t('messages.error_fetching_health_status') : undefined}
         info={getInfo()}
+        className={classes.healthBoard}
       >
         {nodes.length > 0 &&
-          nodes.map(({ id, name, nodeName, status, lastReport, healthy, engineStatus }) => (
-            <GluuHealthCard
-              key={id}
-              id={id}
-              name={name}
-              message={nodeName}
-              status={status || t('messages.status_unknown')}
-              healthy={healthy}
-            >
+          nodes.map(({ id, name, nodeName, status, lastReport, engineStatus }) => (
+            <GluuHealthCard key={id} id={id} name={name} status={status}>
               <div className={classes.nodeReport}>
-                {t('messages.lock_last_report', { time: lastReport })}
+                {nodeName && <span>{nodeName}</span>}
+                <span>{t('messages.lock_last_report', { time: lastReport })}</span>
               </div>
               <div className={classes.nodeComponents}>
                 {engineStatus.map(([component, state]) => (

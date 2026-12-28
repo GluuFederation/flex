@@ -8,6 +8,7 @@ import { getCardBorderStyle } from '@/styles/cardBorderStyles'
 
 const MOBILE_MEDIA_QUERY = '(max-width:767px)'
 const NARROW_MEDIA_QUERY = '(max-width:350px)'
+const CARD_ROW_HEIGHT = 146.5
 
 const useStyles = makeStyles<{ themeColors: ThemeConfig; isDark: boolean }>()((
   theme: Theme,
@@ -158,12 +159,15 @@ const useStyles = makeStyles<{ themeColors: ThemeConfig; isDark: boolean }>()((
       boxSizing: 'border-box',
       display: 'grid',
       gridTemplateColumns: 'repeat(2, 1fr)',
+      gridAutoRows: `minmax(${CARD_ROW_HEIGHT}px, auto)`,
+      alignContent: 'start',
       gap: SPACING.CARD_GAP,
       [theme.breakpoints.down('sm')]: {
         gridTemplateColumns: '1fr',
       },
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
         gridTemplateColumns: '1fr',
+        gridAutoRows: 'auto',
         gap: 12,
         paddingTop: '20.5px',
         paddingLeft: '28.5px',

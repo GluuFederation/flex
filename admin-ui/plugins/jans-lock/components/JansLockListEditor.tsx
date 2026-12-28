@@ -18,6 +18,7 @@ const JansLockListEditor: React.FC<JansLockListEditorProps> = ({
   formik,
   classes,
   viewOnly,
+  isLoading,
 }) => {
   const { t } = useTranslation()
   const { state } = useTheme()
@@ -77,6 +78,7 @@ const JansLockListEditor: React.FC<JansLockListEditorProps> = ({
       </div>
       <div className={classes.listBody}>
         {isEmpty &&
+          !isLoading &&
           (viewOnly ? (
             <GluuNoDataText />
           ) : (
@@ -95,6 +97,7 @@ const JansLockListEditor: React.FC<JansLockListEditorProps> = ({
                   fieldItemClass={classes.fieldItem}
                   fieldItemFullWidthClass={classes.fieldItemFullWidth}
                   viewOnly={viewOnly}
+                  isLoading={isLoading}
                 />
               ))}
             </div>
@@ -122,6 +125,7 @@ const arePropsEqual = (prev: JansLockListEditorProps, next: JansLockListEditorPr
   prev.config === next.config &&
   prev.classes === next.classes &&
   prev.viewOnly === next.viewOnly &&
+  prev.isLoading === next.isLoading &&
   hasSameFieldState(prev.formik, next.formik, next.config.name)
 
 export default React.memo(JansLockListEditor, arePropsEqual)

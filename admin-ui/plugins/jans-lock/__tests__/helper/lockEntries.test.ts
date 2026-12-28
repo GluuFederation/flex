@@ -109,9 +109,17 @@ describe('toLogRows', () => {
       id: 'log-1',
       serial: 1,
       date: local.format('DD-MM-YYYY'),
-      time: local.format('HH:mm:ss.SSS'),
+      time: local.format('HH:mm:ss'),
       logEntry: 'user-0042 delete Jans::Document::"d-17"',
       decision: 'DENY',
+    })
+  })
+
+  it('reads a server time without a time zone as UTC', () => {
+    const local = createDate('2026-12-02T22:02:09Z')
+    expect(toLogRows([{ ...entry, eventTime: '2026-12-02T22:02:09' }])[0]).toMatchObject({
+      date: local.format('DD-MM-YYYY'),
+      time: local.format('HH:mm:ss'),
     })
   })
 
@@ -155,22 +163,30 @@ describe('toNodeHealth', () => {
       { ...report, service: 'Lock Server' },
     ])
     expect(nodes.map(({ name, status }) => [name, status])).toEqual([
-      ['Cedarling', 'running'],
-      ['Lock Server', 'running'],
+      ['Cedarling', 'up'],
+      ['Lock Server', 'up'],
     ])
     expect(nodes[0].lastReport).toBe(
       createDate('2026-12-02T10:05:00Z').format('DD-MM-YYYY HH:mm:ss'),
     )
   })
 
+  it('reads a report time without a time zone as UTC', () => {
+    expect(toNodeHealth([{ ...report, eventTime: '2026-12-02T22:00:00' }])[0].lastReport).toBe(
+      createDate('2026-12-02T22:00:00Z').format('DD-MM-YYYY HH:mm:ss'),
+    )
+  })
+
   it.each([
-    ['running with every component fine', {}, true],
-    ['degraded', { status: 'degraded' }, false],
-    ['without a status', { status: undefined }, false],
-    ['running with a failed component', { engineStatus: { data: 'failure' } }, false],
-    ['running without components', { engineStatus: undefined }, true],
-  ])('judges a node that is %s', (_name, changes, healthy) => {
-    expect(toNodeHealth([{ ...report, ...changes }])[0].healthy).toBe(healthy)
+    ['running with every component fine', {}, 'up'],
+    ['degraded', { status: 'Degraded' }, 'degraded'],
+    ['stopped', { status: 'stopped' }, 'down'],
+    ['unknown', { status: 'unknown' }, 'unknown'],
+    ['without a status', { status: undefined }, 'unknown'],
+    ['running with a failed component', { engineStatus: { data: 'failure' } }, 'degraded'],
+    ['running without components', { engineStatus: undefined }, 'up'],
+  ])('judges a node that is %s', (_name, changes, status) => {
+    expect(toNodeHealth([{ ...report, ...changes }])[0].status).toBe(status)
   })
 
   it('lists nodes with a problem first, then by name', () => {
@@ -206,6 +222,14 @@ describe('toTelemetryRows', () => {
       intervalSecs: 5,
       policyStats: { a: 2 },
       errorCounters: {},
+    })
+  })
+
+  it('reads a creation date without a time zone as UTC', () => {
+    const local = createDate('2026-12-02T22:00:05Z')
+    expect(toTelemetryRows([{ creationDate: '2026-12-02T22:00:05' }])[0]).toMatchObject({
+      date: local.format('DD-MM-YYYY'),
+      time: local.format('HH:mm:ss'),
     })
   })
 })

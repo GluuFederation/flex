@@ -1,62 +1,64 @@
 import React, { memo, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import customColors from '@/customColors'
 import { GluuBadge } from '@/components/GluuBadge'
+import { STATUS_LABEL_KEYS, STATUS_MESSAGE_KEYS } from '@/constants'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { DEFAULT_THEME, THEME_DARK } from '@/context/theme/constants'
+import { REGEX_TRAILING_PERIOD } from '@/utils/regex'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { useStyles } from './GluuHealthCard.style'
 import type { GluuHealthCardProps } from './types'
 
-const GluuHealthCard = memo(
-  ({ id, name, message, status, healthy, children }: GluuHealthCardProps) => {
-    const { state } = useTheme()
-    const currentTheme = state?.theme ?? DEFAULT_THEME
-    const isDark = currentTheme === THEME_DARK
-    const { badges } = useMemo(() => getThemeColor(currentTheme), [currentTheme])
-    const { classes } = useStyles({ isDark })
+const GluuHealthCard = memo(({ id, name, status, message, children }: GluuHealthCardProps) => {
+  const { t } = useTranslation()
+  const { state } = useTheme()
+  const currentTheme = state?.theme ?? DEFAULT_THEME
+  const isDark = currentTheme === THEME_DARK
+  const { badges } = useMemo(() => getThemeColor(currentTheme), [currentTheme])
+  const { classes } = useStyles({ isDark })
 
-    const badgeColors = useMemo(() => {
-      if (healthy) {
-        return {
-          bg: isDark ? badges.filledBadgeBg : badges.statusActiveBg,
-          text: isDark ? badges.filledBadgeText : badges.statusActive,
-        }
-      }
+  const badgeColors = useMemo(() => {
+    if (status === 'up') {
       return {
-        bg: isDark ? customColors.statusInactive : customColors.statusInactiveBg,
-        text: isDark ? customColors.white : customColors.statusInactive,
+        bg: isDark ? badges.filledBadgeBg : badges.statusActiveBg,
+        text: isDark ? badges.filledBadgeText : badges.statusActive,
       }
-    }, [healthy, isDark, badges])
+    }
+    return {
+      bg: isDark ? customColors.statusInactive : customColors.statusInactiveBg,
+      text: isDark ? customColors.white : customColors.statusInactive,
+    }
+  }, [status, isDark, badges])
 
-    return (
-      <div className={classes.card} data-testid={`service-card-${id}`}>
-        <div className={classes.content}>
-          <div className={classes.textContainer}>
-            <GluuText variant="div" className={classes.name}>
-              {name}
-            </GluuText>
-            <GluuText variant="div" className={classes.message}>
-              {message}
-            </GluuText>
-            {children}
-          </div>
-          <div className={classes.statusBadge}>
-            <GluuBadge
-              size="md"
-              className={classes.badge}
-              backgroundColor={badgeColors.bg}
-              textColor={badgeColors.text}
-              borderColor={badgeColors.bg}
-            >
-              {status}
-            </GluuBadge>
-          </div>
+  return (
+    <div className={classes.card} data-testid={`service-card-${id}`}>
+      <div className={classes.content}>
+        <div className={classes.textContainer}>
+          <GluuText variant="div" className={classes.name}>
+            {name}
+          </GluuText>
+          <GluuText variant="div" className={classes.message}>
+            {(message || t(STATUS_MESSAGE_KEYS[status])).replace(REGEX_TRAILING_PERIOD, '')}
+          </GluuText>
+          {children}
+        </div>
+        <div className={classes.statusBadge}>
+          <GluuBadge
+            size="md"
+            className={classes.badge}
+            backgroundColor={badgeColors.bg}
+            textColor={badgeColors.text}
+            borderColor={badgeColors.bg}
+          >
+            {t(STATUS_LABEL_KEYS[status])}
+          </GluuBadge>
         </div>
       </div>
-    )
-  },
-)
+    </div>
+  )
+})
 
 GluuHealthCard.displayName = 'GluuHealthCard'
 

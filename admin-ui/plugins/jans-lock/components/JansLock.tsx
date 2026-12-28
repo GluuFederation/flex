@@ -14,7 +14,7 @@ import {
   usePatchLockProperties,
   getGetLockPropertiesQueryKey,
 } from 'JansConfigApi'
-import type { LockConfig, PatchOperation } from '../types'
+import type { PatchOperation } from '../types'
 import SetTitle from 'Utils/SetTitle'
 import { updateToast } from 'Redux/features/toastSlice'
 import { getQueryErrorMessage } from '@/utils/errorHandler'
@@ -28,7 +28,6 @@ import { THEME_DARK } from '@/context/theme/constants'
 import { useStyles } from './styles/JansLockFormPage.style'
 
 const lockResourceId = ADMIN_UI_RESOURCES.Lock
-const EMPTY_CONFIG: LockConfig = {}
 
 const JansLock: React.FC = () => {
   const { t } = useTranslation()
@@ -101,15 +100,14 @@ const JansLock: React.FC = () => {
           </GluuText>
           <Card className={classes.formCard}>
             <CardBody className={classes.content}>
-              {!isLoading && (
-                <JansLockConfiguration
-                  lockConfig={lockConfiguration ?? EMPTY_CONFIG}
-                  onUpdate={handleUpdate}
-                  isSubmitting={isSaving}
-                  canWriteLock={canWriteLock && !isLockUnavailable}
-                  classes={classes}
-                />
-              )}
+              <JansLockConfiguration
+                lockConfig={lockConfiguration}
+                onUpdate={handleUpdate}
+                isLoading={isLoading}
+                isSubmitting={isSaving}
+                canWriteLock={canWriteLock && !isLockUnavailable}
+                classes={classes}
+              />
             </CardBody>
           </Card>
         </GluuLoader>

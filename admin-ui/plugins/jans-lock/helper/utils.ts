@@ -56,19 +56,20 @@ const asBoolean = (value: LockValue, fallback = false): boolean => {
 const asNumberInput = (value: LockValue): number | '' =>
   typeof value === 'number' && Number.isFinite(value) ? value : ''
 
-export const getLockSections = (config: LockConfig = {}): LockSections => ({
-  cedarlingConfiguration: isRecord(config.cedarlingConfiguration),
-  grpcConfiguration: isRecord(config.grpcConfiguration),
-  traceConfiguration: isRecord(config.traceConfiguration),
+export const getLockSections = (config?: LockConfig): LockSections => ({
+  cedarlingConfiguration: !config || isRecord(config.cedarlingConfiguration),
+  grpcConfiguration: !config || isRecord(config.grpcConfiguration),
+  traceConfiguration: !config || isRecord(config.traceConfiguration),
   metricAggregationConfiguration:
+    !config ||
     isRecord(config.metricAggregationConfiguration) ||
     config.traceConfiguration?.rangeAllocationRetryLimit != null,
 })
 
-export const getUnsupportedLockFields = (config: LockConfig = {}): ReadonlySet<string> =>
+export const getUnsupportedLockFields = (config?: LockConfig): ReadonlySet<string> =>
   new Set(
     LOCK_FIELD_SPECS.filter(
-      ({ supportedBy }) => supportedBy && getPath(config, supportedBy) == null,
+      ({ supportedBy }) => config && supportedBy && getPath(config, supportedBy) == null,
     ).map(({ path }) => path),
   )
 

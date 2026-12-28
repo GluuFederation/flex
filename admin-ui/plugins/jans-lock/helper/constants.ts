@@ -37,7 +37,13 @@ const TRACE: LockSectionKey = 'traceConfiguration'
 const METRIC_AGGREGATION: LockSectionKey = 'metricAggregationConfiguration'
 
 export const LOCK_FIELD_SPECS: readonly LockFieldSpec[] = [
-  { path: 'baseDN', kind: 'string', label: 'fields.base_dn', readOnly: true },
+  {
+    path: 'baseDN',
+    kind: 'string',
+    label: 'fields.base_dn',
+    readOnly: true,
+    supportedBy: 'baseDN',
+  },
   { path: 'baseEndpoint', kind: 'string', label: 'fields.lock_base_endpoint' },
   { path: 'openIdIssuer', kind: 'string', label: 'fields.lock_openid_issuer' },
   { path: 'clientId', kind: 'string', label: 'fields.client_id' },

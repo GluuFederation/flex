@@ -7,9 +7,11 @@ import type {
   RequestLockLogRecordsEventRangeParams,
   TelemetryEntry,
 } from 'JansConfigApi'
+import { UNKNOWN_STATUS, type ServiceStatusValue } from '@/constants'
 import {
   DATE_FORMATS,
   createDate,
+  createUtcDate,
   formatDate,
   isAfterDate,
   isCompleteDate,
@@ -32,7 +34,6 @@ export const SEARCH_LIMIT = 1000
 export const HEALTH_REPORT_LIMIT = 10000
 const HEALTH_REPORT_HOURS = 1
 const TIME_FORMAT = 'HH:mm:ss'
-const PRECISE_TIME_FORMAT = 'HH:mm:ss.SSS'
 const CEDAR_ACTION = /Action::"(.*)"$/
 
 const OK_VALUES = ['ok', 'success', 'running', 'healthy', 'up', 'active', 'allow']
@@ -47,8 +48,11 @@ export const getEntrySearchDefaults = (): EntrySearchValues => ({
   policyStoreVersion: '',
 })
 
+const formatServerTime = (value: string | undefined, format: string): string =>
+  value ? formatDate(createUtcDate(value).local(), format) : ''
+
 export const formatDateTime = (value: string | undefined): string =>
-  formatDate(value, `${DATE_FORMATS.DATE_PICKER_DISPLAY} ${TIME_FORMAT}`)
+  formatServerTime(value, `${DATE_FORMATS.DATE_PICKER_DISPLAY} ${TIME_FORMAT}`)
 
 const toUtcStart = (date: Dayjs | null): string => createDate(date).startOf('minute').toISOString()
 
@@ -113,7 +117,7 @@ export const getSeverityTone = (value: string): LockTone =>
   QUIET_SEVERITIES.includes(value.toLowerCase()) ? 'neutral' : getStatusTone(value)
 
 const sortByNewest = <T>(entries: T[], getTime: (entry: T) => string | undefined): T[] => {
-  const toTime = (entry: T) => Date.parse(getTime(entry) ?? '') || 0
+  const toTime = (entry: T) => createUtcDate(getTime(entry) ?? '').valueOf() || 0
   return [...entries].sort((first, second) => toTime(second) - toTime(first))
 }
 
@@ -123,8 +127,8 @@ export const toLogRows = (entries: LogEntry[] | undefined): LockLogRow[] =>
   sortByNewest(entries ?? [], ({ eventTime }) => eventTime).map((entry, index) => ({
     id: entry.inum ?? `entry-${index}`,
     serial: index + 1,
-    date: formatDate(entry.eventTime, DATE_FORMATS.DATE_PICKER_DISPLAY),
-    time: formatDate(entry.eventTime, PRECISE_TIME_FORMAT),
+    date: formatServerTime(entry.eventTime, DATE_FORMATS.DATE_PICKER_DISPLAY),
+    time: formatServerTime(entry.eventTime, TIME_FORMAT),
     logEntry: [entry.principalId, getActionName(entry.action), entry.requestedResource]
       .filter(Boolean)
       .join(' '),
@@ -135,8 +139,8 @@ export const toLogRows = (entries: LogEntry[] | undefined): LockLogRow[] =>
 export const toTelemetryRows = (entries: TelemetryEntry[] | undefined): LockTelemetryRow[] =>
   sortByNewest(entries ?? [], ({ creationDate }) => creationDate).map((entry, index) => ({
     id: entry.inum ?? `entry-${index}`,
-    date: formatDate(entry.creationDate, DATE_FORMATS.DATE_PICKER_DISPLAY),
-    time: formatDate(entry.creationDate, TIME_FORMAT),
+    date: formatServerTime(entry.creationDate, DATE_FORMATS.DATE_PICKER_DISPLAY),
+    time: formatServerTime(entry.creationDate, TIME_FORMAT),
     service: entry.service ?? '',
     nodeName: entry.nodeName ?? '',
     status: entry.status ?? '',
@@ -156,6 +160,13 @@ export const getRecentReportParams = (): RequestLockHealthRecordsEventRangeParam
 
 const isOk = (value: string): boolean => getStatusTone(value) === 'ok'
 
+const getNodeStatus = (status: string, components: string[]): ServiceStatusValue => {
+  const tone = getStatusTone(status)
+  if (tone === 'error') return 'down'
+  if (tone === 'ok') return components.every(isOk) ? 'up' : 'degraded'
+  return status.toLowerCase() === 'degraded' ? 'degraded' : UNKNOWN_STATUS
+}
+
 export const toNodeHealth = (reports: HealthEntry[] | undefined): LockNodeHealth[] => {
   const nodes = new Map<string, LockNodeHealth>()
   sortByNewest(reports ?? [], ({ eventTime }) => eventTime).forEach((report) => {
@@ -167,15 +178,18 @@ export const toNodeHealth = (reports: HealthEntry[] | undefined): LockNodeHealth
       id,
       name: service || nodeName,
       nodeName: service ? nodeName : '',
-      status,
+      status: getNodeStatus(
+        status,
+        engineStatus.map(([, state]) => state),
+      ),
       lastReport: formatDateTime(report.eventTime),
-      healthy: isOk(status) && engineStatus.every(([, state]) => isOk(state)),
       engineStatus,
     })
   })
   return [...nodes.values()].sort(
     (first, second) =>
-      Number(first.healthy) - Number(second.healthy) || first.id.localeCompare(second.id),
+      Number(first.status === 'up') - Number(second.status === 'up') ||
+      first.id.localeCompare(second.id),
   )
 }
 

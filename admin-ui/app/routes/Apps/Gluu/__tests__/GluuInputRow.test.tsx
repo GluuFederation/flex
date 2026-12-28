@@ -32,6 +32,15 @@ it('shows No data available instead of the prompt when an empty field is read-on
   expect(screen.queryByPlaceholderText('Enter description')).not.toBeInTheDocument()
 })
 
+it('does not call a read-only field empty while its value is loading', () => {
+  render(
+    <AppTestWrapper>
+      <GluuInputRow label="fields.description" name="description" value="" disabled isLoading />
+    </AppTestWrapper>,
+  )
+  expect(screen.getByRole('textbox')).not.toHaveAttribute('placeholder')
+})
+
 it('keeps the prompt placeholder when the field is editable', () => {
   render(
     <AppTestWrapper>

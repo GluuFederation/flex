@@ -181,22 +181,15 @@ describe('JansLockConfiguration', () => {
     ])
   })
 
-  it('opens on General and shows one section at a time with its description', () => {
+  it('opens on General and shows one section at a time', () => {
     renderForm()
-    expect(screen.getByRole('tabpanel', { name: /general/i })).toHaveTextContent(
-      'Lock server identity and connection to the Auth Server.',
-    )
+    expect(screen.getByRole('tabpanel', { name: /general/i })).toBeVisible()
     expect(field('baseEndpoint')).toBeVisible()
     expect(field('traceConfiguration.maxJsonDepth')).toBeNull()
 
-    expect(openTab(/trace/i)).toHaveTextContent('Signed evidence ingestion.')
+    openTab(/trace/i)
     expect(field('traceConfiguration.maxJsonDepth')).toBeVisible()
     expect(field('baseEndpoint')).toBeNull()
-  })
-
-  it('spreads the tabs over the full width', () => {
-    renderForm()
-    expect(screen.getByRole('tablist')).toHaveStyle({ justifyContent: 'space-between' })
   })
 
   it('keeps the values of a tab when another tab is opened', async () => {
@@ -315,8 +308,32 @@ describe('JansLockConfiguration', () => {
     expect(field('traceConfiguration.clientDomainBindings.0.allowedProducerIds')).toHaveValue('*')
   })
 
-  it('keeps the client password and base DN read-only', () => {
+  it('shows Base DN only when the server returns it', () => {
+    const { rerender } = renderForm()
+    expect(field('baseDN')).not.toBeInTheDocument()
+
+    rerender(form({ lockConfig: { ...lockConfig, baseDN: 'ou=lock,o=jans' } }))
+    expect(field('baseDN')).toHaveValue('ou=lock,o=jans')
+  })
+
+  it('asks to type Token Channels when the server does not return a value', () => {
     renderForm()
+    expect(field('tokenChannels')).toHaveValue('')
+    expect(field('tokenChannels')).toBeEnabled()
+    expect(field('tokenChannels')).toHaveAttribute(
+      'placeholder',
+      'Type token channels, separated by commas',
+    )
+  })
+
+  it('says there is no data for empty Token Channels without write access', () => {
+    renderForm({ canWriteLock: false })
+    expect(field('tokenChannels')).toBeDisabled()
+    expect(field('tokenChannels')).toHaveAttribute('placeholder', 'No data available')
+  })
+
+  it('keeps the client password and base DN read-only', () => {
+    renderForm({ lockConfig: { ...lockConfig, baseDN: 'ou=lock,o=jans' } })
     expect(field('clientPassword')).toBeDisabled()
     expect(field('clientPassword')).toHaveAttribute('type', 'password')
     expect(field('baseDN')).toBeDisabled()

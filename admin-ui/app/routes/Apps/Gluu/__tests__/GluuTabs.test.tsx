@@ -52,12 +52,60 @@ describe('GluuTabs', () => {
     expect(screen.getByText('Panel Advanced')).toBeInTheDocument()
   })
 
-  it('spreads the tabs only when asked to', () => {
-    const { unmount } = renderTabs(baseProps())
-    expect(screen.getByRole('tablist')).not.toHaveStyle({ justifyContent: 'space-between' })
-    unmount()
-    renderTabs(baseProps({ spaceBetween: true }))
-    expect(screen.getByRole('tablist')).toHaveStyle({ justifyContent: 'space-between' })
+  it('keeps the scroll arrows on phones', () => {
+    const originalObserver = window.IntersectionObserver
+    window.IntersectionObserver = jest.fn((onChange: IntersectionObserverCallback) => {
+      const observer: IntersectionObserver = {
+        root: null,
+        rootMargin: '',
+        scrollMargin: '',
+        thresholds: [],
+        disconnect: jest.fn(),
+        unobserve: jest.fn(),
+        takeRecords: () => [],
+        observe: (target) => {
+          const bounds = target.getBoundingClientRect()
+          onChange(
+            [
+              {
+                target,
+                time: 0,
+                isIntersecting: false,
+                intersectionRatio: 0,
+                boundingClientRect: bounds,
+                intersectionRect: bounds,
+                rootBounds: null,
+              },
+            ],
+            observer,
+          )
+        },
+      }
+      return observer
+    })
+
+    const { container } = renderTabs(baseProps())
+    const arrows = container.querySelectorAll('.MuiTabs-scrollButtons')
+    window.IntersectionObserver = originalObserver
+
+    expect(arrows).toHaveLength(2)
+    arrows.forEach((arrow) => expect(arrow).not.toHaveClass('MuiTabs-scrollButtonsHideMobile'))
+  })
+
+  it('shows the description of the open tab above its content', () => {
+    renderTabs(
+      baseProps({
+        tabNames: [
+          { name: 'General', description: 'Basic settings.' },
+          { name: 'Advanced', description: 'Expert settings.' },
+        ],
+      }),
+    )
+    const panel = screen.getByRole('tabpanel')
+    expect(panel).toHaveTextContent(/^Basic settings\.Panel General$/)
+
+    fireEvent.click(screen.getByTestId('Advanced'))
+    expect(screen.getByRole('tabpanel')).toHaveTextContent(/^Expert settings\.Panel Advanced$/)
   })
 
   it('builds the ids from idPrefix so two tab groups can share a page', () => {

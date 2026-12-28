@@ -19,6 +19,7 @@ const GluuHealthBoard = ({
   onRefresh,
   error,
   info,
+  className,
   children,
 }: GluuHealthBoardProps) => {
   const { state } = useTheme()
@@ -33,7 +34,7 @@ const GluuHealthBoard = ({
           <GluuText variant="h1" className={classes.mobilePageTitle}>
             {title}
           </GluuText>
-          <Paper elevation={0} className={classes.healthCard}>
+          <Paper elevation={0} className={cx(classes.healthCard, className)}>
             <div className={classes.header}>
               {summary && (
                 <GluuText variant="div" className={classes.headerTitle}>
