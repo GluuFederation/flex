@@ -216,19 +216,20 @@ describe('JansLockConfiguration', () => {
     expect(field('clientId')).toHaveValue('2200.xyz')
   })
 
-  it('names the tabs with an invalid value, so Apply is not disabled without a reason', async () => {
+  it('keeps Apply disabled on every tab while one tab has an invalid value', async () => {
     renderForm()
-    expect(screen.queryByRole('alert')).toBeNull()
     openTab(/grpc/i)
     fireEvent.change(field('grpcConfiguration.grpcPort'), { target: { value: '70000' } })
+    expect(await screen.findByText('Must be at most 65535')).toBeInTheDocument()
     openTab(/logging/i)
-    expect(await screen.findByRole('alert')).toHaveTextContent('Fix the errors in: gRPC')
     expect(applyButton()).toBeDisabled()
+    expect(screen.queryByText(/fix the errors/i)).not.toBeInTheDocument()
 
     openTab(/grpc/i)
+    expect(screen.getByText('Must be at most 65535')).toBeInTheDocument()
     fireEvent.change(field('grpcConfiguration.grpcPort'), { target: { value: '50052' } })
-    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
-    expect(applyButton()).toBeEnabled()
+    await waitFor(() => expect(applyButton()).toBeEnabled())
+    expect(screen.queryByText('Must be at most 65535')).not.toBeInTheDocument()
   })
 
   it('comes back to the tab that was open once the settings are loaded', () => {
@@ -425,6 +426,54 @@ describe('JansLockConfiguration', () => {
     )
   })
 
+  it('adds a policy source only when the ones above have a valid URI', async () => {
+    renderForm()
+    const cedarling = openTab(/cedarling/i)
+    const uri = 'cedarlingConfiguration.policySources.1.policyStoreUri'
+    const addButton = () => within(cedarling).getByRole('button', { name: /add policy source/i })
+    expect(addButton()).toBeEnabled()
+
+    fireEvent.click(addButton())
+    await waitFor(() => expect(addButton()).toBeDisabled())
+    fireEvent.change(field(uri), { target: { value: 'not a url' } })
+    expect(await screen.findByText('Enter a valid http(s) URL')).toBeInTheDocument()
+    expect(addButton()).toBeDisabled()
+    fireEvent.change(field(uri), { target: { value: 'https://b.example.org/store' } })
+    await waitFor(() => expect(addButton()).toBeEnabled())
+  })
+
+  it('does not add a policy source below an empty one that is turned off', () => {
+    renderForm({
+      lockConfig: {
+        ...lockConfig,
+        cedarlingConfiguration: {
+          ...lockConfig.cedarlingConfiguration,
+          policySources: [{ enabled: false }],
+        },
+      },
+    })
+    const cedarling = openTab(/cedarling/i)
+    const addButton = () => within(cedarling).getByRole('button', { name: /add policy source/i })
+    expect(addButton()).toBeDisabled()
+    fireEvent.click(within(cedarling).getByRole('button', { name: /remove/i }))
+    expect(addButton()).toBeEnabled()
+  })
+
+  it('adds a client binding only when the ones above have a client and a domain', async () => {
+    renderForm()
+    const trace = openTab(/trace/i)
+    const binding = 'traceConfiguration.clientDomainBindings.1'
+    const addButton = () => within(trace).getByRole('button', { name: /add client binding/i })
+    expect(addButton()).toBeEnabled()
+
+    fireEvent.click(addButton())
+    await waitFor(() => expect(addButton()).toBeDisabled())
+    fireEvent.change(field(`${binding}.clientId`), { target: { value: '2200.xyz' } })
+    expect(addButton()).toBeDisabled()
+    fireEvent.change(field(`${binding}.evidenceDomainId`), { target: { value: 'tenant-2' } })
+    await waitFor(() => expect(addButton()).toBeEnabled())
+  })
+
   it('hides list and form controls in read-only mode', () => {
     renderForm({ canWriteLock: false })
     openTab(/cedarling/i)
@@ -465,5 +514,34 @@ describe('JansLockConfiguration', () => {
         ],
       },
     ])
+  })
+
+  it('lists changed policy sources and client bindings in words, without the token', async () => {
+    renderForm()
+    openTab(/cedarling/i)
+    fireEvent.change(field('cedarlingConfiguration.policySources.0.authorizationToken'), {
+      target: { value: 'secret-token' },
+    })
+    openTab(/trace/i)
+    fireEvent.change(field('traceConfiguration.clientDomainBindings.0.allowedProducerIds'), {
+      target: { value: 'a, b' },
+    })
+    await waitFor(() => expect(applyButton()).toBeEnabled())
+    fireEvent.click(applyButton())
+
+    const dialog = within(await screen.findByRole('dialog'))
+    expect(dialog.getByText('Policy Sources 1')).toBeInTheDocument()
+    expect(
+      dialog.getByText(
+        'Policy Store URI: https://a.example.org/store, Authorization Token: ••••••••, Enabled: false',
+      ),
+    ).toBeInTheDocument()
+    expect(dialog.getByText('Client Domain Bindings 1')).toBeInTheDocument()
+    expect(
+      dialog.getByText(
+        'Client Id: 2200.abc, Evidence Domain ID: default, Allowed Producer IDs: a, b',
+      ),
+    ).toBeInTheDocument()
+    expect(dialog.queryByText(/secret-token/)).not.toBeInTheDocument()
   })
 })

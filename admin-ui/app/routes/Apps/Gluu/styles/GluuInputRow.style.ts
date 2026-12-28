@@ -5,6 +5,8 @@ import {
   createEmptyReadOnlyTextStyles,
 } from '@/styles/disabledFieldStyles'
 
+const PASSWORD_TOGGLE_SPACE = 52
+
 interface GluuInputRowStyleParams {
   errorColor: string
   fontColor?: string
@@ -37,12 +39,12 @@ export const useStyles = makeStyles<GluuInputRowStyleParams>()((
       paddingRight: 44,
     },
     passwordInputWrapper: {
-      position: 'relative',
-      display: 'block',
-      width: '100%',
-    },
-    passwordInputPadding: {
-      paddingRight: 44,
+      'position': 'relative',
+      'display': 'block',
+      'width': '100%',
+      '& input:has(+ button)': {
+        paddingRight: `${PASSWORD_TOGGLE_SPACE}px !important`,
+      },
     },
     passwordToggle: {
       position: 'absolute',

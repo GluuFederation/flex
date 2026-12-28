@@ -82,6 +82,7 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
       addLabel: 'actions.lock_add_policy_source',
       emptyText: 'messages.lock_no_policy_sources',
       newItem: { enabled: true, policyStoreUri: '', authorizationToken: '' },
+      keyFields: ['policyStoreUri'],
       fields: [
         {
           name: 'policyStoreUri',
@@ -167,6 +168,7 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
       addLabel: 'actions.lock_add_client_binding',
       emptyText: 'messages.lock_no_client_bindings',
       newItem: { clientId: '', evidenceDomainId: '', allowedProducerIds: '' },
+      keyFields: ['clientId', 'evidenceDomainId'],
       fields: [
         {
           name: 'clientId',
@@ -256,3 +258,5 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
     ],
   },
 ]
+
+export const JANS_LOCK_LISTS = JANS_LOCK_SECTIONS.flatMap(({ list }) => (list ? [list] : []))

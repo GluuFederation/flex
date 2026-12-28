@@ -63,3 +63,29 @@ it('names the field from its label, so a read-only value is not left unlabelled'
   )
   expect(screen.getByRole('textbox')).toHaveAccessibleName('Description')
 })
+
+it('leaves room for the eye icon next to a password', () => {
+  render(
+    <AppTestWrapper>
+      <GluuInputRow label="fields.password" name="password" type="password" value="secret" />
+    </AppTestWrapper>,
+  )
+  expect(screen.getByRole('button', { name: 'Show password' })).toBeInTheDocument()
+  expect(getComputedStyle(screen.getByTestId('password')).paddingRight).toBe('52px')
+})
+
+it('reserves no space for the eye icon when it is not shown', () => {
+  render(
+    <AppTestWrapper>
+      <GluuInputRow
+        label="fields.password"
+        name="password"
+        type="password"
+        value="secret"
+        disabled
+      />
+    </AppTestWrapper>,
+  )
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  expect(getComputedStyle(screen.getByTestId('password')).paddingRight).not.toBe('52px')
+})

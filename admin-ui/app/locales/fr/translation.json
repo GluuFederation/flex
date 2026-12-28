@@ -1480,7 +1480,6 @@
     "lock_errors_total": "{{total}} au total",
     "lock_seconds": "{{total}} s",
     "lock_no_client_bindings": "Aucune liaison client configurée",
-    "lock_tabs_with_errors": "Corrigez les erreurs dans : {{tabs}}",
     "default_acr_description": "Méthode d'authentification utilisée quand une application n'en demande pas une en particulier.",
     "built_in_acrs_description": "Méthodes d'authentification fournies avec le serveur.",
     "acrs_description": "Méthodes d'authentification ajoutées avec LDAP, des scripts personnalisés ou des projets Agama.",

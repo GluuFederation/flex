@@ -23,7 +23,7 @@ const JansLockListEditor: React.FC<JansLockListEditorProps> = ({
   const { t } = useTranslation()
   const { state } = useTheme()
   const themeColors = useMemo(() => getThemeColor(state?.theme ?? DEFAULT_THEME), [state?.theme])
-  const { name, title, addLabel, emptyText, fields, newItem } = config
+  const { name, title, addLabel, emptyText, fields, keyFields, newItem } = config
   const { setFieldValue } = formik
 
   const items = useMemo(() => {
@@ -54,10 +54,14 @@ const JansLockListEditor: React.FC<JansLockListEditorProps> = ({
   )
 
   const isEmpty = items.length === 0
-  const rowFieldsClassName = `${classes.listRowFields} ${classes.formLabels} ${classes.formWithInputs}`
+  const hasIncompleteItem = items.some((item) =>
+    keyFields.some((key) => !String(getIn(item, key) ?? '').trim()),
+  )
+  const isAddDisabled = hasIncompleteItem || Boolean(getIn(formik.errors, name))
+  const rowFieldsClassName = `${classes.listRowFields} ${classes.formLabels}`
 
   return (
-    <div className={`${classes.listBox} ${isEmpty ? classes.listBoxEmpty : ''}`.trim()}>
+    <div className={classes.listBox}>
       <div className={classes.listHeader}>
         <GluuText variant="h5" disableThemeColor>
           <span className={classes.listTitle}>{t(title)}</span>
@@ -69,6 +73,7 @@ const JansLockListEditor: React.FC<JansLockListEditorProps> = ({
             textColor={themeColors.settings.addPropertyButton.text}
             useOpacityOnHover
             className={classes.listActionBtn}
+            disabled={isAddDisabled}
             onClick={handleAdd}
           >
             <AddIcon className={classes.listActionIcon} />
@@ -100,20 +105,22 @@ const JansLockListEditor: React.FC<JansLockListEditorProps> = ({
                   isLoading={isLoading}
                 />
               ))}
+              {!viewOnly && (
+                <div className={classes.listRowAction}>
+                  <GluuButton
+                    type="button"
+                    backgroundColor={themeColors.settings.removeButton.bg}
+                    textColor={themeColors.settings.removeButton.text}
+                    useOpacityOnHover
+                    className={classes.listActionBtn}
+                    onClick={handleRemove(index)}
+                  >
+                    <DeleteIcon className={classes.listActionIcon} />
+                    {t('actions.remove')}
+                  </GluuButton>
+                </div>
+              )}
             </div>
-            {!viewOnly && (
-              <GluuButton
-                type="button"
-                backgroundColor={themeColors.settings.removeButton.bg}
-                textColor={themeColors.settings.removeButton.text}
-                useOpacityOnHover
-                className={classes.listActionBtn}
-                onClick={handleRemove(index)}
-              >
-                <DeleteIcon className={classes.listActionIcon} />
-                {t('actions.remove')}
-              </GluuButton>
-            )}
           </div>
         ))}
       </div>

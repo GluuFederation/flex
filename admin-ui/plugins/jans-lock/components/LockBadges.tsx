@@ -14,16 +14,11 @@ export const LockBadge = ({ tone = 'neutral', children }: LockBadgeProps) => {
     ok: { backgroundColor: filledBadgeBg, textColor: filledBadgeText },
     warning: { backgroundColor: themeColors.warningColor, textColor: customColors.primaryDark },
     error: { backgroundColor: statusInactive, textColor: filledBadgeText },
-    neutral: { backgroundColor: themeColors.background, textColor: themeColors.fontColor },
+    neutral: themeColors.formFooter.apply,
   }[tone]
 
   return (
-    <GluuBadge
-      wrap
-      borderRadius={BORDER_RADIUS.SMALL}
-      borderColor={tone === 'neutral' ? themeColors.borderColor : 'transparent'}
-      {...colors}
-    >
+    <GluuBadge wrap borderRadius={BORDER_RADIUS.SMALL} borderColor="transparent" {...colors}>
       {children}
     </GluuBadge>
   )

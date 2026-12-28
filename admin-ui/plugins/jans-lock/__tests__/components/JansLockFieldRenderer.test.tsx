@@ -150,6 +150,19 @@ describe('JansLockFieldRenderer', () => {
     expect(screen.getByText('Must be at most 65535')).toBeInTheDocument()
   })
 
+  it('shows no validation error in view-only mode, where nothing can be corrected', () => {
+    renderField({
+      config: {
+        name: 'grpcConfiguration.grpcPort',
+        label: 'fields.lock_grpc_port',
+        type: 'number',
+      },
+      errors: { grpcConfiguration: { grpcPort: 'Must be at most 65535' } },
+      viewOnly: true,
+    })
+    expect(screen.queryByText('Must be at most 65535')).not.toBeInTheDocument()
+  })
+
   it('uses the full-width class only for 12-column fields', () => {
     const { container, unmount } = renderField({
       config: { name: 'loggingLevel', label: 'fields.logging_level', type: 'text', colSize: 12 },

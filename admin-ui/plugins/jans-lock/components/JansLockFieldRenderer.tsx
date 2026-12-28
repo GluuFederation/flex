@@ -34,10 +34,10 @@ const JansLockFieldRenderer: React.FC<JansLockFieldRendererProps> = ({
 
   const value: JsonValue | undefined = getIn(formik.values, name)
   const error: JsonValue | undefined = getIn(formik.errors, name)
-  const errorMessage = typeof error === 'string' ? error : ''
 
   const itemClass = colSize === 12 ? fieldItemFullWidthClass : fieldItemClass
   const isDisabled = readOnly || viewOnly
+  const errorMessage = !isDisabled && typeof error === 'string' ? error : ''
   const resolvedPlaceholder = placeholder ? t(placeholder) : undefined
 
   switch (type) {

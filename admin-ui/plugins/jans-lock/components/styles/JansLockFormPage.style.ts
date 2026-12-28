@@ -3,6 +3,7 @@ import type { Theme } from '@mui/material/styles'
 import {
   SPACING,
   BORDER_RADIUS,
+  CEDARLING_CONFIG_SPACING,
   OPACITY,
   ICON_SIZE,
   MOBILE_MEDIA_QUERY,
@@ -58,15 +59,45 @@ export const useStyles = makeStyles<JansLockFormPageStylesParams>()((
   const formCardStyles = createFormCardStyles({ isDark, cardBg })
   const formInputBg = themeColors.settings?.formInputBackground ?? themeColors.inputBackground
   const inputBorderColor = themeColors.settings?.inputBorder ?? themeColors.borderColor
-  const inputColors = {
-    inputBg: formInputBg,
-    inputBorderColor,
-    fontColor: themeColors.fontColor,
-    textMuted: themeColors.textMuted,
+  const createFieldInputStyles = (inputBg: string) => {
+    const inputColors = {
+      inputBg,
+      inputBorderColor,
+      fontColor: themeColors.fontColor,
+      textMuted: themeColors.textMuted,
+    }
+    return {
+      '& input, & select, & .custom-select': {
+        ...createFormInputStyles(inputColors),
+        backgroundColor: `${inputBg} !important`,
+        borderRadius: BORDER_RADIUS.SMALL,
+      },
+      '& select, & .custom-select': {
+        paddingRight: SELECT_ARROW_SPACE,
+      },
+      '& input:focus, & input:focus-visible, & input:active, & select:focus, & select:focus-visible, & select:active':
+        {
+          ...createFormInputFocusStyles(inputColors),
+          outlineOffset: '0 !important',
+        },
+      '& input:disabled, & select:disabled': {
+        backgroundColor: `${inputBg} !important`,
+        border: `1px solid ${inputBorderColor} !important`,
+        ...createDisabledInputStyles(themeColors.fontColor),
+      },
+      '& input::placeholder': {
+        color: `${themeColors.textMuted} !important`,
+        opacity: OPACITY.PLACEHOLDER,
+      },
+      '& input:-webkit-autofill, & input:-webkit-autofill:hover, & input:-webkit-autofill:focus': {
+        ...createFormInputAutofillStyles(inputColors),
+        backgroundColor: `${inputBg} !important`,
+      },
+    }
   }
   const dl = getDynamicListStyles({
-    boxBg: cardBg,
-    inputBg: formInputBg,
+    boxBg: formInputBg,
+    inputBg: cardBg,
     borderColor: inputBorderColor,
     fontColor: themeColors.fontColor,
     textMuted: themeColors.textMuted,
@@ -136,11 +167,6 @@ export const useStyles = makeStyles<JansLockFormPageStylesParams>()((
       fontSize: fontSizes.base,
       fontWeight: fontWeights.medium,
     },
-    tabErrors: {
-      color: themeColors.errorColor,
-      fontSize: fontSizes.base,
-      marginTop: SPACING.CARD_CONTENT_GAP,
-    },
     fieldsGrid: {
       display: 'grid',
       gridTemplateColumns: '1fr 1fr',
@@ -165,69 +191,61 @@ export const useStyles = makeStyles<JansLockFormPageStylesParams>()((
       gridColumn: '1 / -1',
     },
     formLabels: createFormLabelStyles(themeColors.fontColor),
-    formWithInputs: {
-      '& input, & select, & .custom-select': {
-        ...createFormInputStyles(inputColors),
-        backgroundColor: `${formInputBg} !important`,
-        borderRadius: BORDER_RADIUS.SMALL,
-      },
-      '& select, & .custom-select': {
-        paddingRight: SELECT_ARROW_SPACE,
-      },
-      '& input:focus, & input:focus-visible, & input:active, & select:focus, & select:focus-visible, & select:active':
-        {
-          ...createFormInputFocusStyles(inputColors),
-          outlineOffset: '0 !important',
-        },
-      '& input:disabled, & select:disabled': {
-        backgroundColor: `${formInputBg} !important`,
-        border: `1px solid ${inputBorderColor} !important`,
-        ...createDisabledInputStyles(themeColors.fontColor),
-      },
-      '& input::placeholder': {
-        color: `${themeColors.textMuted} !important`,
-        opacity: OPACITY.PLACEHOLDER,
-      },
-      '& input:-webkit-autofill, & input:-webkit-autofill:hover, & input:-webkit-autofill:focus': {
-        ...createFormInputAutofillStyles(inputColors),
-        backgroundColor: `${formInputBg} !important`,
-      },
-    },
+    formWithInputs: createFieldInputStyles(formInputBg),
     listBox: {
       ...dl.listBox,
+      padding: SPACING.CARD_PADDING,
       marginTop: SPACING.CARD_CONTENT_GAP,
     },
-    listBoxEmpty: dl.listBoxEmpty,
     listHeader: dl.listHeader,
     listTitle: dl.listTitle,
-    listBody: dl.listBody,
+    listBody: {
+      ...dl.listBody,
+      gap: SPACING.CARD_PADDING,
+    },
     listRow: {
-      'display': 'flex',
-      'alignItems': 'flex-start',
-      'gap': SPACING.SECTION_GAP,
-      'paddingBottom': SPACING.CARD_CONTENT_GAP,
-      'borderBottom': `1px solid ${inputBorderColor}`,
+      'paddingBottom': SPACING.CARD_PADDING - ERROR_SPACE,
+      'borderBottom': `1px solid ${isDark ? cardBg : inputBorderColor}`,
       '&:last-child': {
         paddingBottom: 0,
+        marginBottom: -ERROR_SPACE,
         borderBottom: 'none',
       },
-      [theme.breakpoints.down('md')]: {
-        flexDirection: 'column',
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        'paddingBottom': SPACING.CARD_PADDING,
+        '&:last-child': {
+          paddingBottom: 0,
+          marginBottom: 0,
+        },
       },
     },
     listRowFields: {
+      ...createFieldInputStyles(cardBg),
       display: 'grid',
       gridTemplateColumns: '1fr 1fr',
       columnGap: SPACING.SECTION_GAP,
-      flex: 1,
       minWidth: 0,
       width: '100%',
       [theme.breakpoints.down('md')]: {
         gridTemplateColumns: '1fr',
       },
     },
+    listRowAction: {
+      display: 'flex',
+      alignItems: 'center',
+      gridColumn: 3,
+      gridRow: 1,
+      alignSelf: 'end',
+      height: CEDARLING_CONFIG_SPACING.INPUT_HEIGHT,
+      marginBottom: ERROR_SPACE,
+      [theme.breakpoints.down('md')]: {
+        gridColumn: 'auto',
+        gridRow: 'auto',
+        height: 'auto',
+      },
+    },
     listEmpty: {
-      color: themeColors.textMuted,
+      color: isDark ? themeColors.fontColor : themeColors.textMuted,
       fontSize: fontSizes.base,
     },
     listActionBtn: dl.listActionBtn,

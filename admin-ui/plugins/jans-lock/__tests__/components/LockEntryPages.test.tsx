@@ -4,6 +4,10 @@ import { Provider } from 'react-redux'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
+import getThemeColor from '@/context/theme/config'
+import { DEFAULT_THEME, THEME_DARK, THEME_LIGHT } from '@/context/theme/constants'
+import { STORAGE_KEYS } from '@/constants'
+import { storage } from '@/utils/storage'
 import { createDate } from '@/utils/dayjsUtils'
 import LockAuditLogsPage from 'Plugins/jans-lock/components/LockAuditLogsPage'
 import LockHealthPage from 'Plugins/jans-lock/components/LockHealthPage'
@@ -113,6 +117,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  storage.set(STORAGE_KEYS.INIT_THEME, DEFAULT_THEME)
   mockWriteText.mockResolvedValue(undefined)
   setCanRead(true)
   setEntries('log', [LOG])
@@ -161,6 +166,17 @@ describe('LockAuditLogsPage', () => {
     expand()
     expect(text()).not.toHaveStyle({ whiteSpace: 'nowrap' })
   })
+
+  it.each([THEME_LIGHT, THEME_DARK])(
+    'makes an info severity stand out in the %s theme',
+    (theme) => {
+      storage.set(STORAGE_KEYS.INIT_THEME, theme)
+      renderPage(LockAuditLogsPage)
+      expand()
+      const { backgroundColor, textColor } = getThemeColor(theme).formFooter.apply
+      expect(screen.getByText('INFO')).toHaveStyle({ backgroundColor, color: textColor })
+    },
+  )
 
   it('shows the details of an entry and leaves out what the server did not send', () => {
     renderPage(LockAuditLogsPage)

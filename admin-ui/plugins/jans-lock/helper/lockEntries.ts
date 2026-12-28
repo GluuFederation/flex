@@ -18,6 +18,7 @@ import {
   subtractDate,
   type Dayjs,
 } from '@/utils/dayjsUtils'
+import { REGEX_CEDAR_ACTION_NAME } from '@/utils/regex'
 import type {
   CounterMap,
   EntrySearchValues,
@@ -34,7 +35,6 @@ export const SEARCH_LIMIT = 1000
 export const HEALTH_REPORT_LIMIT = 10000
 const HEALTH_REPORT_HOURS = 1
 const TIME_FORMAT = 'HH:mm:ss'
-const CEDAR_ACTION = /Action::"(.*)"$/
 
 const OK_VALUES = ['ok', 'success', 'running', 'healthy', 'up', 'active', 'allow']
 const ERROR_VALUES = ['error', 'failure', 'failed', 'stopped', 'down', 'deny', 'critical', 'fatal']
@@ -121,7 +121,7 @@ const sortByNewest = <T>(entries: T[], getTime: (entry: T) => string | undefined
   return [...entries].sort((first, second) => toTime(second) - toTime(first))
 }
 
-const getActionName = (action = ''): string => CEDAR_ACTION.exec(action)?.[1] ?? action
+const getActionName = (action = ''): string => REGEX_CEDAR_ACTION_NAME.exec(action)?.[1] ?? action
 
 export const toLogRows = (entries: LogEntry[] | undefined): LockLogRow[] =>
   sortByNewest(entries ?? [], ({ eventTime }) => eventTime).map((entry, index) => ({

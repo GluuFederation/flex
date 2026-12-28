@@ -99,14 +99,10 @@ const GluuInputRow = <T = Record<string, JsonValue>,>({
 
   const inputClassName_ = useMemo(
     () =>
-      [
-        shortcode ? classes.inputWithShortcode : undefined,
-        type === 'password' ? classes.passwordInputPadding : undefined,
-        inputClassName,
-      ]
+      [shortcode ? classes.inputWithShortcode : undefined, inputClassName]
         .filter(Boolean)
         .join(' '),
-    [shortcode, type, classes.inputWithShortcode, classes.passwordInputPadding, inputClassName],
+    [shortcode, classes.inputWithShortcode, inputClassName],
   )
 
   const displayValue = value != null ? String(value) : ''

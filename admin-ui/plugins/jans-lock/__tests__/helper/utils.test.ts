@@ -6,6 +6,7 @@ import {
   getUnsupportedLockFields,
   transformToFormValues,
 } from 'Plugins/jans-lock/helper/utils'
+import { JANS_LOCK_LISTS as LISTS } from 'Plugins/jans-lock/components/constants'
 import type { JansLockConfigFormValues, LockConfig } from 'Plugins/jans-lock/types'
 
 const liveConfig: LockConfig = {
@@ -437,10 +438,40 @@ describe('buildLockChangedFieldOperations', () => {
           { op: 'replace', path: '/cedarlingConfiguration/policySources', value: [] },
         ],
         t,
+        LISTS,
       ),
     ).toEqual([
       { path: 't:fields.lock_grpc_port', value: 1 },
       { path: 't:fields.lock_policy_sources', value: [] },
+    ])
+  })
+
+  it('gives every list entry its own line and marks what is empty', () => {
+    const operations = buildLockChangedFieldOperations(
+      [
+        {
+          op: 'replace',
+          path: '/cedarlingConfiguration/policySources',
+          value: [
+            { enabled: true, policyStoreUri: 'https://a', authorizationToken: 'tok' },
+            { enabled: false, policyStoreUri: 'https://b', authorizationToken: '' },
+          ],
+        },
+      ],
+      t,
+      LISTS,
+    )
+    const uri = 't:fields.lock_policy_store_uri'
+    const token = 't:fields.lock_policy_authorization_token'
+    expect(operations).toEqual([
+      {
+        path: 't:fields.lock_policy_sources 1',
+        value: `${uri}: https://a, ${token}: ••••••••, t:fields.enabled: true`,
+      },
+      {
+        path: 't:fields.lock_policy_sources 2',
+        value: `${uri}: https://b, ${token}: "", t:fields.enabled: false`,
+      },
     ])
   })
 
@@ -452,13 +483,14 @@ describe('buildLockChangedFieldOperations', () => {
           { op: 'add', path: '/metricAggregationConfiguration/enabled', value: false },
         ],
         t,
+        LISTS,
       ),
     ).toEqual([{ path: 't:fields.lock_metric_aggregation_enabled', value: false }])
   })
 
   it('falls back to the JSON pointer for unknown paths', () => {
     expect(
-      buildLockChangedFieldOperations([{ op: 'add', path: '/unknown', value: 'x' }], t),
+      buildLockChangedFieldOperations([{ op: 'add', path: '/unknown', value: 'x' }], t, LISTS),
     ).toEqual([{ path: '/unknown', value: 'x' }])
   })
 })

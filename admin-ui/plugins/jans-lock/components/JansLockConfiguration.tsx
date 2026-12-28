@@ -1,4 +1,4 @@
-import { getIn, useFormik, FormikProps } from 'formik'
+import { useFormik, FormikProps } from 'formik'
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTranslation } from 'react-i18next'
@@ -20,7 +20,7 @@ import {
 import type { JansLockConfigFormValues, JansLockConfigurationProps } from '../types'
 import JansLockFieldRenderer from './JansLockFieldRenderer'
 import JansLockListEditor from './JansLockListEditor'
-import { JANS_LOCK_SECTIONS } from './constants'
+import { JANS_LOCK_LISTS, JANS_LOCK_SECTIONS } from './constants'
 
 const TAB_PANEL_SPACING = 3
 
@@ -74,7 +74,7 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
     validationSchema,
     validateOnMount: true,
   })
-  const { values, errors, isValid, resetForm, handleSubmit } = formik
+  const { values, isValid, resetForm, handleSubmit } = formik
 
   const handleCancel = useCallback(() => {
     resetForm()
@@ -84,7 +84,10 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
 
   const isFormDirty = patches.length > 0
 
-  const commitOperations = useMemo(() => buildLockChangedFieldOperations(patches, t), [patches, t])
+  const commitOperations = useMemo(
+    () => buildLockChangedFieldOperations(patches, t, JANS_LOCK_LISTS),
+    [patches, t],
+  )
 
   const fieldsGridClassName = `${classes.fieldsGrid} ${classes.formLabels} ${classes.formWithInputs}`
 
@@ -98,16 +101,6 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
     [visibleSections, t],
   )
   const tabSetKey = tabNames.map(({ id }) => id).join()
-
-  const tabsWithErrors = useMemo(
-    () =>
-      visibleSections
-        .filter(({ fields, list }) =>
-          [...fields, ...(list ? [list] : [])].some(({ name }) => getIn(errors, name)),
-        )
-        .map(({ title }) => t(title)),
-    [visibleSections, errors, t],
-  )
 
   const tabToShow = (tabId: string) => {
     const section = visibleSections.find(({ id }) => id === tabId)
@@ -173,12 +166,6 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
           tabToShow={tabToShow}
           panelPt={TAB_PANEL_SPACING}
         />
-
-        {isFormDirty && tabsWithErrors.length > 0 && (
-          <div role="alert" className={classes.tabErrors}>
-            {t('messages.lock_tabs_with_errors', { tabs: tabsWithErrors.join(', ') })}
-          </div>
-        )}
 
         <GluuThemeFormFooter
           showBack
