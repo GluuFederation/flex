@@ -164,7 +164,6 @@ export type LockFormSection = {
   id: string
   title: string
   description: string
-  docsUrl?: string
   requires?: LockSectionKey
   fields: FieldConfig[]
   list?: LockListConfig
@@ -173,11 +172,6 @@ export type LockFormSection = {
 export type JansLockFormClasses = {
   section: string
   sectionDescription: string
-  docsLink: string
-  docsLinkIcon: string
-  docsLinkText: string
-  docsLinkTitle: string
-  docsLinkUrl: string
   tabErrors: string
   fieldsGrid: string
   formLabels: string

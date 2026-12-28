@@ -142,7 +142,7 @@ describe('JansLock', () => {
     expect(document.querySelector('input[name="baseDN"]')).not.toBeInTheDocument()
   })
 
-  it('renders loading state', () => {
+  it('shows the loader and no form yet, so the tabs do not change on screen', () => {
     jest.requireMock('JansConfigApi').useGetLockProperties.mockImplementation(() => ({
       data: undefined,
       isLoading: true,
@@ -155,7 +155,7 @@ describe('JansLock', () => {
     )
 
     expect(document.querySelector('[aria-busy="true"]')).toBeInTheDocument()
-    expect(document.querySelector('form')).toBeInTheDocument()
+    expect(document.querySelector('form')).not.toBeInTheDocument()
   })
 
   it('renders with empty config', () => {

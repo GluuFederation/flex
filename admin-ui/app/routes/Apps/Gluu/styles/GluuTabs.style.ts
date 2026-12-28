@@ -31,18 +31,10 @@ export const useStyles = makeStyles<GluuTabsStyleParams>()((_theme, { isDark, th
     },
     tabsRightAction: {
       flexShrink: 0,
-      marginLeft: SPACING.CARD_PADDING,
+      marginLeft: 16,
     },
     tabs: {
-      'overflow': 'visible',
-      '& .MuiTabs-list': {
-        justifyContent: 'space-between',
-        gap: SPACING.SECTION_GAP,
-      },
       '& .MuiTab-root': {
-        minWidth: 0,
-        paddingLeft: 0,
-        paddingRight: 0,
         color: inactiveTabColor,
         fontFamily: fontFamily,
         fontSize: fontSizes.base,
@@ -65,6 +57,18 @@ export const useStyles = makeStyles<GluuTabsStyleParams>()((_theme, { isDark, th
         height: TAB_INDICATOR_HEIGHT,
         borderRadius: BORDER_RADIUS.THIN,
         boxShadow: `0 2px 4px ${activeTabColor}`,
+      },
+    },
+    tabsSpaceBetween: {
+      'overflow': 'visible',
+      '& .MuiTabs-list': {
+        justifyContent: 'space-between',
+        gap: SPACING.SECTION_GAP,
+      },
+      '& .MuiTab-root': {
+        minWidth: 0,
+        paddingLeft: 0,
+        paddingRight: 0,
       },
       '& .MuiTabs-scrollButtons': {
         color: inactiveTabColor,

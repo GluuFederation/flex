@@ -101,13 +101,15 @@ const JansLock: React.FC = () => {
           </GluuText>
           <Card className={classes.formCard}>
             <CardBody className={classes.content}>
-              <JansLockConfiguration
-                lockConfig={lockConfiguration ?? EMPTY_CONFIG}
-                onUpdate={handleUpdate}
-                isSubmitting={isSaving}
-                canWriteLock={canWriteLock && !isLockUnavailable}
-                classes={classes}
-              />
+              {!isLoading && (
+                <JansLockConfiguration
+                  lockConfig={lockConfiguration ?? EMPTY_CONFIG}
+                  onUpdate={handleUpdate}
+                  isSubmitting={isSaving}
+                  canWriteLock={canWriteLock && !isLockUnavailable}
+                  classes={classes}
+                />
+              )}
             </CardBody>
           </Card>
         </GluuLoader>

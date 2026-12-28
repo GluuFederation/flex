@@ -40,7 +40,7 @@ const LockHealthPage: React.FC = () => {
       <GluuHealthBoard
         title={t('titles.lock_health')}
         summary={
-          nodes.length > 0
+          data && !isError
             ? t('messages.lock_nodes_healthy_count', {
                 healthyCount: nodes.filter(({ healthy }) => healthy).length,
                 totalCount: nodes.length,
