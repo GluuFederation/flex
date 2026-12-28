@@ -43,3 +43,20 @@ it('shows a tooltipOnly tooltip when a detached data-tooltip-id anchor is hovere
     expect(screen.getByRole('tooltip')).toHaveTextContent(/Kind of the application/i)
   })
 })
+
+it('is above the sidebar and the top bar, and below the dialogs', async () => {
+  render(
+    <AppTestWrapper>
+      <>
+        <button data-tooltip-id="applicationType">trigger</button>
+        <GluuTooltip tooltipOnly doc_category="openid_client" doc_entry="applicationType" />
+      </>
+    </AppTestWrapper>,
+  )
+
+  await userEvent.hover(screen.getByText('trigger'))
+
+  const level = Number((await screen.findByRole('tooltip')).style.zIndex)
+  expect(level).toBeGreaterThan(1031)
+  expect(level).toBeLessThan(1040)
+})

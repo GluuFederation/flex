@@ -140,6 +140,28 @@ describe('LockAuditLogsPage', () => {
     })
   })
 
+  it('shows date, time and text together in the log entry, like the Admin UI audit log', () => {
+    renderPage(LockAuditLogsPage)
+    expect(screen.getAllByRole('columnheader').map(({ textContent }) => textContent)).toEqual([
+      '',
+      '#',
+      'Decision',
+      'Log Entry',
+    ])
+    const local = createDate(LOG.eventTime)
+    const cell = screen.getByText('user-0042 read Document::"d-17"').closest('td') as HTMLElement
+    expect(within(cell).getByText(local.format('DD-MM-YYYY'))).toBeInTheDocument()
+    expect(within(cell).getByText(local.format('HH:mm:ss'))).toBeInTheDocument()
+  })
+
+  it('keeps the text on one line until the entry is opened', () => {
+    renderPage(LockAuditLogsPage)
+    const text = () => screen.getByText('user-0042 read Document::"d-17"')
+    expect(text()).toHaveStyle({ whiteSpace: 'nowrap', textOverflow: 'ellipsis' })
+    expand()
+    expect(text()).not.toHaveStyle({ whiteSpace: 'nowrap' })
+  })
+
   it('shows the details of an entry and leaves out what the server did not send', () => {
     renderPage(LockAuditLogsPage)
     expand()
@@ -149,12 +171,22 @@ describe('LockAuditLogsPage', () => {
       'INFO',
       'client-0001',
       'node-1',
-      'ps-0001 1.4.0',
       'key1=value1',
       'key2=value2',
       createDate(LOG.creationDate).format('DD-MM-YYYY HH:mm:ss'),
     ].forEach((text) => expect(screen.getByText(text)).toBeInTheDocument())
     expect(screen.queryByText('JTI:')).not.toBeInTheDocument()
+  })
+
+  it('shows the policy store ID and the version as two fields, named like the search fields', () => {
+    renderPage(LockAuditLogsPage)
+    expand()
+    const row = (label: string) =>
+      screen.getAllByText(`${label}:`).map((element) => element.parentElement?.parentElement)
+    expect(field(/^policy store id/i)).toBeInTheDocument()
+    expect(field(/^policy store version/i)).toBeInTheDocument()
+    expect(row('Policy Store ID').at(-1)).toHaveTextContent('Policy Store ID:ps-0001')
+    expect(row('Policy Store Version').at(-1)).toHaveTextContent('Policy Store Version:1.4.0')
   })
 
   it('searches only after Search is pressed', async () => {

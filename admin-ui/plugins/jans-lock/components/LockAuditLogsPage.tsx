@@ -23,6 +23,8 @@ import { DateBadge, SeverityBadge, StatusBadge } from './LockBadges'
 import LockEntriesPage from './LockEntriesPage'
 
 const EXACT_MATCH = 'placeholders.lock_exact_match'
+const EXPAND_COLUMN_WIDTH = 40
+const SERIAL_COLUMN_WIDTH = 70
 
 const SEARCH_FIELDS: LockSearchField[] = [
   {
@@ -39,7 +41,7 @@ const SEARCH_FIELDS: LockSearchField[] = [
   },
   {
     name: 'policyStoreVersion',
-    label: 'fields.version',
+    label: 'fields.lock_policy_store_version',
     placeholder: EXACT_MATCH,
     maxLength: 255,
   },
@@ -48,7 +50,7 @@ const SEARCH_FIELDS: LockSearchField[] = [
 const LockAuditLogsPage: React.FC = () => {
   const { t } = useTranslation()
   const { canRead } = usePermission(ADMIN_UI_RESOURCES.Lock)
-  const { classes } = useLockListStyles()
+  const { classes, cx } = useLockListStyles()
   const { form, params, refresh, paging } = useLockSearch({
     getDefaults: getEntrySearchDefaults,
     getSchema: getEntrySearchSchema,
@@ -62,31 +64,33 @@ const LockAuditLogsPage: React.FC = () => {
 
   const columns: ColumnDef<LockLogRow>[] = useMemo(
     () => [
-      { key: 'serial', label: '#', sortable: false, width: 72 },
+      { key: 'serial', label: '#', sortable: false, align: 'left', width: SERIAL_COLUMN_WIDTH },
       {
-        key: 'date',
-        label: t('fields.date'),
+        key: 'decision',
+        label: t('fields.lock_decision'),
         sortable: false,
-        width: 150,
-        render: (_value, { date }) => <DateBadge date={date} />,
+        align: 'left',
+        width: 120,
+        render: (_value, { decision }) => <StatusBadge value={decision} />,
       },
-      { key: 'time', label: t('fields.lock_time'), sortable: false, width: 130 },
       {
         key: 'logEntry',
         label: t('fields.log_entry'),
         sortable: false,
         align: 'left',
-        render: (_value, { logEntry }) => <span className={classes.logEntry}>{logEntry}</span>,
-      },
-      {
-        key: 'decision',
-        label: t('fields.lock_decision'),
-        sortable: false,
-        width: 120,
-        render: (_value, { decision }) => <StatusBadge value={decision} />,
+        width: 'auto',
+        render: (_value, { date, time, logEntry }, _rowIndex, context) => (
+          <div className={classes.logEntry}>
+            <DateBadge date={date} />
+            {time && <span>{time}</span>}
+            <span className={cx(classes.logText, !context?.isExpanded && classes.logTextCollapsed)}>
+              {logEntry}
+            </span>
+          </div>
+        ),
       },
     ],
-    [t, classes],
+    [t, classes, cx],
   )
 
   const renderExpandedRow = useCallback(
@@ -118,9 +122,14 @@ const LockAuditLogsPage: React.FC = () => {
         { label: 'fields.lock_service', value: entry.service, doc_entry: 'auditLog.service' },
         { label: 'fields.lock_node', value: entry.nodeName, doc_entry: 'auditLog.nodeName' },
         {
-          label: 'fields.lock_policy_store',
-          value: [entry.policyStoreId, entry.policyStoreVersion].filter(Boolean).join(' '),
-          doc_entry: 'auditLog.policyStore',
+          label: 'fields.lock_policy_store_id',
+          value: entry.policyStoreId,
+          doc_entry: 'auditLog.policyStoreId',
+        },
+        {
+          label: 'fields.lock_policy_store_version',
+          value: entry.policyStoreVersion,
+          doc_entry: 'auditLog.policyStoreVersion',
         },
         {
           label: 'fields.created_date',
@@ -138,7 +147,7 @@ const LockAuditLogsPage: React.FC = () => {
               </ul>
             ) : null,
           doc_entry: 'auditLog.contextInformation',
-          fullWidth: true,
+          grow: true,
         },
       ]
       return (
@@ -161,6 +170,8 @@ const LockAuditLogsPage: React.FC = () => {
       rows={rows}
       columns={columns}
       renderExpandedRow={renderExpandedRow}
+      expandColumnWidth={EXPAND_COLUMN_WIDTH}
+      tableClassName={classes.auditTable}
       paging={paging}
       isFetching={isFetching}
       isError={isError}

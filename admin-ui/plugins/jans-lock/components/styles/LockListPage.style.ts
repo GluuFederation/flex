@@ -59,11 +59,44 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       color: themeColors.fontColor,
       overflowWrap: 'anywhere',
     },
+    auditTable: {
+      '& > tbody > tr > td:not([colspan])': {
+        verticalAlign: 'top',
+        lineHeight: '28px',
+      },
+      '& > thead > tr > th:nth-of-type(1), & > tbody > tr > td:not([colspan]):nth-of-type(1)': {
+        padding: `12px ${SPACING.CARD_CONTENT_GAP}px`,
+      },
+      '& > thead > tr > th:nth-of-type(4), & > tbody > tr > td:not([colspan]):nth-of-type(4)': {
+        paddingInline: SPACING.SECTION_GAP,
+        [`@media ${MOBILE_MEDIA_QUERY}`]: {
+          paddingInline: SPACING.CARD_CONTENT_GAP,
+        },
+      },
+    },
     logEntry: {
-      display: 'inline-block',
-      minWidth: 260,
+      display: 'flex',
+      alignItems: 'flex-start',
+      gap: SPACING.SECTION_GAP,
+      minWidth: 0,
       color: themeColors.fontColor,
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        flexWrap: 'wrap',
+        gap: `0 ${SPACING.CARD_CONTENT_GAP}px`,
+      },
+    },
+    logText: {
+      flex: 1,
+      minWidth: 0,
       overflowWrap: 'anywhere',
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        flexBasis: '100%',
+      },
+    },
+    logTextCollapsed: {
+      whiteSpace: 'nowrap',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
     },
     searchField: {
       flex: '1 1 200px',
@@ -114,6 +147,7 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       gap: SPACING.CARD_CONTENT_GAP / 2,
     },
     dateBadge: {
+      flexShrink: 0,
       gap: 6,
       verticalAlign: 'middle',
     },

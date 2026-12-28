@@ -108,6 +108,8 @@ export type LockEntriesPageProps<T extends { id: string }> = {
   rows: T[]
   columns: ColumnDef<T>[]
   renderExpandedRow: (row: T) => ReactNode
+  expandColumnWidth?: number
+  tableClassName?: string
   paging: ReturnType<typeof usePaginationState>
   isFetching: boolean
   isError: boolean

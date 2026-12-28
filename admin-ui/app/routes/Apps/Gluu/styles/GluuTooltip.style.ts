@@ -4,7 +4,7 @@ import getThemeColor from '@/context/theme/config'
 import { THEME_LIGHT } from '@/context/theme/constants'
 import { OPACITY, TOOLTIP } from '@/constants'
 
-export const DEFAULT_Z_INDEX = 101
+export const DEFAULT_Z_INDEX = 1035
 const TOOLTIP_MAX_WIDTH = '45vw'
 
 export const getLabelTooltipStyle = (

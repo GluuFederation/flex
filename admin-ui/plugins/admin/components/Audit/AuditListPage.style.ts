@@ -7,6 +7,7 @@ import {
   CEDARLING_CONFIG_SPACING,
   MAPPING_SPACING,
   ICON_SIZE,
+  MOBILE_MEDIA_QUERY,
 } from '@/constants'
 import { getCardBorderStyle } from '@/styles/cardBorderStyles'
 import { createSearchCardStyle } from '@/styles/searchCardStyle'
@@ -73,6 +74,9 @@ const useStyles = makeStyles<{ isDark: boolean; themeColors: ThemeConfig }>()((
       '& [data-audit-table] table th:nth-of-type(3), & [data-audit-table] table td:not([data-divider-cell]):nth-of-type(3)':
         {
           padding: `${CEDARLING_CONFIG_SPACING.INPUT_PADDING_VERTICAL}px ${SPACING.SECTION_GAP}px`,
+          [`@media ${MOBILE_MEDIA_QUERY}`]: {
+            paddingInline: SPACING.CARD_CONTENT_GAP,
+          },
         },
     },
     logEntryCell: {
@@ -82,6 +86,10 @@ const useStyles = makeStyles<{ isDark: boolean; themeColors: ThemeConfig }>()((
       flexWrap: 'nowrap',
       minWidth: 0,
       lineHeight: '28px',
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        flexWrap: 'wrap',
+        gap: `0 ${SPACING.CARD_CONTENT_GAP}px`,
+      },
     },
     logEntryContent: {
       minWidth: 0,
@@ -89,6 +97,9 @@ const useStyles = makeStyles<{ isDark: boolean; themeColors: ThemeConfig }>()((
       wordBreak: 'break-word',
       overflowWrap: 'break-word',
       whiteSpace: 'pre-wrap',
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        flexBasis: '100%',
+      },
     },
     logEntryContentCollapsed: {
       whiteSpace: 'nowrap',

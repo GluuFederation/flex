@@ -22,6 +22,8 @@ const LockEntriesPage = <T extends { id: string }>({
   rows,
   columns,
   renderExpandedRow,
+  expandColumnWidth,
+  tableClassName,
   paging,
   isFetching,
   isError,
@@ -54,6 +56,8 @@ const LockEntriesPage = <T extends { id: string }>({
               data={pageRows}
               expandable
               renderExpandedRow={renderExpandedRow}
+              expandColumnWidth={expandColumnWidth}
+              tableClassName={tableClassName}
               pagination={pagination}
               onPagingSizeSync={paging.onPagingSizeSync}
               getRowKey={getRowKey}
