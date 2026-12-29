@@ -10,7 +10,6 @@ import { useStyles } from './styles/GluuTabs.style'
 import getThemeColor from '@/context/theme/config'
 import { DEFAULT_THEME, THEME_DARK } from '@/context/theme/constants'
 import { getViewState, setViewState } from '@/utils/viewStateCache'
-import GluuText from './GluuText'
 const a11yProps = (idPrefix: string, index: number) => {
   return {
     'id': `${idPrefix}-tab-${index}`,
@@ -58,8 +57,6 @@ const isNavigationTab = (tab: TabItem | null): tab is NavigationTab => {
 const getTabLabel = (tab: TabItem) => (typeof tab === 'string' ? tab : tab.name)
 
 const getTabId = (tab: TabItem) => (typeof tab === 'string' ? tab : (tab.id ?? tab.name))
-
-const getTabDescription = (tab?: TabItem) => (typeof tab === 'object' ? tab.description : undefined)
 
 const getSavedTab = (key: string, tabCount: number): number | null => {
   const saved = Number(getViewState(key))
@@ -195,27 +192,19 @@ const GluuTabs = ({
 
   const tabPanels = useMemo(
     () =>
-      tabLabels.map((label, index) => {
-        const description = getTabDescription(tabNames[index])
-        return (
-          <TabPanel
-            value={value}
-            key={`tabpanel-${index}`}
-            index={index}
-            idPrefix={idPrefix}
-            px={panelPx}
-            pt={panelPt}
-          >
-            {description && (
-              <GluuText variant="p" className={classes.description} disableThemeColor>
-                {description}
-              </GluuText>
-            )}
-            {tabToShow(tabIds[index] ?? label)}
-          </TabPanel>
-        )
-      }),
-    [tabLabels, tabNames, tabIds, value, tabToShow, idPrefix, panelPx, panelPt, classes],
+      tabLabels.map((label, index) => (
+        <TabPanel
+          value={value}
+          key={`tabpanel-${index}`}
+          index={index}
+          idPrefix={idPrefix}
+          px={panelPx}
+          pt={panelPt}
+        >
+          {tabToShow(tabIds[index] ?? label)}
+        </TabPanel>
+      )),
+    [tabLabels, tabIds, value, tabToShow, idPrefix, panelPx, panelPt],
   )
 
   return (

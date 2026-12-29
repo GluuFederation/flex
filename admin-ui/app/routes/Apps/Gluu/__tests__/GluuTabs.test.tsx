@@ -92,22 +92,6 @@ describe('GluuTabs', () => {
     arrows.forEach((arrow) => expect(arrow).not.toHaveClass('MuiTabs-scrollButtonsHideMobile'))
   })
 
-  it('shows the description of the open tab above its content', () => {
-    renderTabs(
-      baseProps({
-        tabNames: [
-          { name: 'General', description: 'Basic settings.' },
-          { name: 'Advanced', description: 'Expert settings.' },
-        ],
-      }),
-    )
-    const panel = screen.getByRole('tabpanel')
-    expect(panel).toHaveTextContent(/^Basic settings\.Panel General$/)
-
-    fireEvent.click(screen.getByTestId('Advanced'))
-    expect(screen.getByRole('tabpanel')).toHaveTextContent(/^Expert settings\.Panel Advanced$/)
-  })
-
   it('builds the ids from idPrefix so two tab groups can share a page', () => {
     render(
       <AppTestWrapper>

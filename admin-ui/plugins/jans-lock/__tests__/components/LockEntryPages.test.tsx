@@ -347,7 +347,7 @@ describe('LockHealthPage', () => {
     ['running', 'Active', 'Service is running normally'],
     ['degraded', 'Degraded', 'Service is experiencing issues'],
     ['stopped', 'Inactive', 'Service is currently unavailable'],
-    ['unknown', 'Inactive', 'Service status could not be determined'],
+    ['unknown', 'Unknown', 'Service status could not be determined'],
   ])('describes a %s node like the Services Health page', async (status, label, message) => {
     getHealth.mockResolvedValue([{ ...REPORT, status }])
     renderPage(LockHealthPage)

@@ -143,7 +143,6 @@ type NamedTab = {
   name: string
   path?: string | null
   id?: string
-  description?: string
 }
 
 export type NavigationTab = NamedTab & {

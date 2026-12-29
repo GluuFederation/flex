@@ -1,9 +1,8 @@
-import { alpha } from '@mui/material/styles'
 import { makeStyles } from 'tss-react/mui'
 import type { ThemeConfig } from '@/context/theme/config'
 import customColors from '@/customColors'
 import { fontFamily, fontWeights, fontSizes, lineHeights, letterSpacing } from '@/styles/fonts'
-import { BORDER_RADIUS, MOBILE_MEDIA_QUERY, OPACITY, SPACING } from '@/constants'
+import { BORDER_RADIUS, OPACITY } from '@/constants'
 
 interface GluuTabsStyleParams {
   isDark: boolean
@@ -30,18 +29,6 @@ export const useStyles = makeStyles<GluuTabsStyleParams>()((_theme, { isDark, th
     tabsScrollable: {
       flex: 1,
       minWidth: 0,
-    },
-    description: {
-      color: isDark ? themeColors.fontColor : themeColors.textMuted,
-      fontSize: fontSizes.md,
-      marginBottom: SPACING.SECTION_GAP,
-      [`@media ${MOBILE_MEDIA_QUERY}`]: {
-        color: isDark ? alpha(themeColors.fontColor, OPACITY.OVERLAY) : themeColors.textMuted,
-        fontSize: fontSizes.pill,
-        lineHeight: 1.4,
-        marginTop: -SPACING.CARD_CONTENT_GAP,
-        marginBottom: SPACING.CARD_BUTTON_GAP,
-      },
     },
     tabsRightAction: {
       flexShrink: 0,

@@ -20,16 +20,21 @@ const GluuHealthCard = memo(({ id, name, status, message, children }: GluuHealth
   const { classes } = useStyles({ isDark })
 
   const badgeColors = useMemo(() => {
-    if (status === 'up') {
-      return {
-        bg: isDark ? badges.filledBadgeBg : badges.statusActiveBg,
-        text: isDark ? badges.filledBadgeText : badges.statusActive,
-      }
+    const colorsByStatus = {
+      up: isDark
+        ? { bg: badges.filledBadgeBg, text: badges.filledBadgeText }
+        : { bg: badges.statusActiveBg, text: badges.statusActive },
+      degraded: isDark
+        ? { bg: customColors.orange, text: customColors.primaryDark }
+        : { bg: customColors.statusDegradedBg, text: customColors.statusDegraded },
+      down: isDark
+        ? { bg: customColors.statusInactive, text: customColors.white }
+        : { bg: customColors.statusInactiveBg, text: customColors.statusInactive },
+      unknown: isDark
+        ? { bg: customColors.textMutedDark, text: customColors.white }
+        : { bg: customColors.disabledBadgeLightBg, text: customColors.disabledBadgeLightText },
     }
-    return {
-      bg: isDark ? customColors.statusInactive : customColors.statusInactiveBg,
-      text: isDark ? customColors.white : customColors.statusInactive,
-    }
+    return colorsByStatus[status]
   }, [status, isDark, badges])
 
   return (

@@ -399,6 +399,7 @@ export const useStyles = makeStyles<GluuTableStyleParams>()((
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
         'justifyContent': 'center',
         'flexWrap': 'nowrap',
+        'td &': { flexWrap: 'wrap' },
         'gap': SPACING.CARD_CONTENT_GAP,
         'fontSize': fontSizes.pill,
         'padding': `${SPACING.CARD_BUTTON_GAP}px ${SPACING.CARD_CONTENT_GAP}px`,

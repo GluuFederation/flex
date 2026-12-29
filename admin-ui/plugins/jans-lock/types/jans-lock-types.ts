@@ -164,7 +164,6 @@ export type LockListConfig = {
 export type LockFormSection = {
   id: string
   title: string
-  description: string
   docsUrl?: string
   requires?: LockSectionKey
   fields: FieldConfig[]

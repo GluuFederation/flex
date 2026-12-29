@@ -43,6 +43,8 @@ const customColors = {
   statusActiveBg: '#d3f5e6',
   statusInactive: '#f13f44',
   statusInactiveBg: '#ffe6e7',
+  statusDegraded: '#b45309',
+  statusDegradedBg: '#fff0e0',
 
   // Claims selection (Available Claims panel)
   claimsSelectionBorder: '#8FE4BF',

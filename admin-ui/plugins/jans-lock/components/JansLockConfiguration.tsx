@@ -96,7 +96,6 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
       visibleSections.map(({ id, title }) => ({
         id,
         name: t(title),
-        // description: t(description),
       })),
     [visibleSections, t],
   )
