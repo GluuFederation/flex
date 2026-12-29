@@ -22,7 +22,13 @@ export type EntrySearchValues = LockDateRange & {
 
 type LockSearchForm = Pick<
   FormikProps<LockDateRange>,
-  'values' | 'getFieldProps' | 'getFieldMeta' | 'setFieldValue' | 'handleSubmit'
+  | 'values'
+  | 'initialValues'
+  | 'getFieldProps'
+  | 'getFieldMeta'
+  | 'setFieldValue'
+  | 'handleSubmit'
+  | 'submitForm'
 >
 
 export type LockSearchOptions<TValues extends LockDateRange, TParams extends object> = {

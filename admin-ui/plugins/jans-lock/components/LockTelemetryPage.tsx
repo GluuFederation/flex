@@ -23,6 +23,16 @@ import LockKeyValuePanel from './LockKeyValuePanel'
 
 const NARROW_COLUMN = 110
 
+const PANELS = [
+  {
+    id: 'policyStats',
+    label: 'fields.lock_policy_stats',
+    valueLabel: 'fields.lock_evaluations',
+  },
+  { id: 'errorCounters', label: 'fields.lock_error_counters', valueLabel: 'fields.value' },
+  { id: 'operationalStats', label: 'fields.lock_operational_stats', valueLabel: 'fields.value' },
+] as const
+
 const LockTelemetryPage: React.FC = () => {
   const { t } = useTranslation()
   const { canRead } = usePermission(ADMIN_UI_RESOURCES.Lock)
@@ -111,36 +121,27 @@ const LockTelemetryPage: React.FC = () => {
   )
 
   const renderExpandedRow = useCallback(
-    (row: LockTelemetryRow) => {
-      const panels = {
-        policyStats: { label: 'fields.lock_policy_stats', valueLabel: 'fields.lock_evaluations' },
-        errorCounters: { label: 'fields.lock_error_counters', valueLabel: 'fields.value' },
-        operationalStats: { label: 'fields.lock_operational_stats', valueLabel: 'fields.value' },
-      }
-      const keys = ['policyStats', 'errorCounters', 'operationalStats'] as const
-      return (
-        <div className={classes.expandedContent}>
-          <GluuTabs
-            idPrefix={row.id}
-            tabNames={keys.map((key) => ({
-              id: key,
-              name: `${t(panels[key].label)} (${Object.keys(row[key]).length})`,
-            }))}
-            tabToShow={(id) =>
-              keys
-                .filter((key) => key === id)
-                .map((key) => (
-                  <LockKeyValuePanel
-                    key={key}
-                    entries={row[key]}
-                    valueLabel={panels[key].valueLabel}
-                  />
-                ))
-            }
-          />
-        </div>
-      )
-    },
+    (row: LockTelemetryRow) => (
+      <div className={classes.expandedContent}>
+        <GluuTabs
+          idPrefix={row.id}
+          tabNames={PANELS.map(({ id, label }) => ({
+            id,
+            name: `${t(label)} (${Object.keys(row[id]).length})`,
+          }))}
+          tabToShow={(tabId) => {
+            const panel = PANELS.find(({ id }) => id === tabId)
+            return panel ? (
+              <LockKeyValuePanel
+                key={panel.id}
+                entries={row[panel.id]}
+                valueLabel={panel.valueLabel}
+              />
+            ) : null
+          }}
+        />
+      </div>
+    ),
     [t, classes],
   )
 

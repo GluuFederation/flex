@@ -36,14 +36,14 @@ const JansLock: React.FC = () => {
   const { canRead: canReadLock, canWrite: canWriteLock } = usePermission(lockResourceId)
 
   const { state: themeState } = useTheme()
-  const { themeColors, isDark } = useMemo(
+  const styleParams = useMemo(
     () => ({
       themeColors: getThemeColor(themeState.theme),
       isDark: themeState.theme === THEME_DARK,
     }),
     [themeState.theme],
   )
-  const { classes } = useStyles({ isDark, themeColors })
+  const { classes } = useStyles(styleParams)
 
   SetTitle(t('titles.jans_lock'))
 

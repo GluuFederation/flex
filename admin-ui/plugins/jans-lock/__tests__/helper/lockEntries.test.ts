@@ -6,6 +6,7 @@ import {
   getEntrySearchSchema,
   getLogSearchParams,
   getStatusTone,
+  isToday,
   toKeyValueRows,
   toLogRows,
   toNodeHealth,
@@ -24,12 +25,19 @@ const errorOf = async (changes: object) => {
 }
 
 describe('audit search defaults and parameters', () => {
-  it('starts with today up to now', () => {
+  it('starts with the whole of today', () => {
     const { startDate, endDate, requestId } = getEntrySearchDefaults()
     expect(startDate?.format('HH:mm')).toBe('00:00')
     expect(startDate?.isSame(createDate(), 'day')).toBe(true)
-    expect(Math.abs(createDate().diff(endDate, 'second'))).toBeLessThan(5)
+    expect(endDate?.isSame(createDate().endOf('day').millisecond(0))).toBe(true)
     expect(requestId).toBe('')
+  })
+
+  it('knows whether the range is still today', () => {
+    const { startDate, endDate } = getEntrySearchDefaults()
+    expect(isToday({ startDate, endDate })).toBe(true)
+    expect(isToday({ startDate: createDate().subtract(1, 'day'), endDate })).toBe(false)
+    expect(isToday({ startDate, endDate: createDate().startOf('day').add(1, 'hour') })).toBe(false)
   })
 
   it('sends the range in UTC and includes the last minute', () => {

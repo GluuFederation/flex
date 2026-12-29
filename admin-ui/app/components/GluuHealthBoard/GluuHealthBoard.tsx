@@ -24,8 +24,11 @@ const GluuHealthBoard = ({
 }: GluuHealthBoardProps) => {
   const { state } = useTheme()
   const currentTheme = state?.theme || DEFAULT_THEME
-  const themeColors = useMemo(() => getThemeColor(currentTheme), [currentTheme])
-  const { classes, cx } = useStyles({ themeColors, isDark: currentTheme === THEME_DARK })
+  const styleParams = useMemo(
+    () => ({ themeColors: getThemeColor(currentTheme), isDark: currentTheme === THEME_DARK }),
+    [currentTheme],
+  )
+  const { classes, cx } = useStyles(styleParams)
 
   return (
     <GluuLoader blocking={loading}>

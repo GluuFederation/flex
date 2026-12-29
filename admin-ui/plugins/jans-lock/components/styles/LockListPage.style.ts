@@ -11,7 +11,7 @@ import {
 } from '@/constants'
 import { getCardBorderStyle } from '@/styles/cardBorderStyles'
 import { fontFamily, fontSizes, lineHeights } from '@/styles/fonts'
-import { createSearchCardStyle } from '@/styles/searchCardStyle'
+import { SEARCH_CARD_PADDING_HORIZONTAL, createSearchCardStyle } from '@/styles/searchCardStyle'
 
 const ONE_ROW_BOARD_HEIGHT = 340.5
 const MOBILE_ONE_CARD_BOARD_HEIGHT = 279
@@ -20,6 +20,17 @@ type LockListPageStylesParams = {
   isDark: boolean
   themeColors: ThemeConfig
 }
+
+export const useDateBadgeStyles = makeStyles()({
+  dateBadge: {
+    flexShrink: 0,
+    gap: 6,
+    verticalAlign: 'middle',
+  },
+  dateIcon: {
+    fontSize: ICON_SIZE.SM - 2,
+  },
+})
 
 export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, themeColors }) => {
   const cardBg = themeColors.settings?.cardBackground ?? themeColors.card.background
@@ -34,7 +45,7 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       },
     },
     mobilePageTitle: createMobilePageTitleStyle(themeColors.fontColor),
-    searchCard: createSearchCardStyle({ cardBg, isDark }),
+    searchCard: { ...createSearchCardStyle({ cardBg, isDark }), zIndex: 3 },
     tableCard: {
       'width': '100%',
       'minWidth': 0,
@@ -102,6 +113,29 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       flex: '1 1 200px',
       minWidth: 0,
     },
+    filterDates: {
+      marginBottom: SPACING.CARD_CONTENT_GAP * 2,
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        marginBottom: 0,
+      },
+    },
+    filterButton: {
+      minWidth: TOOLBAR.MIN_WIDTH,
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        flex: '1 1 0',
+        minWidth: 0,
+      },
+    },
+    filterPopover: {
+      'top': `calc(100% - ${SPACING.PAGE}px) !important`,
+      'left': 'auto !important',
+      'right': SEARCH_CARD_PADDING_HORIZONTAL,
+      'transform': 'none !important',
+      '@media (max-width: 1200px)': {
+        left: `${SEARCH_CARD_PADDING_HORIZONTAL}px !important`,
+        right: 'auto',
+      },
+    },
     searchActions: {
       flex: '0 0 auto',
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
@@ -145,14 +179,6 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       marginTop: SPACING.CARD_CONTENT_GAP / 2,
       flexWrap: 'wrap',
       gap: SPACING.CARD_CONTENT_GAP / 2,
-    },
-    dateBadge: {
-      flexShrink: 0,
-      gap: 6,
-      verticalAlign: 'middle',
-    },
-    dateIcon: {
-      fontSize: ICON_SIZE.SM - 2,
     },
     expandedContent: {
       position: 'sticky',

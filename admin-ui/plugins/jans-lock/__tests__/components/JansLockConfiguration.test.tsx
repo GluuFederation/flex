@@ -426,6 +426,28 @@ describe('JansLockConfiguration', () => {
     )
   })
 
+  it('hides the tokens again when a policy source is removed', async () => {
+    const sources = ['a', 'b'].map((name) => ({
+      enabled: true,
+      policyStoreUri: `https://${name}.example.org/store`,
+      authorizationToken: `token-${name}`,
+    }))
+    renderForm({
+      lockConfig: {
+        ...lockConfig,
+        cedarlingConfiguration: { ...lockConfig.cedarlingConfiguration, policySources: sources },
+      },
+    })
+    const cedarling = openTab(/cedarling/i)
+    const token = () => field('cedarlingConfiguration.policySources.0.authorizationToken')
+    fireEvent.click(token().parentElement?.querySelector('button') as HTMLButtonElement)
+    expect(token()).toHaveAttribute('type', 'text')
+
+    fireEvent.click(within(cedarling).getAllByRole('button', { name: /remove/i })[0])
+    await waitFor(() => expect(token()).toHaveValue('token-b'))
+    expect(token()).toHaveAttribute('type', 'password')
+  })
+
   it('adds a policy source only when the ones above have a valid URI', async () => {
     renderForm()
     const cedarling = openTab(/cedarling/i)

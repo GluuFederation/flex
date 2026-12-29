@@ -40,9 +40,18 @@ const OK_VALUES = ['ok', 'success', 'running', 'healthy', 'up', 'active', 'allow
 const ERROR_VALUES = ['error', 'failure', 'failed', 'stopped', 'down', 'deny', 'critical', 'fatal']
 const QUIET_SEVERITIES = ['trace', 'debug', 'info']
 
-export const getEntrySearchDefaults = (): EntrySearchValues => ({
+const getToday = () => ({
   startDate: createDate().startOf('day'),
-  endDate: createDate(),
+  endDate: createDate().endOf('day').millisecond(0),
+})
+
+export const isToday = ({ startDate, endDate }: LockDateRange): boolean => {
+  const today = getToday()
+  return today.startDate.isSame(startDate, 'minute') && today.endDate.isSame(endDate, 'minute')
+}
+
+export const getEntrySearchDefaults = (): EntrySearchValues => ({
+  ...getToday(),
   requestId: '',
   policyStoreId: '',
   policyStoreVersion: '',
@@ -116,10 +125,11 @@ export const getStatusTone = (value: string): LockTone => {
 export const getSeverityTone = (value: string): LockTone =>
   QUIET_SEVERITIES.includes(value.toLowerCase()) ? 'neutral' : getStatusTone(value)
 
-const sortByNewest = <T>(entries: T[], getTime: (entry: T) => string | undefined): T[] => {
-  const toTime = (entry: T) => createUtcDate(getTime(entry) ?? '').valueOf() || 0
-  return [...entries].sort((first, second) => toTime(second) - toTime(first))
-}
+const sortByNewest = <T>(entries: T[], getTime: (entry: T) => string | undefined): T[] =>
+  entries
+    .map((entry) => ({ entry, time: createUtcDate(getTime(entry) ?? '').valueOf() || 0 }))
+    .sort((first, second) => second.time - first.time)
+    .map(({ entry }) => entry)
 
 const getActionName = (action = ''): string => REGEX_CEDAR_ACTION_NAME.exec(action)?.[1] ?? action
 

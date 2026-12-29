@@ -82,14 +82,14 @@ const GluuTabs = ({
   const path = useLocation()
   const { navigateToRoute } = useAppNavigation()
   const { state: themeState } = useTheme()
-  const { themeColors, isDark } = useMemo(
+  const styleParams = useMemo(
     () => ({
       themeColors: getThemeColor(themeState?.theme || DEFAULT_THEME),
       isDark: themeState?.theme === THEME_DARK,
     }),
     [themeState?.theme],
   )
-  const { classes } = useStyles({ isDark, themeColors })
+  const { classes } = useStyles(styleParams)
 
   const tabIds = useMemo(() => tabNames.map(getTabId), [tabNames])
   const hasNavTabs = useMemo(() => tabNames.some(isNavigationTab), [tabNames])

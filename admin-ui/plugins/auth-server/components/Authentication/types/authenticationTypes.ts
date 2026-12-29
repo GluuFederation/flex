@@ -67,7 +67,6 @@ export type AuthnLocationState = {
 export type TabName = {
   id: string
   name: string
-  description?: string
   path: string
 }
 

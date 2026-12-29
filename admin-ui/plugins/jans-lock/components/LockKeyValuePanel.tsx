@@ -11,7 +11,7 @@ import { logger } from '@/utils/logger'
 import { getRowsPerPageOptions } from '@/utils/pagingUtils'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { toKeyValueRows } from '../helper'
-import { useLockListStyles } from '../hooks/useLockListStyles'
+import { useLockListStyles, useLockToolbarStyles } from '../hooks/useLockListStyles'
 import { usePagedRows } from '../hooks/usePagedRows'
 import type { KeyValueRow, KeyValueView, LockKeyValuePanelProps } from '../types'
 
@@ -22,7 +22,8 @@ const getRowKey = ({ key }: KeyValueRow) => key
 const LockKeyValuePanel = ({ entries, valueLabel }: LockKeyValuePanelProps) => {
   const { t, i18n } = useTranslation()
   const dispatch = useAppDispatch()
-  const { classes, cx, themeColors, toolbarClasses } = useLockListStyles()
+  const { classes, cx, themeColors } = useLockListStyles()
+  const toolbarClasses = useLockToolbarStyles()
   const [pattern, setPattern] = useState('')
   const [view, setView] = useState<KeyValueView>('highest')
   const [pageNumber, setPageNumber] = useState(0)

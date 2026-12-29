@@ -96,7 +96,7 @@ const JansLockListEditor: React.FC<JansLockListEditorProps> = ({
             <div className={rowFieldsClassName}>
               {rowFields.map((field) => (
                 <JansLockFieldRenderer
-                  key={field.name}
+                  key={`${items.length}.${field.name}`}
                   config={field}
                   formik={formik}
                   fieldItemClass={classes.fieldItem}

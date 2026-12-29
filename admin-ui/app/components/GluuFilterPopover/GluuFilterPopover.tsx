@@ -15,6 +15,11 @@ import { SHEET_KEYS } from '@/components/MobileBottomNav/sheetConstants'
 import { useStyles } from './GluuFilterPopover.style'
 import type { GluuFilterPopoverProps, FilterField } from './types'
 
+const PICKER_POPPER = '.MuiPickerPopper-root, .MuiPickersPopper-root'
+
+const isInside = (target: EventTarget | null, selector: string): boolean =>
+  target instanceof Element && target.closest(selector) !== null
+
 const FilterFieldRenderer: React.FC<{
   field: FilterField
   classes: ReturnType<typeof useStyles>['classes']
@@ -83,7 +88,11 @@ const GluuFilterPopover: React.FC<GluuFilterPopoverProps> = ({
   const { state } = useTheme()
   const themeColors = useMemo(() => getThemeColor(state.theme), [state.theme])
   const isDark = state.theme === THEME_DARK
-  const { classes } = useStyles({ themeColors, isDark, width, columns })
+  const styleParams = useMemo(
+    () => ({ themeColors, isDark, width, columns }),
+    [themeColors, isDark, width, columns],
+  )
+  const { classes } = useStyles(styleParams)
   const popoverRef = useRef<HTMLDivElement | null>(null)
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
 
@@ -118,13 +127,13 @@ const GluuFilterPopover: React.FC<GluuFilterPopoverProps> = ({
       if (!popoverRef.current) return
       const target = event.target as Node
       if (popoverRef.current.contains(target)) return
-      const muiPopper = document.querySelector('.MuiPickerPopper-root, .MuiPickersPopper-root')
-      if (muiPopper?.contains(target)) return
+      if (isInside(target, PICKER_POPPER)) return
       onCancel()
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Enter' && !applyDisabled) {
+      if (isInside(event.target, PICKER_POPPER)) return
+      if (event.key === 'Enter' && !applyDisabled && !isInside(event.target, 'button')) {
         onApply()
       } else if (event.key === 'Escape') {
         onCancel()
@@ -202,21 +211,23 @@ const GluuFilterPopover: React.FC<GluuFilterPopoverProps> = ({
 
   return (
     <div ref={popoverRef} className={`${classes.container}${className ? ` ${className}` : ''}`}>
-      <div className={classes.fieldsGrid}>
-        {fields.map((field) => (
-          <div
-            key={field.key}
-            className={field.fullWidth ? classes.fieldGroupFull : classes.fieldGroup}
-          >
-            {field.label && (
-              <GluuText variant="span" disableThemeColor className={classes.fieldLabel}>
-                {field.label}
-              </GluuText>
-            )}
-            <FilterFieldRenderer field={field} classes={classes} />
-          </div>
-        ))}
-      </div>
+      {fields.length > 0 && (
+        <div className={classes.fieldsGrid}>
+          {fields.map((field) => (
+            <div
+              key={field.key}
+              className={field.fullWidth ? classes.fieldGroupFull : classes.fieldGroup}
+            >
+              {field.label && (
+                <GluuText variant="span" disableThemeColor className={classes.fieldLabel}>
+                  {field.label}
+                </GluuText>
+              )}
+              <FilterFieldRenderer field={field} classes={classes} />
+            </div>
+          ))}
+        </div>
+      )}
 
       {children}
 

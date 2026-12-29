@@ -85,7 +85,9 @@ const renderPage = (Page: React.FC) =>
 const searchedWith = (kind: keyof typeof HOOKS) => hook(kind).mock.calls.at(-1)?.[0]
 const field = (name: RegExp) => screen.getByRole('textbox', { name })
 const type = (name: RegExp, value: string) => fireEvent.change(field(name), { target: { value } })
-const search = () => fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+const search = () => fireEvent.keyDown(field(/request id/i), { key: 'Enter' })
+const openFilters = () => fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+const applyFilter = () => fireEvent.click(screen.getByRole('button', { name: 'Apply Filter' }))
 const expand = (index = 0) =>
   fireEvent.click(screen.getAllByRole('button', { name: /expand/i })[index])
 
@@ -199,13 +201,13 @@ describe('LockAuditLogsPage', () => {
     expand()
     const row = (label: string) =>
       screen.getAllByText(`${label}:`).map((element) => element.parentElement?.parentElement)
-    expect(field(/^policy store id/i)).toBeInTheDocument()
-    expect(field(/^policy store version/i)).toBeInTheDocument()
     expect(row('Policy Store ID').at(-1)).toHaveTextContent('Policy Store ID:ps-0001')
     expect(row('Policy Store Version').at(-1)).toHaveTextContent('Policy Store Version:1.4.0')
+    expect(field(/^policy store id/i)).toBeInTheDocument()
+    expect(field(/^policy store version/i)).toBeInTheDocument()
   })
 
-  it('searches only after Search is pressed', async () => {
+  it('searches right away with Enter', async () => {
     renderPage(LockAuditLogsPage)
     type(/request id/i, ' req-1 ')
     type(/version/i, '1.4.0')
@@ -222,6 +224,65 @@ describe('LockAuditLogsPage', () => {
     expect(invalidate).toHaveBeenCalledWith(
       expect.objectContaining({ queryKey: ['log', searchedWith('log')] }),
     )
+  })
+
+  it('searches once, a moment after the last key', async () => {
+    renderPage(LockAuditLogsPage)
+    expect(screen.queryByRole('button', { name: 'Search' })).not.toBeInTheDocument()
+    type(/request id/i, 'req')
+    type(/request id/i, 'req-1')
+    type(/version/i, '1.4.0')
+    expect(searchedWith('log')).not.toHaveProperty('requestId')
+
+    await waitFor(
+      () =>
+        expect(searchedWith('log')).toMatchObject({
+          requestId: 'req-1',
+          policyStoreVersion: '1.4.0',
+        }),
+      { timeout: 3000 },
+    )
+    expect(invalidate).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps only the dates in the popup', async () => {
+    renderPage(LockAuditLogsPage)
+    expect(screen.queryByText('Start Date:')).not.toBeInTheDocument()
+
+    openFilters()
+    expect(await screen.findByText('Start Date:')).toBeInTheDocument()
+    expect(screen.getByText('End Date:')).toBeInTheDocument()
+    expect(document.querySelector('[aria-invalid="true"]')).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Search Filter' })).not.toBeInTheDocument()
+  })
+
+  it('searches right away when only the dates are applied', async () => {
+    renderPage(LockAuditLogsPage)
+    openFilters()
+    applyFilter()
+    await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(1))
+  })
+
+  it('searches with the typed fields when the dates are applied', async () => {
+    renderPage(LockAuditLogsPage)
+    type(/request id/i, 'req-1')
+    openFilters()
+    applyFilter()
+    await waitFor(() => expect(searchedWith('log')).toHaveProperty('requestId', 'req-1'), {
+      timeout: 3000,
+    })
+    expect(invalidate).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: 'Apply Filter' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the typed fields when the popup is closed without applying', () => {
+    renderPage(LockAuditLogsPage)
+    type(/request id/i, 'req-1')
+    openFilters()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('button', { name: 'Apply Filter' })).not.toBeInTheDocument()
+    expect(field(/request id/i)).toHaveValue('req-1')
+    expect(searchedWith('log')).not.toHaveProperty('requestId')
   })
 
   it('does not load the previous search again when a filter is removed', async () => {
@@ -421,6 +482,13 @@ describe('LockHealthPage', () => {
 })
 
 describe('LockTelemetryPage', () => {
+  it('keeps the dates and the search button on the card', async () => {
+    renderPage(LockTelemetryPage)
+    expect(await screen.findByText('Start Date:')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument()
+  })
+
   const TELEMETRY = {
     inum: 'telemetry-1',
     creationDate: '2026-12-02T10:00:02Z',

@@ -7,7 +7,6 @@ import GluuCommitDialog from 'Routes/Apps/Gluu/GluuCommitDialog'
 import { OpenInNew } from '@/components/icons'
 import { adminUiFeatures, MOBILE_MEDIA_QUERY } from '@/constants'
 import GluuThemeFormFooter from 'Routes/Apps/Gluu/GluuThemeFormFooter'
-import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 import GluuTabs from 'Routes/Apps/Gluu/GluuTabs'
 import {
   getLockValidationSchema,
@@ -157,36 +156,34 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
   )
 
   return (
-    <GluuLoader blocking={isSubmitting ?? false}>
-      <Form onSubmit={handleSubmit}>
-        <GluuTabs
-          key={tabSetKey}
-          tabNames={tabNames}
-          tabToShow={tabToShow}
-          panelPt={TAB_PANEL_SPACING}
-        />
+    <Form onSubmit={handleSubmit}>
+      <GluuTabs
+        key={tabSetKey}
+        tabNames={tabNames}
+        tabToShow={tabToShow}
+        panelPt={TAB_PANEL_SPACING}
+      />
 
-        <GluuThemeFormFooter
-          showBack
-          showCancel={!isReadOnly}
-          showApply={!isReadOnly}
-          onApply={toggle}
-          onCancel={handleCancel}
-          disableCancel={!isFormDirty}
-          disableApply={!isValid || !isFormDirty}
-          applyButtonType="submit"
-          isLoading={isSubmitting ?? false}
-        />
-        <GluuCommitDialog
-          handler={toggle}
-          modal={modal}
-          onAccept={submitForm}
-          formik={formik}
-          operations={commitOperations}
-          feature={adminUiFeatures.jans_link_write}
-        />
-      </Form>
-    </GluuLoader>
+      <GluuThemeFormFooter
+        showBack
+        showCancel={!isReadOnly}
+        showApply={!isReadOnly}
+        onApply={toggle}
+        onCancel={handleCancel}
+        disableCancel={!isFormDirty}
+        disableApply={!isValid || !isFormDirty}
+        applyButtonType="submit"
+        isLoading={isSubmitting ?? false}
+      />
+      <GluuCommitDialog
+        handler={toggle}
+        modal={modal}
+        onAccept={submitForm}
+        formik={formik}
+        operations={commitOperations}
+        feature={adminUiFeatures.jans_link_write}
+      />
+    </Form>
   )
 }
 
