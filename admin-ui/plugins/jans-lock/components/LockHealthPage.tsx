@@ -29,6 +29,15 @@ const LockHealthPage: React.FC = () => {
 
   SetTitle(t('titles.lock_health'))
 
+  const getSummary = () => {
+    if (isError || !data) return undefined
+    if (nodes.length === 0) return t('messages.lock_health_no_nodes')
+    return t('messages.lock_nodes_healthy_count', {
+      healthyCount: nodes.filter(({ status }) => status === 'up').length,
+      totalCount: nodes.length,
+    })
+  }
+
   const getInfo = () => {
     if (isError || !data) return undefined
     if (data.length >= HEALTH_REPORT_LIMIT) return t('messages.lock_health_incomplete')
@@ -39,14 +48,7 @@ const LockHealthPage: React.FC = () => {
     <GluuViewWrapper canShow={canRead}>
       <GluuHealthBoard
         title={t('titles.lock_health')}
-        summary={
-          data && !isError
-            ? t('messages.lock_nodes_healthy_count', {
-                healthyCount: nodes.filter(({ status }) => status === 'up').length,
-                totalCount: nodes.length,
-              })
-            : undefined
-        }
+        summary={getSummary()}
         loading={isFetching}
         onRefresh={() => void refetch()}
         error={isError ? t('messages.error_fetching_health_status') : undefined}

@@ -1468,7 +1468,8 @@
     "lock_limit_reached": "The search stopped at its limit of {{limit}} entries, so others in this date range may be missing. Choose a shorter date range.",
     "lock_nodes_healthy_count": "{{healthyCount}} of {{totalCount}} nodes healthy",
     "lock_last_report": "Last report: {{time}}",
-    "lock_health_no_reports": "No node sent a health report in the last hour",
+    "lock_health_no_nodes": "No nodes to show",
+    "lock_health_no_reports": "No node sent a health report in the last hour. A node appears here once it reports its health.",
     "lock_health_incomplete": "Too many reports came in during the last hour, so some nodes may be missing or show an older report.",
     "lock_no_entries": "No entries found for this search",
     "lock_policies_count_one": "{{count}} policy",
@@ -1492,8 +1493,8 @@
     "lock_metrics_and_stats_description": "Statistics capture and metric reporting.",
     "lock_metric_aggregation_description": "Builds hourly, daily, weekly and monthly rows from raw metric rows. Runs only when the metric reporter is enabled.",
     "lock_clean_service_description": "Removal of expired data.",
-    "license_expiry_warning_one": "Your Admin UI license expires on {{date}} ({{count}} day left). Please contact the Gluu sales team at <0>{{email}}</0> to renew your license subscription.",
-    "license_expiry_warning_other": "Your Admin UI license expires on {{date}} ({{count}} days left). Please contact the Gluu sales team at <0>{{email}}</0> to renew your license subscription."
+    "license_expiry_warning_one": "Your Admin UI license expires on {{date}} ({{count}} day left). Please contact the Gluu sales team at <0>{{email}}</0> to renew it.",
+    "license_expiry_warning_other": "Your Admin UI license expires on {{date}} ({{count}} days left). Please contact the Gluu sales team at <0>{{email}}</0> to renew it."
   },
   "errors": {
     "attribute_create_failed": "Error creating attribute",

@@ -371,9 +371,9 @@ describe('LockHealthPage', () => {
   it('asks for the last hour, and again up to now on Refresh', async () => {
     renderPage(LockHealthPage)
     expect(
-      await screen.findByText('No node sent a health report in the last hour'),
+      await screen.findByText(/^No node sent a health report in the last hour/),
     ).toBeInTheDocument()
-    expect(screen.getByText('0 of 0 nodes healthy')).toBeInTheDocument()
+    expect(screen.getByText('No nodes to show')).toBeInTheDocument()
     const [{ eventStartDate, eventEndDate }] = getHealth.mock.calls[0]
     expect(Math.round(createDate(eventEndDate).diff(eventStartDate, 'minute', true))).toBe(61)
 

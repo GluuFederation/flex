@@ -1470,7 +1470,8 @@
     "lock_limit_reached": "La recherche s'est arrêtée à sa limite de {{limit}} entrées, il peut donc en manquer d'autres dans cette plage de dates. Choisissez une plage de dates plus courte.",
     "lock_nodes_healthy_count": "{{healthyCount}} sur {{totalCount}} nœuds en bon état",
     "lock_last_report": "Dernier rapport : {{time}}",
-    "lock_health_no_reports": "Aucun nœud n'a envoyé de rapport de santé au cours de la dernière heure",
+    "lock_health_no_nodes": "Aucun nœud à afficher",
+    "lock_health_no_reports": "Aucun nœud n’a envoyé de rapport d’état au cours de la dernière heure. Un nœud apparaît ici dès qu’il signale son état.",
     "lock_health_incomplete": "Trop de rapports sont arrivés au cours de la dernière heure : il peut manquer des nœuds, ou un rapport plus ancien peut être affiché.",
     "lock_no_entries": "Aucune entrée trouvée pour cette recherche",
     "lock_policies_count_one": "{{count}} politique",
@@ -1494,8 +1495,8 @@
     "lock_metrics_and_stats_description": "Collecte des statistiques et rapports de métriques.",
     "lock_metric_aggregation_description": "Crée des lignes par heure, jour, semaine et mois à partir des métriques brutes. S'exécute uniquement si le rapporteur de métriques est activé.",
     "lock_clean_service_description": "Suppression des données expirées.",
-    "license_expiry_warning_one": "Votre licence Admin UI expire le {{date}} ({{count}} jour restant). Contactez l’équipe commerciale de Gluu à <0>{{email}}</0> pour renouveler votre abonnement.",
-    "license_expiry_warning_other": "Votre licence Admin UI expire le {{date}} ({{count}} jours restants). Contactez l’équipe commerciale de Gluu à <0>{{email}}</0> pour renouveler votre abonnement."
+    "license_expiry_warning_one": "Votre licence Admin UI expire le {{date}} ({{count}} jour restant). Contactez l’équipe commerciale de Gluu à <0>{{email}}</0> pour la renouveler.",
+    "license_expiry_warning_other": "Votre licence Admin UI expire le {{date}} ({{count}} jours restants). Contactez l’équipe commerciale de Gluu à <0>{{email}}</0> pour la renouveler."
   },
   "errors": {
     "attribute_create_failed": "Erreur lors de la création de l'attribut",

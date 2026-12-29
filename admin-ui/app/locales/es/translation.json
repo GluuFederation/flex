@@ -1468,7 +1468,8 @@
     "lock_limit_reached": "La búsqueda se detuvo en su límite de {{limit}} entradas, por lo que pueden faltar otras de este rango de fechas. Elija un rango de fechas más corto.",
     "lock_nodes_healthy_count": "{{healthyCount}} de {{totalCount}} nodos en buen estado",
     "lock_last_report": "Último informe: {{time}}",
-    "lock_health_no_reports": "Ningún nodo envió un informe de salud en la última hora",
+    "lock_health_no_nodes": "No hay nodos para mostrar",
+    "lock_health_no_reports": "Ningún nodo envió un informe de estado en la última hora. Un nodo aparece aquí cuando informa su estado.",
     "lock_health_incomplete": "Llegaron demasiados informes en la última hora, por lo que pueden faltar nodos o mostrarse un informe anterior.",
     "lock_no_entries": "No se encontraron entradas para esta búsqueda",
     "lock_policies_count_one": "{{count}} política",
@@ -1492,8 +1493,8 @@
     "lock_metrics_and_stats_description": "Captura de estadísticas e informes de métricas.",
     "lock_metric_aggregation_description": "Genera filas por hora, día, semana y mes a partir de las métricas sin procesar. Solo se ejecuta si el informe de métricas está habilitado.",
     "lock_clean_service_description": "Eliminación de datos caducados.",
-    "license_expiry_warning_one": "Su licencia de Admin UI vence el {{date}} (queda {{count}} día). Contacte al equipo de ventas de Gluu en <0>{{email}}</0> para renovar su suscripción.",
-    "license_expiry_warning_other": "Su licencia de Admin UI vence el {{date}} (quedan {{count}} días). Contacte al equipo de ventas de Gluu en <0>{{email}}</0> para renovar su suscripción."
+    "license_expiry_warning_one": "Su licencia de Admin UI vence el {{date}} (queda {{count}} día). Contacte al equipo de ventas de Gluu en <0>{{email}}</0> para renovarla.",
+    "license_expiry_warning_other": "Su licencia de Admin UI vence el {{date}} (quedan {{count}} días). Contacte al equipo de ventas de Gluu en <0>{{email}}</0> para renovarla."
   },
   "errors": {
     "attribute_create_failed": "Error al crear el atributo",

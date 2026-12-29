@@ -1466,7 +1466,8 @@
     "lock_limit_reached": "A pesquisa parou no limite de {{limit}} entradas, portanto podem faltar outras neste intervalo de datas. Escolha um intervalo de datas menor.",
     "lock_nodes_healthy_count": "{{healthyCount}} de {{totalCount}} nós saudáveis",
     "lock_last_report": "Último relatório: {{time}}",
-    "lock_health_no_reports": "Nenhum nó enviou um relatório de saúde na última hora",
+    "lock_health_no_nodes": "Nenhum nó para mostrar",
+    "lock_health_no_reports": "Nenhum nó enviou um relatório de integridade na última hora. Um nó aparece aqui quando informa sua integridade.",
     "lock_health_incomplete": "Chegaram relatórios demais na última hora, portanto alguns nós podem faltar ou mostrar um relatório mais antigo.",
     "lock_no_entries": "Nenhuma entrada encontrada para esta pesquisa",
     "lock_policies_count_one": "{{count}} política",
@@ -1490,8 +1491,8 @@
     "lock_metrics_and_stats_description": "Coleta de estatísticas e relatórios de métricas.",
     "lock_metric_aggregation_description": "Gera linhas por hora, dia, semana e mês a partir das métricas brutas. Só é executado se o relatório de métricas estiver ativado.",
     "lock_clean_service_description": "Remoção de dados expirados.",
-    "license_expiry_warning_one": "Sua licença do Admin UI expira em {{date}} (resta {{count}} dia). Entre em contato com a equipe de vendas da Gluu em <0>{{email}}</0> para renovar sua assinatura.",
-    "license_expiry_warning_other": "Sua licença do Admin UI expira em {{date}} (restam {{count}} dias). Entre em contato com a equipe de vendas da Gluu em <0>{{email}}</0> para renovar sua assinatura."
+    "license_expiry_warning_one": "Sua licença do Admin UI expira em {{date}} (resta {{count}} dia). Entre em contato com a equipe de vendas da Gluu em <0>{{email}}</0> para renová-la.",
+    "license_expiry_warning_other": "Sua licença do Admin UI expira em {{date}} (restam {{count}} dias). Entre em contato com a equipe de vendas da Gluu em <0>{{email}}</0> para renová-la."
   },
   "errors": {
     "attribute_create_failed": "Erro ao criar atributo",
