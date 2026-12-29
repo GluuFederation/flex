@@ -17,14 +17,13 @@ import type { LockSearchCardProps, LockSearchField } from '../types'
 const SEARCH_DELAY_MS = 800
 const ERRORS_ID = 'lock-search-errors'
 const NO_FIELDS: LockSearchField[] = []
-const DATE_FIELDS = ['startDate', 'endDate'] as const
 
 const LockSearchCard = ({ form, fields = NO_FIELDS, onRefresh, loading }: LockSearchCardProps) => {
   const { t } = useTranslation()
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
   const { classes, cx, themeColors } = useLockListStyles()
   const toolbarClasses = useLockToolbarStyles()
-  const { values, initialValues, getFieldProps, getFieldMeta, setFieldValue } = form
+  const { values, initialValues, getFieldProps, getFieldMeta, setFieldValue, setValues } = form
   const { handleSubmit, submitForm } = form
   const { backgroundColor, textColor, borderColor } = themeColors.formFooter.apply
   const [isOpen, setIsOpen] = useState(false)
@@ -55,7 +54,8 @@ const LockSearchCard = ({ form, fields = NO_FIELDS, onRefresh, loading }: LockSe
 
   const cancelDates = () => {
     setIsOpen(false)
-    DATE_FIELDS.forEach((name) => void setFieldValue(name, initialValues[name]))
+    const { startDate, endDate } = initialValues
+    void setValues({ ...values, startDate, endDate })
   }
 
   const applyDates = () => {

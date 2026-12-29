@@ -21,12 +21,13 @@ export type EntrySearchValues = LockDateRange & {
 }
 
 type LockSearchForm = Pick<
-  FormikProps<LockDateRange>,
+  FormikProps<EntrySearchValues>,
   | 'values'
   | 'initialValues'
   | 'getFieldProps'
   | 'getFieldMeta'
   | 'setFieldValue'
+  | 'setValues'
   | 'handleSubmit'
   | 'submitForm'
 >

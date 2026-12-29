@@ -1,5 +1,5 @@
 import React from 'react'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
@@ -13,6 +13,7 @@ import LockAuditLogsPage from 'Plugins/jans-lock/components/LockAuditLogsPage'
 import LockHealthPage from 'Plugins/jans-lock/components/LockHealthPage'
 import LockTelemetryPage from 'Plugins/jans-lock/components/LockTelemetryPage'
 
+const mockDatePicker = jest.fn()
 const mockRefetch = jest.fn()
 const mockWriteText = jest.fn()
 
@@ -21,6 +22,16 @@ jest.mock('@/cedarling', () => ({
   ADMIN_UI_RESOURCES: { Lock: 'Lock' },
   CEDAR_RESOURCE_SCOPES: { Lock: ['read', 'write'] },
 }))
+
+jest.mock('@/components/GluuDatePicker', () => {
+  const { GluuDatePicker } = jest.requireActual('@/components/GluuDatePicker')
+  return {
+    GluuDatePicker: (props: object) => {
+      mockDatePicker(props)
+      return <GluuDatePicker {...props} />
+    },
+  }
+})
 
 jest.mock('JansConfigApi', () => ({
   useRequestLockLogRecordsEventRange: jest.fn(),
@@ -88,6 +99,14 @@ const type = (name: RegExp, value: string) => fireEvent.change(field(name), { ta
 const search = () => fireEvent.keyDown(field(/request id/i), { key: 'Enter' })
 const openFilters = () => fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
 const applyFilter = () => fireEvent.click(screen.getByRole('button', { name: 'Apply Filter' }))
+const datePicker = () => mockDatePicker.mock.calls.at(-1)?.[0]
+const pickDay = async (daysAgo: number, dates: ('Start' | 'End')[]) => {
+  const day = createDate().subtract(daysAgo, 'day')
+  const range = { Start: day.startOf('day'), End: day.endOf('day') }
+  for (const name of dates) {
+    await act(async () => datePicker()[`on${name}DateChange`](range[name]))
+  }
+}
 const expand = (index = 0) =>
   fireEvent.click(screen.getAllByRole('button', { name: /expand/i })[index])
 
@@ -283,6 +302,24 @@ describe('LockAuditLogsPage', () => {
     expect(screen.queryByRole('button', { name: 'Apply Filter' })).not.toBeInTheDocument()
     expect(field(/request id/i)).toHaveValue('req-1')
     expect(searchedWith('log')).not.toHaveProperty('requestId')
+  })
+
+  it('restores a valid range when other dates are cancelled', async () => {
+    renderPage(LockAuditLogsPage)
+    openFilters()
+    await pickDay(4, ['Start', 'End'])
+    applyFilter()
+    await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(1))
+    const { startDate, endDate } = datePicker()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filters (1)' }))
+    await pickDay(2, ['End', 'Start'])
+    await act(async () => fireEvent.keyDown(document, { key: 'Escape' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Filters (1)' }))
+
+    expect(datePicker()).toMatchObject({ startDate, endDate })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Apply Filter' })).toBeEnabled()
   })
 
   it('does not load the previous search again when a filter is removed', async () => {

@@ -73,7 +73,7 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
     validationSchema,
     validateOnMount: true,
   })
-  const { values, isValid, resetForm, handleSubmit } = formik
+  const { values, dirty, isValid, resetForm, handleSubmit } = formik
 
   const handleCancel = useCallback(() => {
     resetForm()
@@ -170,7 +170,7 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
         showApply={!isReadOnly}
         onApply={toggle}
         onCancel={handleCancel}
-        disableCancel={!isFormDirty}
+        disableCancel={!dirty}
         disableApply={!isValid || !isFormDirty}
         applyButtonType="submit"
         isLoading={isSubmitting ?? false}

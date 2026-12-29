@@ -363,6 +363,20 @@ describe('JansLockConfiguration', () => {
     await waitFor(() => expect(applyButton()).toBeEnabled())
   })
 
+  it('can cancel after a number is cleared', async () => {
+    renderForm()
+    const cancelButton = screen.getByRole('button', { name: /cancel/i })
+    expect(cancelButton).toBeDisabled()
+    openTab(/grpc/i)
+    fireEvent.change(field('grpcConfiguration.grpcPort'), { target: { value: '' } })
+    await waitFor(() => expect(cancelButton).toBeEnabled())
+    expect(applyButton()).toBeDisabled()
+
+    fireEvent.click(cancelButton)
+    await waitFor(() => expect(field('grpcConfiguration.grpcPort')).toHaveValue(50051))
+    expect(cancelButton).toBeDisabled()
+  })
+
   it.each([
     ['clientId', /general/i],
     ['cedarlingConfiguration.policySources.0.policyStoreUri', /cedarling/i],

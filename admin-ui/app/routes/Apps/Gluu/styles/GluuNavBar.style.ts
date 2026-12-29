@@ -35,7 +35,7 @@ const useStyles = makeStyles<{ navbarColors: NavbarColors }>()((theme, { navbarC
     marginTop: '-1px',
     borderBottom: `1px solid ${navbarColors.border}`,
     [`@media ${SIDEBAR_TOGGLE_BAND_MEDIA_QUERY}`]: {
-      padding: `0px ${SPACING.CONTENT_PADDING}px`,
+      padding: `0px ${SPACING.PAGE}px`,
       height: `${NAVBAR_TABLET.HEIGHT}px`,
     },
     [`@media ${MOBILE_MEDIA_QUERY}`]: {
