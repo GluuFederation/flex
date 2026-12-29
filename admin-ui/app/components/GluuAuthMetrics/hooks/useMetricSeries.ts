@@ -96,7 +96,7 @@ const fetchMetricSeries = async (
   const [totals, todayHours] = await Promise.all([
     fetchTotals(aggregationType, baseParams.start_date),
     aggregationType === AGGREGATION_TYPES.DAILY && includesToday
-      ? fetchTotals(AGGREGATION_TYPES.HOURLY, toApiDatetime(today))
+      ? fetchTotals(AGGREGATION_TYPES.HOURLY, toApiDatetime(today)).catch(() => undefined)
       : undefined,
   ])
 

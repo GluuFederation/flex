@@ -344,6 +344,24 @@ describe('hourly totals for the current day', () => {
     expect(result.aggregations.map(({ data }) => data?.count)).toEqual([5, 22])
   })
 
+  it('reads raw rows for today when the hourly totals fail to load', async () => {
+    const daily = aggregationsFetcher([dayRow(8, 5), dayRow(14, 22)])
+
+    const result = await loadSeries({
+      aggregationsFetcher: (params) =>
+        params.aggregationType === AGGREGATION_TYPES.HOURLY
+          ? Promise.reject(new Error('Request failed with status code 500'))
+          : daily.fetcher(params),
+      entriesFetcher: rowsInside([
+        spanRow('2026-12-15T01:10:00.000', '2026-12-15T01:15:00.000', 6),
+      ]),
+    })
+
+    expect(result.aggregations.map(({ data }) => data?.count)).toEqual([5, 22])
+    expect(result.entries.map((entry) => entry.data?.intervalCount)).toEqual([6])
+    expect(result.isTruncated).toBe(false)
+  })
+
   it('does not ask for hourly totals when the range ended before today', async () => {
     jest.setSystemTime(Date.UTC(2026, 11, 20, 9, 0))
 
