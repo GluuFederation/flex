@@ -65,7 +65,7 @@ export const useStyles = makeStyles<GluuTabsStyleParams>()((_theme, { isDark, th
         'justifyContent': 'flex-start',
         'opacity': OPACITY.FULL,
         '&.Mui-disabled': {
-          opacity: OPACITY.DISABLED,
+          display: 'none',
         },
       },
       '& .MuiTabs-scroller + .MuiTabs-scrollButtons': {
