@@ -19,12 +19,16 @@ const GluuHealthBoard = ({
   onRefresh,
   error,
   info,
+  className,
   children,
 }: GluuHealthBoardProps) => {
   const { state } = useTheme()
   const currentTheme = state?.theme || DEFAULT_THEME
-  const themeColors = useMemo(() => getThemeColor(currentTheme), [currentTheme])
-  const { classes, cx } = useStyles({ themeColors, isDark: currentTheme === THEME_DARK })
+  const styleParams = useMemo(
+    () => ({ themeColors: getThemeColor(currentTheme), isDark: currentTheme === THEME_DARK }),
+    [currentTheme],
+  )
+  const { classes, cx } = useStyles(styleParams)
 
   return (
     <GluuLoader blocking={loading}>
@@ -33,7 +37,7 @@ const GluuHealthBoard = ({
           <GluuText variant="h1" className={classes.mobilePageTitle}>
             {title}
           </GluuText>
-          <Paper elevation={0} className={classes.healthCard}>
+          <Paper elevation={0} className={cx(classes.healthCard, className)}>
             <div className={classes.header}>
               {summary && (
                 <GluuText variant="div" className={classes.headerTitle}>

@@ -82,14 +82,14 @@ const GluuTabs = ({
   const path = useLocation()
   const { navigateToRoute } = useAppNavigation()
   const { state: themeState } = useTheme()
-  const { themeColors, isDark } = useMemo(
+  const styleParams = useMemo(
     () => ({
       themeColors: getThemeColor(themeState?.theme || DEFAULT_THEME),
       isDark: themeState?.theme === THEME_DARK,
     }),
     [themeState?.theme],
   )
-  const { classes } = useStyles({ isDark, themeColors })
+  const { classes } = useStyles(styleParams)
 
   const tabIds = useMemo(() => tabNames.map(getTabId), [tabNames])
   const hasNavTabs = useMemo(() => tabNames.some(isNavigationTab), [tabNames])
@@ -211,7 +211,13 @@ const GluuTabs = ({
     <Box className={classes.root}>
       <Box className={classes.tabsContainer}>
         <Box className={classes.tabsScrollable}>
-          <Tabs value={value} variant="scrollable" onChange={handleChange} className={classes.tabs}>
+          <Tabs
+            value={value}
+            variant="scrollable"
+            allowScrollButtonsMobile
+            onChange={handleChange}
+            className={classes.tabs}
+          >
             {tabElements}
           </Tabs>
         </Box>

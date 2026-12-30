@@ -25,6 +25,7 @@ const GluuInputRow = <T = Record<string, JsonValue>,>({
   doc_category,
   disabled = false,
   readOnly = false,
+  isLoading = false,
   showError = false,
   errorMessage = '',
   handleChange = null,
@@ -98,19 +99,16 @@ const GluuInputRow = <T = Record<string, JsonValue>,>({
 
   const inputClassName_ = useMemo(
     () =>
-      [
-        shortcode ? classes.inputWithShortcode : undefined,
-        type === 'password' ? classes.passwordInputPadding : undefined,
-        inputClassName,
-      ]
+      [shortcode ? classes.inputWithShortcode : undefined, inputClassName]
         .filter(Boolean)
         .join(' '),
-    [shortcode, type, classes.inputWithShortcode, classes.passwordInputPadding, inputClassName],
+    [shortcode, classes.inputWithShortcode, inputClassName],
   )
 
   const displayValue = value != null ? String(value) : ''
   const isLocked = disabled || readOnly
-  const fieldPlaceholder = isLocked ? t('messages.no_data_available') : placeholder
+  const lockedPlaceholder = isLoading ? undefined : t('messages.no_data_available')
+  const fieldPlaceholder = isLocked ? lockedPlaceholder : placeholder
 
   const sharedInputProps = useMemo(
     () => ({

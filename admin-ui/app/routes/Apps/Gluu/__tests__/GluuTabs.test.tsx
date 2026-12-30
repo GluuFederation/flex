@@ -52,9 +52,44 @@ describe('GluuTabs', () => {
     expect(screen.getByText('Panel Advanced')).toBeInTheDocument()
   })
 
-  it('spreads the tabs over the full width', () => {
-    renderTabs(baseProps())
-    expect(screen.getByRole('tablist')).toHaveStyle({ justifyContent: 'space-between' })
+  it('keeps the scroll arrows on phones', () => {
+    const originalObserver = window.IntersectionObserver
+    window.IntersectionObserver = jest.fn((onChange: IntersectionObserverCallback) => {
+      const observer: IntersectionObserver = {
+        root: null,
+        rootMargin: '',
+        scrollMargin: '',
+        thresholds: [],
+        disconnect: jest.fn(),
+        unobserve: jest.fn(),
+        takeRecords: () => [],
+        observe: (target) => {
+          const bounds = target.getBoundingClientRect()
+          onChange(
+            [
+              {
+                target,
+                time: 0,
+                isIntersecting: false,
+                intersectionRatio: 0,
+                boundingClientRect: bounds,
+                intersectionRect: bounds,
+                rootBounds: null,
+              },
+            ],
+            observer,
+          )
+        },
+      }
+      return observer
+    })
+
+    const { container } = renderTabs(baseProps())
+    const arrows = container.querySelectorAll('.MuiTabs-scrollButtons')
+    window.IntersectionObserver = originalObserver
+
+    expect(arrows).toHaveLength(2)
+    arrows.forEach((arrow) => expect(arrow).not.toHaveClass('MuiTabs-scrollButtonsHideMobile'))
   })
 
   it('builds the ids from idPrefix so two tab groups can share a page', () => {

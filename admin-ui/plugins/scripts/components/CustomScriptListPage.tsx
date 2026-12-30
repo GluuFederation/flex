@@ -550,7 +550,6 @@ const CustomScriptListPage: React.FC = () => {
                 onRefresh={canRead ? handleResetAndRefetch : undefined}
                 refreshLoading={isLoading || loadingTypes}
                 primaryAction={isMobile ? undefined : primaryAction}
-                compactActionLabels
                 disabled={loading}
               />
             </div>

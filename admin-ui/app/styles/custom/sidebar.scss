@@ -1,5 +1,8 @@
 @import "./typography";
 
+$sidebar-inset: 24px;
+$sidebar-entry-padding-y: 16px;
+
 @mixin sidebar-entry-typography {
     font-family: $font-family-primary;
     font-size: $font-size-16;
@@ -12,9 +15,9 @@
     box-shadow: var(--theme-sidebar-shadow, 0px 0px 1rem 0px rgb(var(--custom-black-rgb), 0.15));
 
     .sidebar-menu {
-        padding-top: 34px;
-        padding-bottom: 34px;
-        height: 87vh;
+        padding-top: $sidebar-inset;
+        padding-bottom: $sidebar-inset;
+        height: 100%;
         overflow-y: scroll;
         margin-bottom: 0;
         margin-top: 0;
@@ -28,7 +31,7 @@
 
     .sidebar-submenu__entry__link {
         color: var(--theme-menu-text-color, var(--custom-dark-gray));
-        padding-left: 2rem;
+        padding-left: $sidebar-inset;
         padding-right: 0.5rem;
 
         @include sidebar-entry-typography;
@@ -73,6 +76,14 @@
         margin-bottom: 20px;
     }
 
+    &:first-child {
+        margin-top: -$sidebar-entry-padding-y;
+    }
+
+    &:last-child {
+        margin-bottom: 0;
+    }
+
     &:not(.open) > .sidebar-submenu,
     .sidebar-submenu__entry:not(.open) > .sidebar-submenu {
         pointer-events: none;
@@ -89,8 +100,7 @@
     }
 
     .sidebar-menu__entry__link {
-        padding-top: 16px;
-        padding-bottom: 16px;
+        padding: $sidebar-entry-padding-y $sidebar-inset;
     }
 
     .sidebar-menu__entry__link:hover {
@@ -110,7 +120,7 @@
     border-bottom: 1px solid var(--theme-navbar-border, var(--custom-light-border));
     position: relative;
     z-index: 1;
-    padding-right: 1.5rem;
+    padding: $sidebar-inset;
     display: flex;
     justify-content: flex-start;
     align-items: center;

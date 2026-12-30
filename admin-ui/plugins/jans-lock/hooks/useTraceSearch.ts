@@ -9,7 +9,7 @@ export const useTraceSearch = <TValues extends LockDateRange, TParams extends ob
 ) => {
   const { getQueryKey } = options
   const queryClient = useQueryClient()
-  const { form, params, searched, paging } = useLockSearch(options)
+  const { form, params, searched, paging } = useLockSearch({ ...options, exact: false })
   const { onPagingSizeSync, setPageNumber } = paging
   const tracePaging = useTracePaging(paging)
 

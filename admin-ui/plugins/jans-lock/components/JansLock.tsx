@@ -14,7 +14,7 @@ import {
   usePatchLockProperties,
   getGetLockPropertiesQueryKey,
 } from 'JansConfigApi'
-import type { LockConfig, PatchOperation } from '../types'
+import type { PatchOperation } from '../types'
 import SetTitle from 'Utils/SetTitle'
 import { updateToast } from 'Redux/features/toastSlice'
 import { getQueryErrorMessage } from '@/utils/errorHandler'
@@ -28,7 +28,6 @@ import { THEME_DARK } from '@/context/theme/constants'
 import { useStyles } from './styles/JansLockFormPage.style'
 
 const lockResourceId = ADMIN_UI_RESOURCES.Lock
-const EMPTY_CONFIG: LockConfig = {}
 
 const JansLock: React.FC = () => {
   const { t } = useTranslation()
@@ -37,14 +36,14 @@ const JansLock: React.FC = () => {
   const { canRead: canReadLock, canWrite: canWriteLock } = usePermission(lockResourceId)
 
   const { state: themeState } = useTheme()
-  const { themeColors, isDark } = useMemo(
+  const styleParams = useMemo(
     () => ({
       themeColors: getThemeColor(themeState.theme),
       isDark: themeState.theme === THEME_DARK,
     }),
     [themeState.theme],
   )
-  const { classes } = useStyles({ isDark, themeColors })
+  const { classes } = useStyles(styleParams)
 
   SetTitle(t('titles.jans_lock'))
 
@@ -102,8 +101,9 @@ const JansLock: React.FC = () => {
           <Card className={classes.formCard}>
             <CardBody className={classes.content}>
               <JansLockConfiguration
-                lockConfig={lockConfiguration ?? EMPTY_CONFIG}
+                lockConfig={lockConfiguration}
                 onUpdate={handleUpdate}
+                isLoading={isLoading}
                 isSubmitting={isSaving}
                 canWriteLock={canWriteLock && !isLockUnavailable}
                 classes={classes}

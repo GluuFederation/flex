@@ -1,10 +1,11 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import JansLock from 'Plugins/jans-lock/components/JansLock'
+import { JANS_LOCK_SECTIONS } from 'Plugins/jans-lock/components/constants'
 
 const mockMutate = jest.fn()
 const mockTriggerWebhook = jest.fn()
@@ -142,7 +143,7 @@ describe('JansLock', () => {
     expect(document.querySelector('input[name="baseDN"]')).not.toBeInTheDocument()
   })
 
-  it('renders loading state', () => {
+  it('shows the loader over the form with every tab, so no tab is added after the load', () => {
     jest.requireMock('JansConfigApi').useGetLockProperties.mockImplementation(() => ({
       data: undefined,
       isLoading: true,
@@ -156,6 +157,49 @@ describe('JansLock', () => {
 
     expect(document.querySelector('[aria-busy="true"]')).toBeInTheDocument()
     expect(document.querySelector('form')).toBeInTheDocument()
+    expect(screen.getAllByRole('tab')).toHaveLength(JANS_LOCK_SECTIONS.length)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('shows no errors and no empty texts until the configuration is loaded', async () => {
+    const { useGetLockProperties } = jest.requireMock('JansConfigApi')
+    useGetLockProperties.mockImplementation(() => ({ data: undefined, isLoading: true }))
+    const { rerender } = render(
+      <Wrapper>
+        <JansLock />
+      </Wrapper>,
+    )
+    await act(async () => undefined)
+    expect(screen.queryByText('This field is required')).not.toBeInTheDocument()
+    expect(screen.queryByPlaceholderText('No data available')).not.toBeInTheDocument()
+
+    useGetLockProperties.mockImplementation(() => ({ data: mockLockConfig, isLoading: false }))
+    rerender(
+      <Wrapper>
+        <JansLock />
+      </Wrapper>,
+    )
+    expect(await screen.findAllByText('This field is required')).toHaveLength(3)
+    expect(document.querySelector('input[name="clientPassword"]')).toHaveAttribute(
+      'placeholder',
+      'No data available',
+    )
+  })
+
+  it('asks for no required field when the configuration fails to load', async () => {
+    jest.requireMock('JansConfigApi').useGetLockProperties.mockImplementation(() => ({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      error: new Error('lock config unavailable'),
+    }))
+    render(
+      <Wrapper>
+        <JansLock />
+      </Wrapper>,
+    )
+    expect(await screen.findAllByPlaceholderText('No data available')).not.toHaveLength(0)
+    expect(screen.queryByText('This field is required')).not.toBeInTheDocument()
   })
 
   it('renders with empty config', () => {

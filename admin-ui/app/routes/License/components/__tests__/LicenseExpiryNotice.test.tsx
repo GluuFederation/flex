@@ -83,7 +83,9 @@ describe('LicenseExpiryNotice', () => {
     withLicense({ validityPeriod: '2027-01-05T00:00:00' })
     renderNotice()
 
-    fireEvent.click(screen.getByRole('button', { name: 'View License' }))
+    const button = screen.getByRole('button', { name: 'View License' })
+    expect(button).toHaveStyle({ whiteSpace: 'nowrap' })
+    fireEvent.click(button)
 
     expect(mockNavigateToRoute).toHaveBeenCalledWith('/home/licenseDetails')
   })

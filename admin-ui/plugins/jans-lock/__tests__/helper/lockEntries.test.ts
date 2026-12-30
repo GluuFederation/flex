@@ -6,6 +6,7 @@ import {
   getEntrySearchSchema,
   getLogSearchParams,
   getStatusTone,
+  isToday,
   toKeyValueRows,
   toLogRows,
   toNodeHealth,
@@ -24,12 +25,19 @@ const errorOf = async (changes: object) => {
 }
 
 describe('audit search defaults and parameters', () => {
-  it('starts with today up to now', () => {
+  it('starts with the whole of today', () => {
     const { startDate, endDate, requestId } = getEntrySearchDefaults()
     expect(startDate?.format('HH:mm')).toBe('00:00')
     expect(startDate?.isSame(createDate(), 'day')).toBe(true)
-    expect(Math.abs(createDate().diff(endDate, 'second'))).toBeLessThan(5)
+    expect(endDate?.isSame(createDate().endOf('day').millisecond(0))).toBe(true)
     expect(requestId).toBe('')
+  })
+
+  it('knows whether the range is still today', () => {
+    const { startDate, endDate } = getEntrySearchDefaults()
+    expect(isToday({ startDate, endDate })).toBe(true)
+    expect(isToday({ startDate: createDate().subtract(1, 'day'), endDate })).toBe(false)
+    expect(isToday({ startDate, endDate: createDate().startOf('day').add(1, 'hour') })).toBe(false)
   })
 
   it('sends the range in UTC and includes the last minute', () => {
@@ -109,9 +117,17 @@ describe('toLogRows', () => {
       id: 'log-1',
       serial: 1,
       date: local.format('DD-MM-YYYY'),
-      time: local.format('HH:mm:ss.SSS'),
+      time: local.format('HH:mm:ss'),
       logEntry: 'user-0042 delete Jans::Document::"d-17"',
       decision: 'DENY',
+    })
+  })
+
+  it('reads a server time without a time zone as UTC', () => {
+    const local = createDate('2026-12-02T22:02:09Z')
+    expect(toLogRows([{ ...entry, eventTime: '2026-12-02T22:02:09' }])[0]).toMatchObject({
+      date: local.format('DD-MM-YYYY'),
+      time: local.format('HH:mm:ss'),
     })
   })
 
@@ -155,22 +171,30 @@ describe('toNodeHealth', () => {
       { ...report, service: 'Lock Server' },
     ])
     expect(nodes.map(({ name, status }) => [name, status])).toEqual([
-      ['Cedarling', 'running'],
-      ['Lock Server', 'running'],
+      ['Cedarling', 'up'],
+      ['Lock Server', 'up'],
     ])
     expect(nodes[0].lastReport).toBe(
       createDate('2026-12-02T10:05:00Z').format('DD-MM-YYYY HH:mm:ss'),
     )
   })
 
+  it('reads a report time without a time zone as UTC', () => {
+    expect(toNodeHealth([{ ...report, eventTime: '2026-12-02T22:00:00' }])[0].lastReport).toBe(
+      createDate('2026-12-02T22:00:00Z').format('DD-MM-YYYY HH:mm:ss'),
+    )
+  })
+
   it.each([
-    ['running with every component fine', {}, true],
-    ['degraded', { status: 'degraded' }, false],
-    ['without a status', { status: undefined }, false],
-    ['running with a failed component', { engineStatus: { data: 'failure' } }, false],
-    ['running without components', { engineStatus: undefined }, true],
-  ])('judges a node that is %s', (_name, changes, healthy) => {
-    expect(toNodeHealth([{ ...report, ...changes }])[0].healthy).toBe(healthy)
+    ['running with every component fine', {}, 'up'],
+    ['degraded', { status: 'Degraded' }, 'degraded'],
+    ['stopped', { status: 'stopped' }, 'down'],
+    ['unknown', { status: 'unknown' }, 'unknown'],
+    ['without a status', { status: undefined }, 'unknown'],
+    ['running with a failed component', { engineStatus: { data: 'failure' } }, 'degraded'],
+    ['running without components', { engineStatus: undefined }, 'up'],
+  ])('judges a node that is %s', (_name, changes, status) => {
+    expect(toNodeHealth([{ ...report, ...changes }])[0].status).toBe(status)
   })
 
   it('lists nodes with a problem first, then by name', () => {
@@ -208,10 +232,26 @@ describe('toTelemetryRows', () => {
       errorCounters: {},
     })
   })
+
+  it('reads a creation date without a time zone as UTC', () => {
+    const local = createDate('2026-12-02T22:00:05Z')
+    expect(toTelemetryRows([{ creationDate: '2026-12-02T22:00:05' }])[0]).toMatchObject({
+      date: local.format('DD-MM-YYYY'),
+      time: local.format('HH:mm:ss'),
+    })
+  })
 })
 
 describe('toKeyValueRows', () => {
   const counters = { beta: 57, alpha: 412, gamma: 57 }
+
+  it('keeps the order the server sent when no sort is chosen', () => {
+    expect(toKeyValueRows(counters, '', '').map(({ key }) => key)).toEqual([
+      'beta',
+      'alpha',
+      'gamma',
+    ])
+  })
 
   it('sorts numbers from high to low, equal ones by key', () => {
     expect(toKeyValueRows(counters, '', 'highest').map(({ key }) => key)).toEqual([

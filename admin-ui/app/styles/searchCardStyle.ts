@@ -2,7 +2,7 @@ import { BORDER_RADIUS, SPACING } from '@/constants'
 import { getCardBorderStyle } from './cardBorderStyles'
 
 const SEARCH_CARD_PADDING_VERTICAL = SPACING.PAGE
-const SEARCH_CARD_PADDING_HORIZONTAL = 20
+export const SEARCH_CARD_PADDING_HORIZONTAL = 20
 const SEARCH_CARD_MARGIN_BOTTOM = SPACING.CARD_GAP
 
 export type SearchCardStyleParams = {

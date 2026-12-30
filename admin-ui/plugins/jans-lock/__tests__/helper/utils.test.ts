@@ -6,6 +6,7 @@ import {
   getUnsupportedLockFields,
   transformToFormValues,
 } from 'Plugins/jans-lock/helper/utils'
+import { JANS_LOCK_LISTS as LISTS } from 'Plugins/jans-lock/components/constants'
 import type { JansLockConfigFormValues, LockConfig } from 'Plugins/jans-lock/types'
 
 const liveConfig: LockConfig = {
@@ -118,9 +119,38 @@ describe('getLockSections', () => {
   })
 })
 
+describe('before the configuration is loaded', () => {
+  it('hides no section and no field', () => {
+    expect(Object.values(getLockSections(undefined))).toEqual([true, true, true, true])
+    expect(getUnsupportedLockFields(undefined).size).toBe(0)
+  })
+
+  it('has nothing to save', () => {
+    expect(createPatchOperations(transformToFormValues(undefined), undefined)).toEqual([])
+  })
+})
+
 describe('getUnsupportedLockFields', () => {
+  const fullConfig: LockConfig = { ...liveConfig, baseDN: 'ou=lock,o=jans' }
+
   it('supports every field when the server returns all of them', () => {
-    expect(getUnsupportedLockFields(liveConfig).size).toBe(0)
+    expect(getUnsupportedLockFields(fullConfig).size).toBe(0)
+  })
+
+  it('reports Base DN when the server does not return it', () => {
+    expect([...getUnsupportedLockFields(liveConfig)]).toEqual(['baseDN'])
+  })
+
+  it('keeps optional settings the server leaves out while they are empty', () => {
+    const optional = [
+      'tokenChannels',
+      'cedarlingConfiguration.externalPolicyStoreUri',
+      'grpcConfiguration.tlsCertChainFilePath',
+      'grpcConfiguration.tlsPrivateKeyFilePath',
+      'externalLoggerConfiguration',
+    ]
+    const unsupported = getUnsupportedLockFields({ grpcConfiguration: { serverMode: 'bridge' } })
+    expect(optional.filter((path) => unsupported.has(path))).toEqual([])
   })
 
   it('reports the TRACE settings an older server does not return', () => {
@@ -130,7 +160,7 @@ describe('getUnsupportedLockFields', () => {
       batchIngestEnabled: undefined,
     }
     expect([
-      ...getUnsupportedLockFields({ ...liveConfig, traceConfiguration: olderTrace }),
+      ...getUnsupportedLockFields({ ...fullConfig, traceConfiguration: olderTrace }),
     ]).toEqual([
       'traceConfiguration.rangeAllocationRetryLimit',
       'traceConfiguration.batchIngestEnabled',
@@ -408,10 +438,40 @@ describe('buildLockChangedFieldOperations', () => {
           { op: 'replace', path: '/cedarlingConfiguration/policySources', value: [] },
         ],
         t,
+        LISTS,
       ),
     ).toEqual([
       { path: 't:fields.lock_grpc_port', value: 1 },
       { path: 't:fields.lock_policy_sources', value: [] },
+    ])
+  })
+
+  it('gives every list entry its own line and marks what is empty', () => {
+    const operations = buildLockChangedFieldOperations(
+      [
+        {
+          op: 'replace',
+          path: '/cedarlingConfiguration/policySources',
+          value: [
+            { enabled: true, policyStoreUri: 'https://a', authorizationToken: 'tok' },
+            { enabled: false, policyStoreUri: 'https://b', authorizationToken: '' },
+          ],
+        },
+      ],
+      t,
+      LISTS,
+    )
+    const uri = 't:fields.lock_policy_store_uri'
+    const token = 't:fields.lock_policy_authorization_token'
+    expect(operations).toEqual([
+      {
+        path: 't:fields.lock_policy_sources 1',
+        value: `${uri}: https://a, ${token}: ••••••••, t:fields.enabled: true`,
+      },
+      {
+        path: 't:fields.lock_policy_sources 2',
+        value: `${uri}: https://b, ${token}: "", t:fields.enabled: false`,
+      },
     ])
   })
 
@@ -423,13 +483,14 @@ describe('buildLockChangedFieldOperations', () => {
           { op: 'add', path: '/metricAggregationConfiguration/enabled', value: false },
         ],
         t,
+        LISTS,
       ),
     ).toEqual([{ path: 't:fields.lock_metric_aggregation_enabled', value: false }])
   })
 
   it('falls back to the JSON pointer for unknown paths', () => {
     expect(
-      buildLockChangedFieldOperations([{ op: 'add', path: '/unknown', value: 'x' }], t),
+      buildLockChangedFieldOperations([{ op: 'add', path: '/unknown', value: 'x' }], t, LISTS),
     ).toEqual([{ path: '/unknown', value: 'x' }])
   })
 })

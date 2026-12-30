@@ -8,6 +8,7 @@ import { getCardBorderStyle } from '@/styles/cardBorderStyles'
 
 const MOBILE_MEDIA_QUERY = '(max-width:767px)'
 const NARROW_MEDIA_QUERY = '(max-width:350px)'
+const CARD_ROW_HEIGHT = 146.5
 
 const useStyles = makeStyles<{ themeColors: ThemeConfig; isDark: boolean }>()((
   theme: Theme,
@@ -42,21 +43,15 @@ const useStyles = makeStyles<{ themeColors: ThemeConfig; isDark: boolean }>()((
       },
     },
     header: {
-      paddingTop: `${SPACING.CONTENT_PADDING}px`,
-      paddingLeft: `${SPACING.CONTENT_PADDING}px`,
-      paddingRight: `${SPACING.CONTENT_PADDING}px`,
-      paddingBottom: 0,
+      padding: `0 ${SPACING.CONTENT_PADDING}px`,
       display: 'flex',
       justifyContent: 'space-between',
-      alignItems: 'flex-start',
+      alignItems: 'center',
       position: 'relative',
       height: '84.5px',
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
         height: '58.5px',
-        alignItems: 'flex-start',
-        paddingTop: '20px',
-        paddingLeft: '28px',
-        paddingRight: '28px',
+        padding: '0 28px',
       },
     },
     headerTitle: {
@@ -93,7 +88,6 @@ const useStyles = makeStyles<{ themeColors: ThemeConfig; isDark: boolean }>()((
         transform: 'none',
         flexShrink: 0,
         marginLeft: 'auto',
-        marginTop: `${-(32 - 22) / 2}px`,
       },
     },
     refreshButton: {
@@ -158,12 +152,15 @@ const useStyles = makeStyles<{ themeColors: ThemeConfig; isDark: boolean }>()((
       boxSizing: 'border-box',
       display: 'grid',
       gridTemplateColumns: 'repeat(2, 1fr)',
+      gridAutoRows: `minmax(${CARD_ROW_HEIGHT}px, auto)`,
+      alignContent: 'start',
       gap: SPACING.CARD_GAP,
       [theme.breakpoints.down('sm')]: {
         gridTemplateColumns: '1fr',
       },
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
         gridTemplateColumns: '1fr',
+        gridAutoRows: 'auto',
         gap: 12,
         paddingTop: '20.5px',
         paddingLeft: '28.5px',

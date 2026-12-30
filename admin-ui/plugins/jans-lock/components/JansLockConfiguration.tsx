@@ -1,4 +1,4 @@
-import { getIn, useFormik, FormikProps } from 'formik'
+import { useFormik, FormikProps } from 'formik'
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTranslation } from 'react-i18next'
@@ -7,9 +7,7 @@ import GluuCommitDialog from 'Routes/Apps/Gluu/GluuCommitDialog'
 import { OpenInNew } from '@/components/icons'
 import { adminUiFeatures, MOBILE_MEDIA_QUERY } from '@/constants'
 import GluuThemeFormFooter from 'Routes/Apps/Gluu/GluuThemeFormFooter'
-import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 import GluuTabs from 'Routes/Apps/Gluu/GluuTabs'
-import GluuText from 'Routes/Apps/Gluu/GluuText'
 import {
   getLockValidationSchema,
   getLockSections,
@@ -21,13 +19,14 @@ import {
 import type { JansLockConfigFormValues, JansLockConfigurationProps } from '../types'
 import JansLockFieldRenderer from './JansLockFieldRenderer'
 import JansLockListEditor from './JansLockListEditor'
-import { JANS_LOCK_SECTIONS } from './constants'
+import { JANS_LOCK_LISTS, JANS_LOCK_SECTIONS } from './constants'
 
 const TAB_PANEL_SPACING = 3
 
 const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
   lockConfig,
   onUpdate,
+  isLoading = false,
   isSubmitting,
   canWriteLock = false,
   classes,
@@ -50,8 +49,8 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
     [sections, unsupportedFields],
   )
   const validationSchema = useMemo(
-    () => getLockValidationSchema(t, sections, unsupportedFields),
-    [t, sections, unsupportedFields],
+    () => lockConfig && getLockValidationSchema(t, sections, unsupportedFields),
+    [t, lockConfig, sections, unsupportedFields],
   )
 
   useEffect(() => {
@@ -74,7 +73,7 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
     validationSchema,
     validateOnMount: true,
   })
-  const { values, errors, isValid, resetForm, handleSubmit } = formik
+  const { values, dirty, isValid, resetForm, handleSubmit } = formik
 
   const handleCancel = useCallback(() => {
     resetForm()
@@ -84,34 +83,28 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
 
   const isFormDirty = patches.length > 0
 
-  const commitOperations = useMemo(() => buildLockChangedFieldOperations(patches, t), [patches, t])
+  const commitOperations = useMemo(
+    () => buildLockChangedFieldOperations(patches, t, JANS_LOCK_LISTS),
+    [patches, t],
+  )
 
   const fieldsGridClassName = `${classes.fieldsGrid} ${classes.formLabels} ${classes.formWithInputs}`
 
   const tabNames = useMemo(
-    () => visibleSections.map(({ id, title }) => ({ id, name: t(title) })),
+    () =>
+      visibleSections.map(({ id, title }) => ({
+        id,
+        name: t(title),
+      })),
     [visibleSections, t],
   )
   const tabSetKey = tabNames.map(({ id }) => id).join()
-
-  const tabsWithErrors = useMemo(
-    () =>
-      visibleSections
-        .filter(({ fields, list }) =>
-          [...fields, ...(list ? [list] : [])].some(({ name }) => getIn(errors, name)),
-        )
-        .map(({ title }) => t(title)),
-    [visibleSections, errors, t],
-  )
 
   const tabToShow = (tabId: string) => {
     const section = visibleSections.find(({ id }) => id === tabId)
     if (!section) return null
     return (
       <div className={classes.section}>
-        <GluuText variant="p" className={classes.sectionDescription} disableThemeColor>
-          {t(section.description)}
-        </GluuText>
         {section.docsUrl && (
           <a
             href={section.docsUrl}
@@ -137,6 +130,7 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
               fieldItemClass={classes.fieldItem}
               fieldItemFullWidthClass={classes.fieldItemFullWidth}
               viewOnly={isReadOnly}
+              isLoading={isLoading}
             />
           ))}
         </div>
@@ -146,6 +140,7 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
             formik={formik}
             classes={classes}
             viewOnly={isReadOnly}
+            isLoading={isLoading}
           />
         )}
       </div>
@@ -161,42 +156,34 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
   )
 
   return (
-    <GluuLoader blocking={isSubmitting ?? false}>
-      <Form onSubmit={handleSubmit}>
-        <GluuTabs
-          key={tabSetKey}
-          tabNames={tabNames}
-          tabToShow={tabToShow}
-          panelPt={TAB_PANEL_SPACING}
-        />
+    <Form onSubmit={handleSubmit}>
+      <GluuTabs
+        key={tabSetKey}
+        tabNames={tabNames}
+        tabToShow={tabToShow}
+        panelPt={TAB_PANEL_SPACING}
+      />
 
-        {isFormDirty && tabsWithErrors.length > 0 && (
-          <div role="alert" className={classes.tabErrors}>
-            {t('messages.lock_tabs_with_errors', { tabs: tabsWithErrors.join(', ') })}
-          </div>
-        )}
-
-        <GluuThemeFormFooter
-          showBack
-          showCancel={!isReadOnly}
-          showApply={!isReadOnly}
-          onApply={toggle}
-          onCancel={handleCancel}
-          disableCancel={!isFormDirty}
-          disableApply={!isValid || !isFormDirty}
-          applyButtonType="submit"
-          isLoading={isSubmitting ?? false}
-        />
-        <GluuCommitDialog
-          handler={toggle}
-          modal={modal}
-          onAccept={submitForm}
-          formik={formik}
-          operations={commitOperations}
-          feature={adminUiFeatures.jans_link_write}
-        />
-      </Form>
-    </GluuLoader>
+      <GluuThemeFormFooter
+        showBack
+        showCancel={!isReadOnly}
+        showApply={!isReadOnly}
+        onApply={toggle}
+        onCancel={handleCancel}
+        disableCancel={!dirty}
+        disableApply={!isValid || !isFormDirty}
+        applyButtonType="submit"
+        isLoading={isSubmitting ?? false}
+      />
+      <GluuCommitDialog
+        handler={toggle}
+        modal={modal}
+        onAccept={submitForm}
+        formik={formik}
+        operations={commitOperations}
+        feature={adminUiFeatures.jans_link_write}
+      />
+    </Form>
   )
 }
 

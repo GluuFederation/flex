@@ -9,7 +9,7 @@ import { getRowsPerPageOptions } from '@/utils/pagingUtils'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { toKeyValueRows } from '../helper'
 import { useCopyText } from '../hooks/useCopyText'
-import { useLockListStyles } from '../hooks/useLockListStyles'
+import { useLockListStyles, useLockToolbarStyles } from '../hooks/useLockListStyles'
 import { usePagedRows } from '../hooks/usePagedRows'
 import type { KeyValueRow, KeyValueView, LockKeyValuePanelProps } from '../types'
 
@@ -17,12 +17,13 @@ const [DEFAULT_ROWS_PER_PAGE] = getRowsPerPageOptions()
 
 const getRowKey = ({ key }: KeyValueRow) => key
 
-const LockKeyValuePanel = ({ entries, valueLabel }: LockKeyValuePanelProps) => {
+const LockKeyValuePanel = ({ entries, valueLabel, emptyMessage }: LockKeyValuePanelProps) => {
   const { t, i18n } = useTranslation()
   const copy = useCopyText()
-  const { classes, cx, themeColors, toolbarClasses } = useLockListStyles()
+  const { classes, cx, themeColors } = useLockListStyles()
+  const toolbarClasses = useLockToolbarStyles()
   const [pattern, setPattern] = useState('')
-  const [view, setView] = useState<KeyValueView>('highest')
+  const [view, setView] = useState<KeyValueView>('')
   const [pageNumber, setPageNumber] = useState(0)
   const [limit, setLimit] = useState(DEFAULT_ROWS_PER_PAGE)
 
@@ -53,6 +54,14 @@ const LockKeyValuePanel = ({ entries, valueLabel }: LockKeyValuePanelProps) => {
       },
     ]
   }, [t, i18n.language, classes, valueLabel])
+
+  if (Object.keys(entries).length === 0) {
+    return (
+      <GluuText variant="p" disableThemeColor className={classes.emptyPanel}>
+        {t(emptyMessage)}
+      </GluuText>
+    )
+  }
 
   return (
     <div className={classes.panel}>
@@ -86,6 +95,7 @@ const LockKeyValuePanel = ({ entries, valueLabel }: LockKeyValuePanelProps) => {
               }}
               className={toolbarClasses.filterSelect}
             >
+              <option value="">{t('options.none')}</option>
               <option value="highest">{t('options.lock_sort_highest')}</option>
               <option value="key">{t('options.lock_sort_key')}</option>
             </select>
@@ -105,19 +115,13 @@ const LockKeyValuePanel = ({ entries, valueLabel }: LockKeyValuePanelProps) => {
           {t('actions.lock_copy_json')}
         </GluuButton>
       </div>
-      {Object.keys(entries).length > 0 ? (
-        <GluuTable<KeyValueRow>
-          columns={columns}
-          data={pageRows}
-          pagination={pagination}
-          getRowKey={getRowKey}
-          emptyMessage={t('messages.no_data')}
-        />
-      ) : (
-        <GluuText variant="p" disableThemeColor className={classes.tableDescription}>
-          {t('messages.no_data')}
-        </GluuText>
-      )}
+      <GluuTable<KeyValueRow>
+        columns={columns}
+        data={pageRows}
+        pagination={pagination}
+        getRowKey={getRowKey}
+        emptyMessage={t('messages.no_data')}
+      />
     </div>
   )
 }

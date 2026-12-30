@@ -318,6 +318,7 @@ describe('LockTracePage records', () => {
     ])
     expect(invalidate).toHaveBeenLastCalledWith({
       queryKey: ['record', 'rec%2F2', { producer_id: 'cedarling-fleet-1' }],
+      exact: false,
     })
 
     searchBy('Policy Store ID')

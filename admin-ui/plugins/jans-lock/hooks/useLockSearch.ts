@@ -12,6 +12,7 @@ export const useLockSearch = <TValues extends LockDateRange, TParams extends obj
   toParams,
   getQueryKey,
   getRoute,
+  exact = true,
 }: LockSearchOptions<TValues, TParams>) => {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -33,12 +34,19 @@ export const useLockSearch = <TValues extends LockDateRange, TParams extends obj
       const next = toParams(values)
       setPageNumber(0)
       setParams(next)
-      void queryClient.invalidateQueries({ queryKey: getQueryKey(next) })
+      void queryClient.invalidateQueries({ queryKey: getQueryKey(next), exact })
     },
-    [getRoute, navigateToRoute, toParams, setPageNumber, queryClient, getQueryKey],
+    [getRoute, navigateToRoute, toParams, setPageNumber, queryClient, getQueryKey, exact],
   )
 
-  const form = useFormik<TValues>({ initialValues, validationSchema, onSubmit: search })
+  const form = useFormik<TValues>({
+    initialValues,
+    validationSchema,
+    onSubmit: (values, { resetForm }) => {
+      resetForm({ values })
+      search(values)
+    },
+  })
   const { resetForm } = form
 
   const refresh = useCallback(() => {

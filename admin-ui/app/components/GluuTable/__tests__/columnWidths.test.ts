@@ -1,4 +1,4 @@
-import { planColumnWidths } from '../columnWidths'
+import { planColumnWidths, withHeaderMin } from '../columnWidths'
 import type { ColumnWidthInput } from '../types'
 
 const col = (pref: number, min: number, need = 0): ColumnWidthInput => ({
@@ -39,5 +39,16 @@ describe('planColumnWidths', () => {
     )
     expect(widths).toEqual([null, 200])
     expect(tableMin).toBe(280)
+  })
+})
+
+describe('withHeaderMin', () => {
+  it('keeps the measured widths but never goes below the header text', () => {
+    const fixed: ColumnWidthInput = { fixed: 150, pref: 0, min: 0, need: 0 }
+    expect(withHeaderMin([fixed, col(100, 80, 20), col(300, 200)], [500, 120, 90])).toEqual([
+      fixed,
+      col(120, 120, 20),
+      col(300, 200),
+    ])
   })
 })

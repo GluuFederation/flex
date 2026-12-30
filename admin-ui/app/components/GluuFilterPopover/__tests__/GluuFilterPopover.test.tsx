@@ -88,6 +88,23 @@ describe('GluuFilterPopover', () => {
     expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled()
   })
 
+  it('leaves the keys of an open date picker and of its buttons alone', () => {
+    const onApply = jest.fn()
+    const onCancel = jest.fn()
+    render(
+      <>
+        <GluuFilterPopover open fields={[]} onApply={onApply} onCancel={onCancel} />
+        <div className="MuiPickerPopper-root" data-testid="picker" />
+      </>,
+      { wrapper: Wrapper },
+    )
+    fireEvent.keyDown(screen.getByTestId('picker'), { key: 'Enter' })
+    fireEvent.keyDown(screen.getByTestId('picker'), { key: 'Escape' })
+    fireEvent.keyDown(screen.getByRole('button', { name: /cancel/i }), { key: 'Enter' })
+    expect(onApply).not.toHaveBeenCalled()
+    expect(onCancel).not.toHaveBeenCalled()
+  })
+
   it('applies on Enter and cancels on Escape via keyboard handlers', () => {
     const onApply = jest.fn()
     const onCancel = jest.fn()

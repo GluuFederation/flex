@@ -1,14 +1,19 @@
 import React from 'react'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
+import getThemeColor from '@/context/theme/config'
+import { DEFAULT_THEME, THEME_DARK, THEME_LIGHT } from '@/context/theme/constants'
+import { STORAGE_KEYS } from '@/constants'
+import { storage } from '@/utils/storage'
 import { createDate } from '@/utils/dayjsUtils'
 import LockAuditLogsPage from 'Plugins/jans-lock/components/LockAuditLogsPage'
 import LockHealthPage from 'Plugins/jans-lock/components/LockHealthPage'
 import LockTelemetryPage from 'Plugins/jans-lock/components/LockTelemetryPage'
 
+const mockDatePicker = jest.fn()
 const mockRefetch = jest.fn()
 const mockWriteText = jest.fn()
 
@@ -17,6 +22,16 @@ jest.mock('@/cedarling', () => ({
   ADMIN_UI_RESOURCES: { Lock: 'Lock' },
   CEDAR_RESOURCE_SCOPES: { Lock: ['read', 'write'] },
 }))
+
+jest.mock('@/components/GluuDatePicker', () => {
+  const { GluuDatePicker } = jest.requireActual('@/components/GluuDatePicker')
+  return {
+    GluuDatePicker: (props: object) => {
+      mockDatePicker(props)
+      return <GluuDatePicker {...props} />
+    },
+  }
+})
 
 jest.mock('JansConfigApi', () => ({
   useRequestLockLogRecordsEventRange: jest.fn(),
@@ -81,9 +96,24 @@ const renderPage = (Page: React.FC) =>
 const searchedWith = (kind: keyof typeof HOOKS) => hook(kind).mock.calls.at(-1)?.[0]
 const field = (name: RegExp) => screen.getByRole('textbox', { name })
 const type = (name: RegExp, value: string) => fireEvent.change(field(name), { target: { value } })
-const search = () => fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+const search = () => fireEvent.keyDown(field(/request id/i), { key: 'Enter' })
+const openFilters = () => fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+const applyFilter = () => fireEvent.click(screen.getByRole('button', { name: 'Apply Filter' }))
+const datePicker = () => mockDatePicker.mock.calls.at(-1)?.[0]
+const pickDay = async (daysAgo: number, dates: ('Start' | 'End')[]) => {
+  const day = createDate().subtract(daysAgo, 'day')
+  const range = { Start: day.startOf('day'), End: day.endOf('day') }
+  for (const name of dates) {
+    await act(async () => datePicker()[`on${name}DateChange`](range[name]))
+  }
+}
 const expand = (index = 0) =>
   fireEvent.click(screen.getAllByRole('button', { name: /expand/i })[index])
+
+const view = (row = 1, column = 0) =>
+  fireEvent.click(
+    within(screen.getAllByRole('row')[row]).getAllByRole('button', { name: /^\d+$/ })[column],
+  )
 
 const LOG = {
   inum: 'log-1',
@@ -113,6 +143,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  storage.set(STORAGE_KEYS.INIT_THEME, DEFAULT_THEME)
   mockWriteText.mockResolvedValue(undefined)
   setCanRead(true)
   setEntries('log', [LOG])
@@ -140,6 +171,39 @@ describe('LockAuditLogsPage', () => {
     })
   })
 
+  it('shows date, time and text together in the log entry, like the Admin UI audit log', () => {
+    renderPage(LockAuditLogsPage)
+    expect(screen.getAllByRole('columnheader').map(({ textContent }) => textContent)).toEqual([
+      '',
+      '#',
+      'Decision',
+      'Log Entry',
+    ])
+    const local = createDate(LOG.eventTime)
+    const cell = screen.getByText('user-0042 read Document::"d-17"').closest('td') as HTMLElement
+    expect(within(cell).getByText(local.format('DD-MM-YYYY'))).toBeInTheDocument()
+    expect(within(cell).getByText(local.format('HH:mm:ss'))).toBeInTheDocument()
+  })
+
+  it('keeps the text on one line until the entry is opened', () => {
+    renderPage(LockAuditLogsPage)
+    const text = () => screen.getByText('user-0042 read Document::"d-17"')
+    expect(text()).toHaveStyle({ whiteSpace: 'nowrap', textOverflow: 'ellipsis' })
+    expand()
+    expect(text()).not.toHaveStyle({ whiteSpace: 'nowrap' })
+  })
+
+  it.each([THEME_LIGHT, THEME_DARK])(
+    'makes an info severity stand out in the %s theme',
+    (theme) => {
+      storage.set(STORAGE_KEYS.INIT_THEME, theme)
+      renderPage(LockAuditLogsPage)
+      expand()
+      const { backgroundColor, textColor } = getThemeColor(theme).formFooter.apply
+      expect(screen.getByText('INFO')).toHaveStyle({ backgroundColor, color: textColor })
+    },
+  )
+
   it('shows the details of an entry and leaves out what the server did not send', () => {
     renderPage(LockAuditLogsPage)
     expand()
@@ -149,7 +213,6 @@ describe('LockAuditLogsPage', () => {
       'INFO',
       'client-0001',
       'node-1',
-      'ps-0001 1.4.0',
       'key1=value1',
       'key2=value2',
       createDate(LOG.creationDate).format('DD-MM-YYYY HH:mm:ss'),
@@ -157,7 +220,18 @@ describe('LockAuditLogsPage', () => {
     expect(screen.queryByText('JTI:')).not.toBeInTheDocument()
   })
 
-  it('searches only after Search is pressed', async () => {
+  it('shows the policy store ID and the version as two fields, named like the search fields', () => {
+    renderPage(LockAuditLogsPage)
+    expand()
+    const row = (label: string) =>
+      screen.getAllByText(`${label}:`).map((element) => element.parentElement?.parentElement)
+    expect(row('Policy Store ID').at(-1)).toHaveTextContent('Policy Store ID:ps-0001')
+    expect(row('Policy Store Version').at(-1)).toHaveTextContent('Policy Store Version:1.4.0')
+    expect(field(/^policy store id/i)).toBeInTheDocument()
+    expect(field(/^policy store version/i)).toBeInTheDocument()
+  })
+
+  it('searches right away with Enter', async () => {
     renderPage(LockAuditLogsPage)
     type(/request id/i, ' req-1 ')
     type(/version/i, '1.4.0')
@@ -171,7 +245,100 @@ describe('LockAuditLogsPage', () => {
       }),
     )
     expect(searchedWith('log')).not.toHaveProperty('policyStoreId')
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['log', searchedWith('log')] })
+    expect(invalidate).toHaveBeenCalledWith(
+      expect.objectContaining({ queryKey: ['log', searchedWith('log')] }),
+    )
+  })
+
+  it('searches once, a moment after the last key', async () => {
+    renderPage(LockAuditLogsPage)
+    expect(screen.queryByRole('button', { name: 'Search' })).not.toBeInTheDocument()
+    type(/request id/i, 'req')
+    type(/request id/i, 'req-1')
+    type(/version/i, '1.4.0')
+    expect(searchedWith('log')).not.toHaveProperty('requestId')
+
+    await waitFor(
+      () =>
+        expect(searchedWith('log')).toMatchObject({
+          requestId: 'req-1',
+          policyStoreVersion: '1.4.0',
+        }),
+      { timeout: 3000 },
+    )
+    expect(invalidate).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps only the dates in the popup', async () => {
+    renderPage(LockAuditLogsPage)
+    expect(screen.queryByText('Start Date:')).not.toBeInTheDocument()
+
+    openFilters()
+    expect(await screen.findByText('Start Date:')).toBeInTheDocument()
+    expect(screen.getByText('End Date:')).toBeInTheDocument()
+    expect(document.querySelector('[aria-invalid="true"]')).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Search Filter' })).not.toBeInTheDocument()
+  })
+
+  it('searches right away when only the dates are applied', async () => {
+    renderPage(LockAuditLogsPage)
+    openFilters()
+    applyFilter()
+    await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(1))
+  })
+
+  it('searches with the typed fields when the dates are applied', async () => {
+    renderPage(LockAuditLogsPage)
+    type(/request id/i, 'req-1')
+    openFilters()
+    applyFilter()
+    await waitFor(() => expect(searchedWith('log')).toHaveProperty('requestId', 'req-1'), {
+      timeout: 3000,
+    })
+    expect(invalidate).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: 'Apply Filter' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the typed fields when the popup is closed without applying', () => {
+    renderPage(LockAuditLogsPage)
+    type(/request id/i, 'req-1')
+    openFilters()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('button', { name: 'Apply Filter' })).not.toBeInTheDocument()
+    expect(field(/request id/i)).toHaveValue('req-1')
+    expect(searchedWith('log')).not.toHaveProperty('requestId')
+  })
+
+  it('restores a valid range when other dates are cancelled', async () => {
+    renderPage(LockAuditLogsPage)
+    openFilters()
+    await pickDay(4, ['Start', 'End'])
+    applyFilter()
+    await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(1))
+    const { startDate, endDate } = datePicker()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filters (1)' }))
+    await pickDay(2, ['End', 'Start'])
+    await act(async () => fireEvent.keyDown(document, { key: 'Escape' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Filters (1)' }))
+
+    expect(datePicker()).toMatchObject({ startDate, endDate })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Apply Filter' })).toBeEnabled()
+  })
+
+  it('does not load the previous search again when a filter is removed', async () => {
+    renderPage(LockAuditLogsPage)
+    type(/version/i, '1.4.0')
+    search()
+    await waitFor(() => expect(searchedWith('log')).toHaveProperty('policyStoreVersion', '1.4.0'))
+    const previous = ['log', searchedWith('log')]
+    queryClient.setQueryData(previous, [LOG])
+
+    type(/version/i, '')
+    search()
+    await waitFor(() => expect(searchedWith('log')).not.toHaveProperty('policyStoreVersion'))
+    expect(queryClient.getQueryState(previous)?.isInvalidated).toBe(false)
   })
 
   it('has no limit field, like the other list pages', () => {
@@ -228,6 +395,13 @@ describe('LockAuditLogsPage', () => {
     expect(screen.getByText('No entries found for this search')).toBeInTheDocument()
   })
 
+  it('does not say that nothing was found before the server answers', () => {
+    setEntries('log', undefined, { isFetching: true })
+    renderPage(LockAuditLogsPage)
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.queryByText('No entries found for this search')).not.toBeInTheDocument()
+  })
+
   it('asks the server for nothing without read permission', () => {
     setCanRead(false)
     renderPage(LockAuditLogsPage)
@@ -268,9 +442,21 @@ describe('LockHealthPage', () => {
     renderPage(LockHealthPage)
     const [first, second] = await cards()
     expect(within(first).getByText('node-2')).toBeInTheDocument()
-    expect(within(first).getByText('degraded')).toBeInTheDocument()
     expect(within(first).getByText('policy_load: failure')).toBeInTheDocument()
-    expect(within(second).getByText('running')).toBeInTheDocument()
+    expect(within(second).getByText('node-1')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['running', 'Active', 'Service is running normally'],
+    ['degraded', 'Degraded', 'Service is experiencing issues'],
+    ['stopped', 'Inactive', 'Service is currently unavailable'],
+    ['unknown', 'Unknown', 'Service status could not be determined'],
+  ])('describes a %s node like the Services Health page', async (status, label, message) => {
+    getHealth.mockResolvedValue([{ ...REPORT, status }])
+    renderPage(LockHealthPage)
+    const [card] = await cards()
+    expect(within(card).getByText(label)).toBeInTheDocument()
+    expect(within(card).getByText(message)).toBeInTheDocument()
   })
 
   it('shows only the newest report of a node', async () => {
@@ -288,8 +474,9 @@ describe('LockHealthPage', () => {
   it('asks for the last hour, and again up to now on Refresh', async () => {
     renderPage(LockHealthPage)
     expect(
-      await screen.findByText('No node sent a health report in the last hour'),
+      await screen.findByText(/^No node sent a health report in the last hour/),
     ).toBeInTheDocument()
+    expect(screen.getByText('No nodes to show')).toBeInTheDocument()
     const [{ eventStartDate, eventEndDate }] = getHealth.mock.calls[0]
     expect(Math.round(createDate(eventEndDate).diff(eventStartDate, 'minute', true))).toBe(61)
 
@@ -297,6 +484,18 @@ describe('LockHealthPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     expect(await cards()).toHaveLength(1)
     expect(getHealth).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows no cards and no empty message until the server answers', async () => {
+    let answer: (reports: object[]) => void = () => undefined
+    getHealth.mockImplementation(() => new Promise((resolve) => (answer = resolve)))
+    renderPage(LockHealthPage)
+    await waitFor(() => expect(getHealth).toHaveBeenCalledTimes(1))
+    expect(screen.queryByTestId(/^service-card-/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^No node sent/)).not.toBeInTheDocument()
+
+    answer([])
+    expect(await screen.findByText(/^No node sent/)).toBeInTheDocument()
   })
 
   it('says when there were more reports than it can load', async () => {
@@ -325,6 +524,13 @@ describe('LockHealthPage', () => {
 })
 
 describe('LockTelemetryPage', () => {
+  it('keeps the dates and the search button on the card', async () => {
+    renderPage(LockTelemetryPage)
+    expect(await screen.findByText('Start Date:')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument()
+  })
+
   const TELEMETRY = {
     inum: 'telemetry-1',
     creationDate: '2026-12-02T10:00:02Z',
@@ -344,28 +550,37 @@ describe('LockTelemetryPage', () => {
     ])
     renderPage(LockTelemetryPage)
     expect(screen.getAllByText('5 s')).toHaveLength(1)
-    expect(screen.getAllByText('2 policies')).toHaveLength(2)
-    expect(screen.getByText('17 total')).toBeInTheDocument()
-    expect(screen.getByText('None')).toBeInTheDocument()
-    expect(screen.getAllByText('1 metric')).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: '2' })).toHaveLength(3)
+    expect(screen.getByText('0')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: '1' })).toHaveLength(2)
   })
 
-  it('shows policies from high to low and the other counters in their tabs', () => {
+  it("shows policies in the server's order, sorts them and has the other counters in their tabs", () => {
     setEntries('telemetry', [TELEMETRY])
     renderPage(LockTelemetryPage)
-    expand()
+    view()
     const keys = () => screen.getAllByText(/^payments\//).map(({ textContent }) => textContent)
-    expect(keys()).toEqual(['payments/deny-export', 'payments/allow-read'])
+    expect(keys()).toEqual(['payments/allow-read', 'payments/deny-export'])
     expect(screen.getByText('41,200')).toBeInTheDocument()
 
     fireEvent.change(screen.getByRole('combobox', { name: /sort by/i }), {
-      target: { value: 'key' },
+      target: { value: 'highest' },
     })
-    expect(keys()).toEqual(['payments/allow-read', 'payments/deny-export'])
+    expect(keys()).toEqual(['payments/deny-export', 'payments/allow-read'])
 
     fireEvent.click(screen.getByRole('tab', { name: 'Error Counters (2)' }))
     expect(screen.getByText('timeout')).toBeInTheDocument()
     expect(screen.queryByText('payments/allow-read')).not.toBeInTheDocument()
+  })
+
+  it('says what is missing in a list without counters', () => {
+    setEntries('telemetry', [{ ...TELEMETRY, errorCounters: {} }])
+    renderPage(LockTelemetryPage)
+    view()
+    fireEvent.click(screen.getByRole('tab', { name: 'Error Counters (0)' }))
+    expect(screen.getByText('No errors were reported')).toBeInTheDocument()
+    expect(screen.queryByText('Key')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Copy JSON' })).not.toBeInTheDocument()
   })
 
   it('filters, pages and copies the counters', async () => {
@@ -374,7 +589,7 @@ describe('LockTelemetryPage', () => {
     )
     setEntries('telemetry', [{ ...TELEMETRY, policyStats }])
     renderPage(LockTelemetryPage)
-    expand()
+    view()
     expect(screen.getByText('policy-1')).toBeInTheDocument()
     expect(screen.queryByText('policy-12')).not.toBeInTheDocument()
 
@@ -384,40 +599,44 @@ describe('LockTelemetryPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy JSON' }))
     await waitFor(() => expect(store.getState().toastReducer.at(-1)?.message).toBe('Copied'))
-    expect(JSON.parse(mockWriteText.mock.calls[0][0])).toEqual(policyStats)
+    expect(mockWriteText.mock.calls[0][0]).toBe(JSON.stringify(policyStats, null, 2))
   })
 
   it('says when the browser refuses to copy', async () => {
     mockWriteText.mockRejectedValueOnce(new Error('denied'))
     setEntries('telemetry', [TELEMETRY])
     renderPage(LockTelemetryPage)
-    expand()
+    view()
     fireEvent.click(screen.getByRole('button', { name: 'Copy JSON' }))
     await waitFor(() =>
       expect(store.getState().toastReducer.at(-1)?.message).toBe('Failed to copy to clipboard'),
     )
   })
 
-  it('gives the tabs of two open rows their own ids', () => {
-    setEntries('telemetry', [TELEMETRY, { ...TELEMETRY, inum: 'telemetry-2' }])
-    renderPage(LockTelemetryPage)
-    expand()
-    expand()
-    const ids = screen.getAllByRole('tab').map(({ id }) => id)
-    expect(ids).toHaveLength(6)
-    expect(new Set(ids).size).toBe(6)
-  })
-
-  it('opens every row on its first tab', () => {
+  it('opens a report on the counters that were clicked, also after another tab was used', () => {
     setEntries('telemetry', [
       { ...TELEMETRY, inum: 'telemetry-3' },
-      { ...TELEMETRY, inum: 'telemetry-4' },
+      { ...TELEMETRY, inum: 'telemetry-4', nodeName: 'node-2' },
     ])
     renderPage(LockTelemetryPage)
-    expand()
+    view()
     fireEvent.click(screen.getByRole('tab', { name: 'Error Counters (2)' }))
-    expand()
-    const [, second] = screen.getAllByRole('tab', { name: 'Policy Stats (2)' })
-    expect(second).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0])
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    view()
+    expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Policy Stats (2)')
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0])
+
+    view(2, 1)
+    expect(screen.getByRole('dialog', { name: /node-2/ })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Error Counters (2)')
+  })
+
+  it('has nothing to open for empty counters', () => {
+    setEntries('telemetry', [{ ...TELEMETRY, errorCounters: {} }])
+    renderPage(LockTelemetryPage)
+    expect(screen.getByText('0')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '0' })).not.toBeInTheDocument()
   })
 })

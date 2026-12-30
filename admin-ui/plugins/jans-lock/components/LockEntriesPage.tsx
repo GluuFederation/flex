@@ -22,6 +22,8 @@ const LockEntriesPage = <T extends { id: string }>({
   rows,
   columns,
   renderExpandedRow,
+  expandColumnWidth,
+  tableClassName,
   paging,
   isFetching,
   isError,
@@ -42,13 +44,7 @@ const LockEntriesPage = <T extends { id: string }>({
           <GluuText variant="h1" className={classes.mobilePageTitle}>
             {title}
           </GluuText>
-          <LockSearchCard
-            form={form}
-            fields={fields}
-            dates={form.values}
-            onRefresh={onRefresh}
-            loading={isFetching}
-          />
+          <LockSearchCard form={form} fields={fields} onRefresh={onRefresh} loading={isFetching} />
           <div className={classes.tableCard}>
             {currentRows.length >= SEARCH_LIMIT && (
               <GluuText variant="p" disableThemeColor role="status" className={classes.limitNotice}>
@@ -58,12 +54,14 @@ const LockEntriesPage = <T extends { id: string }>({
             <GluuTable<T>
               columns={columns}
               data={pageRows}
-              expandable
+              expandable={renderExpandedRow !== undefined}
               renderExpandedRow={renderExpandedRow}
+              expandColumnWidth={expandColumnWidth}
+              tableClassName={tableClassName}
               pagination={pagination}
               onPagingSizeSync={paging.onPagingSizeSync}
               getRowKey={getRowKey}
-              emptyMessage={t('messages.lock_no_entries')}
+              emptyMessage={isFetching ? '\u00A0' : t('messages.lock_no_entries')}
               loadFailed={isError}
               onRetry={onRetry}
             />

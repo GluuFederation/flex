@@ -15,8 +15,14 @@ const mockAggregations = jest.fn<
   [GetMetricAggregationsParams]
 >()
 
+const mockIsTodayHours = ({ start_date }: GetMetricAggregationsParams) =>
+  start_date === '2026-12-15T00:00:00'
+
 jest.mock('JansConfigApi', () => ({
-  getMetricAggregations: (params: GetMetricAggregationsParams) => mockAggregations(params),
+  getMetricAggregations: (params: GetMetricAggregationsParams) =>
+    mockIsTodayHours(params)
+      ? Promise.resolve({ totalEntriesCount: 0, entries: [] })
+      : mockAggregations(params),
   getMetricEntries: () => Promise.resolve({ totalEntriesCount: 0, entries: [] }),
 }))
 

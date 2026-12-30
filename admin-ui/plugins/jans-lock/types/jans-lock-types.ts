@@ -151,19 +151,19 @@ export type LockFieldSpec = {
 export type LockListKey =
   'cedarlingConfiguration.policySources' | 'traceConfiguration.clientDomainBindings'
 
-type LockListConfig = {
+export type LockListConfig = {
   name: LockListKey
   title: string
   addLabel: string
   emptyText: string
   fields: FieldConfig[]
+  keyFields: readonly string[]
   newItem: PolicySourceFormValues | TraceBindingFormValues
 }
 
 export type LockFormSection = {
   id: string
   title: string
-  description: string
   docsUrl?: string
   requires?: LockSectionKey
   fields: FieldConfig[]
@@ -172,33 +172,32 @@ export type LockFormSection = {
 
 export type JansLockFormClasses = {
   section: string
-  sectionDescription: string
   docsLink: string
   docsLinkIcon: string
   docsLinkText: string
   docsLinkTitle: string
   docsLinkUrl: string
-  tabErrors: string
   fieldsGrid: string
   formLabels: string
   formWithInputs: string
   fieldItem: string
   fieldItemFullWidth: string
   listBox: string
-  listBoxEmpty: string
   listHeader: string
   listTitle: string
   listBody: string
   listRow: string
   listRowFields: string
+  listRowAction: string
   listEmpty: string
   listActionBtn: string
   listActionIcon: string
 }
 
 export type JansLockConfigurationProps = {
-  lockConfig: LockConfig
+  lockConfig?: LockConfig
   onUpdate: (patches: PatchOperation[]) => void
+  isLoading?: boolean
   isSubmitting?: boolean
   canWriteLock?: boolean
   classes: JansLockFormClasses
@@ -210,6 +209,7 @@ export type JansLockFieldRendererProps = {
   fieldItemClass: string
   fieldItemFullWidthClass: string
   viewOnly: boolean
+  isLoading?: boolean
 }
 
 export type JansLockListEditorProps = {
@@ -217,4 +217,5 @@ export type JansLockListEditorProps = {
   formik: FormikProps<JansLockConfigFormValues>
   classes: JansLockFormClasses
   viewOnly: boolean
+  isLoading?: boolean
 }

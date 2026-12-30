@@ -92,7 +92,7 @@ const TraceRecordsTab = ({ canRead, search }: TraceRecordsTabProps) => {
           onChange: (value) => form.resetForm({ values: { ...form.values, searchBy: value } }),
         }}
         fields={SEARCH_FIELDS[searchBy]}
-        dates={searchBy === 'recordId' ? undefined : form.values}
+        showDates={searchBy !== 'recordId'}
         datesOptional
         startDateLabel={t('fields.lock_received_from')}
         endDateLabel={t('fields.lock_received_to')}

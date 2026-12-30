@@ -18,7 +18,7 @@ import type {
   GluuTableProps,
   SortDirection,
 } from './types'
-import { planColumnWidths } from './columnWidths'
+import { planColumnWidths, withHeaderMin } from './columnWidths'
 import { ChevronIcon } from '@/components/SVG'
 import { ICON_SIZE, MOBILE_MEDIA_QUERY } from '@/constants'
 import { REGEX_PX_LENGTH } from '@/utils/regex'
@@ -361,7 +361,11 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
     return out
   }, [columns, resizedColumnWidths, effectiveWidths])
 
-  const { classes, cx } = useStyles({ isDark, themeColors, stickyHeader })
+  const styleParams = useMemo(
+    () => ({ isDark, themeColors, stickyHeader }),
+    [isDark, themeColors, stickyHeader],
+  )
+  const { classes, cx } = useStyles(styleParams)
   const alignClass = (align: ColumnDef<T>['align']): string =>
     align === 'left'
       ? classes.alignLeft
@@ -423,8 +427,12 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
           table.style.setProperty(headerMinWidthVar(colIdx), width)
         }
       })
+      const previous = columnPlanRef.current?.inputs
+      const keepsWidths = data.length === 0 && previous?.length === columns.length
       columnPlanRef.current = {
-        inputs: measureColumnInputs(table, columns, headerMin),
+        inputs: keepsWidths
+          ? withHeaderMin(previous, headerMin)
+          : measureColumnInputs(table, columns, headerMin),
         reserved: measureReservedWidth(table),
       }
       applyColumnWidths()

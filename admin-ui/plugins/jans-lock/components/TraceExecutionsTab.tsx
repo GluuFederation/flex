@@ -140,7 +140,7 @@ const TraceExecutionsTab = ({ canRead, search }: TraceExecutionsTabProps) => {
           onChange: (value) => form.resetForm({ values: { ...form.values, searchBy: value } }),
         }}
         fields={SEARCH_FIELDS[searchBy]}
-        dates={searchBy === 'executionId' ? undefined : form.values}
+        showDates={searchBy !== 'executionId'}
         startDateLabel={t('fields.lock_from')}
         endDateLabel={t('fields.lock_to')}
         onRefresh={search.refresh}

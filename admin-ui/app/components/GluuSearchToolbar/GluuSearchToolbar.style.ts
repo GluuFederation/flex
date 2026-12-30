@@ -8,11 +8,12 @@ import {
   ICON_SIZE,
   MOBILE_MEDIA_QUERY,
   OPACITY,
-  TABLET_COLLAPSE_BAND_MEDIA_QUERY,
   TOOLBAR,
 } from '@/constants'
 
 export const DEFAULT_INPUT_HEIGHT = INPUT.HEIGHT
+
+const DATE_RANGE_WIDTH = 396
 
 interface GluuSearchToolbarStyleParams {
   themeColors: ThemeConfig
@@ -160,38 +161,23 @@ export const useStyles = makeStyles<GluuSearchToolbarStyleParams>()((
       fontSize: ICON_SIZE.SM,
     },
     fieldGroup: {
-      'display': 'flex',
-      'flexDirection': 'column',
-      'gap': BORDER_RADIUS.SMALL,
-      'minWidth': 0,
-      '@media (max-width: 1200px)': {
-        flex: '0 1 auto',
-        minWidth: TOOLBAR.CONTROL_WIDTH,
-      },
-      [`@media ${TABLET_COLLAPSE_BAND_MEDIA_QUERY}`]: {
-        flex: '1 1 0',
-        minWidth: 0,
-      },
+      display: 'flex',
+      flexDirection: 'column',
+      gap: BORDER_RADIUS.SMALL,
+      flex: '0 0 auto',
+      minWidth: TOOLBAR.CONTROL_WIDTH,
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
         flex: '1 1 100%',
         minWidth: 0,
       },
     },
     fieldGroupSearch: {
-      'display': 'flex',
-      'flexDirection': 'column',
-      'gap': BORDER_RADIUS.SMALL,
+      display: 'flex',
+      flexDirection: 'column',
+      gap: BORDER_RADIUS.SMALL,
       ...(searchFieldWidth != null
         ? { width: searchFieldWidth, flex: '0 0 auto' as const }
         : { flex: 1, minWidth: TOOLBAR.SEARCH_MIN_WIDTH }),
-      '@media (max-width: 1200px)': {
-        flex: '2 1 45%',
-        minWidth: TOOLBAR.SEARCH_MIN_WIDTH,
-      },
-      [`@media ${TABLET_COLLAPSE_BAND_MEDIA_QUERY}`]: {
-        flex: '1 1 100%',
-        minWidth: 0,
-      },
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
         flex: '1 1 100%',
         minWidth: 0,
@@ -304,78 +290,44 @@ export const useStyles = makeStyles<GluuSearchToolbarStyleParams>()((
     dateRangeSlot: {
       display: 'flex',
       alignItems: 'flex-end',
-      flex: '1 1 auto',
+      flex: `1 1 ${DATE_RANGE_WIDTH}px`,
       minWidth: 280,
       maxWidth: 520,
       position: 'relative',
       zIndex: 0,
     },
     actionsGroup: {
-      'display': 'flex',
-      'flexDirection': 'column',
-      'gap': BORDER_RADIUS.SMALL,
-      'marginLeft': 'auto',
-      'minWidth': 0,
-      '@media (max-width: 1200px)': {
-        marginLeft: 0,
-        flex: '0 0 auto',
-      },
-      [`@media ${TABLET_COLLAPSE_BAND_MEDIA_QUERY}`]: {
-        flex: '2 1 0',
-        minWidth: 0,
-      },
+      display: 'flex',
+      flexDirection: 'column',
+      gap: BORDER_RADIUS.SMALL,
+      marginLeft: 'auto',
+      flex: '999 1 0',
+      minWidth: 'min-content',
+      maxWidth: 'max-content',
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
         flex: '1 1 100%',
+        maxWidth: 'none',
       },
     },
     buttonGroup: {
-      'display': 'flex',
-      'gap': 10,
-      'alignItems': 'flex-end',
-      'position': 'relative',
-      'zIndex': 20,
-      'pointerEvents': 'auto',
-      'isolation': 'isolate',
-      'flexWrap': 'wrap',
-      [`@media ${TABLET_COLLAPSE_BAND_MEDIA_QUERY}`]: {
-        flexWrap: 'nowrap',
-      },
-      '@media (max-width: 1200px)': {
-        justifyContent: 'flex-start',
-      },
-    },
-    toolbarButton: {
-      minWidth: TOOLBAR.CONTROL_WIDTH,
-      flex: '0 0 auto',
+      display: 'grid',
+      gridAutoFlow: 'column',
+      gridAutoColumns: `minmax(min-content, ${TOOLBAR.CONTROL_WIDTH}px)`,
+      justifyContent: 'end',
+      gap: 10,
       position: 'relative',
       zIndex: 20,
       pointerEvents: 'auto',
-      [`@media ${TABLET_COLLAPSE_BAND_MEDIA_QUERY}`]: {
-        'flex': '1 1 0',
-        'minWidth': 0,
-        'whiteSpace': 'nowrap',
-        '& > span': {
-          minWidth: 0,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-        },
+      isolation: 'isolate',
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        gridAutoColumns: 'minmax(0, 1fr)',
       },
     },
-    toolbarButtonCompact: {
-      [`@media ${TABLET_COLLAPSE_BAND_MEDIA_QUERY}`]: {
-        'whiteSpace': 'normal !important' as 'normal',
-        'overflowWrap': 'break-word',
-        'textAlign': 'center',
-        'overflow': 'hidden',
-        'fontSize': `${TOOLBAR.TIGHT_BUTTON_FONT_SIZE}px !important`,
-        'lineHeight': `${TOOLBAR.TIGHT_BUTTON_LINE_HEIGHT} !important`,
-        'padding': `${TOOLBAR.TIGHT_BUTTON_PADDING_Y}px ${TOOLBAR.TIGHT_BUTTON_PADDING_X}px !important`,
-        'gap': `${TOOLBAR.TIGHT_BUTTON_GAP}px !important`,
-        '& svg': {
-          fontSize: `${TOOLBAR.TIGHT_BUTTON_ICON_SIZE}px !important`,
-          flexShrink: 0,
-        },
-      },
+    toolbarButton: {
+      whiteSpace: 'nowrap',
+      position: 'relative',
+      zIndex: 20,
+      pointerEvents: 'auto',
     },
     validationRow: {
       width: '100%',

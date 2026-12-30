@@ -1,10 +1,9 @@
 import * as Yup from 'yup'
 import type { ObjectShape } from 'yup'
 import type { TFunction } from 'i18next'
+import { REGEX_LOCK_EVIDENCE_DOMAIN_ID } from '@/utils/regex'
 import type { LockSectionKey, LockSections } from '../types'
 import { jansLockConstants } from './constants'
-
-const EVIDENCE_DOMAIN_ID_PATTERN = /^[A-Za-z0-9._:-]{1,64}$/
 
 const isValidUrl = (value: string | undefined): boolean => {
   if (!value?.trim()) return true
@@ -60,7 +59,7 @@ export const getLockValidationSchema = (
   const domainId = () =>
     Yup.string()
       .trim()
-      .matches(EVIDENCE_DOMAIN_ID_PATTERN, {
+      .matches(REGEX_LOCK_EVIDENCE_DOMAIN_ID, {
         message: t('messages.lock_trace_domain_id_invalid'),
         excludeEmptyString: true,
       })

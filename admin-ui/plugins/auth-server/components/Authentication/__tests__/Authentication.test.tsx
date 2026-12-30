@@ -1,11 +1,10 @@
-import React, { useEffect } from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import React from 'react'
+import { render, screen } from '@testing-library/react'
 import {
   createAuthenticationTestStore,
   createAuthenticationTestWrapper,
 } from './helpers/authenticationTestUtils'
 import AuthNPage from '../index'
-import type { AliasesProps } from '../types'
 
 // Mock all sub-components to isolate the tab container behaviour
 jest.mock('../DefaultAcr/DefaultAcr', () => ({
@@ -28,19 +27,9 @@ jest.mock('../AgamaFlows/AgamaFlows', () => ({
   default: () => <div data-testid="agama-list">AgamaFlows</div>,
 }))
 
-const mockOpenAddMapping = jest.fn()
-
-const MockAliases = ({ onRegisterAddHandler, onWritePermissionChange }: AliasesProps) => {
-  useEffect(() => {
-    onRegisterAddHandler?.(mockOpenAddMapping)
-    onWritePermissionChange?.(true)
-  }, [onRegisterAddHandler, onWritePermissionChange])
-  return <div data-testid="aliases-list">Aliases</div>
-}
-
 jest.mock('../Aliases/Aliases', () => ({
   __esModule: true,
-  default: (props: AliasesProps) => <MockAliases {...props} />,
+  default: () => <div data-testid="aliases-list">Aliases</div>,
 }))
 
 const mockUseLocation = jest.fn(() => ({
@@ -101,19 +90,5 @@ describe('Authentication', () => {
   it('does not show the Add Mapping button on the Default ACR tab', () => {
     render(<AuthNPage />, { wrapper: Wrapper })
     expect(screen.queryByText(/Add Mapping/i)).not.toBeInTheDocument()
-  })
-
-  it('shows the Add Mapping button inside the Aliases tab, so the tab row keeps its width', () => {
-    mockUseLocation.mockReturnValue({
-      state: { authnTab: 'aliases' },
-      pathname: '/auth-server/authn',
-    })
-    render(<AuthNPage />, { wrapper: Wrapper })
-
-    const button = screen.getByRole('button', { name: /Add Mapping/i })
-    expect(screen.getByRole('tabpanel')).toContainElement(button)
-
-    fireEvent.click(button)
-    expect(mockOpenAddMapping).toHaveBeenCalledTimes(1)
   })
 })

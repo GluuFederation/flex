@@ -5,11 +5,18 @@ import { THEME_DARK } from '@/context/theme/constants'
 import { useStyles as useToolbarStyles } from '@/components/GluuSearchToolbar/GluuSearchToolbar.style'
 import { useStyles } from '../components/styles/LockListPage.style'
 
-export const useLockListStyles = () => {
-  const { state } = useTheme()
-  const isDark = state.theme === THEME_DARK
-  const themeColors = useMemo(() => getThemeColor(state.theme), [state.theme])
-  const { classes, cx } = useStyles({ isDark, themeColors })
-  const { classes: toolbarClasses } = useToolbarStyles({ isDark, themeColors })
-  return { classes, cx, themeColors, toolbarClasses }
+const useStyleParams = () => {
+  const { theme } = useTheme().state
+  return useMemo(
+    () => ({ isDark: theme === THEME_DARK, themeColors: getThemeColor(theme) }),
+    [theme],
+  )
 }
+
+export const useLockListStyles = () => {
+  const styleParams = useStyleParams()
+  const { classes, cx } = useStyles(styleParams)
+  return { classes, cx, themeColors: styleParams.themeColors }
+}
+
+export const useLockToolbarStyles = () => useToolbarStyles(useStyleParams()).classes

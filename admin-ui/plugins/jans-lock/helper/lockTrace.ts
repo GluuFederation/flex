@@ -30,7 +30,6 @@ import type {
   TraceRecordRow,
 } from '../types'
 import {
-  PRECISE_TIME_FORMAT,
   TIME_FORMAT,
   getDateRangeFields,
   getFilledFields,
@@ -42,6 +41,7 @@ import {
 
 type TraceError = object | string | void | null
 
+const PRECISE_TIME_FORMAT = 'HH:mm:ss.SSS'
 const INVESTIGATION_DAYS = 7
 const NOT_FOUND_ERRORS = ['record_not_found', 'execution_not_found']
 const READ_SCOPE = 'https://jans.io/oauth/lock/trace.readonly'

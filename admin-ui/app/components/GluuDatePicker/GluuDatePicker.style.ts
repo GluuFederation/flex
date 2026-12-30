@@ -18,6 +18,7 @@ import type { ThemeConfig } from '@/context/theme/config'
 import type { PickerThemeColors, GluuDatePickerStyleParams } from './types'
 
 const TEXT_FIELD_SIZE = 'small' as const
+const DOCKED_PICKER_HEIGHT = 340
 
 const buildPickerThemeColors = (
   themeConfig: ThemeConfig,
@@ -206,7 +207,7 @@ const buildForcedDockSx = (): SystemStyleObject<Theme> => ({
   'left': '0 !important',
   'right': '0 !important',
   'top': 'auto !important',
-  'bottom': `var(${MOBILE_SHEET_HEIGHT_VAR}, 0px) !important`,
+  'bottom': `max(0px, min(var(${MOBILE_SHEET_HEIGHT_VAR}, 0px), 100vh - ${DOCKED_PICKER_HEIGHT}px)) !important`,
   'transform': 'none !important',
   'width': '100vw !important',
   'maxWidth': '100vw !important',
@@ -225,7 +226,7 @@ const buildForcedDockMobileSx = (): SystemStyleObject<Theme> => ({
     width: '100%',
     maxWidth: '100vw',
     margin: 0,
-    maxHeight: `calc(100vh - var(${MOBILE_SHEET_HEIGHT_VAR}, 0px))`,
+    maxHeight: `max(100vh - var(${MOBILE_SHEET_HEIGHT_VAR}, 0px), ${DOCKED_PICKER_HEIGHT}px)`,
     borderRadius: `${BORDER_RADIUS.MOBILE_SHEET}px !important`,
     boxSizing: 'border-box',
     display: 'flex',

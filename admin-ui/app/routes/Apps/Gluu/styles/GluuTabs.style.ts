@@ -2,7 +2,7 @@ import { makeStyles } from 'tss-react/mui'
 import type { ThemeConfig } from '@/context/theme/config'
 import customColors from '@/customColors'
 import { fontFamily, fontWeights, fontSizes, lineHeights, letterSpacing } from '@/styles/fonts'
-import { BORDER_RADIUS, SPACING } from '@/constants'
+import { BORDER_RADIUS, OPACITY } from '@/constants'
 
 interface GluuTabsStyleParams {
   isDark: boolean
@@ -10,6 +10,8 @@ interface GluuTabsStyleParams {
 }
 
 const TAB_INDICATOR_HEIGHT = 3
+const SCROLL_ARROW_WIDTH = 28
+const SCROLL_MASK = `linear-gradient(to right, transparent var(--arrow-start, 0px), black var(--arrow-start, 0px), black calc(100% - var(--arrow-end, 0px)), transparent calc(100% - var(--arrow-end, 0px)))`
 
 export const useStyles = makeStyles<GluuTabsStyleParams>()((_theme, { isDark, themeColors }) => {
   const inactiveTabColor = isDark ? customColors.lightBlue : themeColors.textMuted
@@ -31,18 +33,15 @@ export const useStyles = makeStyles<GluuTabsStyleParams>()((_theme, { isDark, th
     },
     tabsRightAction: {
       flexShrink: 0,
-      marginLeft: SPACING.CARD_PADDING,
+      marginLeft: 16,
     },
     tabs: {
-      'overflow': 'visible',
-      '& .MuiTabs-list': {
-        justifyContent: 'space-between',
-        gap: SPACING.SECTION_GAP,
+      'position': 'relative',
+      '& .MuiTabs-scroller': {
+        scrollPaddingInline: SCROLL_ARROW_WIDTH,
+        maskImage: SCROLL_MASK,
       },
       '& .MuiTab-root': {
-        minWidth: 0,
-        paddingLeft: 0,
-        paddingRight: 0,
         color: inactiveTabColor,
         fontFamily: fontFamily,
         fontSize: fontSizes.base,
@@ -67,13 +66,28 @@ export const useStyles = makeStyles<GluuTabsStyleParams>()((_theme, { isDark, th
         boxShadow: `0 2px 4px ${activeTabColor}`,
       },
       '& .MuiTabs-scrollButtons': {
-        color: inactiveTabColor,
-        width: SPACING.CARD_PADDING,
-        marginLeft: -SPACING.CARD_PADDING,
+        'position': 'absolute',
+        'insetBlock': 0,
+        'left': 0,
+        'zIndex': 1,
+        'color': inactiveTabColor,
+        'width': SCROLL_ARROW_WIDTH,
+        'justifyContent': 'flex-start',
+        'opacity': OPACITY.FULL,
+        '&.Mui-disabled': {
+          display: 'none',
+        },
       },
       '& .MuiTabs-scroller + .MuiTabs-scrollButtons': {
-        marginLeft: 0,
-        marginRight: -SPACING.CARD_PADDING,
+        left: 'auto',
+        right: 0,
+        justifyContent: 'flex-end',
+      },
+      '& .MuiTabs-scrollButtons:not(.Mui-disabled) ~ .MuiTabs-scroller': {
+        '--arrow-start': `${SCROLL_ARROW_WIDTH}px`,
+      },
+      '& .MuiTabs-scroller:has(+ .MuiTabs-scrollButtons:not(.Mui-disabled))': {
+        '--arrow-end': `${SCROLL_ARROW_WIDTH}px`,
       },
     },
   }

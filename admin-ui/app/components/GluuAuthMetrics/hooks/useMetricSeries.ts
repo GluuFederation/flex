@@ -10,6 +10,7 @@ import {
   type MetricDataEntry,
 } from 'JansConfigApi'
 import {
+  AGGREGATION_TYPES,
   AUTH_SERVER_APP_TYPE,
   MAX_ENTRY_PAGES,
   METRIC_TYPES,
@@ -82,43 +83,55 @@ const fetchMetricSeries = async (
   aggregationType: AggregationType,
   signal?: AbortSignal,
 ): Promise<MetricSeriesResult> => {
-  const aggregated = await walkPages<MetricAggregationEntry>(baseParams.start_date, (page) =>
-    getMetricAggregations({ ...baseParams, ...page, aggregationType }, undefined, signal),
-  )
-
   const rangeStartMs = createUtcDate(baseParams.start_date).valueOf()
   const rangeEndMs = createUtcDate(baseParams.end_date).valueOf()
+  const today = createUtcDate().startOf('day')
+  const includesToday = today.valueOf() >= rangeStartMs && today.valueOf() <= rangeEndMs
+
+  const fetchTotals = (type: AggregationType, startDate: string) =>
+    walkPages<MetricAggregationEntry>(startDate, (page) =>
+      getMetricAggregations({ ...baseParams, ...page, aggregationType: type }, undefined, signal),
+    )
+
+  const [totals, todayHours] = await Promise.all([
+    fetchTotals(aggregationType, baseParams.start_date),
+    aggregationType === AGGREGATION_TYPES.DAILY && includesToday
+      ? fetchTotals(AGGREGATION_TYPES.HOURLY, toApiDatetime(today)).catch(() => undefined)
+      : undefined,
+  ])
+
   const segments: { fromMs: number; end_date: string }[] = []
+  let fromMs = rangeStartMs
 
-  if (aggregated.entries.length === 0) {
-    segments.push({ fromMs: rangeStartMs, end_date: baseParams.end_date })
-  } else {
-    const firstStartMs = aggregated.entries.reduce(
-      (earliest, entry) => Math.min(earliest, createUtcDate(entry.startDate).valueOf()),
-      Number.POSITIVE_INFINITY,
-    )
-    const lastEndMs = aggregated.entries.reduce(
-      (latest, entry) => Math.max(latest, createUtcDate(entry.endDate).valueOf()),
-      Number.NEGATIVE_INFINITY,
-    )
-
-    if (firstStartMs > rangeStartMs) {
-      segments.push({
-        fromMs: rangeStartMs,
-        end_date: toApiEndDatetime(createUtcDate(firstStartMs - 1)),
-      })
+  const coverPeriod = (startMs: number, endMs: number) => {
+    if (startMs > fromMs) {
+      segments.push({ fromMs, end_date: toApiEndDatetime(createUtcDate(startMs - 1)) })
     }
+    fromMs = Math.max(fromMs, Math.floor(endMs / 1000) * 1000 + 1000)
+  }
 
-    const nextStartMs = Math.floor(lastEndMs / 1000) * 1000 + 1000
+  if (totals.entries.length > 0) {
+    coverPeriod(
+      Math.min(...totals.entries.map(({ startDate }) => createUtcDate(startDate).valueOf())),
+      Math.max(...totals.entries.map(({ endDate }) => createUtcDate(endDate).valueOf())),
+    )
+  }
 
-    if (nextStartMs <= rangeEndMs) {
-      segments.push({ fromMs: nextStartMs, end_date: baseParams.end_date })
-    }
+  const totalsEndMs = fromMs
+  const hours = (todayHours?.entries ?? []).filter(
+    ({ startDate }) => createUtcDate(startDate).valueOf() >= totalsEndMs,
+  )
+  hours.forEach(({ startDate, endDate }) =>
+    coverPeriod(createUtcDate(startDate).valueOf(), createUtcDate(endDate).valueOf()),
+  )
+
+  if (fromMs <= rangeEndMs) {
+    segments.push({ fromMs, end_date: baseParams.end_date })
   }
 
   const walks = await Promise.all(
-    segments.map(async ({ fromMs, end_date }) => {
-      const start_date = toApiDatetime(createUtcDate(fromMs - RAW_LOOKBACK_MS))
+    segments.map(async ({ fromMs: segmentStartMs, end_date }) => {
+      const start_date = toApiDatetime(createUtcDate(segmentStartMs - RAW_LOOKBACK_MS))
       const walk = await walkPages<MetricDataEntry>(start_date, (page) =>
         getMetricEntries({ ...baseParams, ...page, end_date }, undefined, signal),
       )
@@ -126,16 +139,16 @@ const fetchMetricSeries = async (
       return {
         ...walk,
         entries: walk.entries.filter(
-          (entry) => createUtcDate(finishTime(entry)).valueOf() >= fromMs,
+          (entry) => createUtcDate(finishTime(entry)).valueOf() >= segmentStartMs,
         ),
       }
     }),
   )
 
   return {
-    aggregations: aggregated.entries,
+    aggregations: [...totals.entries, ...hours],
     entries: walks.flatMap((walk) => walk.entries),
-    isTruncated: aggregated.isTruncated || walks.some((walk) => walk.isTruncated),
+    isTruncated: [totals, todayHours, ...walks].some((walk) => walk?.isTruncated),
   }
 }
 

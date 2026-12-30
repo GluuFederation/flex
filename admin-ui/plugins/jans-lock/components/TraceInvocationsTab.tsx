@@ -93,7 +93,6 @@ const TraceInvocationsTab = ({ canRead, search }: TraceInvocationsTabProps) => {
       <LockSearchCard
         form={form}
         fields={SEARCH_FIELDS}
-        dates={form.values}
         startDateLabel={t('fields.lock_from')}
         endDateLabel={t('fields.lock_to')}
         onRefresh={search.refresh}

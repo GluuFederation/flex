@@ -59,8 +59,6 @@ export const NON_MOBILE_MIN_MEDIA_QUERY = '(min-width:768px)'
 
 export const STACKED_CHART_MAX_MEDIA_QUERY = '(max-width:1499.98px)'
 
-export const TOOLBAR_DENSE_BAND_MEDIA_QUERY = '(min-width:768px) and (max-width:1200px)'
-
 export const SIDEBAR_OVERLAY_MAX_MEDIA_QUERY = '(max-width:1023.98px)'
 
 export const SIDEBAR_TOGGLE_BAND_MEDIA_QUERY = '(min-width:768px) and (max-width:1023.98px)'
@@ -82,8 +80,6 @@ export const NAVBAR_TITLE_MD_MEDIA_QUERY = '(max-width:992px)'
 export const WIDE_MAX_MEDIA_QUERY = '(max-width:1400px)'
 
 export const TABLET_BAND_MEDIA_QUERY = '(min-width:768px) and (max-width:1024px)'
-
-export const TABLET_COLLAPSE_BAND_MEDIA_QUERY = '(min-width:768px) and (max-width:991.98px)'
 
 export const DESKTOP_NARROW_MEDIA_QUERY = '(min-width:1025px) and (max-width:1140px)'
 
@@ -219,12 +215,6 @@ export const TOOLBAR = {
   MIN_WIDTH: 130,
   SEARCH_MIN_WIDTH: 220,
   CONTROL_WIDTH: 180,
-  TIGHT_BUTTON_FONT_SIZE: 11,
-  TIGHT_BUTTON_ICON_SIZE: 14,
-  TIGHT_BUTTON_PADDING_Y: 8,
-  TIGHT_BUTTON_PADDING_X: 8,
-  TIGHT_BUTTON_GAP: 4,
-  TIGHT_BUTTON_LINE_HEIGHT: 1.2,
 } as const
 
 export const FILTER_POPOVER = {

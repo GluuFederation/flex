@@ -3,9 +3,11 @@ import type { FormikProps } from 'formik'
 import type { TFunction } from 'i18next'
 import type { GluuCommitDialogOperation, JsonValue } from 'Routes/Apps/Gluu/types/index'
 import type {
+  FieldConfig,
   JansLockConfigFormValues,
   LockConfig,
   LockFieldSpec,
+  LockListConfig,
   LockListKey,
   LockSectionKey,
   LockSections,
@@ -14,6 +16,9 @@ import type {
   TraceBindingFormValues,
 } from '../types'
 import { LOCK_FIELD_SPECS, LOCK_LIST_SPECS } from './constants'
+
+const SECRET_MASK = '••••••••'
+const EMPTY_VALUE = '""'
 
 type JsonRecord = Record<string, JsonValue | undefined>
 type LockValue = JsonValue | object | undefined
@@ -56,19 +61,20 @@ const asBoolean = (value: LockValue, fallback = false): boolean => {
 const asNumberInput = (value: LockValue): number | '' =>
   typeof value === 'number' && Number.isFinite(value) ? value : ''
 
-export const getLockSections = (config: LockConfig = {}): LockSections => ({
-  cedarlingConfiguration: isRecord(config.cedarlingConfiguration),
-  grpcConfiguration: isRecord(config.grpcConfiguration),
-  traceConfiguration: isRecord(config.traceConfiguration),
+export const getLockSections = (config?: LockConfig): LockSections => ({
+  cedarlingConfiguration: !config || isRecord(config.cedarlingConfiguration),
+  grpcConfiguration: !config || isRecord(config.grpcConfiguration),
+  traceConfiguration: !config || isRecord(config.traceConfiguration),
   metricAggregationConfiguration:
+    !config ||
     isRecord(config.metricAggregationConfiguration) ||
     config.traceConfiguration?.rangeAllocationRetryLimit != null,
 })
 
-export const getUnsupportedLockFields = (config: LockConfig = {}): ReadonlySet<string> =>
+export const getUnsupportedLockFields = (config?: LockConfig): ReadonlySet<string> =>
   new Set(
     LOCK_FIELD_SPECS.filter(
-      ({ supportedBy }) => supportedBy && getPath(config, supportedBy) == null,
+      ({ supportedBy }) => config && supportedBy && getPath(config, supportedBy) == null,
     ).map(({ path }) => path),
   )
 
@@ -205,15 +211,31 @@ const LABELS_BY_POINTER = new Map<string, string>(
   [...LOCK_FIELD_SPECS, ...LOCK_LIST_SPECS].map(({ path, label }) => [toPointer(path), label]),
 )
 
+const describeListItem = (item: LockValue, fields: FieldConfig[], t: TFunction): string =>
+  fields
+    .map(({ name, label, type }) => {
+      const value = getPath(item, name)
+      const text = Array.isArray(value) ? value.join(', ') : asString(value)
+      return `${t(label)}: ${(text && type === 'password' ? SECRET_MASK : text) || EMPTY_VALUE}`
+    })
+    .join(', ')
+
 export const buildLockChangedFieldOperations = (
   patches: PatchOperation[],
   t: TFunction,
+  lists: readonly LockListConfig[],
 ): GluuCommitDialogOperation[] =>
   patches
     .filter(({ value }) => !isRecord(value))
-    .map(({ path, value }) => {
+    .flatMap(({ path, value }) => {
       const label = LABELS_BY_POINTER.get(path)
-      return { path: label ? t(label) : path, value }
+      const title = label ? t(label) : path
+      const list = lists.find(({ name }) => toPointer(name) === path)
+      if (!list || !Array.isArray(value) || value.length === 0) return [{ path: title, value }]
+      return value.map((item, index) => ({
+        path: `${title} ${index + 1}`,
+        value: describeListItem(item, list.fields, t),
+      }))
     })
 
 export const hasSameFieldState = (

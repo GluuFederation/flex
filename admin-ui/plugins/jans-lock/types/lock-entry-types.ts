@@ -5,6 +5,7 @@ import type { QueryKey } from '@tanstack/react-query'
 import type { ObjectSchema } from 'yup'
 import type { LogEntry } from 'JansConfigApi'
 import type { ColumnDef } from '@/components/GluuTable'
+import type { ServiceStatusValue } from '@/constants'
 import type { usePaginationState } from '@/utils/pagingUtils'
 import type { Dayjs } from '@/utils/dayjsUtils'
 
@@ -19,9 +20,17 @@ export type EntrySearchValues = LockDateRange & {
   policyStoreVersion: string
 }
 
-type LockSearchForm = Pick<
-  FormikProps<LockDateRange>,
-  'getFieldProps' | 'getFieldMeta' | 'setFieldValue' | 'handleSubmit' | 'submitCount'
+type LockSearchForm<V extends LockDateRange> = Pick<
+  FormikProps<V>,
+  | 'values'
+  | 'initialValues'
+  | 'getFieldProps'
+  | 'getFieldMeta'
+  | 'setFieldValue'
+  | 'setValues'
+  | 'handleSubmit'
+  | 'submitForm'
+  | 'submitCount'
 >
 
 export type PagingState = Omit<ReturnType<typeof usePaginationState>, 'onPagingSizeSync'>
@@ -32,6 +41,7 @@ export type LockSearchOptions<TValues extends LockDateRange, TParams extends obj
   toParams: (values: TValues) => TParams
   getQueryKey: (params: TParams) => QueryKey
   getRoute?: (values: TValues) => string | undefined
+  exact?: boolean
 }
 
 export type LockSearchField = {
@@ -48,11 +58,11 @@ type LockSearchBy<T extends string> = {
   onChange: (value: T) => void
 }
 
-export type LockSearchCardProps<T extends string> = {
-  form: LockSearchForm
+export type LockSearchCardProps<T extends string, V extends LockDateRange> = {
+  form: LockSearchForm<V>
   searchBy?: LockSearchBy<T>
   fields?: LockSearchField[]
-  dates?: LockDateRange
+  showDates?: boolean
   datesOptional?: boolean
   startDateLabel?: string
   endDateLabel?: string
@@ -84,9 +94,8 @@ export type LockNodeHealth = {
   id: string
   name: string
   nodeName: string
-  status: string
+  status: ServiceStatusValue
   lastReport: string
-  healthy: boolean
   engineStatus: [string, string][]
 }
 
@@ -108,22 +117,31 @@ export type KeyValueRow = {
   value: number
 }
 
-export type KeyValueView = 'highest' | 'key'
+export type LockTelemetryView = {
+  row: LockTelemetryRow
+  panelId: 'policyStats' | 'errorCounters' | 'operationalStats'
+  openedAt: number
+}
+
+export type KeyValueView = '' | 'highest' | 'key'
 
 export type LockKeyValuePanelProps = {
   entries: CounterMap
   valueLabel: string
+  emptyMessage: string
 }
 
 export type LockEntriesPageProps<T extends { id: string }> = {
   title: string
   canRead: boolean
-  form: LockSearchForm & { values: LockDateRange }
+  form: LockSearchForm<EntrySearchValues>
   fields?: LockSearchField[]
   onRefresh: () => void
   rows: T[]
   columns: ColumnDef<T>[]
-  renderExpandedRow: (row: T) => ReactNode
+  renderExpandedRow?: (row: T) => ReactNode
+  expandColumnWidth?: number
+  tableClassName?: string
   paging: ReturnType<typeof usePaginationState>
   isFetching: boolean
   isError: boolean
