@@ -245,6 +245,14 @@ describe('toTelemetryRows', () => {
 describe('toKeyValueRows', () => {
   const counters = { beta: 57, alpha: 412, gamma: 57 }
 
+  it('keeps the order the server sent when no sort is chosen', () => {
+    expect(toKeyValueRows(counters, '', '').map(({ key }) => key)).toEqual([
+      'beta',
+      'alpha',
+      'gamma',
+    ])
+  })
+
   it('sorts numbers from high to low, equal ones by key', () => {
     expect(toKeyValueRows(counters, '', 'highest').map(({ key }) => key)).toEqual([
       'alpha',

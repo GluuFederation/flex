@@ -99,11 +99,18 @@ export type KeyValueRow = {
   value: number
 }
 
-export type KeyValueView = 'highest' | 'key'
+export type LockTelemetryView = {
+  row: LockTelemetryRow
+  panelId: 'policyStats' | 'errorCounters' | 'operationalStats'
+  openedAt: number
+}
+
+export type KeyValueView = '' | 'highest' | 'key'
 
 export type LockKeyValuePanelProps = {
   entries: CounterMap
   valueLabel: string
+  emptyMessage: string
 }
 
 export type LockEntriesPageProps<T extends { id: string }> = {
@@ -114,7 +121,7 @@ export type LockEntriesPageProps<T extends { id: string }> = {
   onRefresh: () => void
   rows: T[]
   columns: ColumnDef<T>[]
-  renderExpandedRow: (row: T) => ReactNode
+  renderExpandedRow?: (row: T) => ReactNode
   expandColumnWidth?: number
   tableClassName?: string
   paging: ReturnType<typeof usePaginationState>

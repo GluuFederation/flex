@@ -209,12 +209,12 @@ export const toKeyValueRows = (
   view: KeyValueView,
 ): KeyValueRow[] => {
   const needle = pattern.trim().toLowerCase()
-  return Object.entries(entries)
+  const rows = Object.entries(entries)
     .map(([key, value]) => ({ key, value }))
     .filter(({ key, value }) => `${key}\n${value}`.toLowerCase().includes(needle))
-    .sort(
-      (first, second) =>
-        (view === 'highest' ? second.value - first.value : 0) ||
-        first.key.localeCompare(second.key),
-    )
+  if (!view) return rows
+  return rows.sort(
+    (first, second) =>
+      (view === 'highest' ? second.value - first.value : 0) || first.key.localeCompare(second.key),
+  )
 }

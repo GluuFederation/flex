@@ -54,7 +54,7 @@ const LockEntriesPage = <T extends { id: string }>({
             <GluuTable<T>
               columns={columns}
               data={pageRows}
-              expandable
+              expandable={renderExpandedRow !== undefined}
               renderExpandedRow={renderExpandedRow}
               expandColumnWidth={expandColumnWidth}
               tableClassName={tableClassName}

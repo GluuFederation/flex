@@ -110,6 +110,11 @@ const pickDay = async (daysAgo: number, dates: ('Start' | 'End')[]) => {
 const expand = (index = 0) =>
   fireEvent.click(screen.getAllByRole('button', { name: /expand/i })[index])
 
+const view = (row = 1, column = 0) =>
+  fireEvent.click(
+    within(screen.getAllByRole('row')[row]).getAllByRole('button', { name: /^\d+$/ })[column],
+  )
+
 const LOG = {
   inum: 'log-1',
   creationDate: '2026-12-02T10:02:12Z',
@@ -545,28 +550,37 @@ describe('LockTelemetryPage', () => {
     ])
     renderPage(LockTelemetryPage)
     expect(screen.getAllByText('5 s')).toHaveLength(1)
-    expect(screen.getAllByText('2 policies')).toHaveLength(2)
-    expect(screen.getByText('17 total')).toBeInTheDocument()
-    expect(screen.getByText('None')).toBeInTheDocument()
-    expect(screen.getAllByText('1 metric')).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: '2' })).toHaveLength(3)
+    expect(screen.getByText('0')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: '1' })).toHaveLength(2)
   })
 
-  it('shows policies from high to low and the other counters in their tabs', () => {
+  it("shows policies in the server's order, sorts them and has the other counters in their tabs", () => {
     setEntries('telemetry', [TELEMETRY])
     renderPage(LockTelemetryPage)
-    expand()
+    view()
     const keys = () => screen.getAllByText(/^payments\//).map(({ textContent }) => textContent)
-    expect(keys()).toEqual(['payments/deny-export', 'payments/allow-read'])
+    expect(keys()).toEqual(['payments/allow-read', 'payments/deny-export'])
     expect(screen.getByText('41,200')).toBeInTheDocument()
 
     fireEvent.change(screen.getByRole('combobox', { name: /sort by/i }), {
-      target: { value: 'key' },
+      target: { value: 'highest' },
     })
-    expect(keys()).toEqual(['payments/allow-read', 'payments/deny-export'])
+    expect(keys()).toEqual(['payments/deny-export', 'payments/allow-read'])
 
     fireEvent.click(screen.getByRole('tab', { name: 'Error Counters (2)' }))
     expect(screen.getByText('timeout')).toBeInTheDocument()
     expect(screen.queryByText('payments/allow-read')).not.toBeInTheDocument()
+  })
+
+  it('says what is missing in a list without counters', () => {
+    setEntries('telemetry', [{ ...TELEMETRY, errorCounters: {} }])
+    renderPage(LockTelemetryPage)
+    view()
+    fireEvent.click(screen.getByRole('tab', { name: 'Error Counters (0)' }))
+    expect(screen.getByText('No errors were reported')).toBeInTheDocument()
+    expect(screen.queryByText('Key')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Copy JSON' })).not.toBeInTheDocument()
   })
 
   it('filters, pages and copies the counters', async () => {
@@ -575,7 +589,7 @@ describe('LockTelemetryPage', () => {
     )
     setEntries('telemetry', [{ ...TELEMETRY, policyStats }])
     renderPage(LockTelemetryPage)
-    expand()
+    view()
     expect(screen.getByText('policy-1')).toBeInTheDocument()
     expect(screen.queryByText('policy-12')).not.toBeInTheDocument()
 
@@ -585,40 +599,44 @@ describe('LockTelemetryPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy JSON' }))
     await waitFor(() => expect(store.getState().toastReducer.at(-1)?.message).toBe('Copied'))
-    expect(JSON.parse(mockWriteText.mock.calls[0][0])).toEqual(policyStats)
+    expect(mockWriteText.mock.calls[0][0]).toBe(JSON.stringify(policyStats, null, 2))
   })
 
   it('says when the browser refuses to copy', async () => {
     mockWriteText.mockRejectedValueOnce(new Error('denied'))
     setEntries('telemetry', [TELEMETRY])
     renderPage(LockTelemetryPage)
-    expand()
+    view()
     fireEvent.click(screen.getByRole('button', { name: 'Copy JSON' }))
     await waitFor(() =>
       expect(store.getState().toastReducer.at(-1)?.message).toBe('Failed to copy to clipboard'),
     )
   })
 
-  it('gives the tabs of two open rows their own ids', () => {
-    setEntries('telemetry', [TELEMETRY, { ...TELEMETRY, inum: 'telemetry-2' }])
-    renderPage(LockTelemetryPage)
-    expand()
-    expand()
-    const ids = screen.getAllByRole('tab').map(({ id }) => id)
-    expect(ids).toHaveLength(6)
-    expect(new Set(ids).size).toBe(6)
-  })
-
-  it('opens every row on its first tab', () => {
+  it('opens a report on the counters that were clicked, also after another tab was used', () => {
     setEntries('telemetry', [
       { ...TELEMETRY, inum: 'telemetry-3' },
-      { ...TELEMETRY, inum: 'telemetry-4' },
+      { ...TELEMETRY, inum: 'telemetry-4', nodeName: 'node-2' },
     ])
     renderPage(LockTelemetryPage)
-    expand()
+    view()
     fireEvent.click(screen.getByRole('tab', { name: 'Error Counters (2)' }))
-    expand()
-    const [, second] = screen.getAllByRole('tab', { name: 'Policy Stats (2)' })
-    expect(second).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0])
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    view()
+    expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Policy Stats (2)')
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0])
+
+    view(2, 1)
+    expect(screen.getByRole('dialog', { name: /node-2/ })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Error Counters (2)')
+  })
+
+  it('has nothing to open for empty counters', () => {
+    setEntries('telemetry', [{ ...TELEMETRY, errorCounters: {} }])
+    renderPage(LockTelemetryPage)
+    expect(screen.getByText('0')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '0' })).not.toBeInTheDocument()
   })
 })

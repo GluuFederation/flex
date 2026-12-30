@@ -236,7 +236,7 @@ const UserClaimsListPage: React.FC = () => {
         value: status ? status.toLowerCase() : 'all',
         options: statusOptions,
         onChange: handleStatusChange,
-        width: 140,
+        width: 180,
         defaultValue: 'all',
       },
       {
@@ -464,7 +464,6 @@ const UserClaimsListPage: React.FC = () => {
                 primaryAction={isMobile ? undefined : primaryAction}
                 actionsLabel={`${t('fields.actions')}:`}
                 disabled={loading}
-                className={classes.searchToolbar}
               />
             </div>
           </div>

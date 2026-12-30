@@ -125,12 +125,12 @@ const LockSearchCard = ({ form, fields = NO_FIELDS, onRefresh, loading }: LockSe
             )
           })}
           {!datesInPopup && <div className={toolbarClasses.dateRangeSlot}>{datePicker}</div>}
-          <div className={cx(toolbarClasses.actionsGroup, classes.searchActions)}>
+          <div className={toolbarClasses.actionsGroup}>
             <div className={toolbarClasses.buttonGroup}>
               {datesInPopup && (
                 <GluuButton
                   type="button"
-                  className={cx(toolbarClasses.toolbarButton, classes.filterButton)}
+                  className={toolbarClasses.toolbarButton}
                   aria-expanded={isOpen}
                   onClick={isOpen ? cancelDates : () => setIsOpen(true)}
                   onMouseDown={(event) => event.stopPropagation()}
@@ -146,10 +146,7 @@ const LockSearchCard = ({ form, fields = NO_FIELDS, onRefresh, loading }: LockSe
                 </GluuButton>
               )}
               <GluuRefreshButton
-                className={cx(
-                  toolbarClasses.toolbarButton,
-                  datesInPopup ? classes.filterButton : classes.searchButton,
-                )}
+                className={toolbarClasses.toolbarButton}
                 onClick={onRefresh}
                 loading={loading}
                 variant="outlined"
@@ -158,7 +155,7 @@ const LockSearchCard = ({ form, fields = NO_FIELDS, onRefresh, loading }: LockSe
               {!datesInPopup && (
                 <GluuButton
                   type="submit"
-                  className={cx(toolbarClasses.toolbarButton, classes.searchButton)}
+                  className={toolbarClasses.toolbarButton}
                   disabled={loading}
                   size="md"
                   minHeight={INPUT.HEIGHT}

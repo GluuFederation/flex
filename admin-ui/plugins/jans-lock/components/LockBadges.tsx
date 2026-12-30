@@ -22,7 +22,7 @@ const getToneColors = (tone: LockTone, { badges, warningColor, formFooter }: The
   }
 }
 
-export const LockBadge = ({ tone = 'neutral', children }: LockBadgeProps) => {
+const LockBadge = ({ tone = 'neutral', children }: LockBadgeProps) => {
   const { state } = useTheme()
   return (
     <GluuBadge
