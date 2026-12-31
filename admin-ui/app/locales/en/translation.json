@@ -1920,7 +1920,7 @@
     "auth_token_activity": "Authentication & Token Activity",
     "policy_store_history": "Policy Management",
     "policy_store_contents": "Policy Store Contents",
-    "admin_ui_documentation": "Gluu Flex Admin UI Documentation",
+    "lock_documentation": "Jans Lock Configuration Documentation",
     "lock_general": "General",
     "lock_protection_and_audit": "Protection & Audit",
     "lock_cedarling": "Cedarling",

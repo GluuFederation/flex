@@ -116,7 +116,7 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
               <OpenInNew fontSize="small" />
             </span>
             <span className={classes.docsLinkText}>
-              <span className={classes.docsLinkTitle}>{t('titles.admin_ui_documentation')}</span>{' '}
+              <span className={classes.docsLinkTitle}>{t('titles.lock_documentation')}</span>{' '}
               <span className={classes.docsLinkUrl}>{section.docsUrl}</span>
             </span>
           </a>

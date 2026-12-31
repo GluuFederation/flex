@@ -1918,7 +1918,7 @@
     "auth_token_activity": "Atividade de autenticação e tokens",
     "policy_store_history": "Gerenciamento de políticas",
     "policy_store_contents": "Conteúdo do repositório de políticas",
-    "admin_ui_documentation": "Documentação do Gluu Flex Admin UI",
+    "lock_documentation": "Documentação da configuração do Jans Lock",
     "lock_general": "Geral",
     "lock_protection_and_audit": "Proteção e auditoria",
     "lock_cedarling": "Cedarling",

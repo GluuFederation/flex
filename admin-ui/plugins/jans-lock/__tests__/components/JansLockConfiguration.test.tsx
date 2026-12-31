@@ -201,8 +201,8 @@ describe('JansLockConfiguration', () => {
     renderForm()
     const [general, ...others] = screen.getAllByRole('tab')
     fireEvent.click(general)
-    const link = screen.getByRole('link', { name: /admin ui documentation/i })
-    expect(link).toHaveAttribute('href', EXTERNAL_LINKS.ADMIN_UI_DOCS)
+    const link = screen.getByRole('link', { name: /lock configuration documentation/i })
+    expect(link).toHaveAttribute('href', EXTERNAL_LINKS.LOCK_CONFIG_DOCS)
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     others.forEach((item) => {

@@ -26,7 +26,7 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
   {
     id: 'general',
     title: 'titles.lock_general',
-    docsUrl: EXTERNAL_LINKS.ADMIN_UI_DOCS,
+    docsUrl: EXTERNAL_LINKS.LOCK_CONFIG_DOCS,
     fields: [
       field('baseEndpoint', 'text', {
         placeholder: 'placeholders.enter_lock_base_endpoint',
