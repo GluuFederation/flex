@@ -18,7 +18,13 @@ const SEARCH_DELAY_MS = 800
 const ERRORS_ID = 'lock-search-errors'
 const NO_FIELDS: LockSearchField[] = []
 
-const LockSearchCard = ({ form, fields = NO_FIELDS, onRefresh, loading }: LockSearchCardProps) => {
+const LockSearchCard = ({
+  form,
+  fields = NO_FIELDS,
+  datesInPopup = fields.length > 0,
+  onRefresh,
+  loading,
+}: LockSearchCardProps) => {
   const { t } = useTranslation()
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
   const { classes, cx, themeColors } = useLockListStyles()
@@ -27,7 +33,6 @@ const LockSearchCard = ({ form, fields = NO_FIELDS, onRefresh, loading }: LockSe
   const { handleSubmit, submitForm } = form
   const { backgroundColor, textColor, borderColor } = themeColors.formFooter.apply
   const [isOpen, setIsOpen] = useState(false)
-  const datesInPopup = fields.length > 0
   const dateError = getFieldMeta('startDate').error ?? getFieldMeta('endDate').error
   const fieldErrors = fields.flatMap(({ name, label }) => {
     const { error } = getFieldMeta(name)

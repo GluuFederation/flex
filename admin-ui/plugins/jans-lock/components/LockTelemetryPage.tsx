@@ -1,6 +1,5 @@
-import React, { useCallback, useMemo, useState } from 'react'
+import React, { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import Link from '@mui/material/Link'
 import {
   getRequestLockTelemetryRecordsEventRangeQueryKey,
   useRequestLockTelemetryRecordsEventRange,
@@ -9,9 +8,8 @@ import { EMPTY_CELL_PLACEHOLDER, type ColumnDef } from '@/components/GluuTable'
 import { usePermission } from '@/cedarling/hooks/usePermission'
 import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
 import GluuTabs from 'Routes/Apps/Gluu/GluuTabs'
-import GluuText from 'Routes/Apps/Gluu/GluuText'
-import GluuViewDetailModal from 'Routes/Apps/Gluu/GluuViewDetailsModal'
 import {
+  filterTelemetryRows,
   getEntryRangeParams,
   getEntrySearchDefaults,
   getEntrySearchSchema,
@@ -19,12 +17,22 @@ import {
 } from '../helper'
 import { useLockSearch } from '../hooks/useLockSearch'
 import { useLockListStyles } from '../hooks/useLockListStyles'
-import type { LockTelemetryRow, LockTelemetryView } from '../types'
-import { StatusBadge } from './LockBadges'
+import type { LockSearchField, LockTelemetryRow } from '../types'
+import { DateBadge, LockBadge, StatusBadge } from './LockBadges'
 import LockEntriesPage from './LockEntriesPage'
 import LockKeyValuePanel from './LockKeyValuePanel'
 
-const NARROW_COLUMN = 96
+const EXPAND_COLUMN_WIDTH = 56
+const COUNT_COLUMN_WIDTH = 140
+
+const SEARCH_FIELDS: LockSearchField[] = [
+  {
+    name: 'pattern',
+    label: 'fields.search',
+    placeholder: 'placeholders.lock_search_telemetry',
+    maxLength: 255,
+  },
+]
 
 const PANELS = [
   {
@@ -60,36 +68,29 @@ const LockTelemetryPage: React.FC = () => {
   const { data, isFetching, isError, refetch } = useRequestLockTelemetryRecordsEventRange(params, {
     query: { enabled: canRead, refetchOnMount: 'always' },
   })
-  const rows = useMemo(() => toTelemetryRows(data), [data])
-  const [viewed, setViewed] = useState<LockTelemetryView | null>(null)
-
-  const renderCount = useCallback(
-    (row: LockTelemetryRow, panelId: LockTelemetryView['panelId']) => {
-      const count = Object.keys(row[panelId]).length
-      return count > 0 ? (
-        <Link
-          component="button"
-          onClick={() => setViewed({ row, panelId, openedAt: Date.now() })}
-          className={cx(classes.count, classes.countLink)}
-        >
-          {count}
-        </Link>
-      ) : (
-        <span className={classes.count}>{count}</span>
-      )
-    },
-    [classes, cx],
-  )
+  const { pattern } = form.initialValues
+  const loadedRows = useMemo(() => toTelemetryRows(data), [data])
+  const rows = useMemo(() => filterTelemetryRows(loadedRows, pattern), [loadedRows, pattern])
 
   const columns: ColumnDef<LockTelemetryRow>[] = useMemo(
     () => [
+      {
+        key: 'date',
+        label: t('fields.date'),
+        sortable: false,
+        width: 150,
+        render: (_value, { date }) => (date ? <DateBadge date={date} /> : EMPTY_CELL_PLACEHOLDER),
+      },
+      { key: 'time', label: t('fields.lock_time'), sortable: false, width: 90 },
       { key: 'service', label: t('fields.lock_service'), sortable: false },
       {
         key: 'nodeName',
         label: t('fields.lock_node'),
         sortable: false,
-        render: (_value, { nodeName }) => (
-          <span className={classes.breakableCell}>{nodeName || EMPTY_CELL_PLACEHOLDER}</span>
+        render: (_value, { nodeName }, _rowIndex, context) => (
+          <div className={cx(classes.breakableCell, !context?.isExpanded && classes.oneLine)}>
+            {nodeName || EMPTY_CELL_PLACEHOLDER}
+          </div>
         ),
       },
       {
@@ -104,7 +105,7 @@ const LockTelemetryPage: React.FC = () => {
         key: 'intervalSecs',
         label: t('fields.lock_interval'),
         sortable: false,
-        width: NARROW_COLUMN,
+        width: 90,
         render: (_value, { intervalSecs }) =>
           intervalSecs === undefined
             ? EMPTY_CELL_PLACEHOLDER
@@ -114,81 +115,86 @@ const LockTelemetryPage: React.FC = () => {
         key: 'policyStats',
         label: t('fields.lock_policy_stats'),
         sortable: false,
-        width: NARROW_COLUMN,
-        render: (_value, row) => renderCount(row, 'policyStats'),
+        width: COUNT_COLUMN_WIDTH,
+        render: (_value, { policyStats }) => (
+          <LockBadge>
+            {t('messages.lock_policies_count', { count: Object.keys(policyStats).length })}
+          </LockBadge>
+        ),
       },
       {
         key: 'errorCounters',
         label: t('fields.lock_error_counters'),
         sortable: false,
-        width: NARROW_COLUMN,
-        render: (_value, row) => renderCount(row, 'errorCounters'),
+        width: COUNT_COLUMN_WIDTH,
+        render: (_value, { errorCounters }) => {
+          const total = Object.values(errorCounters).reduce((sum, count) => sum + count, 0)
+          return (
+            <LockBadge tone={total > 0 ? 'error' : 'ok'}>
+              {total > 0 ? t('messages.lock_errors_total', { total }) : t('options.none')}
+            </LockBadge>
+          )
+        },
       },
       {
         key: 'operationalStats',
         label: t('fields.lock_operational_stats'),
         sortable: false,
-        width: NARROW_COLUMN,
-        render: (_value, row) => renderCount(row, 'operationalStats'),
+        width: COUNT_COLUMN_WIDTH,
+        render: (_value, { operationalStats }) => (
+          <LockBadge>
+            {t('messages.lock_metrics_count', { count: Object.keys(operationalStats).length })}
+          </LockBadge>
+        ),
       },
     ],
-    [t, classes, renderCount],
+    [t, classes, cx],
   )
 
-  const renderPanel = useCallback(
-    (tabId: string) => {
-      const panel = PANELS.find(({ id }) => id === tabId)
-      return panel && viewed ? (
-        <LockKeyValuePanel
-          key={panel.id}
-          entries={viewed.row[panel.id]}
-          valueLabel={panel.valueLabel}
-          emptyMessage={panel.emptyMessage}
+  const renderExpandedRow = useCallback(
+    (row: LockTelemetryRow) => (
+      <div className={classes.expandedContent}>
+        <GluuTabs
+          idPrefix={row.id}
+          tabNames={PANELS.map(({ id, label }) => ({
+            id,
+            name: `${t(label)} (${Object.keys(row[id]).length})`,
+          }))}
+          tabToShow={(tabId) => {
+            const panel = PANELS.find(({ id }) => id === tabId)
+            return panel ? (
+              <LockKeyValuePanel
+                key={panel.id}
+                entries={row[panel.id]}
+                valueLabel={panel.valueLabel}
+                emptyMessage={panel.emptyMessage}
+              />
+            ) : null
+          }}
         />
-      ) : null
-    },
-    [viewed],
+      </div>
+    ),
+    [t, classes],
   )
 
   return (
-    <>
-      <LockEntriesPage<LockTelemetryRow>
-        title={t('titles.lock_telemetry')}
-        canRead={canRead}
-        form={form}
-        onRefresh={refresh}
-        rows={rows}
-        columns={columns}
-        paging={paging}
-        isFetching={isFetching}
-        isError={isError}
-        onRetry={refetch}
-      />
-      {viewed && (
-        <GluuViewDetailModal
-          isOpen
-          handleClose={() => setViewed(null)}
-          title={`${viewed.row.service} · ${viewed.row.nodeName}`}
-          contentStyle={{ maxHeight: '76vh' }}
-          hideFooter
-        >
-          <GluuText variant="p" disableThemeColor className={classes.dialogSubtitle}>
-            {viewed.row.date} {viewed.row.time}
-          </GluuText>
-          <div className={classes.dialogTabs}>
-            <GluuTabs
-              idPrefix={`${viewed.row.id}-${viewed.openedAt}`}
-              defaultTab={PANELS.findIndex(({ id }) => id === viewed.panelId)}
-              tabNames={PANELS.map(({ id, label }) => ({
-                id,
-                name: `${t(label)} (${Object.keys(viewed.row[id]).length})`,
-              }))}
-              tabToShow={renderPanel}
-            />
-          </div>
-        </GluuViewDetailModal>
-      )}
-    </>
+    <LockEntriesPage<LockTelemetryRow>
+      title={t('titles.lock_telemetry')}
+      canRead={canRead}
+      form={form}
+      fields={SEARCH_FIELDS}
+      datesInPopup={false}
+      onRefresh={refresh}
+      rows={rows}
+      loadedCount={loadedRows.length}
+      columns={columns}
+      renderExpandedRow={renderExpandedRow}
+      expandColumnWidth={EXPAND_COLUMN_WIDTH}
+      paging={paging}
+      isFetching={isFetching}
+      isError={isError}
+      onRetry={refetch}
+    />
   )
 }
 

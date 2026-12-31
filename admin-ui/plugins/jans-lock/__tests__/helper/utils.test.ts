@@ -46,11 +46,15 @@ const liveConfig: LockConfig = {
     maxBulkRequestBytes: 4194304,
     policyMismatchGraceSeconds: 300,
     policyReleaseRetentionDays: 30,
+    investigationSearchRetentionDays: 90,
+    evidenceRetentionDays: 0,
+    investigationMaxPageSize: 1000,
     maxFutureSkewSeconds: 300,
     rangeAllocationRetryLimit: 32,
     rangeAllocationBackoffMs: 5,
     rangeAllocationMaxBackoffMs: 250,
     batchIngestEnabled: false,
+    restrictHumanIdentityForReadonly: true,
     batchVerifyThreads: 0,
     postCommitCorrelationThreads: 0,
     correlationRetryLimit: 3,
@@ -271,6 +275,8 @@ describe('createPatchOperations', () => {
       v.traceConfiguration.defaultAllowedProducerIds = 'gateway-1, gateway-2'
       v.traceConfiguration.batchVerifyThreads = 4
       v.traceConfiguration.batchIngestEnabled = true
+      v.traceConfiguration.evidenceRetentionDays = 365
+      v.traceConfiguration.restrictHumanIdentityForReadonly = false
       v.traceConfiguration.chainRegistrationMode = 'FIRST_OBSERVED'
       v.metricAggregationConfiguration.keepHourlyDays = 30
       v.metricAggregationConfiguration.enabled = false
@@ -280,6 +286,12 @@ describe('createPatchOperations', () => {
         op: 'add',
         path: '/traceConfiguration/defaultAllowedProducerIds',
         value: ['gateway-1', 'gateway-2'],
+      },
+      { op: 'replace', path: '/traceConfiguration/evidenceRetentionDays', value: 365 },
+      {
+        op: 'replace',
+        path: '/traceConfiguration/restrictHumanIdentityForReadonly',
+        value: false,
       },
       { op: 'replace', path: '/traceConfiguration/batchIngestEnabled', value: true },
       { op: 'replace', path: '/traceConfiguration/batchVerifyThreads', value: 4 },

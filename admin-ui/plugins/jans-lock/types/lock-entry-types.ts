@@ -18,6 +18,7 @@ export type EntrySearchValues = LockDateRange & {
   requestId: string
   policyStoreId: string
   policyStoreVersion: string
+  pattern: string
 }
 
 type LockSearchForm = Pick<
@@ -49,6 +50,7 @@ export type LockSearchField = {
 export type LockSearchCardProps = {
   form: LockSearchForm
   fields?: LockSearchField[]
+  datesInPopup?: boolean
   onRefresh: () => void
   loading: boolean
 }
@@ -99,12 +101,6 @@ export type KeyValueRow = {
   value: number
 }
 
-export type LockTelemetryView = {
-  row: LockTelemetryRow
-  panelId: 'policyStats' | 'errorCounters' | 'operationalStats'
-  openedAt: number
-}
-
 export type KeyValueView = '' | 'highest' | 'key'
 
 export type LockKeyValuePanelProps = {
@@ -118,8 +114,10 @@ export type LockEntriesPageProps<T extends { id: string }> = {
   canRead: boolean
   form: LockSearchForm
   fields?: LockSearchField[]
+  datesInPopup?: boolean
   onRefresh: () => void
   rows: T[]
+  loadedCount?: number
   columns: ColumnDef<T>[]
   renderExpandedRow?: (row: T) => ReactNode
   expandColumnWidth?: number

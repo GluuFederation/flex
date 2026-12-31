@@ -18,8 +18,10 @@ const LockEntriesPage = <T extends { id: string }>({
   canRead,
   form,
   fields,
+  datesInPopup,
   onRefresh,
   rows,
+  loadedCount = rows.length,
   columns,
   renderExpandedRow,
   expandColumnWidth,
@@ -44,9 +46,15 @@ const LockEntriesPage = <T extends { id: string }>({
           <GluuText variant="h1" className={classes.mobilePageTitle}>
             {title}
           </GluuText>
-          <LockSearchCard form={form} fields={fields} onRefresh={onRefresh} loading={isFetching} />
+          <LockSearchCard
+            form={form}
+            fields={fields}
+            datesInPopup={datesInPopup}
+            onRefresh={onRefresh}
+            loading={isFetching}
+          />
           <div className={classes.tableCard}>
-            {currentRows.length >= SEARCH_LIMIT && (
+            {!isError && loadedCount >= SEARCH_LIMIT && (
               <GluuText variant="p" disableThemeColor role="status" className={classes.limitNotice}>
                 {t('messages.lock_limit_reached', { limit: SEARCH_LIMIT })}
               </GluuText>

@@ -91,6 +91,9 @@ export const getLockValidationSchema = (
     latenessThresholdSeconds: integer(1),
     policyMismatchGraceSeconds: integer(0),
     policyReleaseRetentionDays: integer(1),
+    investigationSearchRetentionDays: integer(1),
+    evidenceRetentionDays: integer(0),
+    investigationMaxPageSize: integer(1, jansLockConstants.MAX_INVESTIGATION_PAGE_SIZE),
     maxFutureSkewSeconds: integer(1),
     maxRequestBytes: integer(1),
     maxJsonDepth: integer(1),
@@ -107,7 +110,7 @@ export const getLockValidationSchema = (
     receiptRepairIntervalSeconds: integer(1),
     pendingReceiptTimeoutSeconds: integer(1),
     maxBulkRecords: integer(1),
-    maxBulkRequestBytes: integer(1),
+    maxBulkRequestBytes: integer(1, jansLockConstants.MAX_BULK_REQUEST_BYTES),
     clientDomainBindings: Yup.array().of(
       Yup.object({
         clientId: required(),

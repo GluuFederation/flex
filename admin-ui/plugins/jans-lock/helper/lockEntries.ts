@@ -55,6 +55,7 @@ export const getEntrySearchDefaults = (): EntrySearchValues => ({
   requestId: '',
   policyStoreId: '',
   policyStoreVersion: '',
+  pattern: '',
 })
 
 const formatServerTime = (value: string | undefined, format: string): string =>
@@ -159,6 +160,16 @@ export const toTelemetryRows = (entries: TelemetryEntry[] | undefined): LockTele
     errorCounters: entry.errorCounters ?? {},
     operationalStats: entry.operationalStats ?? {},
   }))
+
+export const filterTelemetryRows = (
+  rows: LockTelemetryRow[],
+  pattern: string,
+): LockTelemetryRow[] => {
+  const needle = pattern.trim().toLowerCase()
+  return rows.filter(({ service, nodeName, status }) =>
+    [service, nodeName, status].some((value) => value.toLowerCase().includes(needle)),
+  )
+}
 
 export const getRecentReportParams = (): RequestLockHealthRecordsEventRangeParams => ({
   ...getEntryRangeParams({

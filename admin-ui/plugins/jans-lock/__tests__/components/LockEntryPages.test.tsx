@@ -110,10 +110,7 @@ const pickDay = async (daysAgo: number, dates: ('Start' | 'End')[]) => {
 const expand = (index = 0) =>
   fireEvent.click(screen.getAllByRole('button', { name: /expand/i })[index])
 
-const view = (row = 1, column = 0) =>
-  fireEvent.click(
-    within(screen.getAllByRole('row')[row]).getAllByRole('button', { name: /^\d+$/ })[column],
-  )
+const DATE_ORDER_ERROR = 'Start date cannot be after end date'
 
 const LOG = {
   inum: 'log-1',
@@ -237,6 +234,17 @@ describe('LockAuditLogsPage', () => {
     expect(screen.getByText('—')).toBeInTheDocument()
   })
 
+  it('shows a dash for an entry without a principal, action and resource', () => {
+    setEntries('log', [
+      { ...LOG, principalId: undefined, action: undefined, requestedResource: undefined },
+    ])
+    renderPage(LockAuditLogsPage)
+    const cell = screen.getByText('—').closest('td') as HTMLElement
+    expect(
+      within(cell).getByText(createDate(LOG.eventTime).format('DD-MM-YYYY')),
+    ).toBeInTheDocument()
+  })
+
   it('searches right away with Enter', async () => {
     renderPage(LockAuditLogsPage)
     type(/request id/i, ' req-1 ')
@@ -333,6 +341,15 @@ describe('LockAuditLogsPage', () => {
     expect(screen.getByRole('button', { name: 'Apply Filter' })).toBeEnabled()
   })
 
+  it('explains a wrong date range in the popup and does not apply it', async () => {
+    renderPage(LockAuditLogsPage)
+    openFilters()
+    await pickDay(2, ['End'])
+    expect(await screen.findByRole('alert')).toHaveTextContent(DATE_ORDER_ERROR)
+    expect(screen.getByRole('button', { name: 'Apply Filter' })).toBeDisabled()
+    expect(invalidate).not.toHaveBeenCalled()
+  })
+
   it('does not load the previous search again when a filter is removed', async () => {
     renderPage(LockAuditLogsPage)
     type(/version/i, '1.4.0')
@@ -376,6 +393,18 @@ describe('LockAuditLogsPage', () => {
     expect(screen.getByText(/stopped at its limit of 1000 entries/i)).toBeInTheDocument()
   })
 
+  it.each([THEME_LIGHT, THEME_DARK])('keeps the limit notice readable in %s', (theme) => {
+    storage.set(STORAGE_KEYS.INIT_THEME, theme)
+    setEntries(
+      'log',
+      Array.from({ length: 1000 }, (_, index) => ({ ...LOG, inum: `log-${index}` })),
+    )
+    renderPage(LockAuditLogsPage)
+    expect(screen.getByText(/stopped at its limit/i)).toHaveStyle({
+      color: getThemeColor(theme).fontColor,
+    })
+  })
+
   it('shows the load error with a retry', () => {
     setEntries('log', undefined, { isError: true })
     renderPage(LockAuditLogsPage)
@@ -412,7 +441,7 @@ describe('LockAuditLogsPage', () => {
     setCanRead(false)
     renderPage(LockAuditLogsPage)
     expect(hook('log').mock.calls.at(-1)?.[1].query.enabled).toBe(false)
-    expect(screen.queryByRole('button', { name: 'Search' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Refresh' })).not.toBeInTheDocument()
   })
 })
 
@@ -516,7 +545,7 @@ describe('LockHealthPage', () => {
     renderPage(LockHealthPage)
     await cards()
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
-    expect(await screen.findByText(/^Error fetching health status/)).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(/^Error fetching health status/)
     expect(screen.queryByTestId(/^service-card-/)).not.toBeInTheDocument()
     expect(screen.queryByText(/nodes healthy/)).not.toBeInTheDocument()
   })
@@ -549,30 +578,74 @@ describe('LockTelemetryPage', () => {
     operationalStats: { requests: 9 },
   }
 
-  it('shows the counters of every report', () => {
+  const rowTexts = (row = 1) =>
+    within(screen.getAllByRole('row')[row])
+      .getAllByRole('cell')
+      .map(({ textContent }) => textContent)
+
+  it('shows the date, the time and a summary of the counters of every report', () => {
     setEntries('telemetry', [
       TELEMETRY,
       { ...TELEMETRY, inum: 'telemetry-2', intervalSecs: undefined, errorCounters: {} },
     ])
     renderPage(LockTelemetryPage)
+    expect(screen.getAllByRole('columnheader').map(({ textContent }) => textContent)).toEqual([
+      '',
+      'Date',
+      'Time',
+      'Service',
+      'Node',
+      'Status',
+      'Interval',
+      'Policy Stats',
+      'Error Counters',
+      'Operational Stats',
+    ])
+    const local = createDate(TELEMETRY.creationDate)
+    expect(rowTexts()).toEqual([
+      '',
+      local.format('DD-MM-YYYY'),
+      local.format('HH:mm:ss'),
+      'Lock Server',
+      'node-1',
+      'running',
+      '5 s',
+      '2 policies',
+      '17 total',
+      '1 metric',
+    ])
     expect(screen.getAllByText('5 s')).toHaveLength(1)
-    expect(screen.getAllByRole('button', { name: '2' })).toHaveLength(3)
-    expect(screen.getByText('0')).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: '1' })).toHaveLength(2)
+    expect(screen.getByText('None')).toBeInTheDocument()
   })
 
-  it('shows a dash for a node, status or interval the server did not send', () => {
+  it('shows a dash for everything the server did not send', () => {
     setEntries('telemetry', [
-      { ...TELEMETRY, nodeName: undefined, status: undefined, intervalSecs: undefined },
+      {
+        ...TELEMETRY,
+        creationDate: undefined,
+        service: undefined,
+        nodeName: undefined,
+        status: undefined,
+        intervalSecs: undefined,
+      },
     ])
     renderPage(LockTelemetryPage)
-    expect(screen.getAllByText('—')).toHaveLength(3)
+    expect(screen.getAllByText('—')).toHaveLength(6)
+  })
+
+  it('keeps the node on one line until the report is opened', () => {
+    setEntries('telemetry', [TELEMETRY])
+    renderPage(LockTelemetryPage)
+    expect(screen.getByText('node-1')).toHaveStyle({ textOverflow: 'ellipsis' })
+    expand()
+    expect(screen.getByText('node-1')).not.toHaveStyle({ textOverflow: 'ellipsis' })
   })
 
   it("shows policies in the server's order, sorts them and has the other counters in their tabs", () => {
     setEntries('telemetry', [TELEMETRY])
     renderPage(LockTelemetryPage)
-    view()
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+    expand()
     const keys = () => screen.getAllByText(/^payments\//).map(({ textContent }) => textContent)
     expect(keys()).toEqual(['payments/allow-read', 'payments/deny-export'])
     expect(screen.getByText('41,200')).toBeInTheDocument()
@@ -590,7 +663,7 @@ describe('LockTelemetryPage', () => {
   it('says what is missing in a list without counters', () => {
     setEntries('telemetry', [{ ...TELEMETRY, errorCounters: {} }])
     renderPage(LockTelemetryPage)
-    view()
+    expand()
     fireEvent.click(screen.getByRole('tab', { name: 'Error Counters (0)' }))
     expect(screen.getByText('No errors were reported')).toBeInTheDocument()
     expect(screen.queryByText('Key')).not.toBeInTheDocument()
@@ -603,7 +676,7 @@ describe('LockTelemetryPage', () => {
     )
     setEntries('telemetry', [{ ...TELEMETRY, policyStats }])
     renderPage(LockTelemetryPage)
-    view()
+    expand()
     expect(screen.getByText('policy-1')).toBeInTheDocument()
     expect(screen.queryByText('policy-12')).not.toBeInTheDocument()
 
@@ -620,37 +693,136 @@ describe('LockTelemetryPage', () => {
     mockWriteText.mockRejectedValueOnce(new Error('denied'))
     setEntries('telemetry', [TELEMETRY])
     renderPage(LockTelemetryPage)
-    view()
+    expand()
     fireEvent.click(screen.getByRole('button', { name: 'Copy JSON' }))
     await waitFor(() =>
       expect(store.getState().toastReducer.at(-1)?.message).toBe('Failed to copy to clipboard'),
     )
   })
 
-  it('opens a report on the counters that were clicked, also after another tab was used', () => {
+  it('gives every open report its own tabs, starting on the first one', () => {
     setEntries('telemetry', [
       { ...TELEMETRY, inum: 'telemetry-3' },
-      { ...TELEMETRY, inum: 'telemetry-4', nodeName: 'node-2' },
+      { ...TELEMETRY, inum: 'telemetry-4' },
     ])
     renderPage(LockTelemetryPage)
-    view()
+    expand()
     fireEvent.click(screen.getByRole('tab', { name: 'Error Counters (2)' }))
-    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0])
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-
-    view()
-    expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Policy Stats (2)')
-    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0])
-
-    view(2, 1)
-    expect(screen.getByRole('dialog', { name: /node-2/ })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Error Counters (2)')
+    expand()
+    const ids = screen.getAllByRole('tab').map(({ id }) => id)
+    expect(new Set(ids).size).toBe(6)
+    const [, second] = screen.getAllByRole('tab', { name: 'Policy Stats (2)' })
+    expect(second).toHaveAttribute('aria-selected', 'true')
   })
 
-  it('has nothing to open for empty counters', () => {
-    setEntries('telemetry', [{ ...TELEMETRY, errorCounters: {} }])
+  describe('search by service, node or status', () => {
+    const REPORTS = [
+      TELEMETRY,
+      { ...TELEMETRY, inum: 'telemetry-5', service: 'Cedarling', nodeName: 'edge-7' },
+      { ...TELEMETRY, inum: 'telemetry-6', nodeName: 'node-3', status: 'degraded' },
+    ]
+    const nodes = () => screen.queryAllByText(/^(node|edge)-\d$/).map((node) => node.textContent)
+    const searchFor = async (text: string) => {
+      const before = invalidate.mock.calls.length
+      type(/^search/i, text)
+      fireEvent.keyDown(field(/^search/i), { key: 'Enter' })
+      await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(before + 1))
+    }
+
+    it.each([
+      ['a service', ' cedarling ', ['edge-7']],
+      ['a node', 'NODE-3', ['node-3']],
+      ['a status', 'running', ['node-1', 'edge-7']],
+      ['nothing', '', ['node-1', 'edge-7', 'node-3']],
+    ])('finds the reports of %s', async (_name, text, found) => {
+      setEntries('telemetry', REPORTS)
+      renderPage(LockTelemetryPage)
+      await searchFor(text)
+      await waitFor(() => expect(nodes()).toEqual(found))
+    })
+
+    it('searches a moment after the last key and keeps the dates on the card', async () => {
+      setEntries('telemetry', REPORTS)
+      renderPage(LockTelemetryPage)
+      expect(screen.getByText('Start Date:')).toBeInTheDocument()
+      type(/^search/i, 'edge')
+      expect(nodes()).toHaveLength(3)
+      await waitFor(() => expect(nodes()).toEqual(['edge-7']), { timeout: 3000 })
+      expect(searchedWith('telemetry')).not.toHaveProperty('pattern')
+    })
+
+    it('says when nothing matches and shows every report again with Refresh', async () => {
+      setEntries('telemetry', REPORTS)
+      renderPage(LockTelemetryPage)
+      await searchFor('no such node')
+      expect(await screen.findByText('No entries found for this search')).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+      await waitFor(() => expect(nodes()).toHaveLength(3))
+      expect(field(/^search/i)).toHaveValue('')
+    })
+
+    it('still says that the limit cut the result when the search leaves only a few reports', async () => {
+      setEntries('telemetry', [
+        ...Array.from({ length: 999 }, (_, index) => ({ ...TELEMETRY, inum: `many-${index}` })),
+        { ...TELEMETRY, inum: 'telemetry-7', nodeName: 'edge-7' },
+      ])
+      renderPage(LockTelemetryPage)
+      await searchFor('edge-7')
+      await waitFor(() => expect(nodes()).toEqual(['edge-7']))
+      expect(screen.getByText(/stopped at its limit of 1000 entries/i)).toBeInTheDocument()
+    })
+  })
+
+  it('asks for the reports of today', () => {
     renderPage(LockTelemetryPage)
-    expect(screen.getByText('0')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '0' })).not.toBeInTheDocument()
+    expect(searchedWith('telemetry')).toEqual({
+      eventStartDate: expect.stringMatching(/Z$/),
+      eventEndDate: expect.stringMatching(/:59\.999Z$/),
+      limit: 1000,
+    })
+  })
+
+  it('explains a wrong date range and does not search with it', async () => {
+    renderPage(LockTelemetryPage)
+    await pickDay(2, ['End'])
+    expect(await screen.findByRole('alert')).toHaveTextContent(DATE_ORDER_ERROR)
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Search' })))
+    expect(invalidate).not.toHaveBeenCalled()
+  })
+
+  it('searches with the chosen dates', async () => {
+    renderPage(LockTelemetryPage)
+    await pickDay(2, ['Start', 'End'])
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+    await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(1))
+    const day = createDate().subtract(2, 'day')
+    expect(searchedWith('telemetry')).toMatchObject({
+      eventStartDate: day.startOf('day').toISOString(),
+      eventEndDate: day.endOf('day').toISOString(),
+    })
+  })
+
+  it('says when the limit cut the result', () => {
+    setEntries(
+      'telemetry',
+      Array.from({ length: 1000 }, (_, index) => ({ ...TELEMETRY, inum: `telemetry-${index}` })),
+    )
+    renderPage(LockTelemetryPage)
+    expect(screen.getByText(/stopped at its limit of 1000 entries/i)).toBeInTheDocument()
+  })
+
+  it('shows the load error with a retry', () => {
+    setEntries('telemetry', undefined, { isError: true })
+    renderPage(LockTelemetryPage)
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }))
+    expect(mockRefetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks the server for nothing without read permission', () => {
+    setCanRead(false)
+    renderPage(LockTelemetryPage)
+    expect(hook('telemetry').mock.calls.at(-1)?.[1].query.enabled).toBe(false)
+    expect(screen.queryByRole('button', { name: 'Search' })).not.toBeInTheDocument()
   })
 })

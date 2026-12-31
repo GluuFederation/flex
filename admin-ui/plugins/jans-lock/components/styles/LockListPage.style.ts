@@ -9,7 +9,7 @@ import {
   createMobilePageTitleStyle,
 } from '@/constants'
 import { getCardBorderStyle } from '@/styles/cardBorderStyles'
-import { fontFamily, fontSizes, fontWeights, lineHeights } from '@/styles/fonts'
+import { fontFamily, fontSizes, lineHeights } from '@/styles/fonts'
 import { SEARCH_CARD_PADDING_HORIZONTAL, createSearchCardStyle } from '@/styles/searchCardStyle'
 
 const ONE_ROW_BOARD_HEIGHT = 340.5
@@ -60,11 +60,6 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
         lineHeight: lineHeights.relaxed,
       },
     },
-    tableDescription: {
-      color: themeColors.textMuted,
-      fontSize: fontSizes.base,
-      margin: `${SPACING.CARD_CONTENT_GAP}px 0 ${SPACING.CARD_BUTTON_GAP}px`,
-    },
     breakableCell: {
       color: themeColors.fontColor,
       overflowWrap: 'anywhere',
@@ -103,7 +98,7 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
         flexBasis: '100%',
       },
     },
-    logTextCollapsed: {
+    oneLine: {
       whiteSpace: 'nowrap',
       overflow: 'hidden',
       textOverflow: 'ellipsis',
@@ -133,7 +128,7 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       paddingRight: INPUT.PADDING_HORIZONTAL,
     },
     limitNotice: {
-      color: themeColors.warningColor,
+      color: themeColors.fontColor,
       fontSize: fontSizes.base,
       margin: `0 0 ${SPACING.CARD_CONTENT_GAP}px`,
     },
@@ -162,35 +157,6 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       position: 'sticky',
       left: SPACING.CARD_PADDING,
       width: `calc(100cqi - ${SPACING.CARD_PADDING * 2}px)`,
-    },
-    dialogTabs: {
-      '& .MuiTabs-list': {
-        justifyContent: 'safe center',
-      },
-      '& .MuiTab-root + .MuiTab-root::before': {
-        content: '""',
-        position: 'absolute',
-        left: 0,
-        top: '30%',
-        bottom: '30%',
-        width: 2,
-        borderRadius: BORDER_RADIUS.THIN,
-        backgroundColor: themeColors.borderColor,
-      },
-    },
-    count: {
-      color: themeColors.badges.filledBadgeBg,
-      fontSize: fontSizes.base,
-      fontWeight: fontWeights.regular,
-      textDecoration: 'underline',
-    },
-    countLink: {
-      cursor: 'pointer',
-    },
-    dialogSubtitle: {
-      color: themeColors.textMuted,
-      fontSize: fontSizes.base,
-      margin: `0 0 ${SPACING.CARD_CONTENT_GAP}px`,
     },
     emptyPanel: {
       color: themeColors.textMuted,

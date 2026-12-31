@@ -113,11 +113,15 @@ const lockConfig: LockConfig = {
     ...OLDER_TRACE_LIMITS,
     policyMismatchGraceSeconds: 300,
     policyReleaseRetentionDays: 30,
+    investigationSearchRetentionDays: 90,
+    evidenceRetentionDays: 0,
+    investigationMaxPageSize: 1000,
     maxFutureSkewSeconds: 300,
     rangeAllocationRetryLimit: 32,
     rangeAllocationBackoffMs: 5,
     rangeAllocationMaxBackoffMs: 250,
     batchIngestEnabled: false,
+    restrictHumanIdentityForReadonly: true,
     batchVerifyThreads: 0,
     postCommitCorrelationThreads: 0,
     correlationRetryLimit: 3,
@@ -254,8 +258,12 @@ describe('JansLockConfiguration', () => {
     openTab(/trace/i)
     expect(field('traceConfiguration.defaultAllowedProducerIds')).toBeVisible()
     expect(field('traceConfiguration.policyMismatchGraceSeconds')).toHaveValue(300)
+    expect(field('traceConfiguration.investigationSearchRetentionDays')).toHaveValue(90)
+    expect(field('traceConfiguration.evidenceRetentionDays')).toHaveValue(0)
+    expect(field('traceConfiguration.investigationMaxPageSize')).toHaveValue(1000)
     expect(field('traceConfiguration.chainRegistrationMode')).toHaveValue('PRE_REGISTERED')
     expect(field('traceConfiguration.batchIngestEnabled')).not.toBeChecked()
+    expect(field('traceConfiguration.restrictHumanIdentityForReadonly')).toBeChecked()
     openTab(/metric aggregation/i)
     expect(field('metricAggregationConfiguration.keepMonthlyDays')).toHaveValue(3650)
     expect(field('metricAggregationConfiguration.enabled')).toBeChecked()
@@ -293,6 +301,10 @@ describe('JansLockConfiguration', () => {
     expect(field('traceConfiguration.maxJsonDepth')).toBeVisible()
     expect(field('traceConfiguration.defaultAllowedProducerIds')).toBeNull()
     expect(field('traceConfiguration.maxFutureSkewSeconds')).toBeNull()
+    expect(field('traceConfiguration.investigationSearchRetentionDays')).toBeNull()
+    expect(field('traceConfiguration.evidenceRetentionDays')).toBeNull()
+    expect(field('traceConfiguration.restrictHumanIdentityForReadonly')).toBeNull()
+    expect(field('traceConfiguration.investigationMaxPageSize')).toBeNull()
     expect(field('traceConfiguration.cryptoProvider')).toBeNull()
     expect(screen.queryByRole('tab', { name: /metric aggregation/i })).toBeNull()
 
@@ -476,6 +488,22 @@ describe('JansLockConfiguration', () => {
     expect(addButton()).toBeDisabled()
     fireEvent.change(field(uri), { target: { value: 'https://b.example.org/store' } })
     await waitFor(() => expect(addButton()).toBeEnabled())
+  })
+
+  it.each([
+    [/cedarling/i, /add policy source/i, 'cedarlingConfiguration.policySources.1.policyStoreUri'],
+    [/trace/i, /add client binding/i, 'traceConfiguration.clientDomainBindings.1.clientId'],
+  ])('puts the cursor in the first field of a new row on %s', async (title, name, firstField) => {
+    renderForm()
+    const panel = openTab(title)
+    expect(document.body).toHaveFocus()
+    fireEvent.click(within(panel).getByRole('button', { name }))
+    await waitFor(() => expect(field(firstField)).toHaveFocus())
+
+    field(firstField).blur()
+    fireEvent.click(within(panel).getAllByRole('button', { name: /remove/i })[1])
+    await waitFor(() => expect(field(firstField)).toBeNull())
+    expect(document.body).toHaveFocus()
   })
 
   it('does not add a policy source below an empty one that is turned off', () => {

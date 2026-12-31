@@ -84,8 +84,8 @@ const LockAuditLogsPage: React.FC = () => {
           <div className={classes.logEntry}>
             <DateBadge date={date} />
             {time && <span>{time}</span>}
-            <span className={cx(classes.logText, !context?.isExpanded && classes.logTextCollapsed)}>
-              {logEntry}
+            <span className={cx(classes.logText, !context?.isExpanded && classes.oneLine)}>
+              {logEntry || EMPTY_CELL_PLACEHOLDER}
             </span>
           </div>
         ),

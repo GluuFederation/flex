@@ -56,7 +56,7 @@ const GluuHealthBoard = ({
             </div>
 
             {error && (
-              <div className={cx(classes.messageBlock, classes.errorMessage)}>
+              <div role="alert" className={cx(classes.messageBlock, classes.errorMessage)}>
                 <ErrorOutlineOutlined className={classes.errorIcon} />
                 <GluuText variant="span">{error}</GluuText>
               </div>

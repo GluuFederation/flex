@@ -1,10 +1,12 @@
 import type { TFunction } from 'i18next'
 import { createDate } from '@/utils/dayjsUtils'
 import {
+  filterTelemetryRows,
   getEntryRangeParams,
   getEntrySearchDefaults,
   getEntrySearchSchema,
   getLogSearchParams,
+  getSeverityTone,
   getStatusTone,
   isToday,
   toKeyValueRows,
@@ -98,6 +100,19 @@ describe('getStatusTone', () => {
     ['unknown', 'warning'],
   ])('shows %s as %s', (value, tone) => {
     expect(getStatusTone(value)).toBe(tone)
+  })
+})
+
+describe('getSeverityTone', () => {
+  it.each([
+    ['TRACE', 'neutral'],
+    ['DEBUG', 'neutral'],
+    ['INFO', 'neutral'],
+    ['WARN', 'warning'],
+    ['ERROR', 'error'],
+    ['FATAL', 'error'],
+  ])('shows %s as %s', (value, tone) => {
+    expect(getSeverityTone(value)).toBe(tone)
   })
 })
 
@@ -239,6 +254,26 @@ describe('toTelemetryRows', () => {
       date: local.format('DD-MM-YYYY'),
       time: local.format('HH:mm:ss'),
     })
+  })
+})
+
+describe('filterTelemetryRows', () => {
+  const rows = toTelemetryRows([
+    { inum: 'a', service: 'Lock Server', nodeName: 'node-1', status: 'running' },
+    { inum: 'b', service: 'Cedarling', nodeName: 'edge', status: 'degraded' },
+    { inum: 'c' },
+  ])
+  const idsFor = (pattern: string) => filterTelemetryRows(rows, pattern).map(({ id }) => id)
+
+  it.each([
+    ['', ['a', 'b', 'c']],
+    ['  ', ['a', 'b', 'c']],
+    [' lock server ', ['a']],
+    ['EDGE', ['b']],
+    ['degraded', ['b']],
+    ['server node', []],
+  ])('finds "%s"', (pattern, ids) => {
+    expect(idsFor(pattern)).toEqual(ids)
   })
 })
 

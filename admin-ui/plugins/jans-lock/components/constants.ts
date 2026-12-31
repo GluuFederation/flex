@@ -131,6 +131,9 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
       field('traceConfiguration.latenessThresholdSeconds', 'number'),
       field('traceConfiguration.policyMismatchGraceSeconds', 'number'),
       field('traceConfiguration.policyReleaseRetentionDays', 'number'),
+      field('traceConfiguration.investigationSearchRetentionDays', 'number'),
+      field('traceConfiguration.evidenceRetentionDays', 'number'),
+      field('traceConfiguration.investigationMaxPageSize', 'number'),
       field('traceConfiguration.maxFutureSkewSeconds', 'number'),
       field('traceConfiguration.maxRequestBytes', 'number'),
       field('traceConfiguration.maxJsonDepth', 'number'),
@@ -156,6 +159,7 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
       }),
       field('traceConfiguration.enabled', 'toggle'),
       field('traceConfiguration.batchIngestEnabled', 'toggle'),
+      field('traceConfiguration.restrictHumanIdentityForReadonly', 'toggle'),
     ],
     list: {
       name: 'traceConfiguration.clientDomainBindings',

@@ -49,6 +49,10 @@ type TraceFormValues = {
   latenessThresholdSeconds: NumberInput
   policyMismatchGraceSeconds: NumberInput
   policyReleaseRetentionDays: NumberInput
+  investigationSearchRetentionDays: NumberInput
+  evidenceRetentionDays: NumberInput
+  investigationMaxPageSize: NumberInput
+  restrictHumanIdentityForReadonly: boolean
   maxFutureSkewSeconds: NumberInput
   maxRequestBytes: NumberInput
   maxJsonDepth: NumberInput
