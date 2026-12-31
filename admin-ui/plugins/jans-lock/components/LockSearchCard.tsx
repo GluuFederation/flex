@@ -150,13 +150,6 @@ const LockSearchCard = ({
                   {isToday(initialValues) ? t('titles.filters') : `${t('titles.filters')} (1)`}
                 </GluuButton>
               )}
-              <GluuRefreshButton
-                className={toolbarClasses.toolbarButton}
-                onClick={onRefresh}
-                loading={loading}
-                variant="outlined"
-                minHeight={INPUT.HEIGHT}
-              />
               {!datesInPopup && (
                 <GluuButton
                   type="submit"
@@ -173,6 +166,13 @@ const LockSearchCard = ({
                   {t('actions.search')}
                 </GluuButton>
               )}
+              <GluuRefreshButton
+                className={toolbarClasses.toolbarButton}
+                onClick={onRefresh}
+                loading={loading}
+                variant="outlined"
+                minHeight={INPUT.HEIGHT}
+              />
             </div>
           </div>
           {renderErrors(cardErrors, ERRORS_ID)}

@@ -9,7 +9,10 @@ import { getSeverityTone, getStatusTone } from '../helper'
 import type { LockBadgeProps, LockTone } from '../types'
 import { useDateBadgeStyles } from './styles/LockListPage.style'
 
-const getToneColors = (tone: LockTone, { badges, warningColor, formFooter }: ThemeConfig) => {
+const getToneColors = (
+  tone: LockTone,
+  { badges, warningColor, formFooter, settings, fontColor }: ThemeConfig,
+) => {
   switch (tone) {
     case 'ok':
       return { backgroundColor: badges.filledBadgeBg, textColor: badges.filledBadgeText }
@@ -17,6 +20,12 @@ const getToneColors = (tone: LockTone, { badges, warningColor, formFooter }: The
       return { backgroundColor: warningColor, textColor: customColors.primaryDark }
     case 'error':
       return { backgroundColor: badges.statusInactive, textColor: badges.filledBadgeText }
+    case 'plain':
+      return {
+        backgroundColor: settings.formInputBackground,
+        textColor: fontColor,
+        borderColor: settings.inputBorder,
+      }
     default:
       return formFooter.apply
   }

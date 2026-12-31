@@ -55,7 +55,7 @@ export type LockSearchCardProps = {
   loading: boolean
 }
 
-export type LockTone = 'ok' | 'warning' | 'error' | 'neutral'
+export type LockTone = 'ok' | 'warning' | 'error' | 'neutral' | 'plain'
 
 export type LockBadgeProps = {
   tone?: LockTone
@@ -99,14 +99,23 @@ export type LockTelemetryRow = {
 export type KeyValueRow = {
   key: string
   value: number
+  isTotal?: boolean
 }
 
-export type KeyValueView = '' | 'highest' | 'key'
+export type KeyValueView = 'highest' | 'key'
 
-export type LockKeyValuePanelProps = {
-  entries: CounterMap
+export type LockCounterPanel = {
+  id: 'policyStats' | 'errorCounters' | 'operationalStats'
+  label: string
+  keyLabel: string
   valueLabel: string
+  filterPlaceholder: string
   emptyMessage: string
+  detail?: 'share' | 'category'
+}
+
+export type LockKeyValuePanelProps = Omit<LockCounterPanel, 'id' | 'label'> & {
+  entries: CounterMap
 }
 
 export type LockEntriesPageProps<T extends { id: string }> = {

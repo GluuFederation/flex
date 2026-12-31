@@ -559,10 +559,14 @@ describe('LockHealthPage', () => {
 })
 
 describe('LockTelemetryPage', () => {
-  it('keeps the dates and the search button on the card', async () => {
+  it('keeps the dates on the card, followed by Search and then Refresh', async () => {
     renderPage(LockTelemetryPage)
-    expect(await screen.findByText('Start Date:')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument()
+    const endDate = await screen.findByText('End Date:')
+    const searchButton = screen.getByRole('button', { name: 'Search' })
+    const refreshButton = screen.getByRole('button', { name: 'Refresh' })
+    expect(screen.getByText('Start Date:')).toBeInTheDocument()
+    expect(endDate.compareDocumentPosition(searchButton)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(searchButton.nextElementSibling).toBe(refreshButton)
     expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument()
   })
 
@@ -641,23 +645,128 @@ describe('LockTelemetryPage', () => {
     expect(screen.getByText('node-1')).not.toHaveStyle({ textOverflow: 'ellipsis' })
   })
 
-  it("shows policies in the server's order, sorts them and has the other counters in their tabs", () => {
+  const tab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }))
+  const details = () => {
+    const [, table] = screen.getAllByRole<HTMLTableElement>('table')
+    return Array.from(table.rows)
+      .filter((row) => !row.hasAttribute('aria-hidden'))
+      .map((row) => Array.from(row.cells, ({ textContent }) => textContent))
+  }
+  const sortBy = () => screen.getByRole<HTMLSelectElement>('combobox', { name: /sort by/i })
+  const sortOptions = () => Array.from(sortBy().options).map(({ text }) => text)
+
+  it.each([THEME_LIGHT, THEME_DARK])(
+    'keeps the policy and metric counts quiet and the errors red in the %s theme',
+    (theme) => {
+      storage.set(STORAGE_KEYS.INIT_THEME, theme)
+      setEntries('telemetry', [TELEMETRY])
+      renderPage(LockTelemetryPage)
+      const { settings, badges, fontColor } = getThemeColor(theme)
+      ;['2 policies', '1 metric'].forEach((text) =>
+        expect(screen.getByText(text)).toHaveStyle({
+          backgroundColor: settings.formInputBackground,
+          color: fontColor,
+        }),
+      )
+      expect(screen.getByText('17 total')).toHaveStyle({ backgroundColor: badges.statusInactive })
+    },
+  )
+
+  it('lists the most evaluated policies first and can sort them by name', () => {
     setEntries('telemetry', [TELEMETRY])
     renderPage(LockTelemetryPage)
     expect(screen.queryByRole('tab')).not.toBeInTheDocument()
     expand()
-    const keys = () => screen.getAllByText(/^payments\//).map(({ textContent }) => textContent)
-    expect(keys()).toEqual(['payments/allow-read', 'payments/deny-export'])
-    expect(screen.getByText('41,200')).toBeInTheDocument()
+    expect(details()).toEqual([
+      ['Key', 'Evaluations'],
+      ['payments/deny-export', '41,200'],
+      ['payments/allow-read', '57'],
+    ])
+    expect(sortOptions()).toEqual(['Evaluations, high to low', 'Alphabetical'])
+    expect(screen.getByPlaceholderText('Filter by policy')).toBeInTheDocument()
 
-    fireEvent.change(screen.getByRole('combobox', { name: /sort by/i }), {
-      target: { value: 'highest' },
+    fireEvent.change(sortBy(), { target: { value: 'key' } })
+    expect(details()[1]).toEqual(['payments/allow-read', '57'])
+  })
+
+  it('shows the share of every error and the total', () => {
+    setEntries('telemetry', [{ ...TELEMETRY, errorCounters: { io: 3, timeout: 9, parse: 5 } }])
+    renderPage(LockTelemetryPage)
+    expand()
+    tab('Error Counters (3)')
+    expect(details()).toEqual([
+      ['Key', 'Share', 'Count'],
+      ['timeout', '53%', '9'],
+      ['parse', '29%', '5'],
+      ['io', '18%', '3'],
+      ['Total', '100%', '17'],
+    ])
+    expect(sortOptions()).toEqual(['Count, high to low', 'Alphabetical'])
+    expect(screen.getByText('1-3 of 3')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByPlaceholderText('Filter by error type'), {
+      target: { value: 'i' },
     })
-    expect(keys()).toEqual(['payments/deny-export', 'payments/allow-read'])
+    expect(details().slice(1)).toEqual([
+      ['timeout', '53%', '9'],
+      ['io', '18%', '3'],
+      ['Total', '71%', '12'],
+    ])
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Error Counters (2)' }))
-    expect(screen.getByText('timeout')).toBeInTheDocument()
-    expect(screen.queryByText('payments/allow-read')).not.toBeInTheDocument()
+    fireEvent.change(screen.getByPlaceholderText('Filter by error type'), {
+      target: { value: 'no such error' },
+    })
+    expect(screen.queryByText('Total')).not.toBeInTheDocument()
+  })
+
+  it('shows zero percent for errors that did not happen and never hides a rare one', () => {
+    setEntries('telemetry', [
+      { ...TELEMETRY, errorCounters: { none: 0 } },
+      { ...TELEMETRY, inum: 'telemetry-8', errorCounters: { often: 999, rare: 1 } },
+    ])
+    renderPage(LockTelemetryPage)
+    expand()
+    tab('Error Counters (1)')
+    expect(details().slice(1)).toEqual([
+      ['none', '0%', '0'],
+      ['Total', '0%', '0'],
+    ])
+    fireEvent.click(screen.getByRole('button', { name: /collapse/i }))
+    expand(1)
+    tab('Error Counters (2)')
+    expect(details()[2]).toEqual(['rare', '0.1%', '1'])
+  })
+
+  it('groups the metrics by the start of their name', () => {
+    setEntries('telemetry', [
+      {
+        ...TELEMETRY,
+        operationalStats: {
+          'token_cache.hits': 964,
+          'authz.requests_total': 1248,
+          'made_up.metric': 2,
+          'uptime': 7,
+          'authz.decision_allow': 1102,
+        },
+      },
+    ])
+    renderPage(LockTelemetryPage)
+    expand()
+    tab('Operational Stats (5)')
+    expect(details()).toEqual([
+      ['Metric', 'Category', 'Value'],
+      ['authz.decision_allow', 'Authorization', '1,102'],
+      ['authz.requests_total', 'Authorization', '1,248'],
+      ['made_up.metric', 'made_up', '2'],
+      ['token_cache.hits', 'Token cache', '964'],
+      ['uptime', '—', '7'],
+    ])
+    expect(sortOptions()).toEqual(['Value, high to low', 'Category'])
+    expect(sortBy()).toHaveValue('key')
+    expect(screen.getByPlaceholderText('Filter by metric name')).toBeInTheDocument()
+
+    fireEvent.change(sortBy(), { target: { value: 'highest' } })
+    expect(details()[1]).toEqual(['authz.requests_total', 'Authorization', '1,248'])
   })
 
   it('says what is missing in a list without counters', () => {
@@ -677,8 +786,8 @@ describe('LockTelemetryPage', () => {
     setEntries('telemetry', [{ ...TELEMETRY, policyStats }])
     renderPage(LockTelemetryPage)
     expand()
-    expect(screen.getByText('policy-1')).toBeInTheDocument()
-    expect(screen.queryByText('policy-12')).not.toBeInTheDocument()
+    expect(screen.getByText('policy-10')).toBeInTheDocument()
+    expect(screen.queryByText('policy-11')).not.toBeInTheDocument()
 
     type(/filter/i, 'POLICY-12')
     expect(screen.getByText('policy-12')).toBeInTheDocument()

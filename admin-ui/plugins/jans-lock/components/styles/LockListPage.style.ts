@@ -9,11 +9,13 @@ import {
   createMobilePageTitleStyle,
 } from '@/constants'
 import { getCardBorderStyle } from '@/styles/cardBorderStyles'
-import { fontFamily, fontSizes, lineHeights } from '@/styles/fonts'
+import { fontFamily, fontSizes, fontWeights, lineHeights } from '@/styles/fonts'
 import { SEARCH_CARD_PADDING_HORIZONTAL, createSearchCardStyle } from '@/styles/searchCardStyle'
 
 const ONE_ROW_BOARD_HEIGHT = 340.5
 const MOBILE_ONE_CARD_BOARD_HEIGHT = 279
+const SHARE_BAR_WIDTH = 260
+const SHARE_BAR_HEIGHT = 10
 
 type LockListPageStylesParams = {
   isDark: boolean
@@ -153,10 +155,28 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       flexWrap: 'wrap',
       gap: SPACING.CARD_CONTENT_GAP / 2,
     },
+    expandedArea: {
+      margin: -SPACING.CARD_PADDING,
+      padding: SPACING.CARD_PADDING,
+      backgroundColor: themeColors.background,
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        padding: SPACING.CARD_CONTENT_GAP,
+      },
+    },
     expandedContent: {
+      ...getCardBorderStyle({ isDark, borderRadius: BORDER_RADIUS.DEFAULT }),
       position: 'sticky',
       left: SPACING.CARD_PADDING,
       width: `calc(100cqi - ${SPACING.CARD_PADDING * 2}px)`,
+      padding: SPACING.CARD_PADDING,
+      boxSizing: 'border-box',
+      borderRadius: BORDER_RADIUS.DEFAULT,
+      backgroundColor: cardBg,
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        left: SPACING.CARD_CONTENT_GAP,
+        width: '100cqi',
+        padding: SPACING.CARD_CONTENT_GAP * 2,
+      },
     },
     emptyPanel: {
       color: themeColors.textMuted,
@@ -171,6 +191,40 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
     },
     panelToolbar: {
       marginBottom: SPACING.CARD_CONTENT_GAP,
+    },
+    filterIcon: {
+      left: 'auto',
+      right: INPUT.ICON_INSET,
+    },
+    filterInput: {
+      paddingLeft: INPUT.PADDING_HORIZONTAL,
+      paddingRight: INPUT.PADDING_WITH_ICON,
+    },
+    wideCell: {
+      display: 'inline-block',
+      minWidth: '40cqi',
+    },
+    totalCell: {
+      fontWeight: fontWeights.bold,
+    },
+    share: {
+      display: 'flex',
+      alignItems: 'center',
+      whiteSpace: 'nowrap',
+      gap: SPACING.CARD_CONTENT_GAP,
+    },
+    shareTrack: {
+      flexShrink: 1,
+      width: SHARE_BAR_WIDTH,
+      height: SHARE_BAR_HEIGHT,
+      borderRadius: SHARE_BAR_HEIGHT,
+      overflow: 'hidden',
+      backgroundColor: themeColors.chart.donutEmptyColor,
+    },
+    shareFill: {
+      height: '100%',
+      borderRadius: 'inherit',
+      backgroundColor: themeColors.badges.statusInactive,
     },
     contextList: {
       margin: 0,

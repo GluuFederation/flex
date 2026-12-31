@@ -7,8 +7,10 @@ import {
   getEntrySearchSchema,
   getLogSearchParams,
   getSeverityTone,
+  getMetricGroup,
   getStatusTone,
   isToday,
+  sumValues,
   toKeyValueRows,
   toLogRows,
   toNodeHealth,
@@ -280,14 +282,6 @@ describe('filterTelemetryRows', () => {
 describe('toKeyValueRows', () => {
   const counters = { beta: 57, alpha: 412, gamma: 57 }
 
-  it('keeps the order the server sent when no sort is chosen', () => {
-    expect(toKeyValueRows(counters, '', '').map(({ key }) => key)).toEqual([
-      'beta',
-      'alpha',
-      'gamma',
-    ])
-  })
-
   it('sorts numbers from high to low, equal ones by key', () => {
     expect(toKeyValueRows(counters, '', 'highest').map(({ key }) => key)).toEqual([
       'alpha',
@@ -300,10 +294,29 @@ describe('toKeyValueRows', () => {
     expect(toKeyValueRows({ b: 2, a: 1 }, '', 'key').map(({ key }) => key)).toEqual(['a', 'b'])
   })
 
-  it('filters by key or value in any case', () => {
-    expect(toKeyValueRows({ Core: 12, data: 34 }, 'core', 'key')).toHaveLength(1)
-    expect(toKeyValueRows({ Core: 12, data: 34 }, '34', 'key')).toEqual([
-      { key: 'data', value: 34 },
+  it('filters by the name in any case and leaves the numbers out', () => {
+    expect(toKeyValueRows({ Core: 12, data: 34 }, ' core ', 'key')).toEqual([
+      { key: 'Core', value: 12 },
     ])
+    expect(toKeyValueRows({ Core: 12, data: 34 }, '34', 'key')).toEqual([])
+  })
+})
+
+describe('getMetricGroup', () => {
+  it.each([
+    ['authz.requests_total', 'authz'],
+    ['policy_store_refresh.last.outcome', 'policy_store_refresh'],
+    ['requests', ''],
+    ['.hidden', ''],
+    ['', ''],
+  ])('takes the group of "%s" from the start of the name', (key, group) => {
+    expect(getMetricGroup(key)).toBe(group)
+  })
+})
+
+describe('sumValues', () => {
+  it('adds the numbers and gives zero for none', () => {
+    expect(sumValues([14, 3])).toBe(17)
+    expect(sumValues([])).toBe(0)
   })
 })

@@ -214,6 +214,11 @@ export const toNodeHealth = (reports: HealthEntry[] | undefined): LockNodeHealth
   )
 }
 
+export const sumValues = (values: number[]): number =>
+  values.reduce((total, value) => total + value, 0)
+
+export const getMetricGroup = (key: string): string => key.slice(0, Math.max(0, key.indexOf('.')))
+
 export const toKeyValueRows = (
   entries: CounterMap,
   pattern: string,
@@ -222,8 +227,7 @@ export const toKeyValueRows = (
   const needle = pattern.trim().toLowerCase()
   const rows = Object.entries(entries)
     .map(([key, value]) => ({ key, value }))
-    .filter(({ key, value }) => `${key}\n${value}`.toLowerCase().includes(needle))
-  if (!view) return rows
+    .filter(({ key }) => key.toLowerCase().includes(needle))
   return rows.sort(
     (first, second) =>
       (view === 'highest' ? second.value - first.value : 0) || first.key.localeCompare(second.key),
