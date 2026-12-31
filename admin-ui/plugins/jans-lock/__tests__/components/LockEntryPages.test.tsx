@@ -231,6 +231,12 @@ describe('LockAuditLogsPage', () => {
     expect(field(/^policy store version/i)).toBeInTheDocument()
   })
 
+  it('shows a dash for a decision the server did not send', () => {
+    setEntries('log', [{ ...LOG, decisionResult: undefined }])
+    renderPage(LockAuditLogsPage)
+    expect(screen.getByText('—')).toBeInTheDocument()
+  })
+
   it('searches right away with Enter', async () => {
     renderPage(LockAuditLogsPage)
     type(/request id/i, ' req-1 ')
@@ -553,6 +559,14 @@ describe('LockTelemetryPage', () => {
     expect(screen.getAllByRole('button', { name: '2' })).toHaveLength(3)
     expect(screen.getByText('0')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: '1' })).toHaveLength(2)
+  })
+
+  it('shows a dash for a node, status or interval the server did not send', () => {
+    setEntries('telemetry', [
+      { ...TELEMETRY, nodeName: undefined, status: undefined, intervalSecs: undefined },
+    ])
+    renderPage(LockTelemetryPage)
+    expect(screen.getAllByText('—')).toHaveLength(3)
   })
 
   it("shows policies in the server's order, sorts them and has the other counters in their tabs", () => {

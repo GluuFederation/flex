@@ -5,7 +5,7 @@ import {
   getRequestLockTelemetryRecordsEventRangeQueryKey,
   useRequestLockTelemetryRecordsEventRange,
 } from 'JansConfigApi'
-import type { ColumnDef } from '@/components/GluuTable'
+import { EMPTY_CELL_PLACEHOLDER, type ColumnDef } from '@/components/GluuTable'
 import { usePermission } from '@/cedarling/hooks/usePermission'
 import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
 import GluuTabs from 'Routes/Apps/Gluu/GluuTabs'
@@ -88,14 +88,17 @@ const LockTelemetryPage: React.FC = () => {
         key: 'nodeName',
         label: t('fields.lock_node'),
         sortable: false,
-        render: (_value, { nodeName }) => <span className={classes.breakableCell}>{nodeName}</span>,
+        render: (_value, { nodeName }) => (
+          <span className={classes.breakableCell}>{nodeName || EMPTY_CELL_PLACEHOLDER}</span>
+        ),
       },
       {
         key: 'status',
         label: t('fields.status'),
         sortable: false,
         width: 105,
-        render: (_value, { status }) => <StatusBadge value={status} />,
+        render: (_value, { status }) =>
+          status ? <StatusBadge value={status} /> : EMPTY_CELL_PLACEHOLDER,
       },
       {
         key: 'intervalSecs',
@@ -103,7 +106,9 @@ const LockTelemetryPage: React.FC = () => {
         sortable: false,
         width: NARROW_COLUMN,
         render: (_value, { intervalSecs }) =>
-          intervalSecs === undefined ? null : t('messages.lock_seconds', { total: intervalSecs }),
+          intervalSecs === undefined
+            ? EMPTY_CELL_PLACEHOLDER
+            : t('messages.lock_seconds', { total: intervalSecs }),
       },
       {
         key: 'policyStats',

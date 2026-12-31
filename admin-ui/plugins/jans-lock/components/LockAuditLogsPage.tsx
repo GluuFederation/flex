@@ -5,7 +5,7 @@ import {
   useRequestLockLogRecordsEventRange,
 } from 'JansConfigApi'
 import { GluuDetailGrid, type GluuDetailGridField } from '@/components/GluuDetailGrid'
-import type { ColumnDef } from '@/components/GluuTable'
+import { EMPTY_CELL_PLACEHOLDER, type ColumnDef } from '@/components/GluuTable'
 import { usePermission } from '@/cedarling/hooks/usePermission'
 import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
 import {
@@ -71,7 +71,8 @@ const LockAuditLogsPage: React.FC = () => {
         sortable: false,
         align: 'left',
         width: 120,
-        render: (_value, { decision }) => <StatusBadge value={decision} />,
+        render: (_value, { decision }) =>
+          decision ? <StatusBadge value={decision} /> : EMPTY_CELL_PLACEHOLDER,
       },
       {
         key: 'logEntry',
