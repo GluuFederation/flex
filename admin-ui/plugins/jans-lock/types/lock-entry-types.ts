@@ -33,7 +33,9 @@ type LockSearchForm = Pick<
   | 'submitForm'
 >
 
-export type LockSearchOptions<TValues extends LockDateRange, TParams extends object> = {
+export type LockSearchValues = LockDateRange & { pattern?: string }
+
+export type LockSearchOptions<TValues extends LockSearchValues, TParams extends object> = {
   getDefaults: () => TValues
   getSchema: (t: TFunction) => ObjectSchema<Partial<LockDateRange>>
   toParams: (values: TValues) => TParams
@@ -45,11 +47,13 @@ export type LockSearchField = {
   label: string
   placeholder?: string
   maxLength?: number
+  withIcon?: boolean
 }
 
 export type LockSearchCardProps = {
   form: LockSearchForm
   fields?: LockSearchField[]
+  showDates?: boolean
   datesInPopup?: boolean
   onRefresh: () => void
   loading: boolean
@@ -59,6 +63,7 @@ export type LockTone = 'ok' | 'warning' | 'error' | 'neutral' | 'plain'
 
 export type LockBadgeProps = {
   tone?: LockTone
+  wrap?: boolean
   children: ReactNode
 }
 
@@ -74,26 +79,41 @@ export type LockLogRow = {
 
 export type CounterMap = Record<string, number>
 
-export type LockNodeHealth = {
-  id: string
-  name: string
-  nodeName: string
-  status: ServiceStatusValue
-  lastReport: string
-  engineStatus: [string, string][]
+export type LockComponentStatus = {
+  component: string
+  state: string
 }
 
-export type LockTelemetryRow = {
-  id: string
+type LockNodeRow = {
   date: string
   time: string
   service: string
   nodeName: string
+}
+
+export type LockNodeHealth = LockNodeRow & {
+  id: string
+  status: ServiceStatusValue
+  components: LockComponentStatus[]
+  notOkCount: number
+}
+
+export type LockTelemetryRow = LockNodeRow & {
+  id: string
   status: string
   intervalSecs?: number
   policyStats: CounterMap
   errorCounters: CounterMap
   operationalStats: CounterMap
+}
+
+export type LockNodeColumn = Omit<ColumnDef<LockNodeRow>, 'render'> & {
+  render?: (
+    value: LockNodeHealth[keyof LockNodeHealth] | LockTelemetryRow[keyof LockTelemetryRow],
+    row: LockNodeRow,
+    rowIndex: number,
+    context?: { isExpanded: boolean },
+  ) => ReactNode
 }
 
 export type KeyValueRow = {
@@ -123,10 +143,14 @@ export type LockEntriesPageProps<T extends { id: string }> = {
   canRead: boolean
   form: LockSearchForm
   fields?: LockSearchField[]
+  showDates?: boolean
   datesInPopup?: boolean
   onRefresh: () => void
   rows: T[]
   loadedCount?: number
+  limit?: number
+  limitMessage?: string
+  emptyMessage?: string
   columns: ColumnDef<T>[]
   renderExpandedRow?: (row: T) => ReactNode
   expandColumnWidth?: number

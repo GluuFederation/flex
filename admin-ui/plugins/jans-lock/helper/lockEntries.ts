@@ -39,6 +39,7 @@ const TIME_FORMAT = 'HH:mm:ss'
 const OK_VALUES = ['ok', 'success', 'running', 'healthy', 'up', 'active', 'allow']
 const ERROR_VALUES = ['error', 'failure', 'failed', 'stopped', 'down', 'deny', 'critical', 'fatal']
 const QUIET_SEVERITIES = ['trace', 'debug', 'info']
+const STATUS_ORDER: ServiceStatusValue[] = ['down', 'degraded', UNKNOWN_STATUS, 'up']
 
 const getToday = () => ({
   startDate: createDate().startOf('day'),
@@ -107,10 +108,12 @@ const getDateRangeFields = (t: TFunction) => {
     endDate: requiredDate.test(
       'order',
       t('messages.start_date_after_end'),
-      (endDate, { parent }) =>
-        !isUsableDate(endDate) ||
-        !isUsableDate(parent.startDate) ||
-        !isAfterDate(parent.startDate, endDate),
+      (endDate, { parent }) => {
+        const { startDate } = parent as LockDateRange
+        return (
+          !isUsableDate(endDate) || !isUsableDate(startDate) || !isAfterDate(startDate, endDate)
+        )
+      },
     ),
   }
 }
@@ -179,38 +182,55 @@ export const getRecentReportParams = (): RequestLockHealthRecordsEventRangeParam
   limit: HEALTH_REPORT_LIMIT,
 })
 
-const isOk = (value: string): boolean => getStatusTone(value) === 'ok'
+const isOk = (state: string): boolean => getStatusTone(state) === 'ok'
 
-const getNodeStatus = (status: string, components: string[]): ServiceStatusValue => {
+const getNodeStatus = (status: string, notOkCount: number): ServiceStatusValue => {
   const tone = getStatusTone(status)
   if (tone === 'error') return 'down'
-  if (tone === 'ok') return components.every(isOk) ? 'up' : 'degraded'
+  if (tone === 'ok') return notOkCount === 0 ? 'up' : 'degraded'
   return status.toLowerCase() === 'degraded' ? 'degraded' : UNKNOWN_STATUS
 }
 
 export const toNodeHealth = (reports: HealthEntry[] | undefined): LockNodeHealth[] => {
   const nodes = new Map<string, LockNodeHealth>()
   sortByNewest(reports ?? [], ({ eventTime }) => eventTime).forEach((report) => {
-    const { service = '', nodeName = '', status = '' } = report
+    const service = report.service ?? ''
+    const nodeName = report.nodeName ?? ''
     const id = `${service}/${nodeName}`
     if (nodes.has(id)) return
-    const engineStatus = Object.entries(report.engineStatus ?? {})
+    const components = Object.entries(report.engineStatus ?? {})
+      .map(([component, state]) => ({ component, state: state ?? '' }))
+      .sort((first, second) => Number(isOk(first.state)) - Number(isOk(second.state)))
+    const notOkCount = components.filter(({ state }) => !isOk(state)).length
     nodes.set(id, {
       id,
-      name: service || nodeName,
-      nodeName: service ? nodeName : '',
-      status: getNodeStatus(
-        status,
-        engineStatus.map(([, state]) => state),
-      ),
-      lastReport: formatDateTime(report.eventTime),
-      engineStatus,
+      date: formatServerTime(report.eventTime, DATE_FORMATS.DATE_PICKER_DISPLAY),
+      time: formatServerTime(report.eventTime, TIME_FORMAT),
+      service,
+      nodeName,
+      status: getNodeStatus(report.status ?? '', notOkCount),
+      components,
+      notOkCount,
     })
   })
   return [...nodes.values()].sort(
     (first, second) =>
-      Number(first.status === 'up') - Number(second.status === 'up') ||
+      STATUS_ORDER.indexOf(first.status) - STATUS_ORDER.indexOf(second.status) ||
       first.id.localeCompare(second.id),
+  )
+}
+
+export const filterNodeHealth = (
+  nodes: LockNodeHealth[],
+  pattern: string,
+  getStatusLabel: (status: ServiceStatusValue) => string,
+): LockNodeHealth[] => {
+  const needle = pattern.trim().toLowerCase()
+  return nodes.filter(
+    ({ service, nodeName, status }) =>
+      service.toLowerCase().includes(needle) ||
+      nodeName.toLowerCase().includes(needle) ||
+      getStatusLabel(status).toLowerCase().startsWith(needle),
   )
 }
 

@@ -44,10 +44,14 @@ const buildPickerThemeColors = (
     hoverBg,
     placeholderColor: themeConfig.textMuted,
     iconColor: themeConfig.fontColor,
+    requiredColor: themeConfig.errorColor,
   }
 }
 
-const useLayoutStyles = makeStyles<{ labelColor: string }>()((_, { labelColor }) => {
+const useLayoutStyles = makeStyles<Pick<PickerThemeColors, 'labelColor' | 'requiredColor'>>()((
+  _,
+  { labelColor, requiredColor },
+) => {
   const titleLabelBase = {
     fontFamily,
     fontSize: fontSizes.base,
@@ -76,7 +80,7 @@ const useLayoutStyles = makeStyles<{ labelColor: string }>()((_, { labelColor })
     },
     titleLabel: { ...titleLabelBase, marginBottom: 0 },
     titleLabelGrid: { ...titleLabelBase, marginBottom: '6px' },
-    requiredMark: { color: customColors.accentRed },
+    requiredMark: { color: requiredColor },
   }
 })
 
@@ -400,8 +404,9 @@ const buildPopperSx = (tc: PickerThemeColors, forceIcon?: boolean): SxProps<Them
     '& .MuiDigitalClock-item': {
       'color': tc.inputTextColor,
       '&.Mui-selected': {
-        backgroundColor: tc.selectedBg,
-        color: tc.selectedText,
+        'backgroundColor': tc.selectedBg,
+        'color': tc.selectedText,
+        '&:hover': { backgroundColor: tc.selectedBg },
       },
       '&:hover': { backgroundColor: tc.hoverBg },
     },
@@ -424,8 +429,9 @@ const buildPopperSx = (tc: PickerThemeColors, forceIcon?: boolean): SxProps<Them
     '& .MuiMultiSectionDigitalClockSection-item': {
       'color': tc.inputTextColor,
       '&.Mui-selected': {
-        backgroundColor: tc.selectedBg,
-        color: tc.selectedText,
+        'backgroundColor': tc.selectedBg,
+        'color': tc.selectedText,
+        '&:hover': { backgroundColor: tc.selectedBg },
       },
       '&:hover': { backgroundColor: tc.hoverBg },
     },
@@ -479,7 +485,10 @@ export const useDatePickerStyles = (params: GluuDatePickerStyleParams) => {
       buildPickerThemeColors(themeColors, isDark, textColor, backgroundColor, inputBackgroundColor),
     [themeColors, isDark, textColor, backgroundColor, inputBackgroundColor],
   )
-  const { classes } = useLayoutStyles({ labelColor: pickerTheme.labelColor })
+  const { classes } = useLayoutStyles({
+    labelColor: pickerTheme.labelColor,
+    requiredColor: pickerTheme.requiredColor,
+  })
 
   const sx = useMemo(() => {
     const common = buildCommonInputStyles(pickerTheme)

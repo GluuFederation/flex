@@ -187,18 +187,20 @@ describe('toNodeHealth', () => {
       { ...report, eventTime: '2026-12-02T09:55:00Z', status: 'unknown' },
       { ...report, service: 'Lock Server' },
     ])
-    expect(nodes.map(({ name, status }) => [name, status])).toEqual([
+    expect(nodes.map(({ service, status }) => [service, status])).toEqual([
       ['Cedarling', 'up'],
       ['Lock Server', 'up'],
     ])
-    expect(nodes[0].lastReport).toBe(
-      createDate('2026-12-02T10:05:00Z').format('DD-MM-YYYY HH:mm:ss'),
-    )
+    const local = createDate('2026-12-02T10:05:00Z')
+    expect(nodes[0]).toMatchObject({
+      date: local.format('DD-MM-YYYY'),
+      time: local.format('HH:mm:ss'),
+    })
   })
 
   it('reads a report time without a time zone as UTC', () => {
-    expect(toNodeHealth([{ ...report, eventTime: '2026-12-02T22:00:00' }])[0].lastReport).toBe(
-      createDate('2026-12-02T22:00:00Z').format('DD-MM-YYYY HH:mm:ss'),
+    expect(toNodeHealth([{ ...report, eventTime: '2026-12-02T22:00:00' }])[0].time).toBe(
+      createDate('2026-12-02T22:00:00Z').format('HH:mm:ss'),
     )
   })
 
@@ -214,17 +216,46 @@ describe('toNodeHealth', () => {
     expect(toNodeHealth([{ ...report, ...changes }])[0].status).toBe(status)
   })
 
-  it('lists nodes with a problem first, then by name', () => {
+  it('lists stopped nodes first, then degraded, unknown and running ones, each by name', () => {
     const nodes = toNodeHealth([
       report,
       { ...report, nodeName: 'a' },
-      { ...report, nodeName: 'c', status: 'degraded' },
+      { ...report, nodeName: 'c', status: 'starting' },
+      { ...report, nodeName: 'd', status: 'degraded' },
+      { ...report, nodeName: 'e', status: 'stopped' },
     ])
-    expect(nodes.map(({ nodeName }) => nodeName)).toEqual(['c', 'a', 'b'])
+    expect(nodes.map(({ nodeName }) => nodeName)).toEqual(['e', 'd', 'c', 'a', 'b'])
   })
 
-  it('uses the node ID as name when the service has none', () => {
-    expect(toNodeHealth([{ ...report, service: '' }])[0]).toMatchObject({ name: 'b', nodeName: '' })
+  it('counts the components that are not fine and lists them first', () => {
+    const [node] = toNodeHealth([
+      { ...report, engineStatus: { core: 'ok', data: 'stale', log: 'ok', jwt: 'error' } },
+    ])
+    expect(node).toMatchObject({ status: 'degraded', notOkCount: 2 })
+    expect(node.components).toEqual([
+      { component: 'data', state: 'stale' },
+      { component: 'jwt', state: 'error' },
+      { component: 'core', state: 'ok' },
+      { component: 'log', state: 'ok' },
+    ])
+  })
+
+  it('keeps a node without a service name', () => {
+    expect(toNodeHealth([{ ...report, service: undefined }])[0]).toMatchObject({
+      service: '',
+      nodeName: 'b',
+    })
+  })
+
+  it('reads an empty value from the server like a missing one', () => {
+    const answer = '[{"service":null,"nodeName":null,"status":null,"engineStatus":{"core":null}}]'
+    expect(toNodeHealth(JSON.parse(answer))[0]).toMatchObject({
+      service: '',
+      nodeName: '',
+      status: 'unknown',
+      components: [{ component: 'core', state: '' }],
+      notOkCount: 1,
+    })
   })
 
   it('handles a missing response', () => {

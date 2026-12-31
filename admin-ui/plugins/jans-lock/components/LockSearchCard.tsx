@@ -21,7 +21,8 @@ const NO_FIELDS: LockSearchField[] = []
 const LockSearchCard = ({
   form,
   fields = NO_FIELDS,
-  datesInPopup = fields.length > 0,
+  showDates = true,
+  datesInPopup = showDates && fields.length > 0,
   onRefresh,
   loading,
 }: LockSearchCardProps) => {
@@ -107,30 +108,39 @@ const LockSearchCard = ({
     <div className={classes.searchCard}>
       <form onSubmit={handleSubmit} noValidate>
         <div className={toolbarClasses.container}>
-          {fields.map(({ name, label, placeholder, maxLength }) => {
+          {fields.map(({ name, label, placeholder, maxLength, withIcon }) => {
             const hasError = Boolean(getFieldMeta(name).error)
             return (
               <div key={name} className={cx(toolbarClasses.fieldGroup, classes.searchField)}>
                 <label htmlFor={name} className={toolbarClasses.fieldLabel}>
                   {t(label)}:
                 </label>
-                <input
-                  {...getFieldProps(name)}
-                  onKeyDown={searchOnEnter}
-                  id={name}
-                  type="text"
-                  maxLength={maxLength}
-                  placeholder={placeholder ? t(placeholder) : undefined}
-                  className={cx(toolbarClasses.searchInput, classes.searchInput)}
-                  autoComplete="off"
-                  aria-invalid={hasError}
-                  aria-describedby={hasError ? ERRORS_ID : undefined}
-                />
+                <div className={toolbarClasses.searchWrapper}>
+                  {withIcon && (
+                    <span className={toolbarClasses.searchIcon}>
+                      <SearchIcon className={toolbarClasses.searchIconSvg} />
+                    </span>
+                  )}
+                  <input
+                    {...getFieldProps(name)}
+                    onKeyDown={searchOnEnter}
+                    id={name}
+                    type="text"
+                    maxLength={maxLength}
+                    placeholder={placeholder ? t(placeholder) : undefined}
+                    className={cx(toolbarClasses.searchInput, !withIcon && classes.searchInput)}
+                    autoComplete="off"
+                    aria-invalid={hasError}
+                    aria-describedby={hasError ? ERRORS_ID : undefined}
+                  />
+                </div>
               </div>
             )
           })}
-          {!datesInPopup && <div className={toolbarClasses.dateRangeSlot}>{datePicker}</div>}
-          <div className={toolbarClasses.actionsGroup}>
+          {showDates && !datesInPopup && (
+            <div className={toolbarClasses.dateRangeSlot}>{datePicker}</div>
+          )}
+          <div className={cx(toolbarClasses.actionsGroup, !showDates && classes.fixedActions)}>
             <div className={toolbarClasses.buttonGroup}>
               {datesInPopup && (
                 <GluuButton
@@ -150,6 +160,13 @@ const LockSearchCard = ({
                   {isToday(initialValues) ? t('titles.filters') : `${t('titles.filters')} (1)`}
                 </GluuButton>
               )}
+              <GluuRefreshButton
+                className={toolbarClasses.toolbarButton}
+                onClick={onRefresh}
+                loading={loading}
+                variant="outlined"
+                minHeight={INPUT.HEIGHT}
+              />
               {!datesInPopup && (
                 <GluuButton
                   type="submit"
@@ -166,13 +183,6 @@ const LockSearchCard = ({
                   {t('actions.search')}
                 </GluuButton>
               )}
-              <GluuRefreshButton
-                className={toolbarClasses.toolbarButton}
-                onClick={onRefresh}
-                loading={loading}
-                variant="outlined"
-                minHeight={INPUT.HEIGHT}
-              />
             </div>
           </div>
           {renderErrors(cardErrors, ERRORS_ID)}

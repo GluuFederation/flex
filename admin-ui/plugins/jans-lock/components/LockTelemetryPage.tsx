@@ -18,12 +18,12 @@ import {
 } from '../helper'
 import { useLockSearch } from '../hooks/useLockSearch'
 import { useLockListStyles } from '../hooks/useLockListStyles'
+import { useNodeColumns } from '../hooks/useNodeColumns'
 import type { LockCounterPanel, LockSearchField, LockTelemetryRow } from '../types'
-import { DateBadge, LockBadge, StatusBadge } from './LockBadges'
+import { LockBadge, StatusBadge } from './LockBadges'
 import LockEntriesPage from './LockEntriesPage'
 import LockKeyValuePanel from './LockKeyValuePanel'
 
-const EXPAND_COLUMN_WIDTH = 56
 const COUNT_COLUMN_WIDTH = 140
 
 const SEARCH_FIELDS: LockSearchField[] = [
@@ -32,6 +32,7 @@ const SEARCH_FIELDS: LockSearchField[] = [
     label: 'fields.search',
     placeholder: 'placeholders.lock_search_telemetry',
     maxLength: 255,
+    withIcon: true,
   },
 ]
 
@@ -67,7 +68,7 @@ const PANELS: LockCounterPanel[] = [
 const LockTelemetryPage: React.FC = () => {
   const { t } = useTranslation()
   const { canRead } = usePermission(ADMIN_UI_RESOURCES.Lock)
-  const { classes, cx } = useLockListStyles()
+  const { classes } = useLockListStyles()
   const { form, params, refresh, paging } = useLockSearch({
     getDefaults: getEntrySearchDefaults,
     getSchema: getEntrySearchSchema,
@@ -81,34 +82,14 @@ const LockTelemetryPage: React.FC = () => {
   const loadedRows = useMemo(() => toTelemetryRows(data), [data])
   const rows = useMemo(() => filterTelemetryRows(loadedRows, pattern), [loadedRows, pattern])
 
+  const nodeColumns = useNodeColumns()
   const columns: ColumnDef<LockTelemetryRow>[] = useMemo(
     () => [
-      {
-        key: 'date',
-        label: t('fields.date'),
-        sortable: false,
-        align: 'left',
-        width: 150,
-        render: (_value, { date }) => (date ? <DateBadge date={date} /> : EMPTY_CELL_PLACEHOLDER),
-      },
-      { key: 'time', label: t('fields.lock_time'), sortable: false, align: 'left', width: 90 },
-      { key: 'service', label: t('fields.lock_service'), sortable: false, align: 'left' },
-      {
-        key: 'nodeName',
-        label: t('fields.lock_node'),
-        sortable: false,
-        align: 'left',
-        render: (_value, { nodeName }, _rowIndex, context) => (
-          <div className={cx(classes.breakableCell, !context?.isExpanded && classes.oneLine)}>
-            {nodeName || EMPTY_CELL_PLACEHOLDER}
-          </div>
-        ),
-      },
+      ...nodeColumns,
       {
         key: 'status',
         label: t('fields.status'),
         sortable: false,
-        align: 'left',
         width: 105,
         render: (_value, { status }) =>
           status ? <StatusBadge value={status} /> : EMPTY_CELL_PLACEHOLDER,
@@ -117,7 +98,6 @@ const LockTelemetryPage: React.FC = () => {
         key: 'intervalSecs',
         label: t('fields.lock_interval'),
         sortable: false,
-        align: 'left',
         width: 90,
         render: (_value, { intervalSecs }) =>
           intervalSecs === undefined
@@ -128,7 +108,6 @@ const LockTelemetryPage: React.FC = () => {
         key: 'policyStats',
         label: t('fields.lock_policy_stats'),
         sortable: false,
-        align: 'left',
         width: COUNT_COLUMN_WIDTH,
         render: (_value, { policyStats }) => (
           <LockBadge tone="plain">
@@ -140,7 +119,6 @@ const LockTelemetryPage: React.FC = () => {
         key: 'errorCounters',
         label: t('fields.lock_error_counters'),
         sortable: false,
-        align: 'left',
         width: COUNT_COLUMN_WIDTH,
         render: (_value, { errorCounters }) => {
           const total = sumValues(Object.values(errorCounters))
@@ -155,7 +133,6 @@ const LockTelemetryPage: React.FC = () => {
         key: 'operationalStats',
         label: t('fields.lock_operational_stats'),
         sortable: false,
-        align: 'left',
         width: COUNT_COLUMN_WIDTH,
         render: (_value, { operationalStats }) => (
           <LockBadge tone="plain">
@@ -164,7 +141,7 @@ const LockTelemetryPage: React.FC = () => {
         ),
       },
     ],
-    [t, classes, cx],
+    [t, nodeColumns],
   )
 
   const renderExpandedRow = useCallback(
@@ -202,7 +179,6 @@ const LockTelemetryPage: React.FC = () => {
       loadedCount={loadedRows.length}
       columns={columns}
       renderExpandedRow={renderExpandedRow}
-      expandColumnWidth={EXPAND_COLUMN_WIDTH}
       paging={paging}
       isFetching={isFetching}
       isError={isError}

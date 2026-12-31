@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GluuButton } from '@/components/GluuButton'
 import { EMPTY_CELL_PLACEHOLDER, GluuTable, type ColumnDef } from '@/components/GluuTable'
@@ -15,8 +15,6 @@ import { useLockListStyles, useLockToolbarStyles } from '../hooks/useLockListSty
 import { usePagedRows } from '../hooks/usePagedRows'
 import type { KeyValueRow, KeyValueView, LockKeyValuePanelProps } from '../types'
 import { LockBadge } from './LockBadges'
-
-const COLUMN_WIDTH = 160
 
 const getRowKey = ({ key, isTotal }: KeyValueRow) => (isTotal ? 'total' : `entry-${key}`)
 
@@ -61,23 +59,27 @@ const LockKeyValuePanel = ({
       maximumSignificantDigits: 2,
     })
     const total = sumValues(Object.values(entries))
+    const cellClass = detail ? classes.thirdCell : classes.halfCell
     const detailColumns: Record<'share' | 'category', ColumnDef<KeyValueRow>> = {
       share: {
         key: 'value',
         id: 'share',
         label: t('fields.share'),
         sortable: false,
-        align: 'left',
         render: (_value, { value, isTotal }) => {
           const share = total > 0 ? value / total : 0
-          return isTotal ? (
-            <span className={classes.totalCell}>{formatShare(share)}</span>
-          ) : (
-            <div className={classes.share}>
-              <div className={classes.shareTrack}>
-                <div className={classes.shareFill} style={{ width: `${share * 100}%` }} />
-              </div>
-              {formatShare(share)}
+          return (
+            <div className={cx(cellClass, isTotal && classes.totalCell)}>
+              {isTotal ? (
+                formatShare(share)
+              ) : (
+                <div className={classes.share}>
+                  <div className={classes.shareTrack}>
+                    <div className={classes.shareFill} style={{ width: `${share * 100}%` }} />
+                  </div>
+                  {formatShare(share)}
+                </div>
+              )}
             </div>
           )
         },
@@ -87,16 +89,18 @@ const LockKeyValuePanel = ({
         id: 'category',
         label: t('fields.lock_category'),
         sortable: false,
-        align: 'left',
-        width: COLUMN_WIDTH,
         render: (_value, { key }) => {
           const group = getMetricGroup(key)
-          return group ? (
-            <LockBadge tone="plain">
-              {t(`options.lock_category_${group}`, { defaultValue: group })}
-            </LockBadge>
-          ) : (
-            EMPTY_CELL_PLACEHOLDER
+          return (
+            <div className={cellClass}>
+              {group ? (
+                <LockBadge tone="plain">
+                  {t(`options.lock_category_${group}`, { defaultValue: group })}
+                </LockBadge>
+              ) : (
+                EMPTY_CELL_PLACEHOLDER
+              )}
+            </div>
           )
         },
       },
@@ -106,17 +110,10 @@ const LockKeyValuePanel = ({
         key: 'key',
         label: t(keyLabel),
         sortable: false,
-        align: 'left',
         render: (_value, { key, isTotal }) => (
-          <span
-            className={cx(
-              classes.breakableCell,
-              !detail && classes.wideCell,
-              isTotal && classes.totalCell,
-            )}
-          >
+          <div className={cx(classes.breakableCell, cellClass, isTotal && classes.totalCell)}>
             {key}
-          </span>
+          </div>
         ),
       },
       ...(detail ? [detailColumns[detail]] : []),
@@ -124,10 +121,8 @@ const LockKeyValuePanel = ({
         key: 'value',
         label: t(valueLabel),
         sortable: false,
-        align: 'left',
-        width: COLUMN_WIDTH,
         render: (_value, { value, isTotal }) => (
-          <span className={cx(isTotal && classes.totalCell)}>{format(value)}</span>
+          <div className={cx(cellClass, isTotal && classes.totalCell)}>{format(value)}</div>
         ),
       },
     ]

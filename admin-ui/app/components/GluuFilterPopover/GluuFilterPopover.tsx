@@ -236,6 +236,20 @@ const GluuFilterPopover: React.FC<GluuFilterPopoverProps> = ({
           type="button"
           size="md"
           block
+          outlined
+          onClick={onCancel}
+          textColor={themeColors.fontColor}
+          borderColor={themeColors.fontColor}
+          fontWeight={600}
+          minHeight={48}
+          useOpacityOnHover
+        >
+          {cancelLabel ?? t('actions.cancel')}
+        </GluuButton>
+        <GluuButton
+          type="button"
+          size="md"
+          block
           onClick={onApply}
           disabled={applyDisabled}
           backgroundColor={applyButtonColors.backgroundColor}
@@ -246,20 +260,6 @@ const GluuFilterPopover: React.FC<GluuFilterPopoverProps> = ({
           useOpacityOnHover
         >
           {applyLabel ?? t('actions.apply_filter')}
-        </GluuButton>
-        <GluuButton
-          type="button"
-          size="md"
-          block
-          outlined
-          onClick={onCancel}
-          textColor={themeColors.fontColor}
-          borderColor={themeColors.fontColor}
-          fontWeight={600}
-          minHeight={48}
-          useOpacityOnHover
-        >
-          {cancelLabel ?? t('actions.cancel')}
         </GluuButton>
       </div>
     </div>

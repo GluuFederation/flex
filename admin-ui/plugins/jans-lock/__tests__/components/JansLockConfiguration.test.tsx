@@ -564,20 +564,27 @@ describe('JansLockConfiguration', () => {
     fireEvent.click(screen.getByRole('button', { name: /^yes$/i }))
 
     await waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(1))
-    expect(onUpdate).toHaveBeenCalledWith([
-      {
-        op: 'replace',
-        path: '/grpcConfiguration/grpcPort',
-        value: 50052,
-      },
-      {
-        op: 'replace',
-        path: '/cedarlingConfiguration/policySources',
-        value: [
-          { enabled: true, policyStoreUri: 'https://a.example.org/store', authorizationToken: '' },
-        ],
-      },
-    ])
+    expect(onUpdate).toHaveBeenCalledWith(
+      [
+        {
+          op: 'replace',
+          path: '/grpcConfiguration/grpcPort',
+          value: 50052,
+        },
+        {
+          op: 'replace',
+          path: '/cedarlingConfiguration/policySources',
+          value: [
+            {
+              enabled: true,
+              policyStoreUri: 'https://a.example.org/store',
+              authorizationToken: '',
+            },
+          ],
+        },
+      ],
+      'Update Lock gRPC port and policy source',
+    )
   })
 
   it('lists changed policy sources and client bindings in words, without the token', async () => {

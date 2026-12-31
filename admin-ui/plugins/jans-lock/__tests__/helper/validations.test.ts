@@ -177,7 +177,7 @@ describe('getLockValidationSchema', () => {
     ['policyReleaseRetentionDays', 0, false],
     ['investigationSearchRetentionDays', 0, false],
     ['evidenceRetentionDays', 0, true],
-    ['evidenceRetentionDays', -1, false],
+    ['evidenceRetentionDays', -1, true],
     ['evidenceRetentionDays', '', false],
     ['investigationMaxPageSize', 0, false],
     ['investigationMaxPageSize', 1000, true],

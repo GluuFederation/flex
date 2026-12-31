@@ -3,9 +3,9 @@ import { useFormik } from 'formik'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { usePaginationState } from '@/utils/pagingUtils'
-import type { LockDateRange, LockSearchOptions } from '../types'
+import type { LockSearchOptions, LockSearchValues } from '../types'
 
-export const useLockSearch = <TValues extends LockDateRange, TParams extends object>({
+export const useLockSearch = <TValues extends LockSearchValues, TParams extends object>({
   getDefaults,
   getSchema,
   toParams,
@@ -22,28 +22,34 @@ export const useLockSearch = <TValues extends LockDateRange, TParams extends obj
   const search = useCallback(
     (values: TValues) => {
       const next = toParams(values)
-      setPageNumber(0)
       setParams(next)
       void queryClient.invalidateQueries({ queryKey: getQueryKey(next), exact: true })
     },
-    [toParams, setPageNumber, queryClient, getQueryKey],
+    [toParams, queryClient, getQueryKey],
   )
 
   const form = useFormik<TValues>({
     initialValues,
     validationSchema,
-    onSubmit: (values, { resetForm }) => {
+    onSubmit: (values) => {
+      const { pattern, startDate, endDate } = appliedValues
+      const onlyFilters =
+        values.pattern !== pattern &&
+        values.startDate?.valueOf() === startDate?.valueOf() &&
+        values.endDate?.valueOf() === endDate?.valueOf()
       resetForm({ values })
-      search(values)
+      setPageNumber(0)
+      if (!onlyFilters) search(values)
     },
   })
-  const { resetForm } = form
+  const { resetForm, initialValues: appliedValues } = form
 
   const refresh = useCallback(() => {
     const values = getDefaults()
     resetForm({ values })
+    setPageNumber(0)
     search(values)
-  }, [getDefaults, resetForm, search])
+  }, [getDefaults, resetForm, setPageNumber, search])
 
   return { form, params, refresh, paging }
 }

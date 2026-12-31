@@ -31,7 +31,6 @@ const useStyles = makeStyles<{ isDark: boolean }>()((_, { isDark }) => {
       backgroundColor: isDark ? customColors.darkInputBg : customColors.white,
       borderRadius: CARD_RADIUS,
       width: '100%',
-      minWidth: 0,
       minHeight: CARD_MIN_HEIGHT,
       padding: 0,
       position: 'relative',
@@ -69,7 +68,7 @@ const useStyles = makeStyles<{ isDark: boolean }>()((_, { isDark }) => {
         gap: 0,
       },
     },
-    name: {
+    serviceName: {
       ...cardText,
       fontWeight: fontWeights.bold,
       fontSize: fontSizes.lg,
@@ -78,7 +77,7 @@ const useStyles = makeStyles<{ isDark: boolean }>()((_, { isDark }) => {
         lineHeight: lineHeights.tight,
       },
     },
-    message: {
+    serviceMessage: {
       ...cardText,
       fontWeight: fontWeights.medium,
       fontSize: fontSizes.md,

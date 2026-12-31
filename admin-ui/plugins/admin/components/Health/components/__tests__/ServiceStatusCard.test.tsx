@@ -2,10 +2,12 @@ import { render, screen } from '@testing-library/react'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import i18n from '@/i18n'
 import ServiceStatusCard from '../ServiceStatusCard'
+import getThemeColor from '@/context/theme/config'
+import { DEFAULT_THEME } from '@/context/theme/constants'
 import type { ServiceHealth } from '@/hooks/types'
 
-const renderCard = (service: ServiceHealth) =>
-  render(<ServiceStatusCard service={service} />, { wrapper: AppTestWrapper })
+const renderCard = (service: ServiceHealth, isDark = false) =>
+  render(<ServiceStatusCard service={service} isDark={isDark} />, { wrapper: AppTestWrapper })
 
 describe('ServiceStatusCard', () => {
   it('formats a hyphenated service name into title case', () => {
@@ -43,6 +45,20 @@ describe('ServiceStatusCard', () => {
   it('renders the localized status badge label', () => {
     renderCard({ name: 'auth', status: 'up' })
     expect(screen.getByText(i18n.t('messages.status_active'))).toBeInTheDocument()
+  })
+
+  it('gives Degraded and Unknown their own label and color', () => {
+    const { badges } = getThemeColor(DEFAULT_THEME)
+    renderCard({ name: 'auth', status: 'degraded' })
+    renderCard({ name: 'scim', status: 'unknown' })
+    expect(screen.getByText(i18n.t('messages.status_degraded'))).toHaveStyle({
+      backgroundColor: badges.statusDegradedBg,
+      color: badges.statusDegraded,
+    })
+    expect(screen.getByText(i18n.t('messages.status_unknown'))).toHaveStyle({
+      backgroundColor: badges.statusUnknownBg,
+      color: badges.statusUnknown,
+    })
   })
 
   it('exposes a per-service test id derived from the raw name', () => {

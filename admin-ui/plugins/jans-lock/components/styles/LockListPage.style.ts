@@ -5,6 +5,7 @@ import {
   ICON_SIZE,
   INPUT,
   MOBILE_MEDIA_QUERY,
+  NON_MOBILE_MIN_MEDIA_QUERY,
   SPACING,
   createMobilePageTitleStyle,
 } from '@/constants'
@@ -12,8 +13,7 @@ import { getCardBorderStyle } from '@/styles/cardBorderStyles'
 import { fontFamily, fontSizes, fontWeights, lineHeights } from '@/styles/fonts'
 import { SEARCH_CARD_PADDING_HORIZONTAL, createSearchCardStyle } from '@/styles/searchCardStyle'
 
-const ONE_ROW_BOARD_HEIGHT = 340.5
-const MOBILE_ONE_CARD_BOARD_HEIGHT = 279
+const EMPTY_CELL_PADDING = 16
 const SHARE_BAR_WIDTH = 260
 const SHARE_BAR_HEIGHT = 10
 
@@ -34,7 +34,7 @@ export const useDateBadgeStyles = makeStyles()({
 })
 
 export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, themeColors }) => {
-  const cardBg = themeColors.settings?.cardBackground ?? themeColors.card.background
+  const cardBg = themeColors.settings.cardBackground
 
   return {
     page: {
@@ -60,6 +60,15 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       '& table td, & table th': {
         verticalAlign: 'middle',
         lineHeight: lineHeights.relaxed,
+      },
+      '& td[colspan] > span': {
+        display: 'block',
+        position: 'sticky',
+        left: EMPTY_CELL_PADDING,
+        width: `calc(100cqi - ${EMPTY_CELL_PADDING * 2}px)`,
+      },
+      '& td td[colspan] > span': {
+        width: 'auto',
       },
     },
     breakableCell: {
@@ -134,26 +143,18 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       fontSize: fontSizes.base,
       margin: `0 0 ${SPACING.CARD_CONTENT_GAP}px`,
     },
-    healthBoard: {
-      minHeight: ONE_ROW_BOARD_HEIGHT,
-      [`@media ${MOBILE_MEDIA_QUERY}`]: {
-        minHeight: MOBILE_ONE_CARD_BOARD_HEIGHT,
+    fixedActions: {
+      [`@media ${NON_MOBILE_MIN_MEDIA_QUERY}`]: {
+        flex: '0 0 auto',
       },
     },
-    nodeReport: {
+    componentCounts: {
       display: 'flex',
-      flexWrap: 'wrap',
-      columnGap: SPACING.CARD_CONTENT_GAP * 2,
-      fontFamily,
-      fontSize: fontSizes.base,
-      color: themeColors.fontColor,
-      overflowWrap: 'anywhere',
+      justifyContent: 'center',
+      gap: SPACING.CARD_CONTENT_GAP,
     },
-    nodeComponents: {
-      display: 'flex',
-      marginTop: SPACING.CARD_CONTENT_GAP / 2,
-      flexWrap: 'wrap',
-      gap: SPACING.CARD_CONTENT_GAP / 2,
+    componentName: {
+      textTransform: 'capitalize',
     },
     expandedArea: {
       margin: -SPACING.CARD_PADDING,
@@ -200,9 +201,15 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       paddingLeft: INPUT.PADDING_HORIZONTAL,
       paddingRight: INPUT.PADDING_WITH_ICON,
     },
-    wideCell: {
+    halfCell: {
       display: 'inline-block',
-      minWidth: '40cqi',
+      width: '33cqi',
+    },
+    thirdCell: {
+      display: 'inline-block',
+      [`@media ${NON_MOBILE_MIN_MEDIA_QUERY}`]: {
+        width: '22cqi',
+      },
     },
     totalCell: {
       fontWeight: fontWeights.bold,
@@ -210,6 +217,7 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
     share: {
       display: 'flex',
       alignItems: 'center',
+      justifyContent: 'center',
       whiteSpace: 'nowrap',
       gap: SPACING.CARD_CONTENT_GAP,
     },

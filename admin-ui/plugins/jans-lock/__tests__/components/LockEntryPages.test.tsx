@@ -38,7 +38,10 @@ jest.mock('JansConfigApi', () => ({
   requestLockHealthRecordsEventRange: jest.fn(),
   useRequestLockTelemetryRecordsEventRange: jest.fn(),
   getRequestLockLogRecordsEventRangeQueryKey: (params: object) => ['log', params],
-  getRequestLockHealthRecordsEventRangeQueryKey: () => ['health'],
+  getRequestLockHealthRecordsEventRangeQueryKey: (params?: object) => [
+    'health',
+    ...(params ? [params] : []),
+  ],
   getRequestLockTelemetryRecordsEventRangeQueryKey: (params: object) => ['telemetry', params],
 }))
 
@@ -457,53 +460,204 @@ describe('LockHealthPage', () => {
   const FAILING = {
     ...REPORT,
     inum: 'health-2',
+    service: 'Lock Server',
     nodeName: 'node-2',
     status: 'degraded',
-    engineStatus: { core: 'success', policy_load: 'failure' },
+    engineStatus: { core: 'success', policy_store: 'failure' },
   }
-  const cards = () => screen.findAllByTestId(/^service-card-/)
-
-  it('shows the nodes without any search form', async () => {
-    getHealth.mockResolvedValue([REPORT, FAILING])
+  const STOPPED = { ...REPORT, inum: 'health-3', nodeName: 'node-3', status: 'stopped' }
+  const nodes = () => screen.queryAllByText(/^node-\d+$/).map(({ textContent }) => textContent)
+  const showNodes = async (reports: object[]) => {
+    getHealth.mockResolvedValue(reports)
     renderPage(LockHealthPage)
-    expect(await cards()).toHaveLength(2)
-    expect(screen.getByText('1 of 2 nodes healthy')).toBeInTheDocument()
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Search' })).not.toBeInTheDocument()
+    await waitFor(() => expect(nodes()).not.toHaveLength(0))
+  }
+  const cellsOf = (node: string) =>
+    within(screen.getByText(node).closest('tr') as HTMLElement)
+      .getAllByRole('cell')
+      .map(({ textContent }) => textContent)
+  const searchNodes = async (text: string) => {
+    type(/^nodes/i, text)
+    await act(async () => fireEvent.keyDown(field(/^nodes/i), { key: 'Enter' }))
+  }
+
+  it('lists every node in a table, stopped nodes first, then the other problems', async () => {
+    await showNodes([REPORT, FAILING, STOPPED])
+    expect(screen.getAllByRole('columnheader').map(({ textContent }) => textContent)).toEqual([
+      '',
+      'Date',
+      'Time',
+      'Service',
+      'Node',
+      'Status',
+      'Components',
+    ])
+    const local = createDate(REPORT.eventTime)
+    const reported = ['', local.format('DD-MM-YYYY'), local.format('HH:mm:ss')]
+    expect(nodes()).toEqual(['node-3', 'node-2', 'node-1'])
+    expect(cellsOf('node-3').slice(3, 6)).toEqual(['Cedarling', 'node-3', 'Inactive'])
+    expect(cellsOf('node-2')).toEqual([
+      ...reported,
+      'Lock Server',
+      'node-2',
+      'Degraded',
+      '2 components1 not ok',
+    ])
+    expect(cellsOf('node-1')).toEqual([
+      ...reported,
+      'Cedarling',
+      'node-1',
+      'Active',
+      '1 componentall ok',
+    ])
   })
 
-  it('puts the node with a problem first and names the failing component', async () => {
-    getHealth.mockResolvedValue([REPORT, FAILING])
-    renderPage(LockHealthPage)
-    const [first, second] = await cards()
-    expect(within(first).getByText('node-2')).toBeInTheDocument()
-    expect(within(first).getByText('policy_load: failure')).toBeInTheDocument()
-    expect(within(second).getByText('node-1')).toBeInTheDocument()
+  it('has one search field, then Refresh and Search, and no dates', async () => {
+    await showNodes([REPORT])
+    expect(screen.getAllByRole('textbox')).toEqual([field(/^nodes/i)])
+    expect(screen.queryByText('Start Date:')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Refresh' }).nextElementSibling).toBe(
+      screen.getByRole('button', { name: 'Search' }),
+    )
+  })
+
+  it('shows and hides the component statuses of a node', async () => {
+    await showNodes([FAILING])
+    expect(screen.queryByText('policy store')).not.toBeInTheDocument()
+    expand()
+    expect(screen.getByText('Component')).toBeInTheDocument()
+    expect(cellsOf('policy store')).toEqual(['policy store', 'failure'])
+    expect(cellsOf('core')).toEqual(['core', 'success'])
+    fireEvent.click(screen.getByRole('button', { name: /collapse/i }))
+    expect(screen.queryByText('policy store')).not.toBeInTheDocument()
   })
 
   it.each([
-    ['running', 'Active', 'Service is running normally'],
-    ['degraded', 'Degraded', 'Service is experiencing issues'],
-    ['stopped', 'Inactive', 'Service is currently unavailable'],
-    ['unknown', 'Unknown', 'Service status could not be determined'],
-  ])('describes a %s node like the Services Health page', async (status, label, message) => {
-    getHealth.mockResolvedValue([{ ...REPORT, status }])
+    ['green when all are fine', { core: 'ok', data: 'success' }, 'all ok', 'filledBadgeBg'],
+    ['red when some are not', { core: 'stale', data: 'error' }, '2 not ok', 'statusInactive'],
+  ] as const)('counts the components, in %s', async (_name, engineStatus, label, color) => {
+    await showNodes([{ ...REPORT, engineStatus }])
+    expect(screen.getByText('2 components')).toBeInTheDocument()
+    expect(screen.getByText(label)).toHaveStyle({
+      backgroundColor: getThemeColor(DEFAULT_THEME).badges[color],
+    })
+  })
+
+  it('says when a node reported no component', async () => {
+    await showNodes([{ ...REPORT, engineStatus: undefined }])
+    expect(cellsOf('node-1').at(-1)).toBe('—')
+    expand()
+    expect(screen.getByText('No component statuses were reported')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['running', 'Active', 'filledBadgeBg'],
+    ['stopped', 'Inactive', 'statusInactive'],
+  ] as const)('shows a %s node as %s in its own color', async (status, label, color) => {
+    await showNodes([{ ...REPORT, status }])
+    expect(screen.getByText(label)).toHaveStyle({
+      backgroundColor: getThemeColor(DEFAULT_THEME).badges[color],
+    })
+  })
+
+  it.each([THEME_LIGHT, THEME_DARK])(
+    'tells Degraded and Unknown apart in the %s theme',
+    async (theme) => {
+      storage.set(STORAGE_KEYS.INIT_THEME, theme)
+      await showNodes([FAILING, { ...REPORT, status: 'starting' }])
+      const { warningColor, badges, settings } = getThemeColor(theme)
+      expect(screen.getByText('Degraded')).toHaveStyle({
+        backgroundColor: warningColor,
+        color: badges.filledWarningText,
+      })
+      expect(screen.getByText('Unknown')).toHaveStyle({
+        backgroundColor: settings.formInputBackground,
+      })
+    },
+  )
+
+  it('shows a dash for everything the server did not send', async () => {
+    getHealth.mockResolvedValue([{ inum: 'health-4', status: 'running' }])
     renderPage(LockHealthPage)
-    const [card] = await cards()
-    expect(within(card).getByText(label)).toBeInTheDocument()
-    expect(within(card).getByText(message)).toBeInTheDocument()
+    const row = (await screen.findByText('Active')).closest('tr') as HTMLElement
+    expect(
+      within(row)
+        .getAllByRole('cell')
+        .map(({ textContent }) => textContent),
+    ).toEqual(['', '—', '—', '—', '—', 'Active', '—'])
   })
 
   it('shows only the newest report of a node', async () => {
-    getHealth.mockResolvedValue([
-      { ...FAILING, nodeName: 'node-1' },
+    await showNodes([
+      { ...FAILING, service: 'Cedarling', nodeName: 'node-1' },
       { ...REPORT, eventTime: '2026-12-02T10:05:00Z' },
     ])
-    renderPage(LockHealthPage)
-    expect(await cards()).toHaveLength(1)
-    expect(screen.getByText('1 of 1 nodes healthy')).toBeInTheDocument()
-    const time = createDate('2026-12-02T10:05:00Z').format('DD-MM-YYYY HH:mm:ss')
-    expect(screen.getByText(`Last report: ${time}`)).toBeInTheDocument()
+    expect(nodes()).toEqual(['node-1'])
+    expect(screen.getByText('Active')).toBeInTheDocument()
+    expect(
+      screen.getByText(createDate('2026-12-02T10:05:00Z').format('HH:mm:ss')),
+    ).toBeInTheDocument()
+  })
+
+  it.each([
+    ['a service', ' lock server ', ['node-2']],
+    ['a node', 'NODE-1', ['node-1']],
+    ['a status', 'degraded', ['node-2']],
+    ['Active, without the Inactive nodes', 'active', ['node-1']],
+    ['nothing', '', ['node-3', 'node-2', 'node-1']],
+  ])('finds the nodes of %s', async (_name, text, found) => {
+    await showNodes([REPORT, FAILING, STOPPED])
+    await searchNodes(text)
+    await waitFor(() => expect(nodes().sort()).toEqual([...found].sort()))
+  })
+
+  it('searches a moment after the last key', async () => {
+    await showNodes([REPORT, FAILING])
+    type(/^nodes/i, 'lock')
+    expect(nodes()).toHaveLength(2)
+    await waitFor(() => expect(nodes()).toEqual(['node-2']), { timeout: 3000 })
+  })
+
+  it('filters the loaded nodes without asking the server again, until Search is pressed', async () => {
+    await showNodes([REPORT, FAILING])
+    await searchNodes('lock')
+    await waitFor(() => expect(nodes()).toEqual(['node-2']))
+    expect(getHealth).toHaveBeenCalledTimes(1)
+
+    getHealth.mockResolvedValue([REPORT, { ...FAILING, nodeName: 'node-4' }])
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+    await waitFor(() => expect(nodes()).toEqual(['node-4']))
+    expect(getHealth).toHaveBeenCalledTimes(2)
+  })
+
+  it('goes back to the first page when a search leaves fewer nodes', async () => {
+    await showNodes(
+      Array.from({ length: 12 }, (_, index) => ({ ...REPORT, nodeName: `node-${index + 10}` })),
+    )
+    fireEvent.click(screen.getByRole('button', { name: /next/i }))
+    await waitFor(() => expect(nodes()).toHaveLength(2))
+    await searchNodes('node-10')
+    await waitFor(() => expect(nodes()).toEqual(['node-10']))
+  })
+
+  it('says when nothing matches and shows every node again with Refresh', async () => {
+    await showNodes([REPORT, FAILING])
+    await searchNodes('no such node')
+    expect(await screen.findByText('No entries found for this search')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    await waitFor(() => expect(nodes()).toHaveLength(2))
+    expect(field(/^nodes/i)).toHaveValue('')
+  })
+
+  it('splits the nodes into pages', async () => {
+    await showNodes(
+      Array.from({ length: 12 }, (_, index) => ({ ...REPORT, nodeName: `node-${index + 10}` })),
+    )
+    expect(nodes()).toHaveLength(10)
+    expect(screen.getByText(/of 12$/)).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Rows per page' })).toHaveValue('10')
   })
 
   it('asks for the last hour, and again up to now on Refresh', async () => {
@@ -511,22 +665,20 @@ describe('LockHealthPage', () => {
     expect(
       await screen.findByText(/^No node sent a health report in the last hour/),
     ).toBeInTheDocument()
-    expect(screen.getByText('No nodes to show')).toBeInTheDocument()
     const [{ eventStartDate, eventEndDate }] = getHealth.mock.calls[0]
     expect(Math.round(createDate(eventEndDate).diff(eventStartDate, 'minute', true))).toBe(61)
 
     getHealth.mockResolvedValue([REPORT])
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
-    expect(await cards()).toHaveLength(1)
+    await waitFor(() => expect(nodes()).toEqual(['node-1']))
     expect(getHealth).toHaveBeenCalledTimes(2)
   })
 
-  it('shows no cards and no empty message until the server answers', async () => {
+  it('shows no empty message until the server answers', async () => {
     let answer: (reports: object[]) => void = () => undefined
     getHealth.mockImplementation(() => new Promise((resolve) => (answer = resolve)))
     renderPage(LockHealthPage)
     await waitFor(() => expect(getHealth).toHaveBeenCalledTimes(1))
-    expect(screen.queryByTestId(/^service-card-/)).not.toBeInTheDocument()
     expect(screen.queryByText(/^No node sent/)).not.toBeInTheDocument()
 
     answer([])
@@ -534,20 +686,27 @@ describe('LockHealthPage', () => {
   })
 
   it('says when there were more reports than it can load', async () => {
-    getHealth.mockResolvedValue(Array.from({ length: 10000 }, () => REPORT))
-    renderPage(LockHealthPage)
-    expect(await cards()).toHaveLength(1)
+    await showNodes(Array.from({ length: 10000 }, () => REPORT))
+    expect(nodes()).toEqual(['node-1'])
     expect(screen.getByText(/^Too many reports came in/)).toBeInTheDocument()
   })
 
-  it('does not keep old nodes on screen when a refresh fails', async () => {
-    getHealth.mockResolvedValueOnce([REPORT]).mockRejectedValue(new Error('failed'))
-    renderPage(LockHealthPage)
-    await cards()
+  it('does not warn about the limit of the other lists', async () => {
+    await showNodes(
+      Array.from({ length: 1000 }, (_, index) => ({ ...REPORT, nodeName: `node-${index}` })),
+    )
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('does not keep old nodes on screen when a refresh fails, and can try again', async () => {
+    await showNodes([REPORT])
+    getHealth.mockRejectedValueOnce(new Error('failed'))
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(/^Error fetching health status/)
-    expect(screen.queryByTestId(/^service-card-/)).not.toBeInTheDocument()
-    expect(screen.queryByText(/nodes healthy/)).not.toBeInTheDocument()
+    const retry = await screen.findByRole('button', { name: /try again/i })
+    expect(nodes()).toEqual([])
+
+    fireEvent.click(retry)
+    await waitFor(() => expect(nodes()).toEqual(['node-1']))
   })
 
   it('asks the server for nothing without read permission', () => {
@@ -559,14 +718,14 @@ describe('LockHealthPage', () => {
 })
 
 describe('LockTelemetryPage', () => {
-  it('keeps the dates on the card, followed by Search and then Refresh', async () => {
+  it('keeps the dates on the card, followed by Refresh and then Search', async () => {
     renderPage(LockTelemetryPage)
     const endDate = await screen.findByText('End Date:')
     const searchButton = screen.getByRole('button', { name: 'Search' })
     const refreshButton = screen.getByRole('button', { name: 'Refresh' })
     expect(screen.getByText('Start Date:')).toBeInTheDocument()
     expect(endDate.compareDocumentPosition(searchButton)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(searchButton.nextElementSibling).toBe(refreshButton)
+    expect(refreshButton.nextElementSibling).toBe(searchButton)
     expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument()
   })
 
@@ -620,6 +779,19 @@ describe('LockTelemetryPage', () => {
     ])
     expect(screen.getAllByText('5 s')).toHaveLength(1)
     expect(screen.getByText('None')).toBeInTheDocument()
+  })
+
+  it('centers the titles and the values, also in an opened report', () => {
+    setEntries('telemetry', [TELEMETRY])
+    renderPage(LockTelemetryPage)
+    expand()
+    const titles = ['Service', 'Policy Stats', 'Key', 'Evaluations'].map((name) =>
+      screen.getAllByText(name)[0].closest('th'),
+    )
+    const values = ['Lock Server', '2 policies', 'payments/allow-read', '57'].map((text) =>
+      screen.getByText(text).closest('td'),
+    )
+    ;[...titles, ...values].forEach((cell) => expect(cell).toHaveStyle({ textAlign: 'center' }))
   })
 
   it('shows a dash for everything the server did not send', () => {
@@ -832,10 +1004,8 @@ describe('LockTelemetryPage', () => {
     ]
     const nodes = () => screen.queryAllByText(/^(node|edge)-\d$/).map((node) => node.textContent)
     const searchFor = async (text: string) => {
-      const before = invalidate.mock.calls.length
       type(/^search/i, text)
-      fireEvent.keyDown(field(/^search/i), { key: 'Enter' })
-      await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(before + 1))
+      await act(async () => fireEvent.keyDown(field(/^search/i), { key: 'Enter' }))
     }
 
     it.each([
@@ -858,6 +1028,19 @@ describe('LockTelemetryPage', () => {
       expect(nodes()).toHaveLength(3)
       await waitFor(() => expect(nodes()).toEqual(['edge-7']), { timeout: 3000 })
       expect(searchedWith('telemetry')).not.toHaveProperty('pattern')
+      expect(invalidate).not.toHaveBeenCalled()
+    })
+
+    it('asks the server again when the dates change together with the text', async () => {
+      setEntries('telemetry', REPORTS)
+      renderPage(LockTelemetryPage)
+      await pickDay(2, ['Start', 'End'])
+      await searchFor('edge')
+      await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(1))
+      expect(searchedWith('telemetry')).toMatchObject({
+        eventStartDate: createDate().subtract(2, 'day').startOf('day').toISOString(),
+      })
+      expect(nodes()).toEqual(['edge-7'])
     })
 
     it('says when nothing matches and shows every report again with Refresh', async () => {

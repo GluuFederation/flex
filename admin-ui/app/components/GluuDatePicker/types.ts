@@ -17,6 +17,7 @@ export type PickerThemeColors = {
   hoverBg: string
   placeholderColor: string
   iconColor: string
+  requiredColor: string
 }
 
 export type GluuDatePickerStyleParams = {

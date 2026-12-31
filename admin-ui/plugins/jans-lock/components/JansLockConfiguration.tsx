@@ -148,9 +148,9 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
   }
 
   const submitForm = useCallback(
-    (_userMessage: string) => {
+    (userMessage: string) => {
       if (isReadOnly || patches.length === 0) return
-      onUpdate(patches)
+      onUpdate(patches, userMessage)
     },
     [patches, onUpdate, isReadOnly],
   )

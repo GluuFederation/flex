@@ -962,6 +962,7 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
               <div className={classes.paginationSelectWrap}>
                 <select
                   className={classes.paginationSelect}
+                  aria-label={t(T_KEYS.FIELDS_ROWS_PER_PAGE)}
                   value={pagination.rowsPerPage}
                   onChange={(e) => pagination.onRowsPerPageChange(Number(e.target.value))}
                 >

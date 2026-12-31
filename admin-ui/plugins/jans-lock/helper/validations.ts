@@ -92,7 +92,7 @@ export const getLockValidationSchema = (
     policyMismatchGraceSeconds: integer(0),
     policyReleaseRetentionDays: integer(1),
     investigationSearchRetentionDays: integer(1),
-    evidenceRetentionDays: integer(0),
+    evidenceRetentionDays: integer(),
     investigationMaxPageSize: integer(1, jansLockConstants.MAX_INVESTIGATION_PAGE_SIZE),
     maxFutureSkewSeconds: integer(1),
     maxRequestBytes: integer(1),

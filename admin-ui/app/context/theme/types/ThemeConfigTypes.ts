@@ -35,8 +35,13 @@ export type ThemeConfig = {
     statusActive: string
     statusInactiveBg: string
     statusInactive: string
+    statusDegradedBg: string
+    statusDegraded: string
+    statusUnknownBg: string
+    statusUnknown: string
     filledBadgeBg: string
     filledBadgeText: string
+    filledWarningText: string
     disabledBg: string
     disabledText: string
   }

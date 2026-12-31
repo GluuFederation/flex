@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react'
+import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GluuTable } from '@/components/GluuTable'
 import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
@@ -11,6 +11,7 @@ import { usePagedRows } from '../hooks/usePagedRows'
 import type { LockEntriesPageProps } from '../types'
 import LockSearchCard from './LockSearchCard'
 
+const EXPAND_COLUMN_WIDTH = 56
 const NO_ROWS: never[] = []
 
 const LockEntriesPage = <T extends { id: string }>({
@@ -18,13 +19,17 @@ const LockEntriesPage = <T extends { id: string }>({
   canRead,
   form,
   fields,
+  showDates,
   datesInPopup,
   onRefresh,
   rows,
   loadedCount = rows.length,
+  limit = SEARCH_LIMIT,
+  limitMessage,
+  emptyMessage,
   columns,
   renderExpandedRow,
-  expandColumnWidth,
+  expandColumnWidth = EXPAND_COLUMN_WIDTH,
   tableClassName,
   paging,
   isFetching,
@@ -49,14 +54,15 @@ const LockEntriesPage = <T extends { id: string }>({
           <LockSearchCard
             form={form}
             fields={fields}
+            showDates={showDates}
             datesInPopup={datesInPopup}
             onRefresh={onRefresh}
             loading={isFetching}
           />
           <div className={classes.tableCard}>
-            {!isError && loadedCount >= SEARCH_LIMIT && (
+            {!isError && loadedCount >= limit && (
               <GluuText variant="p" disableThemeColor role="status" className={classes.limitNotice}>
-                {t('messages.lock_limit_reached', { limit: SEARCH_LIMIT })}
+                {limitMessage ?? t('messages.lock_limit_reached', { limit })}
               </GluuText>
             )}
             <GluuTable<T>
@@ -69,7 +75,7 @@ const LockEntriesPage = <T extends { id: string }>({
               pagination={pagination}
               onPagingSizeSync={paging.onPagingSizeSync}
               getRowKey={getRowKey}
-              emptyMessage={isFetching ? '\u00A0' : t('messages.lock_no_entries')}
+              emptyMessage={isFetching ? '\u00A0' : (emptyMessage ?? t('messages.lock_no_entries'))}
               loadFailed={isError}
               onRetry={onRetry}
             />

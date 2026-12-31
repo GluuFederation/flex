@@ -200,7 +200,7 @@ export type JansLockFormClasses = {
 
 export type JansLockConfigurationProps = {
   lockConfig?: LockConfig
-  onUpdate: (patches: PatchOperation[]) => void
+  onUpdate: (patches: PatchOperation[], userMessage: string) => void
   isLoading?: boolean
   isSubmitting?: boolean
   canWriteLock?: boolean
