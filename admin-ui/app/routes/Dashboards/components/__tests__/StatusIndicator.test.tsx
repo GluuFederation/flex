@@ -11,6 +11,8 @@ const classes = {
   statusDot: 'status-dot',
   statusDotActive: 'status-dot--active',
   statusDotInactive: 'status-dot--inactive',
+  statusDotDegraded: 'status-dot--degraded',
+  statusDotUnknown: 'status-dot--unknown',
   statusTitle: 'status-title',
 }
 
@@ -34,16 +36,15 @@ describe('StatusIndicator', () => {
     expect(screen.getByText('menus.oauthserver')).toBeInTheDocument()
   })
 
-  it('applies the active dot class when the status is up', () => {
-    const { container } = renderIndicator('up')
-    expect(container.querySelector('.status-dot--active')).toBeInTheDocument()
-    expect(container.querySelector('.status-dot--inactive')).not.toBeInTheDocument()
-  })
-
-  it('applies the inactive dot class when the status is not up', () => {
-    const { container } = renderIndicator('down')
-    expect(container.querySelector('.status-dot--inactive')).toBeInTheDocument()
-    expect(container.querySelector('.status-dot--active')).not.toBeInTheDocument()
+  it.each([
+    ['up', 'active'],
+    ['down', 'inactive'],
+    ['degraded', 'degraded'],
+    ['unknown', 'unknown'],
+  ] as const)('gives the status %s its own dot', (status, dot) => {
+    const { container } = renderIndicator(status)
+    expect(container.querySelector('.status-dot')).toHaveClass(`status-dot--${dot}`)
+    expect(container.querySelectorAll('[class*="status-dot--"]')).toHaveLength(1)
   })
 
   it('renders in dark theme without error', () => {

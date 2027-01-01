@@ -246,6 +246,131 @@ describe('fetchMetricSeries', () => {
   })
 })
 
+const hourRow = (hour: number, count: number, day = 15): MetricAggregationEntry => {
+  const start = `2026-12-${day}T${String(hour).padStart(2, '0')}`
+  return { startDate: `${start}:00:00`, endDate: `${start}:59:59.999`, data: { count } }
+}
+
+describe('hourly totals for the current day', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ now: Date.UTC(2026, 11, 15, 14, 9) })
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  const loadWithHours = async (
+    days: MetricAggregationEntry[],
+    hours: MetricAggregationEntry[],
+    rows: MetricDataEntry[] = [],
+  ) => {
+    const daily = aggregationsFetcher(days)
+    const hourly = aggregationsFetcher(hours)
+    const entryCalls: GetMetricEntriesParams[] = []
+    const result = await loadSeries({
+      aggregationsFetcher: (params) =>
+        (params.aggregationType === AGGREGATION_TYPES.HOURLY ? hourly : daily).fetcher(params),
+      entriesFetcher: (params) => {
+        entryCalls.push(params)
+        return rowsInside(rows)(params)
+      },
+    })
+    return { result, hourlyCalls: hourly.calls, entryCalls }
+  }
+
+  it('reads hourly totals for today and raw rows only after the last one', async () => {
+    const { result, hourlyCalls, entryCalls } = await loadWithHours(
+      [dayRow(8, 5), dayRow(14, 22)],
+      [hourRow(0, 1), hourRow(1, 2), hourRow(2, 3)],
+      [
+        spanRow('2026-12-15T02:50:00.000', '2026-12-15T02:55:00.000', 9),
+        spanRow('2026-12-15T02:58:00.000', '2026-12-15T03:03:00.000', 4),
+      ],
+    )
+
+    expect(hourlyCalls).toHaveLength(1)
+    expect(hourlyCalls[0]).toMatchObject({
+      start_date: '2026-12-15T00:00:00',
+      end_date: '2026-12-15T23:59:59',
+    })
+    expect(entryCalls).toHaveLength(1)
+    expect(entryCalls[0]).toMatchObject({
+      start_date: '2026-12-15T02:00:00',
+      end_date: '2026-12-15T23:59:59',
+    })
+    expect(result.aggregations.map(({ data }) => data?.count)).toEqual([5, 22, 1, 2, 3])
+    expect(result.entries.map((entry) => entry.data?.intervalCount)).toEqual([4])
+  })
+
+  it('reads raw rows for an hour that has no total', async () => {
+    const { result, entryCalls } = await loadWithHours(
+      [dayRow(8, 5), dayRow(14, 22)],
+      [hourRow(0, 1), hourRow(2, 3)],
+      [
+        spanRow('2026-12-15T01:10:00.000', '2026-12-15T01:15:00.000', 6),
+        spanRow('2026-12-15T02:10:00.000', '2026-12-15T02:15:00.000', 7),
+      ],
+    )
+
+    expect(entryCalls.map(({ start_date, end_date }) => [start_date, end_date])).toEqual([
+      ['2026-12-15T00:00:00', '2026-12-15T01:59:59'],
+      ['2026-12-15T02:00:00', '2026-12-15T23:59:59'],
+    ])
+    expect(result.entries.map((entry) => entry.data?.intervalCount)).toEqual([6])
+  })
+
+  it('reads raw rows for yesterday while it has no daily total yet', async () => {
+    const { result, entryCalls } = await loadWithHours(
+      [dayRow(8, 5), dayRow(13, 22)],
+      [hourRow(0, 1)],
+      [spanRow('2026-12-14T10:00:00.000', '2026-12-14T10:05:00.000', 8)],
+    )
+
+    expect(entryCalls.map(({ start_date, end_date }) => [start_date, end_date])).toEqual([
+      ['2026-12-13T23:00:00', '2026-12-14T23:59:59'],
+      ['2026-12-15T00:00:00', '2026-12-15T23:59:59'],
+    ])
+    expect(result.entries.map((entry) => entry.data?.intervalCount)).toEqual([8])
+  })
+
+  it('does not count an hour again when a daily total already holds it', async () => {
+    const { result, entryCalls } = await loadWithHours(
+      [dayRow(8, 5), dayRow(15, 22)],
+      [hourRow(0, 1), hourRow(1, 2)],
+    )
+
+    expect(entryCalls).toHaveLength(0)
+    expect(result.aggregations.map(({ data }) => data?.count)).toEqual([5, 22])
+  })
+
+  it('reads raw rows for today when the hourly totals fail to load', async () => {
+    const daily = aggregationsFetcher([dayRow(8, 5), dayRow(14, 22)])
+
+    const result = await loadSeries({
+      aggregationsFetcher: (params) =>
+        params.aggregationType === AGGREGATION_TYPES.HOURLY
+          ? Promise.reject(new Error('Request failed with status code 500'))
+          : daily.fetcher(params),
+      entriesFetcher: rowsInside([
+        spanRow('2026-12-15T01:10:00.000', '2026-12-15T01:15:00.000', 6),
+      ]),
+    })
+
+    expect(result.aggregations.map(({ data }) => data?.count)).toEqual([5, 22])
+    expect(result.entries.map((entry) => entry.data?.intervalCount)).toEqual([6])
+    expect(result.isTruncated).toBe(false)
+  })
+
+  it('does not ask for hourly totals when the range ended before today', async () => {
+    jest.setSystemTime(Date.UTC(2026, 11, 20, 9, 0))
+
+    const { hourlyCalls } = await loadWithHours([dayRow(8, 5), dayRow(14, 22)], [])
+
+    expect(hourlyCalls).toHaveLength(0)
+  })
+})
+
 const FIRST_ROW_MS = Date.UTC(2026, 11, 9, 6, 0)
 
 const row = (index: number): MetricDataEntry => ({

@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { GluuBadge } from 'Components'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
-import customColors from '@/customColors'
 import { useTheme } from '@/context/theme/themeContext'
 import getThemeColor from '@/context/theme/config'
 import { DEFAULT_THEME } from '@/context/theme/constants'
@@ -54,15 +53,19 @@ const ServiceStatusCard: React.FC<ServiceStatusCardProps> = memo(({ service, isD
         }
       case 'down':
         return {
-          bg: isDark ? customColors.statusInactive : customColors.statusInactiveBg,
-          text: isDark ? customColors.white : customColors.statusInactive,
+          bg: isDark ? themeColors.badges.statusInactive : themeColors.badges.statusInactiveBg,
+          text: isDark ? themeColors.badges.filledBadgeText : themeColors.badges.statusInactive,
         }
       case 'degraded':
+        return {
+          bg: themeColors.badges.statusDegradedBg,
+          text: themeColors.badges.statusDegraded,
+        }
       case UNKNOWN_STATUS:
       default:
         return {
-          bg: isDark ? customColors.statusInactive : customColors.statusInactiveBg,
-          text: isDark ? customColors.white : customColors.statusInactive,
+          bg: themeColors.badges.statusUnknownBg,
+          text: themeColors.badges.statusUnknown,
         }
     }
   }, [service.status, isDark, themeColors])

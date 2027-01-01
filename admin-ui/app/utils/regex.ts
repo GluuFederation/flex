@@ -168,3 +168,5 @@ export const REGEX_APPAUTH_STORAGE_KEY = /(^|_)appauth_/
 export const REGEX_ARCHIVE_FILE_EXTENSION = /^(.*?)(\.[^./\\]+)?$/
 export const REGEX_NON_RECOVERABLE_401 =
   /insufficient[ _]scope|issuer is invalid|denied by external script|does not correspond to user token/i
+export const REGEX_LOCK_EVIDENCE_DOMAIN_ID = /^[A-Za-z0-9._:-]{1,64}$/
+export const REGEX_CEDAR_ACTION_NAME = /Action::"(.*)"$/

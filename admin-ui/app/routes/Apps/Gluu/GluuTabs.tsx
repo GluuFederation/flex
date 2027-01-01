@@ -10,21 +10,21 @@ import { useStyles } from './styles/GluuTabs.style'
 import getThemeColor from '@/context/theme/config'
 import { DEFAULT_THEME, THEME_DARK } from '@/context/theme/constants'
 import { getViewState, setViewState } from '@/utils/viewStateCache'
-const a11yProps = (index: number) => {
+const a11yProps = (idPrefix: string, index: number) => {
   return {
-    'id': `simple-tab-${index}`,
-    'aria-controls': `simple-tabpanel-${index}`,
+    'id': `${idPrefix}-tab-${index}`,
+    'aria-controls': `${idPrefix}-tabpanel-${index}`,
   }
 }
 
 const TabPanel = memo((props: TabPanelProps) => {
-  const { children, value, px, pt, index, ...other } = props
+  const { children, value, px, pt, index, idPrefix, ...other } = props
   return (
     <div
       role="tabpanel"
       hidden={value !== index}
-      id={`simple-tabpanel-${index}`}
-      aria-labelledby={`simple-tab-${index}`}
+      id={`${idPrefix}-tabpanel-${index}`}
+      aria-labelledby={`${idPrefix}-tab-${index}`}
       {...other}
     >
       {value === index && (
@@ -77,23 +77,24 @@ const GluuTabs = ({
   onTabChange,
   panelPx = 0,
   panelPt = 2,
+  idPrefix = 'simple',
 }: GluuTabsProps) => {
   const path = useLocation()
   const { navigateToRoute } = useAppNavigation()
   const { state: themeState } = useTheme()
-  const { themeColors, isDark } = useMemo(
+  const styleParams = useMemo(
     () => ({
       themeColors: getThemeColor(themeState?.theme || DEFAULT_THEME),
       isDark: themeState?.theme === THEME_DARK,
     }),
     [themeState?.theme],
   )
-  const { classes } = useStyles({ isDark, themeColors })
+  const { classes } = useStyles(styleParams)
 
   const tabIds = useMemo(() => tabNames.map(getTabId), [tabNames])
   const hasNavTabs = useMemo(() => tabNames.some(isNavigationTab), [tabNames])
   const urlOwnsTab = withNavigation && hasNavTabs
-  const viewStateKey = `tabs:${path.pathname}:${tabIds.join('|')}`
+  const viewStateKey = `tabs:${path.pathname}:${idPrefix}:${tabIds.join('|')}`
   const fallbackTab = defaultTab ?? 0
   const requestKey = `${viewStateKey}:request`
   const isNewRequest = defaultTab != null && getViewState(requestKey) !== path.key
@@ -179,26 +180,44 @@ const GluuTabs = ({
   const tabElements = useMemo(
     () =>
       tabLabels.map((label, index) => (
-        <Tab data-testid={label} key={`tab-${index}`} label={label} {...a11yProps(index)} />
+        <Tab
+          data-testid={label}
+          key={`tab-${index}`}
+          label={label}
+          {...a11yProps(idPrefix, index)}
+        />
       )),
-    [tabLabels],
+    [tabLabels, idPrefix],
   )
 
   const tabPanels = useMemo(
     () =>
       tabLabels.map((label, index) => (
-        <TabPanel value={value} key={`tabpanel-${index}`} index={index} px={panelPx} pt={panelPt}>
+        <TabPanel
+          value={value}
+          key={`tabpanel-${index}`}
+          index={index}
+          idPrefix={idPrefix}
+          px={panelPx}
+          pt={panelPt}
+        >
           {tabToShow(tabIds[index] ?? label)}
         </TabPanel>
       )),
-    [tabLabels, tabIds, value, tabToShow, panelPx, panelPt],
+    [tabLabels, tabIds, value, tabToShow, idPrefix, panelPx, panelPt],
   )
 
   return (
     <Box className={classes.root}>
       <Box className={classes.tabsContainer}>
         <Box className={classes.tabsScrollable}>
-          <Tabs value={value} variant="scrollable" onChange={handleChange} className={classes.tabs}>
+          <Tabs
+            value={value}
+            variant="scrollable"
+            allowScrollButtonsMobile
+            onChange={handleChange}
+            className={classes.tabs}
+          >
             {tabElements}
           </Tabs>
         </Box>

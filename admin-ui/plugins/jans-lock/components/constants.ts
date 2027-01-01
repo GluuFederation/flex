@@ -1,3 +1,4 @@
+import { EXTERNAL_LINKS } from '@/constants'
 import { LOCK_FIELD_SPECS, LOCK_LIST_SPECS, jansLockConstants } from '../helper/constants'
 import type { FieldConfig, FieldType, LockFormSection, LockListKey } from '../types'
 
@@ -25,6 +26,7 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
   {
     id: 'general',
     title: 'titles.lock_general',
+    docsUrl: EXTERNAL_LINKS.LOCK_CONFIG_DOCS,
     fields: [
       field('baseEndpoint', 'text', {
         placeholder: 'placeholders.enter_lock_base_endpoint',
@@ -77,6 +79,7 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
       addLabel: 'actions.lock_add_policy_source',
       emptyText: 'messages.lock_no_policy_sources',
       newItem: { enabled: true, policyStoreUri: '', authorizationToken: '' },
+      keyFields: ['policyStoreUri'],
       fields: [
         {
           name: 'policyStoreUri',
@@ -122,18 +125,41 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
       field('traceConfiguration.defaultEvidenceDomainId', 'text', {
         placeholder: 'placeholders.enter_lock_trace_default_evidence_domain_id',
       }),
+      field('traceConfiguration.defaultAllowedProducerIds', 'text', {
+        placeholder: 'placeholders.enter_lock_trace_default_allowed_producer_ids',
+      }),
       field('traceConfiguration.latenessThresholdSeconds', 'number'),
+      field('traceConfiguration.policyMismatchGraceSeconds', 'number'),
+      field('traceConfiguration.policyReleaseRetentionDays', 'number'),
+      field('traceConfiguration.investigationSearchRetentionDays', 'number'),
+      field('traceConfiguration.evidenceRetentionDays', 'number'),
+      field('traceConfiguration.investigationMaxPageSize', 'number'),
+      field('traceConfiguration.maxFutureSkewSeconds', 'number'),
       field('traceConfiguration.maxRequestBytes', 'number'),
       field('traceConfiguration.maxJsonDepth', 'number'),
       field('traceConfiguration.maxStringLength', 'number'),
       field('traceConfiguration.maxArrayLength', 'number'),
       field('traceConfiguration.maxObjectMembers', 'number'),
       field('traceConfiguration.receiptAllocationRetryLimit', 'number'),
+      field('traceConfiguration.rangeAllocationRetryLimit', 'number'),
+      field('traceConfiguration.rangeAllocationBackoffMs', 'number'),
+      field('traceConfiguration.rangeAllocationMaxBackoffMs', 'number'),
+      field('traceConfiguration.batchVerifyThreads', 'number'),
+      field('traceConfiguration.postCommitCorrelationThreads', 'number'),
+      field('traceConfiguration.correlationRetryLimit', 'number'),
       field('traceConfiguration.receiptRepairIntervalSeconds', 'number'),
       field('traceConfiguration.pendingReceiptTimeoutSeconds', 'number'),
       field('traceConfiguration.maxBulkRecords', 'number'),
       field('traceConfiguration.maxBulkRequestBytes', 'number'),
+      field('traceConfiguration.chainRegistrationMode', 'select', {
+        selectOptions: [...jansLockConstants.CHAIN_REGISTRATION_MODES],
+      }),
+      field('traceConfiguration.cryptoProvider', 'select', {
+        selectOptions: [...jansLockConstants.CRYPTO_PROVIDERS],
+      }),
       field('traceConfiguration.enabled', 'toggle'),
+      field('traceConfiguration.batchIngestEnabled', 'toggle'),
+      field('traceConfiguration.restrictHumanIdentityForReadonly', 'toggle'),
     ],
     list: {
       name: 'traceConfiguration.clientDomainBindings',
@@ -141,6 +167,7 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
       addLabel: 'actions.lock_add_client_binding',
       emptyText: 'messages.lock_no_client_bindings',
       newItem: { clientId: '', evidenceDomainId: '', allowedProducerIds: '' },
+      keyFields: ['clientId', 'evidenceDomainId'],
       fields: [
         {
           name: 'clientId',
@@ -185,15 +212,34 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
     id: 'metrics',
     title: 'titles.lock_metrics_and_stats',
     fields: [
+      field('statTimerIntervalInSeconds', 'number'),
       field('metricReporterInterval', 'number', {
         placeholder: 'placeholders.enter_metric_reporter_interval',
       }),
       field('metricReporterKeepDataDays', 'number', {
         placeholder: 'placeholders.enter_metric_reporter_keep_data_days',
       }),
-      field('statTimerIntervalInSeconds', 'number'),
-      field('metricReporterEnabled', 'toggle'),
       field('statEnabled', 'toggle'),
+      field('metricReporterEnabled', 'toggle'),
+    ],
+  },
+  {
+    id: 'metric_aggregation',
+    title: 'titles.lock_metric_aggregation',
+    requires: 'metricAggregationConfiguration',
+    fields: [
+      field('metricAggregationConfiguration.runIntervalSeconds', 'number'),
+      field('metricAggregationConfiguration.maxBucketsPerRun', 'number'),
+      field('metricAggregationConfiguration.recomputeHourly', 'number'),
+      field('metricAggregationConfiguration.recomputeDaily', 'number'),
+      field('metricAggregationConfiguration.recomputeWeekly', 'number'),
+      field('metricAggregationConfiguration.recomputeMonthly', 'number'),
+      field('metricAggregationConfiguration.keepHourlyDays', 'number'),
+      field('metricAggregationConfiguration.keepDailyDays', 'number'),
+      field('metricAggregationConfiguration.keepWeeklyDays', 'number'),
+      field('metricAggregationConfiguration.keepMonthlyDays', 'number'),
+      field('metricAggregationConfiguration.leaseSeconds', 'number'),
+      field('metricAggregationConfiguration.enabled', 'toggle'),
     ],
   },
   {
@@ -207,3 +253,5 @@ export const JANS_LOCK_SECTIONS: LockFormSection[] = [
     ],
   },
 ]
+
+export const JANS_LOCK_LISTS = JANS_LOCK_SECTIONS.flatMap(({ list }) => (list ? [list] : []))

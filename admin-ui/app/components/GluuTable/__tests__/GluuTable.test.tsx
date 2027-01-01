@@ -223,4 +223,30 @@ describe('GluuTable', () => {
     expect(table.style.getPropertyValue('--gluu-col-min-2')).toBe('')
     rectSpy.mockRestore()
   })
+
+  it('keeps the column widths when a search leaves the table empty', () => {
+    const rectSpy = jest
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        const widths = [60, 120, 400]
+        return { width: widths[Number(this.dataset.cellContent)] ?? 0 } as DOMRect
+      })
+    const clientWidthSpy = jest
+      .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+      .mockReturnValue(1000)
+    const { container, rerender } = render(<GluuTable columns={columns} data={data} />, {
+      wrapper: Wrapper,
+    })
+    const widths = () => {
+      const { style } = container.querySelector('table') as HTMLTableElement
+      return columns.map((_, index) => style.getPropertyValue(`--gluu-col-w-${index}`))
+    }
+    const filled = widths()
+    expect(new Set(filled).size).toBeGreaterThan(1)
+
+    rerender(<GluuTable columns={columns} data={[]} />)
+    expect(widths()).toEqual(filled)
+    rectSpy.mockRestore()
+    clientWidthSpy.mockRestore()
+  })
 })

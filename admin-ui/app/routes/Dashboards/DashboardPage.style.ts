@@ -30,6 +30,8 @@ interface DashboardThemeColors {
   statusCardBg: string
   statusCardBorder: string
   statusActive: string
+  statusDegraded: string
+  statusUnknown: string
 }
 
 const useStyles = makeStyles<{ themeColors: DashboardThemeColors; isDark: boolean }>()((
@@ -512,6 +514,12 @@ const useStyles = makeStyles<{ themeColors: DashboardThemeColors; isDark: boolea
     },
     statusDotInactive: {
       backgroundColor: customColors.statusInactive,
+    },
+    statusDotDegraded: {
+      backgroundColor: themeColors.statusDegraded,
+    },
+    statusDotUnknown: {
+      backgroundColor: themeColors.statusUnknown,
     },
     iconCheck: {
       width: 30,

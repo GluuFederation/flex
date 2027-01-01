@@ -42,3 +42,13 @@ export const planColumnWidths = (
     tableMin: Math.ceil(fixedTotal + minTotal),
   }
 }
+
+export const withHeaderMin = (
+  inputs: ColumnWidthInput[],
+  headerMin: number[],
+): ColumnWidthInput[] =>
+  inputs.map((input, colIdx) => {
+    if (input.fixed != null) return input
+    const labelPx = headerMin[colIdx] ?? 0
+    return { ...input, pref: Math.max(input.pref, labelPx), min: Math.max(input.min, labelPx) }
+  })

@@ -39,6 +39,7 @@ const rangePropsEqual = (a: GluuDatePickerRangeProps, b: GluuDatePickerRangeProp
     maxDateSame &&
     a.layout === b.layout &&
     a.labelAsTitle === b.labelAsTitle &&
+    a.required === b.required &&
     a.showTime === b.showTime &&
     a.forceIcon === b.forceIcon &&
     a.startDateLabel === b.startDateLabel &&
@@ -163,6 +164,7 @@ const GluuDatePickerRange = memo(
     onEndDateAccept,
     layout = 'grid',
     labelAsTitle = false,
+    required = false,
     showTime = false,
     forceIcon = false,
     startDateLabel: startDateLabelProp,
@@ -173,8 +175,7 @@ const GluuDatePickerRange = memo(
     classes,
   }: GluuDatePickerRangeInternalProps) => {
     const { t } = useTranslation()
-    const endOfToday = useMemo(() => createDate().endOf('day').millisecond(0), [])
-    const lastDate = maxDate ?? endOfToday
+    const lastDate = maxDate ?? createDate().endOf('day').millisecond(0)
 
     const pickerCommon = useMemo(
       () => ({
@@ -222,13 +223,14 @@ const GluuDatePickerRange = memo(
 
     const startLabel = startDateLabelProp ?? t('dashboard.start_date')
     const endLabel = endDateLabelProp ?? t('dashboard.end_date')
+    const requiredMark = required && <span className={classes.requiredMark}> *</span>
 
     const rowLayout = (
       <Box className={classes.rangeRowContainer}>
         <Box className={classes.pickerWrapper}>
           {labelAsTitle && (
             <Box component="span" className={classes.titleLabel}>
-              {startLabel}:
+              {startLabel}:{requiredMark}
             </Box>
           )}
           {renderPicker('start')}
@@ -236,7 +238,7 @@ const GluuDatePickerRange = memo(
         <Box className={classes.pickerWrapper}>
           {labelAsTitle && (
             <Box component="span" className={classes.titleLabel}>
-              {endLabel}:
+              {endLabel}:{requiredMark}
             </Box>
           )}
           {renderPicker('end')}
@@ -254,7 +256,7 @@ const GluuDatePickerRange = memo(
         >
           {labelAsTitle && (
             <Box component="span" className={classes.titleLabelGrid}>
-              {startLabel}:
+              {startLabel}:{requiredMark}
             </Box>
           )}
           {renderPicker('start')}
@@ -267,7 +269,7 @@ const GluuDatePickerRange = memo(
         >
           {labelAsTitle && (
             <Box component="span" className={classes.titleLabelGrid}>
-              {endLabel}:
+              {endLabel}:{requiredMark}
             </Box>
           )}
           {renderPicker('end')}

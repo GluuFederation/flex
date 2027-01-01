@@ -53,7 +53,12 @@ const LicenseExpiryNotice = () => {
       icon={<ErrorOutlineOutlined fontSize="inherit" />}
       className={classes.notice}
       action={
-        <Button color="inherit" size="small" onClick={handleViewLicense}>
+        <Button
+          color="inherit"
+          size="small"
+          className={classes.viewLicense}
+          onClick={handleViewLicense}
+        >
           {t('actions.view_license')}
         </Button>
       }

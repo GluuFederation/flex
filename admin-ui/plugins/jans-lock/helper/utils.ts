@@ -3,16 +3,23 @@ import type { FormikProps } from 'formik'
 import type { TFunction } from 'i18next'
 import type { GluuCommitDialogOperation, JsonValue } from 'Routes/Apps/Gluu/types/index'
 import type {
+  FieldConfig,
   JansLockConfigFormValues,
   LockConfig,
   LockFieldSpec,
+  LockListConfig,
   LockListKey,
+  LockSectionKey,
   LockSections,
   PatchOperation,
   PolicySourceFormValues,
   TraceBindingFormValues,
 } from '../types'
 import { LOCK_FIELD_SPECS, LOCK_LIST_SPECS } from './constants'
+
+const SECRET_MASK = '••••••••'
+const EMPTY_VALUE = '""'
+const REDACTED = '[REDACTED]'
 
 type JsonRecord = Record<string, JsonValue | undefined>
 type LockValue = JsonValue | object | undefined
@@ -55,18 +62,29 @@ const asBoolean = (value: LockValue, fallback = false): boolean => {
 const asNumberInput = (value: LockValue): number | '' =>
   typeof value === 'number' && Number.isFinite(value) ? value : ''
 
-export const getLockSections = (config: LockConfig = {}): LockSections => ({
-  cedarlingConfiguration: isRecord(config.cedarlingConfiguration),
-  grpcConfiguration: isRecord(config.grpcConfiguration),
-  traceConfiguration: isRecord(config.traceConfiguration),
+export const getLockSections = (config?: LockConfig): LockSections => ({
+  cedarlingConfiguration: !config || isRecord(config.cedarlingConfiguration),
+  grpcConfiguration: !config || isRecord(config.grpcConfiguration),
+  traceConfiguration: !config || isRecord(config.traceConfiguration),
+  metricAggregationConfiguration:
+    !config ||
+    isRecord(config.metricAggregationConfiguration) ||
+    config.traceConfiguration?.rangeAllocationRetryLimit != null,
 })
+
+export const getUnsupportedLockFields = (config?: LockConfig): ReadonlySet<string> =>
+  new Set(
+    LOCK_FIELD_SPECS.filter(
+      ({ supportedBy }) => config && supportedBy && getPath(config, supportedBy) == null,
+    ).map(({ path }) => path),
+  )
 
 const toFormValue = (spec: LockFieldSpec, value: LockValue): FormValue => {
   switch (spec.kind) {
     case 'boolean':
       return asBoolean(value, spec.defaultValue === true)
     case 'number':
-      return asNumberInput(value)
+      return asNumberInput(value ?? spec.defaultValue)
     case 'csv':
       return splitCsv(value).join(', ')
     default:
@@ -161,6 +179,7 @@ export const createPatchOperations = (
 ): PatchOperation[] => {
   const sections = getLockSections(originalConfig)
   const operations: PatchOperation[] = []
+  const missingSections = new Set<LockSectionKey>()
 
   LOCK_FIELD_SPECS.forEach((spec) => {
     if (spec.readOnly || (spec.section && !sections[spec.section])) return
@@ -168,6 +187,7 @@ export const createPatchOperations = (
     if (next === undefined) return
     const previous = toComparable(spec, getPath(originalConfig, spec.path))
     if (isSameValue(previous, next)) return
+    if (spec.section && !isRecord(originalConfig[spec.section])) missingSections.add(spec.section)
     operations.push(buildOperation(originalConfig, spec.path, next))
   })
 
@@ -180,21 +200,81 @@ export const createPatchOperations = (
     operations.push(buildOperation(originalConfig, path, next))
   })
 
-  return operations
+  const newSections = [...missingSections].map((section): PatchOperation => ({
+    op: 'add',
+    path: toPointer(section),
+    value: {},
+  }))
+  return [...newSections, ...operations]
 }
 
 const LABELS_BY_POINTER = new Map<string, string>(
   [...LOCK_FIELD_SPECS, ...LOCK_LIST_SPECS].map(({ path, label }) => [toPointer(path), label]),
 )
 
+const describeListItem = (item: LockValue, fields: FieldConfig[], t: TFunction): string =>
+  fields
+    .map(({ name, label, type }) => {
+      const value = getPath(item, name)
+      const text = Array.isArray(value) ? value.join(', ') : asString(value)
+      return `${t(label)}: ${(text && type === 'password' ? SECRET_MASK : text) || EMPTY_VALUE}`
+    })
+    .join(', ')
+
 export const buildLockChangedFieldOperations = (
   patches: PatchOperation[],
   t: TFunction,
+  lists: readonly LockListConfig[],
 ): GluuCommitDialogOperation[] =>
-  patches.map(({ path, value }) => {
-    const label = LABELS_BY_POINTER.get(path)
-    return { path: label ? t(label) : path, value }
-  })
+  patches
+    .filter(({ value }) => !isRecord(value))
+    .flatMap(({ path, value }) => {
+      const label = LABELS_BY_POINTER.get(path)
+      const title = label ? t(label) : path
+      const list = lists.find(({ name }) => toPointer(name) === path)
+      if (!list || !Array.isArray(value) || value.length === 0) return [{ path: title, value }]
+      return value.map((item, index) => ({
+        path: `${title} ${index + 1}`,
+        value: describeListItem(item, list.fields, t),
+      }))
+    })
+
+const parseUri = (value: string): URL | null => {
+  try {
+    return new URL(value)
+  } catch {
+    return null
+  }
+}
+
+export const redactUri = (value: string): string => {
+  const uri = parseUri(value)
+  return uri ? `${uri.protocol}//${uri.host}${uri.pathname}` : ''
+}
+
+const redactPolicySource = (source: LockValue): JsonValue => {
+  const { enabled, policyStoreUri, authorizationToken } = toPolicySourceForm(source)
+  return {
+    enabled,
+    policyStoreUri: redactUri(policyStoreUri),
+    authorizationToken: authorizationToken && REDACTED,
+  }
+}
+
+const AUDIT_REDACTORS: Record<string, (value: JsonValue) => JsonValue> = {
+  '/cedarlingConfiguration/policySources': (value) => toArray(value).map(redactPolicySource),
+  '/cedarlingConfiguration/externalPolicyStoreUri': (value) => redactUri(asString(value)),
+}
+
+export const getLockAuditFields = (patches: PatchOperation[]): Record<string, JsonValue> =>
+  Object.fromEntries(
+    patches
+      .filter(({ value }) => !isRecord(value))
+      .map(({ path, value }) => [
+        path.slice(1).split('/').join('.'),
+        AUDIT_REDACTORS[path]?.(value) ?? value,
+      ]),
+  )
 
 export const hasSameFieldState = (
   prev: FormikProps<JansLockConfigFormValues>,

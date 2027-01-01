@@ -43,7 +43,7 @@ export const useStyles = makeStyles<MappingPageStyleParams>()(
       // On desktop the navbar logo sits NAVBAR_DESKTOP_PADDING_X (60px) from the
       // viewport edge, but `.layout__content` only insets page content by
       // SPACING.PAGE (24px). Add the difference so the page content's left edge
-      // lines up exactly under the logo. Below 992px the navbar drops to the
+      // lines up exactly under the logo. Below 1024px the navbar drops to the
       // 24px inset, which already matches the layout, so no extra padding there.
       [`@media ${DESKTOP_MIN_MEDIA_QUERY}`]: {
         paddingLeft: `${NAVBAR_DESKTOP_PADDING_X - SPACING.PAGE}px`,

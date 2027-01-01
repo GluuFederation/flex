@@ -5,7 +5,6 @@ import {
   NAVBAR_TABLET,
   MOBILE_PAGE_PADDING_X,
   SPACING,
-  TABLET_COLLAPSE_BAND_MEDIA_QUERY,
   NAVBAR_TITLE_LG_MEDIA_QUERY,
   NAVBAR_TITLE_MD_MEDIA_QUERY,
   SIDEBAR_TOGGLE_BAND_MEDIA_QUERY,
@@ -19,6 +18,10 @@ interface NavbarColors {
   icon: string
 }
 
+const MENU_GLYPH_SIDE_SPACE = 3
+const CHEVRON_GLYPH_SIDE_SPACE = 4
+const MENU_GLYPH_INSET = (NAVBAR_TABLET.CONTROL_SIZE - ICON_SIZE.LG) / 2 + MENU_GLYPH_SIDE_SPACE
+
 const useStyles = makeStyles<{ navbarColors: NavbarColors }>()((theme, { navbarColors }) => ({
   navbarWrapper: {
     height: '106px',
@@ -31,10 +34,8 @@ const useStyles = makeStyles<{ navbarColors: NavbarColors }>()((theme, { navbarC
     position: 'relative',
     marginTop: '-1px',
     borderBottom: `1px solid ${navbarColors.border}`,
-    [`@media ${TABLET_COLLAPSE_BAND_MEDIA_QUERY}`]: {
-      padding: `0px ${SPACING.PAGE}px`,
-    },
     [`@media ${SIDEBAR_TOGGLE_BAND_MEDIA_QUERY}`]: {
+      padding: `0px ${SPACING.PAGE}px`,
       height: `${NAVBAR_TABLET.HEIGHT}px`,
     },
     [`@media ${MOBILE_MEDIA_QUERY}`]: {
@@ -105,6 +106,7 @@ const useStyles = makeStyles<{ navbarColors: NavbarColors }>()((theme, { navbarC
     },
     [`@media ${SIDEBAR_TOGGLE_BAND_MEDIA_QUERY}`]: {
       display: 'flex',
+      marginLeft: -MENU_GLYPH_INSET,
       width: `${NAVBAR_TABLET.CONTROL_SIZE}px`,
       height: `${NAVBAR_TABLET.CONTROL_SIZE}px`,
       minWidth: `${NAVBAR_TABLET.CONTROL_SIZE}px`,
@@ -190,6 +192,9 @@ const useStyles = makeStyles<{ navbarColors: NavbarColors }>()((theme, { navbarC
     [theme.breakpoints.down('sm')]: {
       gap: '6px',
     },
+    [`@media ${SIDEBAR_TOGGLE_BAND_MEDIA_QUERY}`]: {
+      minWidth: 'auto',
+    },
   },
   userName: {
     fontFamily,
@@ -264,6 +269,9 @@ const useStyles = makeStyles<{ navbarColors: NavbarColors }>()((theme, { navbarC
       height: '16px',
       minWidth: '16px',
       minHeight: '16px',
+    },
+    [`@media ${SIDEBAR_TOGGLE_BAND_MEDIA_QUERY}`]: {
+      marginRight: -CHEVRON_GLYPH_SIDE_SPACE,
     },
   },
   userChevronOpen: {

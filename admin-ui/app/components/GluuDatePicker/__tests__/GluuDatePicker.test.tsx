@@ -187,6 +187,42 @@ describe('GluuDatePicker (range mode)', () => {
   })
 })
 
+describe('GluuDatePicker (required range)', () => {
+  it.each(['row', 'grid'] as const)(
+    'marks both titles as required in the %s layout',
+    async (layout) => {
+      await renderPicker(
+        <GluuDatePicker
+          mode="range"
+          labelAsTitle
+          required
+          layout={layout}
+          startDate={null}
+          endDate={null}
+          onStartDateChange={jest.fn()}
+          onEndDateChange={jest.fn()}
+        />,
+      )
+      expect(screen.getByText('Start Date:')).toHaveTextContent('Start Date: *')
+      expect(screen.getByText('End Date:')).toHaveTextContent('End Date: *')
+    },
+  )
+
+  it('has no mark when the range is not required', async () => {
+    await renderPicker(
+      <GluuDatePicker
+        mode="range"
+        labelAsTitle
+        startDate={null}
+        endDate={null}
+        onStartDateChange={jest.fn()}
+        onEndDateChange={jest.fn()}
+      />,
+    )
+    expect(screen.queryByText('*')).not.toBeInTheDocument()
+  })
+})
+
 describe('GluuDatePicker (showTime format derivation)', () => {
   it('uses the datetime format in single mode when showTime is set', async () => {
     const { container } = await renderPicker(

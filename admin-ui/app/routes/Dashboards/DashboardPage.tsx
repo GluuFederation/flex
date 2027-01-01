@@ -95,6 +95,8 @@ const DashboardPage = () => {
       statusCardBg: baseColors.cardBg,
       statusCardBorder: baseColors.cardBorder,
       statusActive: theme.badges.statusActive,
+      statusDegraded: theme.warningColor,
+      statusUnknown: theme.textMuted,
     }
   }, [isDark, currentTheme])
 

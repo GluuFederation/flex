@@ -21,7 +21,7 @@ export const STATUS_LABEL_KEYS: Record<ServiceStatusValue, string> = {
   up: 'messages.status_active',
   down: 'messages.status_inactive',
   degraded: 'messages.status_degraded',
-  [UNKNOWN_STATUS]: 'messages.status_inactive',
+  [UNKNOWN_STATUS]: 'messages.status_unknown',
 } as const
 
 export const STATUS_DETAILS = [

@@ -157,6 +157,7 @@ export type TabPanelProps = {
   px?: number
   pt?: number
   index: number
+  idPrefix: string
 }
 
 export type GluuTabsProps = {
@@ -168,6 +169,7 @@ export type GluuTabsProps = {
   onTabChange?: (index: number) => void
   panelPx?: number
   panelPt?: number
+  idPrefix?: string
 }
 
 type GluuTextVariant = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p' | 'span' | 'small' | 'div'

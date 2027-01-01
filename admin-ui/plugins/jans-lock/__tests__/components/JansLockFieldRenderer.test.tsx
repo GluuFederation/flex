@@ -145,9 +145,22 @@ describe('JansLockFieldRenderer', () => {
         label: 'fields.lock_grpc_port',
         type: 'number',
       },
-      errors: { grpcConfiguration: { grpcPort: 'Must be at most 65535' } },
+      errors: { grpcConfiguration: { grpcPort: 'messages.lock_field_integer' } },
     })
-    expect(screen.getByText('Must be at most 65535')).toBeInTheDocument()
+    expect(screen.getByText('Must be a whole number')).toBeInTheDocument()
+  })
+
+  it('shows no validation error in view-only mode, where nothing can be corrected', () => {
+    renderField({
+      config: {
+        name: 'grpcConfiguration.grpcPort',
+        label: 'fields.lock_grpc_port',
+        type: 'number',
+      },
+      errors: { grpcConfiguration: { grpcPort: 'messages.lock_field_integer' } },
+      viewOnly: true,
+    })
+    expect(screen.queryByText('Must be a whole number')).not.toBeInTheDocument()
   })
 
   it('uses the full-width class only for 12-column fields', () => {

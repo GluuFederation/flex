@@ -120,6 +120,7 @@ const Authentication = (): ReactElement => {
             tabToShow={tabToShow}
             withNavigation={true}
             defaultTab={defaultTab}
+            panelPt={3}
             rightAction={addMappingButton}
             onTabChange={setActiveTab}
           />
