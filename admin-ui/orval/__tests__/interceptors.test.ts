@@ -216,6 +216,39 @@ describe('orval interceptors', () => {
     expect(mockDeleteAdminUiSession).not.toHaveBeenCalled()
   })
 
+  it('keeps the session when a TRACE search answers 403', async () => {
+    const dispatch = jest.fn()
+    const { AXIOS_INSTANCE, installInterceptors } = await import('../index')
+
+    installInterceptors(() => ({ authReducer: {} }) as object as RootState, dispatch)
+
+    const rejected = (AXIOS_INSTANCE.interceptors.response as ResponseInterceptorManager)
+      .handlers[0]?.rejected
+
+    const error = { config: { url: '/lock/audit/trace/records' }, response: { status: 403 } }
+    await expect(rejected?.(error)).rejects.toBe(error)
+
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it('opens the session-expired modal when a TRACE search answers that the session is gone', async () => {
+    const dispatch = jest.fn()
+    const { AXIOS_INSTANCE, installInterceptors } = await import('../index')
+
+    installInterceptors(() => ({ authReducer: {} }) as object as RootState, dispatch)
+
+    const rejected = (AXIOS_INSTANCE.interceptors.response as ResponseInterceptorManager)
+      .handlers[0]?.rejected
+
+    const error = {
+      config: { url: '/lock/audit/trace/records' },
+      response: { status: 403, data: 'Admin UI session is not present on server.' },
+    }
+    await expect(rejected?.(error)).rejects.toBe(error)
+
+    expect(dispatch).toHaveBeenCalledTimes(1)
+  })
+
   describe('backend client', () => {
     const signedInState = () =>
       ({

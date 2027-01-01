@@ -241,6 +241,19 @@ describe('MobileNavSheet', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it('leaves the focus in a field when the close handler changes', () => {
+    const view = () => (
+      <MobileNavSheet openKey="custom" title="Filters" onClose={() => undefined}>
+        <input aria-label="Version" />
+      </MobileNavSheet>
+    )
+    const { rerender } = render(view())
+    const field = screen.getByRole('textbox', { name: 'Version' })
+    field.focus()
+    rerender(view())
+    expect(field).toHaveFocus()
+  })
+
   it('moves focus into the dialog (onto the header close button) when it opens', () => {
     render(<MobileNavSheet openKey="more" menus={menus} onClose={noop} onSelect={noop} />)
     const headerClose = within(screen.getByTestId('mobile-nav-sheet')).getByRole('button', {

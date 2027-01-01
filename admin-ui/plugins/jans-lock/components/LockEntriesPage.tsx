@@ -20,7 +20,6 @@ const LockEntriesPage = <T extends { id: string }>({
   form,
   fields,
   showDates,
-  datesInPopup,
   onRefresh,
   rows,
   loadedCount = rows.length,
@@ -55,7 +54,7 @@ const LockEntriesPage = <T extends { id: string }>({
             form={form}
             fields={fields}
             showDates={showDates}
-            datesInPopup={datesInPopup}
+            datesInPopup={false}
             onRefresh={onRefresh}
             loading={isFetching}
           />

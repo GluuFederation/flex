@@ -8,7 +8,6 @@ import {
   getSeverityTone,
   getMetricGroup,
   getStatusTone,
-  isToday,
   sumValues,
   toKeyValueRows,
   toLogRows,
@@ -26,19 +25,12 @@ const errorOf = async (changes: object) => {
 }
 
 describe('audit search defaults and parameters', () => {
-  it('starts with the whole of today', () => {
+  it('starts one month ago and ends with the whole of today', () => {
     const { startDate, endDate, requestId } = getEntrySearchDefaults()
     expect(startDate?.format('HH:mm')).toBe('00:00')
-    expect(startDate?.isSame(createDate(), 'day')).toBe(true)
+    expect(startDate?.isSame(createDate().subtract(1, 'month'), 'day')).toBe(true)
     expect(endDate?.isSame(createDate().endOf('day').millisecond(0))).toBe(true)
     expect(requestId).toBe('')
-  })
-
-  it('knows whether the range is still today', () => {
-    const { startDate, endDate } = getEntrySearchDefaults()
-    expect(isToday({ startDate, endDate })).toBe(true)
-    expect(isToday({ startDate: createDate().subtract(1, 'day'), endDate })).toBe(false)
-    expect(isToday({ startDate, endDate: createDate().startOf('day').add(1, 'hour') })).toBe(false)
   })
 
   it('sends the range in UTC and includes the last minute', () => {

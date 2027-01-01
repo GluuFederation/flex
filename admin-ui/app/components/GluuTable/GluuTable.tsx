@@ -666,7 +666,7 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
 
   const isFirstPage = pagination ? pagination.page === 0 : false
   const isLastPage = pagination
-    ? (pagination.page + 1) * pagination.rowsPerPage >= pagination.totalItems
+    ? !pagination.hasMore && (pagination.page + 1) * pagination.rowsPerPage >= pagination.totalItems
     : false
 
   const loadingOverlay = loading && (
@@ -985,7 +985,7 @@ const GluuTable = <T,>(props: Readonly<GluuTableProps<T>>) => {
               <GluuText variant="span" disableThemeColor>
                 {pagination.totalItems === 0
                   ? `0-0 ${t(T_KEYS.FIELDS_OF)} 0`
-                  : `${pagination.page * pagination.rowsPerPage + 1}-${Math.min((pagination.page + 1) * pagination.rowsPerPage, pagination.totalItems)} ${t(T_KEYS.FIELDS_OF)} ${pagination.totalItems}`}
+                  : `${pagination.page * pagination.rowsPerPage + 1}-${Math.min((pagination.page + 1) * pagination.rowsPerPage, pagination.totalItems)} ${t(T_KEYS.FIELDS_OF)} ${pagination.totalItems}${pagination.hasMore ? '+' : ''}`}
               </GluuText>
 
               <div className={classes.paginationNav}>

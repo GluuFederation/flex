@@ -4,7 +4,7 @@ import {
   getRequestLockLogRecordsEventRangeQueryKey,
   useRequestLockLogRecordsEventRange,
 } from 'JansConfigApi'
-import { GluuDetailGrid, type GluuDetailGridField } from '@/components/GluuDetailGrid'
+import type { GluuDetailGridField } from '@/components/GluuDetailGrid'
 import { EMPTY_CELL_PLACEHOLDER, type ColumnDef } from '@/components/GluuTable'
 import { usePermission } from '@/cedarling/hooks/usePermission'
 import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
@@ -13,13 +13,13 @@ import {
   formatDateTime,
   getEntrySearchDefaults,
   getLogSearchParams,
-  jansLockConstants,
   toLogRows,
 } from '../helper'
 import { useLockListStyles } from '../hooks/useLockListStyles'
 import { useLockSearch } from '../hooks/useLockSearch'
 import type { LockLogRow, LockSearchField } from '../types'
 import { DateBadge, SeverityBadge, StatusBadge } from './LockBadges'
+import LockDetailGrid from './LockDetailGrid'
 import LockEntriesPage from './LockEntriesPage'
 
 const EXACT_MATCH = 'placeholders.lock_exact_match'
@@ -69,7 +69,6 @@ const LockAuditLogsPage: React.FC = () => {
         key: 'decision',
         label: t('fields.lock_decision'),
         sortable: false,
-        align: 'left',
         width: 120,
         render: (_value, { decision }) =>
           decision ? <StatusBadge value={decision} /> : EMPTY_CELL_PLACEHOLDER,
@@ -151,12 +150,7 @@ const LockAuditLogsPage: React.FC = () => {
           grow: true,
         },
       ]
-      return (
-        <GluuDetailGrid
-          fields={fields.filter(({ value, valueNode }) => value || valueNode)}
-          defaultDocCategory={jansLockConstants.DOC_CATEGORY}
-        />
-      )
+      return <LockDetailGrid fields={fields} />
     },
     [classes],
   )

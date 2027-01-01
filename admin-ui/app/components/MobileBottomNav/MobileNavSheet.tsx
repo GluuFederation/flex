@@ -140,8 +140,11 @@ const MobileNavSheet = ({
   }, [renderKey, entered])
 
   useEffect(() => {
+    if (renderKey) closeButtonRef.current?.focus()
+  }, [renderKey])
+
+  useEffect(() => {
     if (!renderKey) return undefined
-    closeButtonRef.current?.focus()
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') onClose()
     }

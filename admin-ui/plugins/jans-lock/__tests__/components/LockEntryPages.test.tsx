@@ -101,8 +101,6 @@ const searchedWith = (kind: keyof typeof HOOKS) => hook(kind).mock.calls.at(-1)?
 const field = (name: RegExp) => screen.getByRole('textbox', { name })
 const type = (name: RegExp, value: string) => fireEvent.change(field(name), { target: { value } })
 const search = () => fireEvent.keyDown(field(/request id/i), { key: 'Enter' })
-const openFilters = () => fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
-const applyFilter = () => fireEvent.click(screen.getByRole('button', { name: 'Apply Filter' }))
 const datePicker = () => mockDatePicker.mock.calls.at(-1)?.[0]
 const pickDay = async (daysAgo: number, dates: ('Start' | 'End')[]) => {
   const day = createDate().subtract(daysAgo, 'day')
@@ -154,7 +152,7 @@ beforeEach(() => {
 })
 
 describe('LockAuditLogsPage', () => {
-  it('lists the entries of today with the newest first', () => {
+  it('lists the entries of the last month with the newest first', () => {
     setEntries('log', [
       { ...LOG, inum: 'old', eventTime: '2026-12-02T08:00:00Z', decisionResult: 'DENY' },
       LOG,
@@ -166,7 +164,7 @@ describe('LockAuditLogsPage', () => {
     expect(within(first).getByText('ALLOW')).toBeInTheDocument()
     expect(within(second).getByText('DENY')).toBeInTheDocument()
     expect(searchedWith('log')).toEqual({
-      eventStartDate: expect.stringMatching(/Z$/),
+      eventStartDate: createDate().subtract(1, 'month').startOf('day').toISOString(),
       eventEndDate: expect.stringMatching(/:59\.999Z$/),
       limit: 1000,
     })
@@ -232,10 +230,11 @@ describe('LockAuditLogsPage', () => {
     expect(field(/^policy store version/i)).toBeInTheDocument()
   })
 
-  it('shows a dash for a decision the server did not send', () => {
+  it('shows a centered dash for a decision the server did not send', () => {
     setEntries('log', [{ ...LOG, decisionResult: undefined }])
     renderPage(LockAuditLogsPage)
-    expect(screen.getByText('—')).toBeInTheDocument()
+    expect(screen.getByText('—').closest('td')).toHaveStyle({ textAlign: 'center' })
+    expect(screen.getByText('Decision').closest('th')).toHaveStyle({ textAlign: 'center' })
   })
 
   it('shows a dash for an entry without a principal, action and resource', () => {
@@ -270,7 +269,6 @@ describe('LockAuditLogsPage', () => {
 
   it('searches once, a moment after the last key', async () => {
     renderPage(LockAuditLogsPage)
-    expect(screen.queryByRole('button', { name: 'Search' })).not.toBeInTheDocument()
     type(/request id/i, 'req')
     type(/request id/i, 'req-1')
     type(/version/i, '1.4.0')
@@ -287,71 +285,38 @@ describe('LockAuditLogsPage', () => {
     expect(invalidate).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps only the dates in the popup', async () => {
+  it('shows the fields, the dates, Search and Refresh in this order, without a popup', async () => {
     renderPage(LockAuditLogsPage)
-    expect(screen.queryByText('Start Date:')).not.toBeInTheDocument()
-
-    openFilters()
-    expect(await screen.findByText('Start Date:')).toBeInTheDocument()
-    expect(screen.getByText('End Date:')).toBeInTheDocument()
-    expect(document.querySelector('[aria-invalid="true"]')).not.toBeInTheDocument()
-    expect(screen.queryByRole('combobox', { name: 'Search Filter' })).not.toBeInTheDocument()
-  })
-
-  it('searches right away when only the dates are applied', async () => {
-    renderPage(LockAuditLogsPage)
-    openFilters()
-    applyFilter()
-    await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(1))
-  })
-
-  it('searches with the typed fields when the dates are applied', async () => {
-    renderPage(LockAuditLogsPage)
-    type(/request id/i, 'req-1')
-    openFilters()
-    applyFilter()
-    await waitFor(() => expect(searchedWith('log')).toHaveProperty('requestId', 'req-1'), {
-      timeout: 3000,
+    const inOrder = [
+      field(/request id/i),
+      field(/^policy store id/i),
+      field(/version/i),
+      await screen.findByText('Start Date:'),
+      screen.getByText('End Date:'),
+      screen.getByRole('button', { name: 'Search' }),
+      screen.getByRole('button', { name: 'Refresh' }),
+    ]
+    inOrder.slice(1).forEach((element, index) => {
+      expect(inOrder[index].compareDocumentPosition(element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     })
-    expect(invalidate).toHaveBeenCalledTimes(1)
-    expect(screen.queryByRole('button', { name: 'Apply Filter' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /filters/i })).not.toBeInTheDocument()
   })
 
-  it('keeps the typed fields when the popup is closed without applying', () => {
+  it('searches once with the typed fields and the chosen dates', async () => {
     renderPage(LockAuditLogsPage)
     type(/request id/i, 'req-1')
-    openFilters()
-    fireEvent.keyDown(document, { key: 'Escape' })
-    expect(screen.queryByRole('button', { name: 'Apply Filter' })).not.toBeInTheDocument()
-    expect(field(/request id/i)).toHaveValue('req-1')
+    await pickDay(2, ['Start', 'End'])
     expect(searchedWith('log')).not.toHaveProperty('requestId')
-  })
-
-  it('restores a valid range when other dates are cancelled', async () => {
-    renderPage(LockAuditLogsPage)
-    openFilters()
-    await pickDay(4, ['Start', 'End'])
-    applyFilter()
-    await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(1))
-    const { startDate, endDate } = datePicker()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Filters (1)' }))
-    await pickDay(2, ['End', 'Start'])
-    await act(async () => fireEvent.keyDown(document, { key: 'Escape' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Filters (1)' }))
-
-    expect(datePicker()).toMatchObject({ startDate, endDate })
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Apply Filter' })).toBeEnabled()
-  })
-
-  it('explains a wrong date range in the popup and does not apply it', async () => {
-    renderPage(LockAuditLogsPage)
-    openFilters()
-    await pickDay(2, ['End'])
-    expect(await screen.findByRole('alert')).toHaveTextContent(DATE_ORDER_ERROR)
-    expect(screen.getByRole('button', { name: 'Apply Filter' })).toBeDisabled()
-    expect(invalidate).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+    const day = createDate().subtract(2, 'day')
+    await waitFor(() =>
+      expect(searchedWith('log')).toMatchObject({
+        requestId: 'req-1',
+        eventStartDate: day.startOf('day').toISOString(),
+        eventEndDate: day.endOf('day').toISOString(),
+      }),
+    )
+    expect(invalidate).toHaveBeenCalledTimes(1)
   })
 
   it('does not load the previous search again when a filter is removed', async () => {
@@ -513,13 +478,13 @@ describe('LockHealthPage', () => {
     ])
   })
 
-  it('has one search field, then Refresh and Search, and no dates', async () => {
+  it('has one search field, then Search and Refresh, and no dates', async () => {
     await showNodes([REPORT])
     expect(screen.getAllByRole('textbox')).toEqual([field(/^nodes/i)])
     expect(screen.queryByText('Start Date:')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Refresh' }).nextElementSibling).toBe(
-      screen.getByRole('button', { name: 'Search' }),
+    expect(screen.getByRole('button', { name: 'Search' }).nextElementSibling).toBe(
+      screen.getByRole('button', { name: 'Refresh' }),
     )
   })
 
@@ -719,14 +684,14 @@ describe('LockHealthPage', () => {
 })
 
 describe('LockTelemetryPage', () => {
-  it('keeps the dates on the card, followed by Refresh and then Search', async () => {
+  it('keeps the dates on the card, followed by Search and then Refresh', async () => {
     renderPage(LockTelemetryPage)
     const endDate = await screen.findByText('End Date:')
     const searchButton = screen.getByRole('button', { name: 'Search' })
     const refreshButton = screen.getByRole('button', { name: 'Refresh' })
     expect(screen.getByText('Start Date:')).toBeInTheDocument()
     expect(endDate.compareDocumentPosition(searchButton)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(refreshButton.nextElementSibling).toBe(searchButton)
+    expect(searchButton.nextElementSibling).toBe(refreshButton)
     expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument()
   })
 
@@ -1067,10 +1032,10 @@ describe('LockTelemetryPage', () => {
     })
   })
 
-  it('asks for the reports of today', () => {
+  it('asks for the reports of the last month', () => {
     renderPage(LockTelemetryPage)
     expect(searchedWith('telemetry')).toEqual({
-      eventStartDate: expect.stringMatching(/Z$/),
+      eventStartDate: createDate().subtract(1, 'month').startOf('day').toISOString(),
       eventEndDate: expect.stringMatching(/:59\.999Z$/),
       limit: 1000,
     })
@@ -1078,7 +1043,7 @@ describe('LockTelemetryPage', () => {
 
   it('explains a wrong date range and does not search with it', async () => {
     renderPage(LockTelemetryPage)
-    await pickDay(2, ['End'])
+    await pickDay(40, ['End'])
     expect(await screen.findByRole('alert')).toHaveTextContent(DATE_ORDER_ERROR)
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Search' })))
     expect(invalidate).not.toHaveBeenCalled()
@@ -1086,7 +1051,7 @@ describe('LockTelemetryPage', () => {
 
   it('explains a wrong date range in the language the user picks', async () => {
     renderPage(LockTelemetryPage)
-    await pickDay(2, ['End'])
+    await pickDay(40, ['End'])
     expect(await screen.findByRole('alert')).toHaveTextContent(DATE_ORDER_ERROR)
     try {
       await act(() => i18n.changeLanguage(LANG_CODES.FR))

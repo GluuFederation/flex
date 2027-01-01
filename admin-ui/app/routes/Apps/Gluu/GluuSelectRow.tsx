@@ -100,6 +100,7 @@ const GluuSelectRow: React.FC<GluuSelectRowProps> = ({
     <FormGroup row>
       <GluuLabel
         label={label}
+        htmlFor={name}
         size={lsize}
         doc_category={doc_category}
         doc_entry={doc_entry || name}
@@ -143,6 +144,7 @@ const GluuSelectRow: React.FC<GluuSelectRowProps> = ({
     <FormGroup row>
       <GluuLabel
         label={label}
+        htmlFor={name}
         size={lsize}
         doc_category={doc_category}
         doc_entry={doc_entry || name}

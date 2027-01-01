@@ -78,9 +78,11 @@ describe('sidebar menu names', () => {
     const lock = jansLock.menus.find(({ icon }) => icon === 'jans_lock')
     expect(lock?.children.map(({ path, title }) => [path, textOf(en, title)])).toEqual([
       ['/jans-lock/configuration', 'Configuration'],
+      ['/jans-lock/policy-stores', 'Policy Stores'],
       ['/jans-lock/audit-logs', 'Audit Logs'],
       ['/jans-lock/health', 'Health'],
       ['/jans-lock/telemetry', 'Telemetry'],
+      ['/jans-lock/trace', 'Trace'],
     ])
   })
 

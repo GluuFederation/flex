@@ -1,11 +1,15 @@
-import { memo } from 'react'
+import { Fragment, memo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { GluuBadge } from '@/components/GluuBadge'
+import { EMPTY_CELL_PLACEHOLDER } from '@/components/GluuTable'
 import { AccessTimeIcon } from '@/components/icons'
 import { BORDER_RADIUS } from '@/constants'
 import getThemeColor, { type ThemeConfig } from '@/context/theme/config'
 import { useTheme } from '@/context/theme/themeContext'
-import { getSeverityTone, getStatusTone } from '../helper'
-import type { LockBadgeProps, LockTone } from '../types'
+import { REGEX_PATH_PARTS } from '@/utils/regex'
+import { getCodeLabel, getLinkText, getSeverityTone, getStatusTone } from '../helper'
+import { useLockListStyles } from '../hooks/useLockListStyles'
+import type { LockBadgeProps, LockTone, TraceLink } from '../types'
 import { useDateBadgeStyles } from './styles/LockListPage.style'
 
 const getToneColors = (
@@ -50,9 +54,62 @@ export const StatusBadge = memo(({ value }: { value: string }) =>
 
 StatusBadge.displayName = 'StatusBadge'
 
+export const CodeBadge = memo(({ code }: { code: string }) => {
+  const { t } = useTranslation()
+  return code ? (
+    <LockBadge tone={getStatusTone(code)}>{getCodeLabel(code, t)}</LockBadge>
+  ) : (
+    EMPTY_CELL_PLACEHOLDER
+  )
+})
+
+CodeBadge.displayName = 'CodeBadge'
+
 export const SeverityBadge = ({ value }: { value: string }) => (
   <LockBadge tone={getSeverityTone(value)}>{value}</LockBadge>
 )
+
+export const TextCell = memo(({ value }: { value: string }) => {
+  const { classes } = useLockListStyles()
+  return (
+    <span className={classes.breakableCell}>
+      {value.match(REGEX_PATH_PARTS)?.map((part, index) => (
+        <Fragment key={index}>
+          {part}
+          <wbr />
+        </Fragment>
+      )) ?? EMPTY_CELL_PLACEHOLDER}
+    </span>
+  )
+})
+
+TextCell.displayName = 'TextCell'
+
+export const LinkStatus = ({ link }: { link: TraceLink }) => {
+  const { t } = useTranslation()
+  const { classes } = useLockListStyles()
+  const text = getLinkText(link, t)
+  return (
+    <div className={classes.linkStatus}>
+      <CodeBadge code={link.status} />
+      {text && <TextCell value={text} />}
+    </div>
+  )
+}
+
+export const DateTimeCell = memo(({ date, time }: { date: string; time: string }) => {
+  const { classes } = useLockListStyles()
+  return date ? (
+    <div className={classes.dateTime}>
+      <DateBadge date={date} />
+      <span>{time}</span>
+    </div>
+  ) : (
+    EMPTY_CELL_PLACEHOLDER
+  )
+})
+
+DateTimeCell.displayName = 'DateTimeCell'
 
 export const DateBadge = memo(({ date }: { date: string }) => {
   const { state } = useTheme()

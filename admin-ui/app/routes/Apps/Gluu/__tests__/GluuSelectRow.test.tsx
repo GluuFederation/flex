@@ -34,6 +34,22 @@ describe('GluuSelectRow', () => {
     expect(select).toHaveValue(value)
   })
 
+  test('names the select after its label', () => {
+    render(
+      <AppTestWrapper>
+        <GluuSelectRow
+          label={label}
+          name={name}
+          value={value}
+          values={values}
+          formik={formikMock}
+        />
+      </AppTestWrapper>,
+    )
+
+    expect(screen.getByRole('combobox', { name: label })).toHaveValue(value)
+  })
+
   test('renders select with all options', () => {
     render(
       <AppTestWrapper>

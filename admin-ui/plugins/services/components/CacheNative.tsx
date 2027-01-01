@@ -47,6 +47,7 @@ const CacheNative = ({ formik, classes, isDark, disabled }: CacheSubComponentBas
         <FormGroup>
           <GluuLabel
             label="fields.delete_expired_on_get_request"
+            htmlFor="deleteExpiredOnGetRequest"
             size={12}
             isDark={isDark}
             doc_category={CACHE}

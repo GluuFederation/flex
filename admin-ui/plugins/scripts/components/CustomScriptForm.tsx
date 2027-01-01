@@ -454,6 +454,7 @@ const CustomScriptForm = ({ item, handleSubmit, viewOnly = false }: CustomScript
               <FormGroup>
                 <GluuLabel
                   label="options.enabled"
+                  htmlFor="enabled"
                   size={12}
                   doc_category={SCRIPT}
                   doc_entry="enabled"

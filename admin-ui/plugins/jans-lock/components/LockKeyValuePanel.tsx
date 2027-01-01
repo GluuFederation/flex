@@ -1,16 +1,14 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GluuButton } from '@/components/GluuButton'
 import { EMPTY_CELL_PLACEHOLDER, GluuTable, type ColumnDef } from '@/components/GluuTable'
 import { ChevronIcon } from '@/components/SVG'
 import { ContentCopyIcon, SearchIcon } from '@/components/icons'
 import { ICON_SIZE, INPUT } from '@/constants'
-import { useAppDispatch } from '@/redux/hooks'
-import { updateToast } from 'Redux/features/toastSlice'
-import { logger } from '@/utils/logger'
 import { usePaginationState } from '@/utils/pagingUtils'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import { getMetricGroup, sumValues, toKeyValueRows } from '../helper'
+import { useCopyText } from '../hooks/useCopyText'
 import { useLockListStyles, useLockToolbarStyles } from '../hooks/useLockListStyles'
 import { usePagedRows } from '../hooks/usePagedRows'
 import type { KeyValueRow, KeyValueView, LockKeyValuePanelProps } from '../types'
@@ -27,7 +25,7 @@ const LockKeyValuePanel = ({
   detail,
 }: LockKeyValuePanelProps) => {
   const { t, i18n } = useTranslation()
-  const dispatch = useAppDispatch()
+  const copy = useCopyText()
   const { classes, cx, themeColors } = useLockListStyles()
   const toolbarClasses = useLockToolbarStyles()
   const [pattern, setPattern] = useState('')
@@ -136,19 +134,6 @@ const LockKeyValuePanel = ({
     },
   ]
 
-  const handleCopy = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(entries, null, 2))
-      dispatch(updateToast(true, 'success', t('messages.copied')))
-    } catch (error) {
-      logger.error(
-        'Failed to copy Lock entry data:',
-        error instanceof Error ? error : String(error),
-      )
-      dispatch(updateToast(true, 'error', t('messages.copy_failed')))
-    }
-  }, [entries, dispatch, t])
-
   if (Object.keys(entries).length === 0) {
     return (
       <GluuText variant="p" disableThemeColor className={classes.emptyPanel}>
@@ -203,7 +188,7 @@ const LockKeyValuePanel = ({
         <GluuButton
           type="button"
           outlined
-          onClick={handleCopy}
+          onClick={() => void copy(JSON.stringify(entries, null, 2))}
           minHeight={INPUT.HEIGHT}
           textColor={themeColors.fontColor}
           borderColor={themeColors.formFooter.cancel.borderColor}

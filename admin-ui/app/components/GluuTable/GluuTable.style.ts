@@ -398,11 +398,9 @@ export const useStyles = makeStyles<GluuTableStyleParams>()((
       lineHeight: '28px',
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
         'justifyContent': 'center',
-        'flexWrap': 'nowrap',
-        'td &': { flexWrap: 'wrap' },
         'gap': SPACING.CARD_CONTENT_GAP,
         'fontSize': fontSizes.pill,
-        'padding': `${SPACING.CARD_BUTTON_GAP}px ${SPACING.CARD_CONTENT_GAP}px`,
+        'padding': `${SPACING.CARD_BUTTON_GAP}px 0`,
         '& > span': {
           whiteSpace: 'nowrap',
           flexShrink: 0,
@@ -432,7 +430,7 @@ export const useStyles = makeStyles<GluuTableStyleParams>()((
       'outline': 'none',
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
         fontSize: fontSizes.pill,
-        padding: `4px ${SPACING.CARD_PADDING + SPACING.CARD_CONTENT_GAP * 2}px 4px 4px`,
+        padding: `4px ${SPACING.CARD_PADDING + SPACING.CARD_CONTENT_GAP / 2}px 4px 4px`,
         minHeight: 'auto',
       },
       '&:focus-visible': {

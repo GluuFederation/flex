@@ -20,8 +20,8 @@ export type EntrySearchValues = LockDateRange & {
   pattern: string
 }
 
-type LockSearchForm = Pick<
-  FormikProps<EntrySearchValues>,
+type LockSearchForm<V extends LockDateRange> = Pick<
+  FormikProps<V>,
   | 'values'
   | 'initialValues'
   | 'getFieldProps'
@@ -30,7 +30,10 @@ type LockSearchForm = Pick<
   | 'setValues'
   | 'handleSubmit'
   | 'submitForm'
+  | 'submitCount'
 >
+
+export type PagingState = Omit<ReturnType<typeof usePaginationState>, 'onPagingSizeSync'>
 
 export type LockSearchValues = LockDateRange & { pattern?: string }
 
@@ -39,6 +42,8 @@ export type LockSearchOptions<TValues extends LockSearchValues, TParams extends 
   schema: ObjectSchema<Partial<LockDateRange>>
   toParams: (values: TValues) => TParams
   getQueryKey: (params: TParams) => QueryKey
+  getRoute?: (values: TValues) => string | undefined
+  pagedByServer?: boolean
 }
 
 export type LockSearchField = {
@@ -46,15 +51,30 @@ export type LockSearchField = {
   label: string
   placeholder?: string
   maxLength?: number
+  required?: boolean
   withIcon?: boolean
+  options?: LockSearchBy<string>['options']
 }
 
-export type LockSearchCardProps = {
-  form: LockSearchForm
+type LockSearchBy<T extends string> = {
+  value: T
+  options: { value: T; label: string }[]
+  onChange: (value: T) => void
+}
+
+export type LockSearchCardProps<T extends string, V extends LockDateRange> = {
+  form: LockSearchForm<V>
+  searchBy?: LockSearchBy<T>
   fields?: LockSearchField[]
+  filters?: LockSearchField[]
   showDates?: boolean
   datesInPopup?: boolean
+  datesOptional?: boolean
+  isDefaultRange?: (range: LockDateRange) => boolean
+  startDateLabel?: string
+  endDateLabel?: string
   onRefresh: () => void
+  refreshDisabled?: boolean
   loading: boolean
 }
 
@@ -140,10 +160,9 @@ export type LockKeyValuePanelProps = Omit<LockCounterPanel, 'id' | 'label'> & {
 export type LockEntriesPageProps<T extends { id: string }> = {
   title: string
   canRead: boolean
-  form: LockSearchForm
+  form: LockSearchForm<EntrySearchValues>
   fields?: LockSearchField[]
   showDates?: boolean
-  datesInPopup?: boolean
   onRefresh: () => void
   rows: T[]
   loadedCount?: number

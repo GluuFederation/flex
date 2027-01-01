@@ -17,6 +17,8 @@ import { SEARCH_CARD_PADDING_HORIZONTAL, createSearchCardStyle } from '@/styles/
 const EMPTY_CELL_PADDING = 16
 const SHARE_BAR_WIDTH = 260
 const SHARE_BAR_HEIGHT = 10
+const TOOLBAR_GAP = 10
+const DATE_ROW_WIDTH = 680
 
 type LockListPageStylesParams = {
   isDark: boolean
@@ -72,9 +74,30 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
         width: 'auto',
       },
     },
+    tableTitle: {
+      fontSize: fontSizes.xl,
+      fontWeight: fontWeights.bold,
+      color: themeColors.fontColor,
+      margin: 0,
+    },
+    tableDescription: {
+      color: themeColors.textMuted,
+      fontSize: fontSizes.base,
+      margin: `${SPACING.CARD_CONTENT_GAP}px 0 ${SPACING.CARD_BUTTON_GAP}px`,
+    },
     breakableCell: {
       color: themeColors.fontColor,
       overflowWrap: 'anywhere',
+    },
+    searchBy: {
+      flex: '0 0 auto',
+      minWidth: TOOLBAR.CONTROL_WIDTH,
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        width: '100%',
+      },
+    },
+    requiredMark: {
+      color: themeColors.requiredColor,
     },
     auditTable: {
       '& > tbody > tr > td:not([colspan])': {
@@ -128,11 +151,55 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
         textOverflow: 'ellipsis',
       },
     },
-    filterDates: {
+    searchFieldNarrow: {
+      flexBasis: TOOLBAR.CONTROL_WIDTH,
+    },
+    datesAndActions: {
+      display: 'contents',
+    },
+    dateRow: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      gap: TOOLBAR_GAP,
+      flex: '1 1 100%',
+      minWidth: 0,
+      [`@media ${NON_MOBILE_MIN_MEDIA_QUERY}`]: {
+        'display': 'grid',
+        'gridTemplateColumns': `minmax(0, calc((200% - ${TOOLBAR_GAP}px) / 3)) minmax(min-content, 1fr)`,
+        'alignItems': 'flex-end',
+        'flex': `3 1 ${DATE_ROW_WIDTH}px`,
+        '& > :first-of-type': {
+          maxWidth: 'none',
+        },
+        '& > :first-of-type > *': {
+          gap: TOOLBAR_GAP,
+        },
+      },
+    },
+    threeButtons: {
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        'gridAutoFlow': 'row',
+        'gridTemplateColumns': 'repeat(2, minmax(0, 1fr))',
+        '& > :last-child': {
+          gridColumn: '1 / -1',
+        },
+      },
+    },
+    filterFields: {
+      display: 'grid',
+      gap: SPACING.CARD_CONTENT_GAP * 2,
       marginBottom: SPACING.CARD_CONTENT_GAP * 2,
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
         marginBottom: 0,
       },
+    },
+    filterRow: {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))',
+      gap: SPACING.CARD_CONTENT_GAP * 2,
+    },
+    filterField: {
+      minWidth: 0,
     },
     filterPopover: {
       'top': `calc(100% - ${SPACING.PAGE}px) !important`,
@@ -152,6 +219,12 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       color: themeColors.fontColor,
       fontSize: fontSizes.base,
       margin: `0 0 ${SPACING.CARD_CONTENT_GAP}px`,
+    },
+    badgeGroup: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+      gap: SPACING.CARD_CONTENT_GAP / 2,
     },
     fixedActions: {
       [`@media ${NON_MOBILE_MIN_MEDIA_QUERY}`]: {
@@ -200,8 +273,100 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       boxSizing: 'border-box',
       textAlign: 'left',
     },
+    panelTitle: {
+      fontSize: fontSizes.lg,
+      fontWeight: fontWeights.bold,
+      color: themeColors.fontColor,
+      margin: `0 0 ${SPACING.CARD_CONTENT_GAP}px`,
+    },
     panelToolbar: {
       marginBottom: SPACING.CARD_CONTENT_GAP,
+    },
+    resultsTitle: {
+      marginBottom: SPACING.CARD_CONTENT_GAP,
+    },
+    link: {
+      'color': themeColors.badges.filledBadgeBg,
+      'textDecoration': 'underline',
+      'overflowWrap': 'anywhere',
+      '&:hover': {
+        color: themeColors.badges.filledBadgeBg,
+        textDecoration: 'underline',
+      },
+    },
+    detailCard: {
+      ...createSearchCardStyle({ cardBg, isDark }),
+      padding: SPACING.CARD_PADDING,
+    },
+    detailHeader: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: SPACING.CARD_CONTENT_GAP * 2,
+      marginBottom: SPACING.SECTION_GAP,
+      overflowWrap: 'anywhere',
+    },
+    dateTime: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'center',
+      columnGap: SPACING.CARD_CONTENT_GAP,
+    },
+    compactTable: {
+      '& > thead > tr > th, & > tbody > tr > td:not([colspan])': {
+        paddingInline: SPACING.CARD_CONTENT_GAP,
+      },
+    },
+    linkStatus: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: `${SPACING.CARD_CONTENT_GAP / 2}px ${SPACING.CARD_CONTENT_GAP}px`,
+    },
+    links: {
+      marginTop: SPACING.SECTION_GAP,
+    },
+    recordFields: {
+      marginBottom: SPACING.SECTION_GAP,
+    },
+    sectionFields: {
+      'marginBottom': SPACING.SECTION_GAP,
+      '& > div': {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+      },
+    },
+    hash: {
+      fontSize: fontSizes.sm,
+      overflowWrap: 'anywhere',
+    },
+    recordSections: {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))',
+      gap: SPACING.SECTION_GAP,
+    },
+    copyButtons: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      gap: SPACING.CARD_CONTENT_GAP,
+      margin: `${SPACING.SECTION_GAP}px 0 ${SPACING.CARD_BUTTON_GAP}px`,
+    },
+    assertion: {
+      margin: 0,
+      maxHeight: 400,
+      overflow: 'auto',
+      padding: SPACING.CARD_CONTENT_GAP * 2,
+      borderRadius: BORDER_RADIUS.SMALL,
+      border: `1px solid ${themeColors.borderColor}`,
+      backgroundColor: themeColors.inputBackground,
+      color: themeColors.fontColor,
+      fontFamily: 'monospace',
+      fontSize: fontSizes.sm,
+      lineHeight: lineHeights.tight,
+      whiteSpace: 'pre-wrap',
+      overflowWrap: 'anywhere',
     },
     filterIcon: {
       left: 'auto',
@@ -249,6 +414,12 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       padding: 0,
       listStyle: 'none',
       overflowWrap: 'anywhere',
+    },
+    actionIcon: {
+      fontSize: ICON_SIZE.SM,
+    },
+    addIcon: {
+      fontSize: ICON_SIZE.MD,
     },
   }
 })

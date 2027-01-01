@@ -489,6 +489,7 @@ const SettingsPage: React.FC = () => {
                           doc_category={SETTINGS}
                           doc_entry="cedarSwitch"
                           label="fields.showCedarLogs?"
+                          htmlFor="cedarlingLogType"
                           isDark={isDark}
                         />
                         <GluuToggleRow

@@ -13,6 +13,8 @@ export const REGEX_TRAILING_SLASH = /\/$/
 export const REGEX_LEADING_SLASH = /^\//
 /** Matches all forward slashes; use with replace to convert paths to dot-notation or other delimiters. */
 export const REGEX_FORWARD_SLASH = /\//g
+/** Splits a path, URI or Cedar name into parts that each keep their trailing `/` or `::`; use with match to break long values there. */
+export const REGEX_PATH_PARTS = /[\s\S]*?(?:\/+|::)|[\s\S]+$/g
 /** Leading colon only (e.g. strip leading colon from IDs). */
 export const REGEX_LEADING_COLON = /^:/
 /** Matches any character that is not alphanumeric, underscore, or hyphen — i.e. not valid in a slug or HTML id. */
@@ -90,6 +92,9 @@ export const REGEX_EMAIL = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.
 /** Validates normalized webhook URL format: https://host[:port][/path][?query][#hash]. Host: domain, IPv4, or IPv6. Port: 1–5 digits (0–65535). */
 export const REGEX_WEBHOOK_URL =
   /^https:\/\/(([\w-]+\.)+[\w-]+|\[[\da-fA-F:]+\])(:\d{1,5})?(\/[^\s?#]*)?(\?[^\s#]*)?(#[^\s]*)?$/i
+/** Validates an absolute HTTPS URI the way java.net.URI reads it on the server: ASCII host without underscores, no spaces or unescaped reserved characters, only valid percent escapes. */
+export const REGEX_HTTPS_URI =
+  /^https:\/\/(?:[^\s/?#@"<>\\^`{|}]+@)?(?:[a-z\d-]+(?:\.[a-z\d-]+)*\.?|\[[\da-f:.]+\])(?::\d+)?(?:[/?#](?:[^\s%"<>\\^`{|}]|%[\da-f]{2})*)?$/i
 /** Matches a hostname starting with 100.x. for carrier-grade NAT range detection (100.64.0.0/10, RFC 6598). Capture group [1] is the second octet. */
 export const REGEX_CGNAT_IP_PREFIX = /^100\.(\d+)\./
 /** Matches a hostname starting with 172.x. for private IP range detection (172.16.0.0/12). Capture group [1] is the second octet. */
@@ -166,6 +171,8 @@ export const REGEX_BASE64URL_MINUS = /-/g
 export const REGEX_BASE64URL_UNDERSCORE = /_/g
 export const REGEX_APPAUTH_STORAGE_KEY = /(^|_)appauth_/
 export const REGEX_ARCHIVE_FILE_EXTENSION = /^(.*?)(\.[^./\\]+)?$/
+/** Matches the 403 answer of the Admin UI backend when the session cookie has no session on the server. */
+export const REGEX_ADMIN_UI_SESSION_LOST = /session is not present/i
 export const REGEX_NON_RECOVERABLE_401 =
   /insufficient[ _]scope|issuer is invalid|denied by external script|does not correspond to user token/i
 export const REGEX_LOCK_EVIDENCE_DOMAIN_ID = /^[A-Za-z0-9._:-]{1,64}$/

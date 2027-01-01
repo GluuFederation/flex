@@ -14,6 +14,7 @@ import {
   REGEX_NON_ALPHANUMERIC_SEQUENCE,
   REGEX_CONSECUTIVE_WHITESPACE,
   REGEX_SEPARATOR_CHARS,
+  REGEX_PATH_PARTS,
   REGEX_WHITESPACE_CHAR,
   REGEX_SCRIPT_EXTENSION,
   REGEX_NON_LOWERCASE_ALPHA,
@@ -110,6 +111,18 @@ describe('slug / casing patterns', () => {
 
   it('REGEX_CONSECUTIVE_WHITESPACE collapses whitespace', () => {
     expect('a   b\t c'.replace(REGEX_CONSECUTIVE_WHITESPACE, ' ')).toBe('a b c')
+  })
+
+  it('REGEX_PATH_PARTS keeps the separator at the end of each part', () => {
+    expect('spiffe://example.org/agent'.match(REGEX_PATH_PARTS)).toEqual([
+      'spiffe://',
+      'example.org/',
+      'agent',
+    ])
+    expect('Acme::Action::"Pay"'.match(REGEX_PATH_PARTS)).toEqual(['Acme::', 'Action::', '"Pay"'])
+    expect('sha256:9f19'.match(REGEX_PATH_PARTS)).toEqual(['sha256:9f19'])
+    expect('a\nb'.match(REGEX_PATH_PARTS)).toEqual(['a\nb'])
+    expect(''.match(REGEX_PATH_PARTS)).toBeNull()
   })
 
   it('REGEX_SEPARATOR_CHARS splits on underscore or hyphen runs', () => {

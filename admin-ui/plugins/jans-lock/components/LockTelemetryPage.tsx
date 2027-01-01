@@ -173,7 +173,6 @@ const LockTelemetryPage: React.FC = () => {
       canRead={canRead}
       form={form}
       fields={SEARCH_FIELDS}
-      datesInPopup={false}
       onRefresh={refresh}
       rows={rows}
       loadedCount={loadedRows.length}

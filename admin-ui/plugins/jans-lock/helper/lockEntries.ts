@@ -33,25 +33,43 @@ import type {
 export const SEARCH_LIMIT = 1000
 export const HEALTH_REPORT_LIMIT = 10000
 const HEALTH_REPORT_HOURS = 1
-const TIME_FORMAT = 'HH:mm:ss'
+export const TIME_FORMAT = 'HH:mm:ss'
 
-const OK_VALUES = ['ok', 'success', 'running', 'healthy', 'up', 'active', 'allow']
-const ERROR_VALUES = ['error', 'failure', 'failed', 'stopped', 'down', 'deny', 'critical', 'fatal']
+const OK_VALUES = [
+  'ok',
+  'success',
+  'running',
+  'healthy',
+  'up',
+  'active',
+  'allow',
+  'resolved',
+  'committed',
+]
+const ERROR_VALUES = [
+  'error',
+  'failure',
+  'failed',
+  'stopped',
+  'down',
+  'deny',
+  'critical',
+  'fatal',
+  'conflict',
+  'denied',
+  'void',
+]
+const QUIET_VALUES = ['removed', 'not_assessed']
 const QUIET_SEVERITIES = ['trace', 'debug', 'info']
 const STATUS_ORDER: ServiceStatusValue[] = ['down', 'degraded', UNKNOWN_STATUS, 'up']
 
-const getToday = () => ({
-  startDate: createDate().startOf('day'),
-  endDate: createDate().endOf('day').millisecond(0),
-})
-
-export const isToday = ({ startDate, endDate }: LockDateRange): boolean => {
-  const today = getToday()
-  return today.startDate.isSame(startDate, 'minute') && today.endDate.isSame(endDate, 'minute')
-}
+export const isSameRange = (first: LockDateRange, second: LockDateRange): boolean =>
+  first.startDate?.startOf('minute').valueOf() === second.startDate?.startOf('minute').valueOf() &&
+  first.endDate?.startOf('minute').valueOf() === second.endDate?.startOf('minute').valueOf()
 
 export const getEntrySearchDefaults = (): EntrySearchValues => ({
-  ...getToday(),
+  startDate: subtractDate(createDate(), 1, 'month').startOf('day'),
+  endDate: createDate().endOf('day').millisecond(0),
   requestId: '',
   policyStoreId: '',
   policyStoreVersion: '',
@@ -61,12 +79,19 @@ export const getEntrySearchDefaults = (): EntrySearchValues => ({
 const formatServerTime = (value: string | undefined, format: string): string =>
   value ? formatDate(createUtcDate(value).local(), format) : ''
 
-export const formatDateTime = (value: string | undefined): string =>
-  formatServerTime(value, `${DATE_FORMATS.DATE_PICKER_DISPLAY} ${TIME_FORMAT}`)
+export const formatDateTime = (value: string | undefined, timeFormat = TIME_FORMAT): string =>
+  formatServerTime(value, `${DATE_FORMATS.DATE_PICKER_DISPLAY} ${timeFormat}`)
 
-const toUtcStart = (date: Dayjs | null): string => createDate(date).startOf('minute').toISOString()
+export const toDateAndTime = (value: string | undefined, timeFormat: string) => ({
+  date: formatServerTime(value, DATE_FORMATS.DATE_PICKER_DISPLAY),
+  time: formatServerTime(value, timeFormat),
+})
 
-const toUtcEnd = (date: Dayjs | null): string => createDate(date).endOf('minute').toISOString()
+export const toUtcStart = (date: Dayjs | null): string =>
+  createDate(date).startOf('minute').toISOString()
+
+export const toUtcEnd = (date: Dayjs | null): string =>
+  createDate(date).endOf('minute').toISOString()
 
 export const getEntryRangeParams = ({
   startDate,
@@ -77,7 +102,7 @@ export const getEntryRangeParams = ({
   limit: SEARCH_LIMIT,
 })
 
-const getFilledFields = <K extends string>(fields: Record<K, string>) => {
+export const getFilledFields = <K extends string>(fields: Record<K, string>) => {
   const filled: Partial<Record<K, string>> = {}
   for (const name in fields) {
     const value = fields[name].trim()
@@ -98,21 +123,29 @@ export const getLogSearchParams = (
 
 const isUsableDate = (date?: Dayjs | null): date is Dayjs => date != null && isCompleteDate(date)
 
+export const isDateRangeInOrder = (
+  endDate: Dayjs | null | undefined,
+  { parent }: { parent: { startDate?: Dayjs | null } },
+): boolean =>
+  !isUsableDate(endDate) ||
+  !isUsableDate(parent.startDate) ||
+  !isAfterDate(parent.startDate, endDate)
+
 const requiredDate = Yup.mixed<Dayjs>()
   .nullable()
   .test('date', 'messages.both_dates_required', isUsableDate)
 
-export const entrySearchSchema = Yup.object({
+export const dateRangeFields = {
   startDate: requiredDate,
-  endDate: requiredDate.test('order', 'messages.start_date_after_end', (endDate, { parent }) => {
-    const { startDate } = parent as LockDateRange
-    return !isUsableDate(endDate) || !isUsableDate(startDate) || !isAfterDate(startDate, endDate)
-  }),
-})
+  endDate: requiredDate.test('order', 'messages.start_date_after_end', isDateRangeInOrder),
+}
+
+export const entrySearchSchema = Yup.object(dateRangeFields)
 
 export const getStatusTone = (value: string): LockTone => {
   const status = value.toLowerCase()
   if (OK_VALUES.includes(status)) return 'ok'
+  if (QUIET_VALUES.includes(status)) return 'plain'
   return ERROR_VALUES.includes(status) ? 'error' : 'warning'
 }
 
@@ -125,14 +158,14 @@ const sortByNewest = <T>(entries: T[], getTime: (entry: T) => string | undefined
     .sort((first, second) => second.time - first.time)
     .map(({ entry }) => entry)
 
-const getActionName = (action = ''): string => REGEX_CEDAR_ACTION_NAME.exec(action)?.[1] ?? action
+export const getActionName = (action = ''): string =>
+  REGEX_CEDAR_ACTION_NAME.exec(action)?.[1] ?? action
 
 export const toLogRows = (entries: LogEntry[] | undefined): LockLogRow[] =>
   sortByNewest(entries ?? [], ({ eventTime }) => eventTime).map((entry, index) => ({
     id: entry.inum ?? `entry-${index}`,
     serial: index + 1,
-    date: formatServerTime(entry.eventTime, DATE_FORMATS.DATE_PICKER_DISPLAY),
-    time: formatServerTime(entry.eventTime, TIME_FORMAT),
+    ...toDateAndTime(entry.eventTime, TIME_FORMAT),
     logEntry: [entry.principalId, getActionName(entry.action), entry.requestedResource]
       .filter(Boolean)
       .join(' '),
@@ -143,8 +176,7 @@ export const toLogRows = (entries: LogEntry[] | undefined): LockLogRow[] =>
 export const toTelemetryRows = (entries: TelemetryEntry[] | undefined): LockTelemetryRow[] =>
   sortByNewest(entries ?? [], ({ creationDate }) => creationDate).map((entry, index) => ({
     id: entry.inum ?? `entry-${index}`,
-    date: formatServerTime(entry.creationDate, DATE_FORMATS.DATE_PICKER_DISPLAY),
-    time: formatServerTime(entry.creationDate, TIME_FORMAT),
+    ...toDateAndTime(entry.creationDate, TIME_FORMAT),
     service: entry.service ?? '',
     nodeName: entry.nodeName ?? '',
     status: entry.status ?? '',

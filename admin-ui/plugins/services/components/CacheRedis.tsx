@@ -254,6 +254,7 @@ const CacheRedis = ({ formik, classes, isDark, disabled }: CacheRedisProps) => {
         <FormGroup>
           <GluuLabel
             label="fields.use_ssl"
+            htmlFor="useSSL"
             size={12}
             isDark={isDark}
             doc_category={CACHE}

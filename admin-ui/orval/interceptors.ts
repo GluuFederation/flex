@@ -11,7 +11,7 @@ import { handleSessionExpired } from '@/redux/features/initSlice'
 import { logger } from '@/utils/logger'
 import { getIssuer } from '@/utils/TokenController'
 import { isSignedOutSinceSignIn, leaveAfterSignOut } from '@/utils/authSync'
-import { REGEX_NON_RECOVERABLE_401 } from '@/utils/regex'
+import { REGEX_ADMIN_UI_SESSION_LOST, REGEX_NON_RECOVERABLE_401 } from '@/utils/regex'
 import type { RootState } from '@/redux/types'
 import type { AppDispatch } from '@/redux/hooks'
 import type { RetriableAxiosRequestConfig } from './types'
@@ -24,12 +24,21 @@ const SESSION_BOOTSTRAP_ENDPOINTS: readonly string[] = [
   API_PROTECTION_TOKEN_ENDPOINT,
 ]
 
+const TRACE_SEARCH_ENDPOINT = '/lock/audit/trace/'
+
 const isRecoverableBackendRequest = (url?: string): boolean =>
   Boolean(url?.startsWith('/')) && !SESSION_BOOTSTRAP_ENDPOINTS.includes(url ?? '')
 
+const getResponseText = ({ response }: AxiosError): string =>
+  typeof response?.data === 'string' ? response.data : JSON.stringify(response?.data ?? '')
+
+const isSessionLost = (error: AxiosError): boolean =>
+  error.response?.status === 403 &&
+  (!error.config?.url?.startsWith(TRACE_SEARCH_ENDPOINT) ||
+    REGEX_ADMIN_UI_SESSION_LOST.test(getResponseText(error)))
+
 const isNonRecoverableUnauthorized = (error: AxiosError): boolean => {
-  const data = error.response?.data
-  const message = typeof data === 'string' ? data : JSON.stringify(data ?? '')
+  const message = getResponseText(error)
   const challenge = String(error.response?.headers?.['www-authenticate'] ?? '')
   return REGEX_NON_RECOVERABLE_401.test(message) || REGEX_NON_RECOVERABLE_401.test(challenge)
 }
@@ -148,7 +157,7 @@ export const installInterceptors = (getState: () => RootState, dispatch: AppDisp
       const retried = await retryAfterSessionRecovery(AXIOS_INSTANCE, error)
       if (retried) return retried
 
-      if (error.response?.status === 403) {
+      if (isSessionLost(error)) {
         dispatch(handleSessionExpired({ isSessionExpired: true }))
       }
 
