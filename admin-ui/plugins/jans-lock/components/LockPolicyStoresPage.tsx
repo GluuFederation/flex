@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTranslation } from 'react-i18next'
 import { Add, DeleteOutlined, Edit } from '@/components/icons'
-import { GluuBadge } from '@/components/GluuBadge'
 import { GluuSearchToolbar } from '@/components/GluuSearchToolbar'
 import { GluuTable, COLUMN_WIDTHS, ROW_ACTION_KIND } from '@/components/GluuTable'
 import type { ActionDef, ColumnDef } from '@/components/GluuTable'
@@ -13,19 +12,16 @@ import GluuViewWrapper from 'Routes/Apps/Gluu/GluuViewWrapper'
 import SetTitle from 'Utils/SetTitle'
 import { usePermission } from '@/cedarling/hooks/usePermission'
 import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
-import { BORDER_RADIUS, MOBILE_MEDIA_QUERY, TOOLBAR, adminUiFeatures } from '@/constants'
-import { useTheme } from '@/context/theme/themeContext'
-import getThemeColor from '@/context/theme/config'
-import { THEME_DARK } from '@/context/theme/constants'
+import { MOBILE_MEDIA_QUERY, TOOLBAR, adminUiFeatures } from '@/constants'
+import { ROUTES, useAppNavigation } from '@/helpers/navigation'
 import { usePaginationState } from '@/utils/pagingUtils'
 import { filterPolicySources, isHttpsUri } from '../helper'
+import { useLockListStyles } from '../hooks/useLockListStyles'
 import { usePagedRows } from '../hooks/usePagedRows'
 import { usePolicySources } from '../hooks/usePolicySources'
-import type { LockPolicySource, PolicySourceDialogState } from '../types'
-import PolicySourceDialog from './PolicySourceDialog'
-import { useStyles } from './styles/LockListPage.style'
+import type { LockPolicySource } from '../types'
+import { LockBadge, TextCell } from './LockBadges'
 
-const NEW_SOURCE: LockPolicySource = { policyStoreUri: '', enabled: true }
 const ALL = 'all'
 
 const LockPolicyStoresPage: React.FC = () => {
@@ -33,41 +29,27 @@ const LockPolicyStoresPage: React.FC = () => {
   const { canRead, canWrite } = usePermission(ADMIN_UI_RESOURCES.Lock)
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
   const canEdit = canWrite && !isMobile
-
-  const { state: themeState } = useTheme()
-  const themeColors = useMemo(() => getThemeColor(themeState.theme), [themeState.theme])
-  const { classes } = useStyles({ isDark: themeState.theme === THEME_DARK, themeColors })
+  const { navigateToRoute } = useAppNavigation()
+  const { classes } = useLockListStyles()
 
   const paging = usePaginationState()
   const { setPageNumber, onPagingSizeSync } = paging
   const [pattern, setPattern] = useState('')
   const [status, setStatus] = useState(ALL)
-  const [dialog, setDialog] = useState<PolicySourceDialogState | null>(null)
+  const [removing, setRemoving] = useState<LockPolicySource | null>(null)
 
-  const {
-    sources,
-    isFetching,
-    isError,
-    refetch,
-    refresh,
-    savePolicySource,
-    removePolicySource,
-    isBusy,
-  } = usePolicySources(canRead)
+  const { sources, isFetching, isError, refetch, refresh, removePolicySource, isBusy } =
+    usePolicySources(canRead)
 
   SetTitle(t('titles.lock_policy_stores'))
 
   useEffect(() => {
-    if (!canEdit) setDialog(null)
+    if (!canEdit) setRemoving(null)
   }, [canEdit])
 
   const filteredSources = useMemo(
     () => filterPolicySources(sources, pattern, status),
     [sources, pattern, status],
-  )
-  const registeredUris = useMemo(
-    () => sources.map(({ policyStoreUri }) => policyStoreUri),
-    [sources],
   )
   const { pageRows, pagination } = usePagedRows(filteredSources, paging)
 
@@ -94,29 +76,15 @@ const LockPolicyStoresPage: React.FC = () => {
     refresh()
   }, [refresh, setPageNumber])
 
-  const closeDialog = useCallback(() => setDialog(null), [])
+  const closeDialog = useCallback(() => setRemoving(null), [])
 
-  const handleFormSubmit = useCallback(
-    (source: LockPolicySource) =>
-      setDialog((current) => current && { ...current, source, step: 'confirm' }),
-    [],
-  )
-
-  const handleCommitClose = useCallback(
-    () =>
-      setDialog((current) => (current?.step === 'confirm' ? { ...current, step: 'form' } : null)),
-    [],
-  )
-
-  const handleCommit = useCallback(
+  const handleRemove = useCallback(
     async (message: string) => {
-      if (!dialog) return
-      const { step, source, original } = dialog
-      if (step === 'delete') await removePolicySource(source, message)
-      else await savePolicySource(source, !original, message)
-      setDialog(null)
+      if (!removing) return
+      await removePolicySource(removing, message)
+      setRemoving(null)
     },
-    [dialog, removePolicySource, savePolicySource],
+    [removing, removePolicySource],
   )
 
   const columns: ColumnDef<LockPolicySource>[] = useMemo(
@@ -124,29 +92,22 @@ const LockPolicyStoresPage: React.FC = () => {
       {
         key: 'policyStoreUri',
         label: t('fields.lock_policy_store_uri'),
-        render: (_value, { policyStoreUri }) => (
-          <GluuText variant="span" disableThemeColor className={classes.breakableCell}>
-            {policyStoreUri}
-          </GluuText>
-        ),
+        sortable: !isMobile,
+        render: (_value, { policyStoreUri }) => <TextCell value={policyStoreUri} />,
       },
       {
         key: 'enabled',
         label: t('fields.enabled'),
+        sortable: !isMobile,
         width: COLUMN_WIDTHS.PILL_SINGLE_SHORT,
         render: (_value, { enabled }) => (
-          <GluuBadge
-            borderRadius={BORDER_RADIUS.SMALL}
-            backgroundColor={enabled ? themeColors.badges.filledBadgeBg : themeColors.background}
-            textColor={enabled ? themeColors.badges.filledBadgeText : themeColors.fontColor}
-            borderColor={enabled ? 'transparent' : themeColors.borderColor}
-          >
+          <LockBadge tone={enabled ? 'ok' : 'plain'}>
             {t(enabled ? 'options.yes' : 'options.no')}
-          </GluuBadge>
+          </LockBadge>
         ),
       },
     ],
-    [t, classes, themeColors],
+    [t, isMobile],
   )
 
   const actions: ActionDef<LockPolicySource>[] = useMemo(
@@ -158,17 +119,18 @@ const LockPolicyStoresPage: React.FC = () => {
               icon: <Edit className={classes.actionIcon} />,
               tooltip: t('actions.edit'),
               show: ({ policyStoreUri }) => isHttpsUri(policyStoreUri),
-              onClick: (source) => setDialog({ step: 'form', source, original: source }),
+              onClick: (source) =>
+                navigateToRoute(ROUTES.JANS_LOCK_POLICY_STORES_EDIT, { state: { source } }),
             },
             {
               kind: ROW_ACTION_KIND.DELETE,
               icon: <DeleteOutlined className={classes.actionIcon} />,
               tooltip: t('actions.delete'),
-              onClick: (source) => setDialog({ step: 'delete', source, original: source }),
+              onClick: setRemoving,
             },
           ]
         : [],
-    [canEdit, classes, t],
+    [canEdit, classes, t, navigateToRoute],
   )
 
   const filters = useMemo(
@@ -196,30 +158,15 @@ const LockPolicyStoresPage: React.FC = () => {
         ? {
             label: t('actions.lock_add_policy_source'),
             icon: <Add className={classes.addIcon} />,
-            onClick: () => setDialog({ step: 'form', source: NEW_SOURCE, original: null }),
+            onClick: () => navigateToRoute(ROUTES.JANS_LOCK_POLICY_STORES_ADD),
           }
         : undefined,
-    [canEdit, classes, t],
+    [canEdit, classes, t, navigateToRoute],
   )
 
   const getRowKey = useCallback(
     ({ policyStoreUri }: LockPolicySource, index: number) => `${policyStoreUri}-${index}`,
     [],
-  )
-
-  const operations = useMemo(
-    () =>
-      dialog?.step === 'confirm'
-        ? [
-            {
-              path: 'policyStoreUri',
-              label: t('fields.lock_policy_store_uri'),
-              value: dialog.source.policyStoreUri,
-            },
-            { path: 'enabled', label: t('fields.enabled'), value: dialog.source.enabled },
-          ]
-        : [],
-    [dialog, t],
   )
 
   return (
@@ -243,12 +190,6 @@ const LockPolicyStoresPage: React.FC = () => {
             />
           </div>
           <div className={classes.tableCard}>
-            <GluuText variant="h2" disableThemeColor className={classes.tableTitle}>
-              {t('fields.lock_policy_sources')}
-            </GluuText>
-            <GluuText variant="p" disableThemeColor className={classes.tableDescription}>
-              {t('messages.lock_policy_sources_description')}
-            </GluuText>
             <GluuTable<LockPolicySource>
               columns={columns}
               data={pageRows}
@@ -256,6 +197,7 @@ const LockPolicyStoresPage: React.FC = () => {
               pagination={pagination}
               onPagingSizeSync={onPagingSizeSync}
               getRowKey={getRowKey}
+              tableClassName={isMobile ? classes.compactTable : undefined}
               emptyMessage={t(
                 sources.length > 0 ? 'messages.no_data' : 'messages.lock_no_policy_sources',
               )}
@@ -264,24 +206,14 @@ const LockPolicyStoresPage: React.FC = () => {
             />
           </div>
         </GluuViewWrapper>
-        {dialog?.step === 'form' && (
-          <PolicySourceDialog
-            source={dialog.source}
-            original={dialog.original}
-            registeredUris={registeredUris}
-            onSubmit={handleFormSubmit}
-            onClose={closeDialog}
-          />
-        )}
         <GluuCommitDialog
-          handler={handleCommitClose}
-          modal={dialog?.step === 'confirm' || dialog?.step === 'delete'}
-          onAccept={handleCommit}
-          operations={operations}
+          handler={closeDialog}
+          modal={removing !== null}
+          onAccept={handleRemove}
           feature={adminUiFeatures.jans_link_write}
           label={
-            dialog?.step === 'delete'
-              ? `${t('messages.action_deletion_for')} ${t('messages.lock_policy_source_entity')} (${dialog.source.policyStoreUri})`
+            removing
+              ? `${t('messages.action_deletion_for')} ${t('messages.lock_policy_source_entity')} (${removing.policyStoreUri})`
               : undefined
           }
         />

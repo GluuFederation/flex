@@ -95,7 +95,6 @@ const LockTracePage: React.FC = () => {
           executionId={executionId}
           authority={authority}
           execution={state?.execution}
-          parentTitle={t(TABS.find(({ id }) => id === tabId)?.label ?? '')}
         />
       )
     }

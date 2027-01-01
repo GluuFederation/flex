@@ -12,16 +12,6 @@ export type PolicySourceChange = {
   errorKey: string
 }
 
-export type PolicySourceDialogState = {
-  step: 'form' | 'confirm' | 'delete'
-  source: LockPolicySource
-  original: LockPolicySource | null
-}
-
-export type PolicySourceDialogProps = {
-  source: LockPolicySource
-  original: LockPolicySource | null
-  registeredUris: string[]
-  onSubmit: (source: LockPolicySource) => void
-  onClose: () => void
+export type PolicySourceState = {
+  source?: LockPolicySource
 }

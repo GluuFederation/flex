@@ -7,17 +7,21 @@ import {
   getExecutionRoute,
   getExecutionSearchDefaults,
   getExecutionSearchRoute,
+  getLinkText,
+  getLinksTone,
+  getNoMatchMessage,
   getInvocationSearchDefaults,
   getRecordSearchDefaults,
   getTraceErrorMessage,
   invocationSearchSchema,
+  isLastDays,
   isTraceNotFound,
   recordSearchSchema,
   toExecutionRows,
   toExecutionSearchParams,
-  toFindingRows,
   toInvocationRows,
   toInvocationSearchParams,
+  toLinkRows,
   toRecordRows,
   toRecordSearchParams,
 } from 'Plugins/jans-lock/helper'
@@ -35,10 +39,11 @@ const errorOf = async (validation: Promise<object>) => {
 }
 
 describe('TRACE search defaults', () => {
-  it('searches the records of today', () => {
-    const { startDate, endDate } = getRecordSearchDefaults()
-    expect(startDate?.isSame(createDate().startOf('day'))).toBe(true)
-    expect(endDate?.isSame(createDate().endOf('day').millisecond(0))).toBe(true)
+  it('knows whether the last 7 days are searched', () => {
+    const range = getRecordSearchDefaults()
+    expect(isLastDays(range)).toBe(true)
+    expect(isLastDays({ ...range, startDate: createDate().startOf('day') })).toBe(false)
+    expect(isLastDays({ ...range, endDate: null })).toBe(false)
   })
 
   it.each([getRecordSearchDefaults, getExecutionSearchDefaults, getInvocationSearchDefaults])(
@@ -49,7 +54,7 @@ describe('TRACE search defaults', () => {
     },
   )
 
-  it.each([getExecutionSearchDefaults, getInvocationSearchDefaults])(
+  it.each([getRecordSearchDefaults, getExecutionSearchDefaults, getInvocationSearchDefaults])(
     'searches the last 7 days with %p',
     (getDefaults) => {
       const { startDate, endDate } = getDefaults()
@@ -88,6 +93,23 @@ describe('TRACE search parameters', () => {
         bundleHash: 'sha256:9f',
       }),
     ).toEqual({ bundle_hash: 'sha256:9f' })
+  })
+
+  it('searches by producer and narrows a search by event kind', () => {
+    const cleared = { ...record, startDate: null, endDate: null, policyStoreId: 'ps-0001' }
+    const byProducer = {
+      ...cleared,
+      searchBy: 'producerId' as const,
+      producerId: ' jans-auth ',
+      eventKind: 'EXECUTION_STARTED',
+    }
+    expect(toRecordSearchParams(byProducer)).toEqual({
+      producer_id: 'jans-auth',
+      event_kind: 'EXECUTION_STARTED',
+    })
+    expect(toRecordSearchParams({ ...cleared, producerId: 'jans-auth' })).toEqual({
+      policy_store_id: 'ps-0001',
+    })
   })
 
   it('looks up one record by its ID', () => {
@@ -142,7 +164,7 @@ describe('TRACE search validation', () => {
   const recordError = (changes: object) =>
     errorOf(recordSearchSchema.validate({ ...getRecordSearchDefaults(), ...changes }))
 
-  it.each(['policyStoreId', 'bundleHash', 'recordId'])(
+  it.each(['policyStoreId', 'bundleHash', 'producerId', 'recordId'])(
     'needs only the %s when a record search is by it',
     async (searchBy) => {
       expect(await recordError({ searchBy, [searchBy]: ' ' })).toBe('messages.lock_field_required')
@@ -217,7 +239,7 @@ describe('TRACE rows', () => {
       receiptSequence: 108422,
       signatureValid: true,
     })
-    expect(row.time).toMatch(/:02:11\.480$/)
+    expect(row.time).toMatch(/:02:11$/)
     expect(row.flags.map(({ label, tone }) => [label, tone])).toEqual([
       ['options.lock_flag_equivocation', 'error'],
       ['options.lock_flag_late', 'warning'],
@@ -253,19 +275,47 @@ describe('TRACE rows', () => {
       {
         workload_id: 'spiffe://example.org/agent/agent-17',
         initiator: { sub: '7f3c9a' },
-        decision: { status: 'conflict' },
+        action: 'Acme::Action::"Pay"',
       },
       {},
     ])
-    expect(row).toMatchObject({ workload: 'agent-17', initiator: '7f3c9a', decision: 'conflict' })
-    expect(empty).toMatchObject({ id: 'row-1', workload: '', authentication: '' })
+    expect(row).toMatchObject({ workload: 'agent-17', initiator: '7f3c9a', action: 'Pay' })
+    expect(empty).toMatchObject({ id: 'row-1', workload: '', links: [] })
   })
 
-  it('fills the missing parts of a finding', () => {
-    expect(toFindingRows([{ link: 'decision', status: 'pending' }])).toEqual([
-      { link: 'decision', status: 'pending', reason: '' },
-    ])
-    expect(toFindingRows(undefined)).toEqual([])
+  it.each([
+    ['ok', ['resolved', 'resolved', 'resolved']],
+    ['warning', ['resolved', 'pending', 'removed']],
+    ['error', ['pending', 'conflict', 'resolved']],
+    ['plain', ['resolved', 'removed', 'resolved']],
+  ])('shows the worst link status as %s', (tone, [decision, bootstrap, authentication]) => {
+    const links = toLinkRows({
+      decision: { status: decision },
+      bootstrap: { status: bootstrap },
+      authentication: { status: authentication },
+    })
+    expect(links.map(({ link }) => link)).toEqual(['decision', 'bootstrap', 'authentication'])
+    expect(getLinksTone(links)).toBe(tone)
+  })
+
+  it('explains a link by its reason and its record', () => {
+    const record = { producer_id: 'jans-auth', record_id: 'rec-4' }
+    expect(getLinkText({ status: 'resolved', record }, t)).toBe(
+      'messages.lock_record_ref jans-auth rec-4',
+    )
+    expect(getLinkText({ status: 'conflict', reason: 'token_mismatch', record }, t)).toBe(
+      'messages.lock_reason_token_mismatch · messages.lock_record_ref jans-auth rec-4',
+    )
+    expect(getLinkText({ status: 'pending', reason: 'something_new' }, t)).toBe('something_new')
+    expect(getLinkText({ status: 'pending' }, t)).toBe('')
+  })
+
+  it('names the period only when both dates were searched', () => {
+    const from = '2026-12-01T00:00:00Z'
+    expect(getNoMatchMessage(t, from, '2026-12-08T00:00:00Z')).toMatch(
+      /^messages\.lock_trace_no_match_between .*12-2026 .*12-2026/,
+    )
+    expect(getNoMatchMessage(t, from)).toBe('messages.lock_trace_no_match')
   })
 })
 

@@ -5,14 +5,16 @@ import type {
   SearchRecordsParams,
   TraceExecutionItemResponse,
   TraceInvocationItemResponse,
+  TraceRecordRef,
   TraceRecordResponse,
 } from 'JansConfigApi'
-import type { ActionDef, ColumnDef, PaginationConfig } from '@/components/GluuTable'
+import type { GluuDetailGridField } from '@/components/GluuDetailGrid'
+import type { ColumnDef, PaginationConfig } from '@/components/GluuTable'
 import type { usePaginationState } from '@/utils/pagingUtils'
 import type { useTraceSearch } from '../hooks/useTraceSearch'
 import type { LockDateRange, LockTone } from './lock-entry-types'
 
-export type RecordSearchBy = 'policyStoreId' | 'bundleHash' | 'recordId'
+export type RecordSearchBy = 'policyStoreId' | 'bundleHash' | 'producerId' | 'recordId'
 
 export type RecordSearchValues = LockDateRange & {
   searchBy: RecordSearchBy
@@ -21,6 +23,7 @@ export type RecordSearchValues = LockDateRange & {
   bundleHash: string
   recordId: string
   producerId: string
+  eventKind: string
 }
 
 export type ExecutionSearchBy = 'person' | 'executionId'
@@ -73,7 +76,6 @@ export type TraceExecutionDetailProps = {
   executionId: string
   authority?: string
   execution?: TraceExecutionItemResponse
-  parentTitle: string
 }
 
 export type TraceExecutionLinkProps = {
@@ -86,6 +88,17 @@ export type TraceExecutionState = {
   execution?: TraceExecutionItemResponse
 }
 
+export type TraceRecordDetailProps = {
+  record: TraceRecordResponse
+  hiddenFields: GluuDetailGridField[]
+}
+
+export type TraceInvocationDetailProps = {
+  invocation: TraceInvocationItemResponse
+  links: TraceLinkRow[]
+  hiddenFields: GluuDetailGridField[]
+}
+
 export type TraceErrorContext = {
   scope: string
   ambiguous?: string
@@ -94,11 +107,6 @@ export type TraceErrorContext = {
 export type TraceFlag = {
   label: string
   tone: LockTone
-}
-
-export type TraceRecord = TraceRecordResponse & {
-  restricted?: boolean
-  retention?: { status?: string }
 }
 
 export type TraceRecordRow = {
@@ -110,7 +118,7 @@ export type TraceRecordRow = {
   recordId: string
   signatureValid: boolean
   flags: TraceFlag[]
-  record: TraceRecord
+  record: TraceRecordResponse
 }
 
 export type TraceExecutionRow = {
@@ -124,6 +132,16 @@ export type TraceExecutionRow = {
   execution: TraceExecutionItemResponse
 }
 
+export type TraceLinkName = 'decision' | 'bootstrap' | 'authentication'
+
+export type TraceLink = {
+  status: string
+  reason?: string
+  record?: TraceRecordRef
+}
+
+export type TraceLinkRow = TraceLink & { link: TraceLinkName }
+
 export type TraceInvocationRow = {
   id: string
   date: string
@@ -133,24 +151,21 @@ export type TraceInvocationRow = {
   workload: string
   executionId: string
   initiator: string
-  decision: string
-  bootstrap: string
-  authentication: string
+  links: TraceLinkRow[]
   invocation: TraceInvocationItemResponse
 }
 
-export type TraceFindingRow = {
-  link: string
-  status: string
-  reason: string
+export type TraceColumn<T> = ColumnDef<T> & {
+  fromTableWidth?: number
+  belowTableWidth?: number
+  doc_entry?: string
 }
 
 export type TraceResultsProps<T extends { id: string }> = {
   title?: string
-  columns: ColumnDef<T>[]
+  columns: TraceColumn<T>[]
   rows: T[]
-  actions?: ActionDef<T>[]
-  renderExpandedRow: (row: T) => ReactNode
+  renderExpandedRow: (row: T, hiddenFields: GluuDetailGridField[]) => ReactNode
   pagination?: PaginationConfig
   onPagingSizeSync?: ReturnType<typeof usePaginationState>['onPagingSizeSync']
   emptyMessage: string

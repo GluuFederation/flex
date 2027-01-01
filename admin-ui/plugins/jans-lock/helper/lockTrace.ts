@@ -3,7 +3,6 @@ import type { TFunction } from 'i18next'
 import type {
   TraceErrorResponse,
   TraceExecutionItemResponse,
-  TraceFindingResponse,
   TraceIngestionResponse,
   TraceInvocationItemResponse,
   TraceRecordRef,
@@ -17,23 +16,30 @@ import type {
   ExecutionSearchValues,
   InvocationSearchParams,
   InvocationSearchValues,
+  LockDateRange,
+  LockTone,
   RecordSearchBy,
   RecordSearchParams,
   RecordSearchValues,
   TraceErrorContext,
   TraceExecutionRow,
-  TraceFindingRow,
   TraceFlag,
   TraceInvocationRow,
-  TraceRecord,
+  TraceLink,
+  TraceLinkName,
+  TraceLinkRow,
   TraceRecordLookup,
   TraceRecordRow,
 } from '../types'
 import {
   TIME_FORMAT,
   dateRangeFields,
+  formatDateTime,
+  getActionName,
   getFilledFields,
+  getStatusTone,
   isDateRangeInOrder,
+  isSameRange,
   toDateAndTime,
   toUtcEnd,
   toUtcStart,
@@ -41,8 +47,8 @@ import {
 
 type TraceError = object | string | void | null
 
-const PRECISE_TIME_FORMAT = 'HH:mm:ss.SSS'
-const INVESTIGATION_DAYS = 7
+const SEARCH_DAYS = 7
+const LINK_NAMES: TraceLinkName[] = ['decision', 'bootstrap', 'authentication']
 const NOT_FOUND_ERRORS = ['record_not_found', 'execution_not_found']
 const READ_SCOPE = 'https://jans.io/oauth/lock/trace.readonly'
 const INVESTIGATE_SCOPE = 'https://jans.io/oauth/lock/trace.investigate'
@@ -56,6 +62,39 @@ const FLAGS: (TraceFlag & { key: keyof TraceIngestionResponse })[] = [
   { key: 'late_flag', label: 'options.lock_flag_late', tone: 'warning' },
 ]
 
+const CODE_LABELS: Record<string, string> = {
+  success: 'options.lock_outcome_success',
+  failure: 'options.lock_outcome_failure',
+  resolved: 'options.lock_link_resolved',
+  pending: 'options.lock_link_pending',
+  conflict: 'options.lock_link_conflict',
+  removed: 'options.lock_link_removed',
+  committed: 'options.lock_receipt_committed',
+  void: 'options.lock_receipt_void',
+  receipt_sequence: 'options.lock_ordering_receipt_sequence',
+  not_assessed: 'options.lock_completeness_not_assessed',
+  record_not_received: 'messages.lock_reason_record_not_received',
+  no_reference: 'messages.lock_reason_no_reference',
+  execution_mismatch: 'messages.lock_reason_execution_mismatch',
+  token_mismatch: 'messages.lock_reason_token_mismatch',
+  session_mismatch: 'messages.lock_reason_session_mismatch',
+  wrong_parent_kind: 'messages.lock_reason_wrong_parent_kind',
+  multiple_candidates: 'messages.lock_reason_multiple_candidates',
+  retention: 'messages.lock_reason_retention',
+}
+
+export const TRACE_ID_MAX_LENGTH = 255
+
+export const TRACE_COLUMN_MIN_WIDTH = 90
+
+export const PRECISE_TIME_FORMAT = 'HH:mm:ss.SSS'
+
+export const LINK_LABELS: Record<TraceLinkName, string> = {
+  decision: 'fields.lock_decision',
+  bootstrap: 'fields.lock_bootstrap',
+  authentication: 'fields.authentication',
+}
+
 export const TRACE_URL_PARAMS = { EXECUTION: 'execution', AUTHORITY: 'authority' }
 
 export const TRACE_ERROR_CONTEXTS = {
@@ -64,27 +103,27 @@ export const TRACE_ERROR_CONTEXTS = {
   investigation: { scope: INVESTIGATE_SCOPE },
 }
 
-const getEndOfToday = () => createDate().endOf('day').millisecond(0)
-
-const getInvestigationRange = () => ({
-  startDate: subtractDate(createDate(), INVESTIGATION_DAYS, 'day').startOf('day'),
-  endDate: getEndOfToday(),
+const getLastDays = () => ({
+  startDate: subtractDate(createDate(), SEARCH_DAYS, 'day').startOf('day'),
+  endDate: createDate().endOf('day').millisecond(0),
 })
+
+export const isLastDays = (range: LockDateRange): boolean => isSameRange(getLastDays(), range)
 
 export const getRecordSearchDefaults = (): RecordSearchValues => ({
   searchBy: 'policyStoreId',
-  startDate: createDate().startOf('day'),
-  endDate: getEndOfToday(),
+  ...getLastDays(),
   policyStoreId: '',
   policyStoreVersion: '',
   bundleHash: '',
   recordId: '',
   producerId: '',
+  eventKind: '',
 })
 
 export const getExecutionSearchDefaults = (): ExecutionSearchValues => ({
   searchBy: 'person',
-  ...getInvestigationRange(),
+  ...getLastDays(),
   personIssuer: '',
   personSub: '',
   executionId: '',
@@ -92,7 +131,7 @@ export const getExecutionSearchDefaults = (): ExecutionSearchValues => ({
 })
 
 export const getInvocationSearchDefaults = (): InvocationSearchValues => ({
-  ...getInvestigationRange(),
+  ...getLastDays(),
   resourceType: '',
   resourceId: '',
 })
@@ -108,6 +147,7 @@ export const toRecordSearchParams = ({
   bundleHash,
   recordId,
   producerId,
+  eventKind,
   startDate,
   endDate,
 }: RecordSearchValues): RecordSearchParams | TraceRecordLookup => {
@@ -115,12 +155,13 @@ export const toRecordSearchParams = ({
     return { recordId: recordId.trim(), producerId: producerId.trim() || undefined }
   }
   return {
-    ...(searchBy === 'bundleHash'
-      ? getFilledFields({ bundle_hash: bundleHash })
-      : getFilledFields({
-          policy_store_id: policyStoreId,
-          policy_store_version: policyStoreVersion,
-        })),
+    ...getFilledFields({
+      policy_store_id: searchBy === 'policyStoreId' ? policyStoreId : '',
+      policy_store_version: searchBy === 'policyStoreId' ? policyStoreVersion : '',
+      bundle_hash: searchBy === 'bundleHash' ? bundleHash : '',
+      producer_id: searchBy === 'producerId' ? producerId : '',
+      event_kind: eventKind,
+    }),
     ...(startDate && { received_from: toUtcStart(startDate) }),
     ...(endDate && { received_to: toUtcEnd(endDate) }),
   }
@@ -175,6 +216,7 @@ export const recordSearchSchema = Yup.object({
   ),
   policyStoreId: requiredTextFor('policyStoreId'),
   bundleHash: requiredTextFor('bundleHash'),
+  producerId: requiredTextFor('producerId'),
   recordId: requiredTextFor('recordId'),
 })
 
@@ -201,7 +243,7 @@ export const toRecordRows = (records: TraceRecordResponse[] | undefined): TraceR
     return {
       id: getRefId(record, index),
       receiptSequence: ingestion?.receipt_sequence,
-      ...toDateAndTime(ingestion?.received_at, PRECISE_TIME_FORMAT),
+      ...toDateAndTime(ingestion?.received_at, TIME_FORMAT),
       producerId: record.producer_id ?? '',
       recordId: record.record_id ?? '',
       signatureValid: verification?.signature_valid === true,
@@ -211,7 +253,7 @@ export const toRecordRows = (records: TraceRecordResponse[] | undefined): TraceR
   })
 
 export const getMissingContentMessage = (
-  { restricted, retention }: TraceRecord,
+  { restricted, retention }: TraceRecordResponse,
   t: TFunction,
 ): string => {
   if (restricted) return t('messages.lock_trace_content_restricted', { scope: INVESTIGATE_SCOPE })
@@ -237,25 +279,39 @@ export const toExecutionRows = (
     execution,
   }))
 
+export const toLinkRows = (invocation: TraceInvocationItemResponse): TraceLinkRow[] =>
+  LINK_NAMES.flatMap((link) => {
+    const { status = '', reason, record } = invocation[link] ?? {}
+    return status ? [{ link, status, reason, record }] : []
+  })
+
+export const getUnresolvedLinks = (links: TraceLinkRow[]): TraceLinkRow[] =>
+  links.filter(({ status }) => getStatusTone(status) !== 'ok')
+
+export const getLinksTone = (links: TraceLinkRow[]): LockTone => {
+  const tones = links.map(({ status }) => getStatusTone(status))
+  return (['error', 'warning', 'plain'] as const).find((tone) => tones.includes(tone)) ?? 'ok'
+}
+
 export const toInvocationRows = (
   items: TraceInvocationItemResponse[] | undefined,
 ): TraceInvocationRow[] =>
   (items ?? []).map((invocation, index) => ({
     id: getRefId(invocation.invocation_record, index),
     ...toDateAndTime(invocation.invoked_at, TIME_FORMAT),
-    action: invocation.action ?? '',
+    action: getActionName(invocation.action),
     outcome: invocation.outcome ?? '',
     workload: invocation.workload_id?.split('/').filter(Boolean).pop() ?? '',
     executionId: invocation.trace_execution_id ?? '',
     initiator: invocation.initiator?.sub ?? '',
-    decision: invocation.decision?.status ?? '',
-    bootstrap: invocation.bootstrap?.status ?? '',
-    authentication: invocation.authentication?.status ?? '',
+    links: toLinkRows(invocation),
     invocation,
   }))
 
-export const toFindingRows = (findings: TraceFindingResponse[] | undefined): TraceFindingRow[] =>
-  (findings ?? []).map(({ link = '', status = '', reason = '' }) => ({ link, status, reason }))
+export const getCodeLabel = (code: string, t: TFunction): string => {
+  const label = CODE_LABELS[code.toLowerCase()]
+  return label ? t(label) : code
+}
 
 export const getExecutionRoute = (executionId: string, authority?: string): string => {
   const params = new URLSearchParams({ [TRACE_URL_PARAMS.EXECUTION]: executionId })
@@ -276,6 +332,17 @@ export const formatRecordRef = (ref: TraceRecordRef | undefined, t: TFunction): 
   ref?.record_id
     ? t('messages.lock_record_ref', { producer: ref.producer_id ?? '', record: ref.record_id })
     : ''
+
+export const getLinkText = ({ reason, record }: TraceLink, t: TFunction): string =>
+  [reason && getCodeLabel(reason, t), formatRecordRef(record, t)].filter(Boolean).join(' · ')
+
+export const getNoMatchMessage = (t: TFunction, from?: string, to?: string): string =>
+  from && to
+    ? t('messages.lock_trace_no_match_between', {
+        from: formatDateTime(from),
+        to: formatDateTime(to),
+      })
+    : t('messages.lock_trace_no_match')
 
 const getErrorResponse = (error: TraceError) =>
   typeof error === 'object' && error !== null && 'response' in error

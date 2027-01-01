@@ -11,15 +11,25 @@ export const useLockSearch = <TValues extends LockSearchValues, TParams extends 
   toParams,
   getQueryKey,
   getRoute,
-  exact = true,
+  pagedByServer = false,
 }: LockSearchOptions<TValues, TParams>) => {
   const queryClient = useQueryClient()
   const { navigateToRoute } = useAppNavigation()
   const paging = usePaginationState()
-  const { setPageNumber } = paging
+  const { pageNumber, setPageNumber } = paging
   const [initialValues] = useState(getDefaults)
   const [initialParams] = useState(() => toParams(initialValues))
   const [params, setParams] = useState(initialParams)
+
+  const invalidate = useCallback(
+    (changedParams: TParams) =>
+      void queryClient.invalidateQueries({
+        queryKey: getQueryKey(changedParams),
+        exact: !pagedByServer,
+        refetchType: pagedByServer && pageNumber > 0 ? 'none' : 'active',
+      }),
+    [queryClient, getQueryKey, pagedByServer, pageNumber],
+  )
 
   const search = useCallback(
     (values: TValues) => {
@@ -30,9 +40,9 @@ export const useLockSearch = <TValues extends LockSearchValues, TParams extends 
       }
       const next = toParams(values)
       setParams(next)
-      void queryClient.invalidateQueries({ queryKey: getQueryKey(next), exact })
+      invalidate(next)
     },
-    [getRoute, navigateToRoute, toParams, queryClient, getQueryKey, exact],
+    [getRoute, navigateToRoute, toParams, invalidate],
   )
 
   const form = useFormik<TValues>({
@@ -58,5 +68,5 @@ export const useLockSearch = <TValues extends LockSearchValues, TParams extends 
     search(values)
   }, [getDefaults, resetForm, setPageNumber, search])
 
-  return { form, params, searched: params !== initialParams, refresh, paging }
+  return { form, params, searched: params !== initialParams, refresh, invalidate, paging }
 }

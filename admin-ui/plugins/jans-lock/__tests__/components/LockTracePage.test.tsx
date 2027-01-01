@@ -132,6 +132,7 @@ const searchBy = (label: string) => {
   fireEvent.change(select, { target: { value } })
 }
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+const openFilters = () => press('Filters')
 const openTab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }))
 const expand = () => fireEvent.click(screen.getAllByRole('button', { name: /expand/i })[0])
 const lastArgs = (hook: string) => api[hook].mock.calls.at(-1)
@@ -198,22 +199,36 @@ describe('LockTracePage records', () => {
   })
 
   it.each([
-    ['Policy Store ID', ['Policy Store ID: *', 'Version:'], true],
-    ['Bundle Hash', ['Bundle Hash: *'], true],
-    ['Record ID', ['Record ID: *', 'Producer ID:'], false],
-  ])('asks only for what a search by %s needs', async (option, labels, hasDates) => {
+    ['Policy Store ID', ['Policy Store ID: *'], ['Version:', 'Event Kind:']],
+    ['Bundle Hash', ['Bundle Hash: *'], ['Event Kind:']],
+    ['Producer ID', ['Producer ID: *'], ['Event Kind:']],
+  ])('asks only for what a search by %s needs', async (option, labels, filters) => {
     renderPage()
     searchBy(option)
-    const form = screen.getByRole('button', { name: 'Search' }).closest('form') as HTMLElement
-    const names = within(form)
+    const names = screen
       .getAllByRole('textbox')
       .flatMap((input) => (input as HTMLInputElement).labels?.[0]?.textContent ?? [])
     expect(names).toEqual(labels)
-    expect(within(form).queryAllByText('Received From:')).toHaveLength(hasDates ? 1 : 0)
+
+    openFilters()
+    expect(await screen.findByText('Received From:')).toBeInTheDocument()
+    const shown = ['Version:', 'Event Kind:'].filter((label) => screen.queryByLabelText(label))
+    expect(shown).toEqual(filters)
+    press('Cancel')
 
     press('Search')
     expect(await screen.findByRole('alert')).toHaveTextContent(`${option}: This field is required`)
     expect(isEnabled('useSearchRecords')).toBe(false)
+    expect(isEnabled('useGetRecord')).toBe(false)
+  })
+
+  it('has no filters for a search by Record ID', async () => {
+    renderPage()
+    searchBy('Record ID')
+    expect(screen.getAllByRole('textbox').map(({ id }) => id)).toEqual(['recordId', 'producerId'])
+    expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument()
+    press('Search')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Record ID: This field is required')
     expect(isEnabled('useGetRecord')).toBe(false)
   })
 
@@ -234,6 +249,67 @@ describe('LockTracePage records', () => {
     await screen.findByText('rec-1')
     expect(lastArgs('useSearchRecords')[0]).toMatchObject({ bundle_hash: 'sha256:9f' })
     expect(lastArgs('useSearchRecords')[0]).not.toHaveProperty('policy_store_id')
+  })
+
+  it('searches the records of a producer by event kind', async () => {
+    renderPage()
+    searchBy('Producer ID')
+    type(/^Producer ID/, 'jans-auth')
+    openFilters()
+    const kinds = screen.getByRole('combobox', { name: /^Event Kind/ })
+    expect(kinds).toHaveDisplayValue('All')
+    const { value } = within(kinds).getByRole<HTMLOptionElement>('option', {
+      name: 'Execution started',
+    })
+    fireEvent.change(kinds, { target: { value } })
+    expect(isEnabled('useSearchRecords')).toBe(false)
+    press('Apply Filter')
+    await screen.findByText('rec-1')
+    expect(lastArgs('useSearchRecords')[0]).toMatchObject({
+      producer_id: 'jans-auth',
+      event_kind: 'EXECUTION_STARTED',
+    })
+    expect(screen.getByRole('button', { name: 'Filters (1)' })).toBeInTheDocument()
+  })
+
+  it('keeps the filters for later while the search field is empty', async () => {
+    renderPage()
+    openFilters()
+    type(/^Version/, '1.4.0')
+    press('Apply Filter')
+    expect(await screen.findByRole('button', { name: 'Filters (1)' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(isEnabled('useSearchRecords')).toBe(false)
+
+    await searchRecords()
+    expect(lastArgs('useSearchRecords')[0]).toMatchObject({
+      policy_store_id: 'ps-0001',
+      policy_store_version: '1.4.0',
+    })
+  })
+
+  it('drops the changed filters on Cancel but keeps the typed search', async () => {
+    renderPage()
+    type(/^Policy Store ID/, 'ps-0001')
+    openFilters()
+    type(/^Version/, '1.4.0')
+    press('Cancel')
+    await waitFor(() => expect(screen.queryByText('Received From:')).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Filters' })).toBeInTheDocument()
+    expect(field(/^Policy Store ID/)).toHaveValue('ps-0001')
+    press('Search')
+    await screen.findByText('rec-1')
+    expect(lastArgs('useSearchRecords')[0]).not.toHaveProperty('policy_store_version')
+  })
+
+  it('names the searched period when nothing matches', async () => {
+    answer('useSearchRecords', () => ({ data: { records: [] } }))
+    renderPage()
+    type(/^Policy Store ID/, 'ps-0001')
+    press('Search')
+    expect(
+      await screen.findByText(/^Nothing matches this search between .* and .*Use Filters/),
+    ).toBeInTheDocument()
   })
 
   it('pages through records without knowing their total', async () => {
@@ -264,6 +340,10 @@ describe('LockTracePage records', () => {
     expect(await screen.findByText('rec-1')).toBeInTheDocument()
     expect(field(/^Policy Store ID/)).toHaveValue('ps-0001')
     expect(invalidate).toHaveBeenCalledTimes(1)
+    expect(invalidate.mock.calls[0][0]).toMatchObject({ refetchType: 'none' })
+
+    press('Refresh')
+    expect(invalidate.mock.calls[1][0]).toMatchObject({ refetchType: 'active' })
   })
 
   it('shows signature and flags, and copies both forms of the assertion', async () => {
@@ -275,7 +355,7 @@ describe('LockTracePage records', () => {
 
     expand()
     expect(screen.getByText('sha256:abc')).toBeInTheDocument()
-    expect(screen.getByText('COMMITTED')).toBeInTheDocument()
+    expect(screen.getByText('Committed')).toBeInTheDocument()
     press('Copy assertion JSON')
     press('Copy raw assertion')
     await waitFor(() => expect(mockWriteText).toHaveBeenCalledTimes(2))
@@ -303,6 +383,39 @@ describe('LockTracePage records', () => {
     expect(screen.queryByRole('button', { name: /^copy/i })).not.toBeInTheDocument()
   })
 
+  it('shows who a restricted record names and when content was removed', async () => {
+    const withoutContent = { ...record(1), assertion: undefined, assertion_raw: undefined }
+    const identity = (sub: string) => ({ issuer: 'https://op.example.org', sub, sub_masked: true })
+    answer('useSearchRecords', () => ({
+      data: {
+        records: [
+          { ...withoutContent, restricted: true, human_principal: identity('3b1e0c') },
+          { ...record(2), assertion: undefined, retention: { removed_at: '2026-12-10T08:00:00Z' } },
+        ],
+      },
+    }))
+    renderPage()
+    await searchRecords()
+    expand()
+    expect(screen.getByText('https://op.example.org')).toBeInTheDocument()
+    expect(screen.getByText('3b1e0c')).toBeInTheDocument()
+    expect(screen.queryByText(/^Removed At/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: /expand/i })[0])
+    expect(screen.getByText(/^Removed At/)).toBeInTheDocument()
+  })
+
+  it('shows a dash where the server sent nothing', async () => {
+    answer('useInvestigateInvocations', () => ({
+      data: {
+        items: [{ invocation_record: INVOCATION.invocation_record, action: 'PublishReport' }],
+      },
+    }))
+    renderPage()
+    await searchInvocations()
+    const row = screen.getByText('PublishReport').closest('tr') as HTMLElement
+    expect(within(row).getAllByText('—')).toHaveLength(6)
+  })
+
   it('finds one record by its ID and returns to the search results', async () => {
     renderPage()
     await searchRecords()
@@ -319,6 +432,7 @@ describe('LockTracePage records', () => {
     expect(invalidate).toHaveBeenLastCalledWith({
       queryKey: ['record', 'rec%2F2', { producer_id: 'cedarling-fleet-1' }],
       exact: false,
+      refetchType: 'active',
     })
 
     searchBy('Policy Store ID')
@@ -397,8 +511,8 @@ describe('LockTracePage executions', () => {
     expand()
     expect(screen.getByText('S-4302')).toBeInTheDocument()
     expect(screen.getByText('Producer jans-auth, record rec-boot')).toBeInTheDocument()
-    expect(screen.getByText('Reason: record_not_received')).toBeInTheDocument()
-    expect(screen.getByText('Not received yet')).toBeInTheDocument()
+    expect(screen.getAllByText('Pending')).toHaveLength(2)
+    expect(screen.getByText('Record not received yet')).toBeInTheDocument()
   })
 
   it('opens an execution with its direct records and returns to the results', async () => {
@@ -411,7 +525,7 @@ describe('LockTracePage executions', () => {
       { execution_authority: 'https://idp.example.org', start: 0, count: 11 },
     ])
     expect(screen.getByText('spiffe://example.org/agent/agent-17')).toBeInTheDocument()
-    expect(screen.getByText('not_assessed')).toBeInTheDocument()
+    expect(screen.getByText('Not assessed')).toBeInTheDocument()
 
     press('Back to results')
     expect(await screen.findByRole('link', { name: 'exec-1' })).toBeInTheDocument()
@@ -467,7 +581,7 @@ describe('LockTracePage executions', () => {
 })
 
 describe('LockTracePage invocations', () => {
-  it('lists the invocations of a resource with their findings', async () => {
+  it('lists the invocations of a resource with their links', async () => {
     renderPage()
     await searchInvocations()
     expect(lastArgs('useInvestigateInvocations')[0]).toMatchObject({
@@ -481,18 +595,50 @@ describe('LockTracePage invocations', () => {
     expand()
     expect(screen.getByText('Producer cedarling-fleet-1, record rec-inv')).toBeInTheDocument()
     expect(screen.getByText('Producer lock, record rec-dec')).toBeInTheDocument()
-    expect(screen.getByText('Findings (links that are not resolved)')).toBeInTheDocument()
-    expect(screen.getByText('record_not_received')).toBeInTheDocument()
+    expect(screen.getByText('1 unresolved')).toBeInTheDocument()
+    expect(screen.getAllByText('Resolved')).toHaveLength(2)
+    expect(screen.getByText('Record not received yet')).toBeInTheDocument()
   })
 
-  it('has no findings table when every link is resolved', async () => {
+  it('says when every link is resolved', async () => {
     answer('useInvestigateInvocations', () => ({
-      data: { items: [{ ...INVOCATION, findings: [] }] },
+      data: { items: [{ ...INVOCATION, authentication: { status: 'resolved' } }] },
     }))
     renderPage()
     await searchInvocations()
+    expect(screen.getByText('All resolved')).toBeInTheDocument()
+  })
+})
+
+describe('LockTracePage on a narrow screen', () => {
+  const width = jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+  const headers = () =>
+    screen.getAllByRole('columnheader').flatMap(({ textContent }) => textContent || [])
+
+  beforeEach(() => width.mockReturnValue(420))
+  afterAll(() => width.mockRestore())
+
+  it('moves the record columns that do not fit into the opened row', async () => {
+    renderPage()
+    type(/^Policy Store ID/, 'ps-0001')
+    press('Search')
+    await screen.findByText('Late')
+    expect(headers()).toEqual(['Received At', 'Status'])
+    expect(screen.queryByText('rec-1')).not.toBeInTheDocument()
+
     expand()
-    expect(screen.queryByText('Findings (links that are not resolved)')).not.toBeInTheDocument()
+    expect(screen.getByText('rec-1')).toBeInTheDocument()
+    expect(screen.getByText('101')).toBeInTheDocument()
+    expect(screen.getByText('cedarling-fleet-1')).toBeInTheDocument()
+  })
+
+  it('keeps the execution link of an invocation in the opened row', async () => {
+    renderPage()
+    await searchInvocations()
+    expect(headers()).toEqual(['Invoked At', 'Action', 'Outcome', 'Links'])
+    expect(screen.queryByRole('link', { name: 'exec-1' })).not.toBeInTheDocument()
+    expand()
+    expect(screen.getByRole('link', { name: 'exec-1' })).toBeInTheDocument()
   })
 })
 
@@ -504,6 +650,7 @@ describe('LockTracePage tabs', () => {
   ])('marks the dates of %s only when the search needs them', async (tab, title, text) => {
     renderPage()
     openTab(tab)
+    openFilters()
     expect((await screen.findByText(title)).textContent).toBe(text)
   })
 

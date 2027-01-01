@@ -1,26 +1,20 @@
 import React, { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { TraceInvocationItemResponse } from 'JansConfigApi'
-import { GluuTable, type ColumnDef } from '@/components/GluuTable'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
-import { formatRecordRef, toFindingRows } from '../helper'
+import { LINK_LABELS, formatRecordRef } from '../helper'
 import { useLockListStyles } from '../hooks/useLockListStyles'
-import type { TraceFindingRow } from '../types'
-import { StatusBadge } from './LockBadges'
+import type { TraceInvocationDetailProps } from '../types'
+import { LinkStatus } from './LockBadges'
 import LockDetailGrid from './LockDetailGrid'
 
-const TraceInvocationDetail = ({ invocation }: { invocation: TraceInvocationItemResponse }) => {
+const TraceInvocationDetail = ({ invocation, links, hiddenFields }: TraceInvocationDetailProps) => {
   const { t } = useTranslation()
-  const { classes, cx } = useLockListStyles()
-  const findings = useMemo(() => toFindingRows(invocation.findings), [invocation])
+  const { classes } = useLockListStyles()
 
   const fields = useMemo(
     () => [
-      {
-        label: 'fields.lock_invocation_record',
-        value: formatRecordRef(invocation.invocation_record, t),
-        doc_entry: 'trace.invocationRecord',
-      },
+      ...hiddenFields,
+      { label: 'fields.lock_action', value: invocation.action, doc_entry: 'trace.action' },
       {
         label: 'fields.lock_workload',
         value: invocation.workload_id,
@@ -37,52 +31,36 @@ const TraceInvocationDetail = ({ invocation }: { invocation: TraceInvocationItem
         doc_entry: 'trace.initiatorIssuer',
       },
       {
-        label: 'fields.lock_decision_record',
-        value: formatRecordRef(invocation.decision?.record, t),
-        doc_entry: 'trace.decisionRecord',
-      },
-      {
-        label: 'fields.lock_bootstrap_record',
-        value: formatRecordRef(invocation.bootstrap?.record, t),
-        doc_entry: 'trace.bootstrapRecord',
-      },
-      {
-        label: 'fields.lock_authentication_record',
-        value: formatRecordRef(invocation.authentication?.record, t),
-        doc_entry: 'trace.authenticationRecord',
+        label: 'fields.lock_invocation_record',
+        value: formatRecordRef(invocation.invocation_record, t),
+        doc_entry: 'trace.invocationRecord',
+        grow: true,
       },
     ],
-    [invocation, t],
+    [invocation, hiddenFields, t],
   )
 
-  const columns: ColumnDef<TraceFindingRow>[] = useMemo(
-    () => [
-      { key: 'link', label: t('fields.lock_link'), sortable: false },
-      {
-        key: 'status',
-        label: t('fields.status'),
-        sortable: false,
-        render: (_value, { status }) => <StatusBadge value={status} />,
-      },
-      { key: 'reason', label: t('fields.lock_reason'), sortable: false },
-    ],
-    [t],
+  const linkFields = useMemo(
+    () =>
+      links.map((row) => ({
+        label: LINK_LABELS[row.link],
+        valueNode: <LinkStatus link={row} />,
+        doc_entry: `trace.${row.link}`,
+        grow: true,
+      })),
+    [links],
   )
 
   return (
     <div className={classes.panel}>
       <LockDetailGrid fields={fields} />
-      {findings.length > 0 && (
-        <>
-          <GluuText
-            variant="h3"
-            disableThemeColor
-            className={cx(classes.panelTitle, classes.findingsTitle)}
-          >
-            {t('titles.lock_findings')}
+      {linkFields.length > 0 && (
+        <div className={classes.links}>
+          <GluuText variant="h3" disableThemeColor className={classes.panelTitle}>
+            {t('fields.lock_links')}
           </GluuText>
-          <GluuTable<TraceFindingRow> columns={columns} data={findings} />
-        </>
+          <LockDetailGrid fields={linkFields} />
+        </div>
       )}
     </div>
   )

@@ -23,9 +23,11 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
   form,
   searchBy,
   fields = NO_FIELDS,
+  filters = NO_FIELDS,
   showDates = true,
   datesInPopup = showDates && fields.length > 0,
   datesOptional = false,
+  isDefaultRange = isToday,
   startDateLabel,
   endDateLabel,
   onRefresh,
@@ -36,10 +38,11 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
   const { classes, cx, themeColors } = useLockListStyles()
   const toolbarClasses = useLockToolbarStyles()
-  const { values, initialValues, getFieldProps, getFieldMeta, setFieldValue, setValues } = form
+  const { values, getFieldProps, getFieldMeta, setFieldValue, setValues } = form
   const { handleSubmit, submitForm, submitCount } = form
   const { backgroundColor, textColor, borderColor } = themeColors.formFooter.apply
-  const [isOpen, setIsOpen] = useState(false)
+  const [savedValues, setSavedValues] = useState<V | null>(null)
+  const isOpen = savedValues !== null
   const dateError = getFieldMeta('startDate').error ?? getFieldMeta('endDate').error
   const getFieldError = (name: string) => (submitCount > 0 ? getFieldMeta(name).error : undefined)
   const fieldErrors = fields.flatMap(({ name, label }) => {
@@ -54,6 +57,7 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
   })
   const settledValues = useDebounce(values, SEARCH_DELAY_MS)
   const searchesOnType = fields.every(({ required }) => !required)
+  const hasThreeButtons = datesInPopup && !searchesOnType
   const shouldSearch = searchesOnType && hasNewText && !isOpen && settledValues === values
 
   useEffect(() => {
@@ -66,15 +70,30 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
     void submitForm()
   }
 
-  const cancelDates = () => {
-    setIsOpen(false)
-    const { startDate, endDate } = initialValues
-    void setValues({ ...values, startDate, endDate })
+  const getFilters = (source: V) =>
+    Object.entries(source).filter(([key]) => filters.some(({ name }) => name === key))
+
+  const countFilters = (source: V) =>
+    getFilters(source).filter(([, value]) => value).length + (isDefaultRange(source) ? 0 : 1)
+
+  const cancelFilters = () => {
+    setSavedValues(null)
+    if (!savedValues) return
+    const { startDate, endDate } = savedValues
+    void setValues({
+      ...values,
+      ...Object.fromEntries(getFilters(savedValues)),
+      startDate,
+      endDate,
+    })
   }
 
-  const applyDates = () => {
-    setIsOpen(false)
-    if (!hasNewText) void submitForm()
+  const applyFilters = () => {
+    setSavedValues(null)
+    const isMissingText = fields.some(
+      ({ name, required }) => required && !getFieldMeta<string>(name).value.trim(),
+    )
+    if (!isMissingText && !(searchesOnType && hasNewText)) void submitForm()
   }
 
   const datePicker = (
@@ -98,6 +117,61 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
     />
   )
 
+  const renderSelect = (
+    id: string,
+    options: NonNullable<LockSearchField['options']>,
+    props: Pick<React.ComponentProps<'select'>, 'value' | 'onChange' | 'onBlur'>,
+  ) => (
+    <div className={toolbarClasses.filterSelectWrapper}>
+      <select {...props} id={id} className={toolbarClasses.filterSelect}>
+        {options.map(({ value, label }) => (
+          <option key={value} value={value}>
+            {t(label)}
+          </option>
+        ))}
+      </select>
+      <span className={toolbarClasses.filterSelectChevron}>
+        <ChevronIcon width={ICON_SIZE.MD} height={ICON_SIZE.MD} direction="down" />
+      </span>
+    </div>
+  )
+
+  const renderField = (field: LockSearchField, className?: string) => {
+    const { name, label, placeholder, maxLength, withIcon, required, options } = field
+    const hasError = Boolean(getFieldError(name))
+    return (
+      <div key={name} className={cx(toolbarClasses.fieldGroup, className)}>
+        <label htmlFor={name} className={toolbarClasses.fieldLabel}>
+          {t(label)}:{required && <span className={classes.requiredMark}> *</span>}
+        </label>
+        {options ? (
+          renderSelect(name, options, getFieldProps(name))
+        ) : (
+          <div className={toolbarClasses.searchWrapper}>
+            {withIcon && (
+              <span className={toolbarClasses.searchIcon}>
+                <SearchIcon className={toolbarClasses.searchIconSvg} />
+              </span>
+            )}
+            <input
+              {...getFieldProps(name)}
+              onKeyDown={isOpen ? undefined : searchOnEnter}
+              id={name}
+              type="text"
+              maxLength={maxLength}
+              placeholder={placeholder ? t(placeholder) : undefined}
+              className={cx(toolbarClasses.searchInput, !withIcon && classes.searchInput)}
+              autoComplete="off"
+              aria-required={required}
+              aria-invalid={hasError}
+              aria-describedby={hasError ? ERRORS_ID : undefined}
+            />
+          </div>
+        )}
+      </div>
+    )
+  }
+
   const renderErrors = (errors: string[], id?: string) =>
     errors.length > 0 && (
       <div id={id} className={toolbarClasses.validationRow} role="alert">
@@ -114,6 +188,8 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
       </div>
     )
 
+  const filterCount = datesInPopup ? countFilters(savedValues ?? values) : 0
+
   return (
     <div className={classes.searchCard}>
       <form onSubmit={handleSubmit} noValidate>
@@ -123,69 +199,34 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
               <label htmlFor="searchBy" className={toolbarClasses.fieldLabel}>
                 {t('fields.lock_search_by')}:
               </label>
-              <div className={toolbarClasses.filterSelectWrapper}>
-                <select
-                  id="searchBy"
-                  className={toolbarClasses.filterSelect}
-                  value={searchBy.value}
-                  onChange={({ target }) => {
-                    const option = searchBy.options.find(({ value }) => value === target.value)
-                    if (option) searchBy.onChange(option.value)
-                  }}
-                >
-                  {searchBy.options.map(({ value, label }) => (
-                    <option key={value} value={value}>
-                      {t(label)}
-                    </option>
-                  ))}
-                </select>
-                <span className={toolbarClasses.filterSelectChevron}>
-                  <ChevronIcon width={ICON_SIZE.MD} height={ICON_SIZE.MD} direction="down" />
-                </span>
-              </div>
+              {renderSelect('searchBy', searchBy.options, {
+                value: searchBy.value,
+                onChange: ({ target }) => {
+                  const option = searchBy.options.find(({ value }) => value === target.value)
+                  if (option) searchBy.onChange(option.value)
+                },
+              })}
             </div>
           )}
-          {fields.map(({ name, label, placeholder, maxLength, withIcon, required }) => {
-            const hasError = Boolean(getFieldError(name))
-            return (
-              <div key={name} className={cx(toolbarClasses.fieldGroup, classes.searchField)}>
-                <label htmlFor={name} className={toolbarClasses.fieldLabel}>
-                  {t(label)}:{required && <span className={classes.requiredMark}> *</span>}
-                </label>
-                <div className={toolbarClasses.searchWrapper}>
-                  {withIcon && (
-                    <span className={toolbarClasses.searchIcon}>
-                      <SearchIcon className={toolbarClasses.searchIconSvg} />
-                    </span>
-                  )}
-                  <input
-                    {...getFieldProps(name)}
-                    onKeyDown={searchOnEnter}
-                    id={name}
-                    type="text"
-                    maxLength={maxLength}
-                    placeholder={placeholder ? t(placeholder) : undefined}
-                    className={cx(toolbarClasses.searchInput, !withIcon && classes.searchInput)}
-                    autoComplete="off"
-                    aria-required={required}
-                    aria-invalid={hasError}
-                    aria-describedby={hasError ? ERRORS_ID : undefined}
-                  />
-                </div>
-              </div>
-            )
-          })}
+          {fields.map((field) =>
+            renderField(
+              field,
+              cx(classes.searchField, hasThreeButtons && classes.searchFieldNarrow),
+            ),
+          )}
           {showDates && !datesInPopup && (
             <div className={toolbarClasses.dateRangeSlot}>{datePicker}</div>
           )}
           <div className={cx(toolbarClasses.actionsGroup, !showDates && classes.fixedActions)}>
-            <div className={toolbarClasses.buttonGroup}>
+            <div
+              className={cx(toolbarClasses.buttonGroup, hasThreeButtons && classes.threeButtons)}
+            >
               {datesInPopup && (
                 <GluuButton
                   type="button"
                   className={toolbarClasses.toolbarButton}
                   aria-expanded={isOpen}
-                  onClick={isOpen ? cancelDates : () => setIsOpen(true)}
+                  onClick={isOpen ? cancelFilters : () => setSavedValues(values)}
                   onMouseDown={(event) => event.stopPropagation()}
                   size="md"
                   outlined
@@ -195,7 +236,9 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
                   useOpacityOnHover
                 >
                   <FilterListIcon className={toolbarClasses.searchIconSvg} />
-                  {isToday(initialValues) ? t('titles.filters') : `${t('titles.filters')} (1)`}
+                  {filterCount > 0
+                    ? `${t('titles.filters')} (${filterCount})`
+                    : t('titles.filters')}
                 </GluuButton>
               )}
               <GluuRefreshButton
@@ -206,7 +249,7 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
                 variant="outlined"
                 minHeight={INPUT.HEIGHT}
               />
-              {!datesInPopup && (
+              {(!datesInPopup || hasThreeButtons) && (
                 <GluuButton
                   type="submit"
                   className={toolbarClasses.toolbarButton}
@@ -233,10 +276,15 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
           className={classes.filterPopover}
           fields={[]}
           applyDisabled={Boolean(dateError)}
-          onApply={applyDates}
-          onCancel={cancelDates}
+          onApply={applyFilters}
+          onCancel={cancelFilters}
         >
-          <div className={classes.filterDates}>
+          <div className={classes.filterFields}>
+            {filters.length > 0 && (
+              <div className={classes.filterRow}>
+                {filters.map((field) => renderField(field, classes.filterField))}
+              </div>
+            )}
             {datePicker}
             {renderErrors(dateError ? [t(dateError)] : [])}
           </div>

@@ -5,6 +5,10 @@ import { createLazyRoute } from '@/utils/RouteLoader'
 
 const READ_LOCK = { action: CEDAR_ACTIONS.READ, resourceKey: ADMIN_UI_RESOURCES.Lock }
 
+const WRITE_LOCK = { action: CEDAR_ACTIONS.WRITE, resourceKey: ADMIN_UI_RESOURCES.Lock }
+
+const PolicySourcePage = createLazyRoute(() => import('./components/LockPolicySourcePage'))
+
 const PAGES = [
   {
     title: 'menus.configuration',
@@ -47,7 +51,11 @@ const pluginMetadata = {
       children: PAGES.map(({ title, path }) => ({ title, path, ...READ_LOCK })),
     },
   ],
-  routes: PAGES.map(({ component, path }) => ({ component, path, ...READ_LOCK })),
+  routes: [
+    ...PAGES.map(({ component, path }) => ({ component, path, ...READ_LOCK })),
+    { component: PolicySourcePage, path: ROUTES.JANS_LOCK_POLICY_STORES_ADD, ...WRITE_LOCK },
+    { component: PolicySourcePage, path: ROUTES.JANS_LOCK_POLICY_STORES_EDIT, ...WRITE_LOCK },
+  ],
   reducers: [],
 }
 

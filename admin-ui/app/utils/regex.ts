@@ -13,6 +13,8 @@ export const REGEX_TRAILING_SLASH = /\/$/
 export const REGEX_LEADING_SLASH = /^\//
 /** Matches all forward slashes; use with replace to convert paths to dot-notation or other delimiters. */
 export const REGEX_FORWARD_SLASH = /\//g
+/** Splits a path, URI or Cedar name into parts that each keep their trailing `/` or `::`; use with match to break long values there. */
+export const REGEX_PATH_PARTS = /[\s\S]*?(?:\/+|::)|[\s\S]+$/g
 /** Leading colon only (e.g. strip leading colon from IDs). */
 export const REGEX_LEADING_COLON = /^:/
 /** Matches any character that is not alphanumeric, underscore, or hyphen — i.e. not valid in a slug or HTML id. */

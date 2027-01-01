@@ -59,7 +59,7 @@ const ERROR_VALUES = [
   'denied',
   'void',
 ]
-const NEUTRAL_VALUES = ['removed', 'not_assessed']
+const QUIET_VALUES = ['removed', 'not_assessed']
 const QUIET_SEVERITIES = ['trace', 'debug', 'info']
 const STATUS_ORDER: ServiceStatusValue[] = ['down', 'degraded', UNKNOWN_STATUS, 'up']
 
@@ -68,10 +68,11 @@ const getToday = () => ({
   endDate: createDate().endOf('day').millisecond(0),
 })
 
-export const isToday = ({ startDate, endDate }: LockDateRange): boolean => {
-  const today = getToday()
-  return today.startDate.isSame(startDate, 'minute') && today.endDate.isSame(endDate, 'minute')
-}
+export const isSameRange = (first: LockDateRange, second: LockDateRange): boolean =>
+  first.startDate?.startOf('minute').valueOf() === second.startDate?.startOf('minute').valueOf() &&
+  first.endDate?.startOf('minute').valueOf() === second.endDate?.startOf('minute').valueOf()
+
+export const isToday = (range: LockDateRange): boolean => isSameRange(getToday(), range)
 
 export const getEntrySearchDefaults = (): EntrySearchValues => ({
   ...getToday(),
@@ -84,8 +85,8 @@ export const getEntrySearchDefaults = (): EntrySearchValues => ({
 const formatServerTime = (value: string | undefined, format: string): string =>
   value ? formatDate(createUtcDate(value).local(), format) : ''
 
-export const formatDateTime = (value: string | undefined): string =>
-  formatServerTime(value, `${DATE_FORMATS.DATE_PICKER_DISPLAY} ${TIME_FORMAT}`)
+export const formatDateTime = (value: string | undefined, timeFormat = TIME_FORMAT): string =>
+  formatServerTime(value, `${DATE_FORMATS.DATE_PICKER_DISPLAY} ${timeFormat}`)
 
 export const toDateAndTime = (value: string | undefined, timeFormat: string) => ({
   date: formatServerTime(value, DATE_FORMATS.DATE_PICKER_DISPLAY),
@@ -150,7 +151,7 @@ export const entrySearchSchema = Yup.object(dateRangeFields)
 export const getStatusTone = (value: string): LockTone => {
   const status = value.toLowerCase()
   if (OK_VALUES.includes(status)) return 'ok'
-  if (NEUTRAL_VALUES.includes(status)) return 'neutral'
+  if (QUIET_VALUES.includes(status)) return 'plain'
   return ERROR_VALUES.includes(status) ? 'error' : 'warning'
 }
 
@@ -163,7 +164,8 @@ const sortByNewest = <T>(entries: T[], getTime: (entry: T) => string | undefined
     .sort((first, second) => second.time - first.time)
     .map(({ entry }) => entry)
 
-const getActionName = (action = ''): string => REGEX_CEDAR_ACTION_NAME.exec(action)?.[1] ?? action
+export const getActionName = (action = ''): string =>
+  REGEX_CEDAR_ACTION_NAME.exec(action)?.[1] ?? action
 
 export const toLogRows = (entries: LogEntry[] | undefined): LockLogRow[] =>
   sortByNewest(entries ?? [], ({ eventTime }) => eventTime).map((entry, index) => ({

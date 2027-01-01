@@ -2,25 +2,26 @@ import React, { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { keepPreviousData } from '@tanstack/react-query'
 import { useInvestigateExecutions } from 'JansConfigApi'
-import { ROW_ACTION_KIND, type ActionDef, type ColumnDef } from '@/components/GluuTable'
-import { VisibilityOutlined } from '@/components/icons'
-import { useAppNavigation } from '@/helpers/navigation'
+import type { GluuDetailGridField } from '@/components/GluuDetailGrid'
 import GluuLoader from 'Routes/Apps/Gluu/GluuLoader'
 import {
+  TRACE_COLUMN_MIN_WIDTH,
   TRACE_ERROR_CONTEXTS,
-  getExecutionRoute,
+  TRACE_ID_MAX_LENGTH,
+  getNoMatchMessage,
   getTraceErrorMessage,
+  isLastDays,
   toExecutionRows,
 } from '../helper'
-import { useLockListStyles } from '../hooks/useLockListStyles'
 import { useExecutionFields } from '../hooks/useExecutionFields'
 import type {
   ExecutionSearchBy,
   LockSearchField,
+  TraceColumn,
   TraceExecutionRow,
   TraceExecutionsTabProps,
 } from '../types'
-import { DateTimeCell, StatusBadge } from './LockBadges'
+import { CodeBadge, DateTimeCell, TextCell } from './LockBadges'
 import LockDetailGrid from './LockDetailGrid'
 import LockSearchCard from './LockSearchCard'
 import TraceExecutionLink from './TraceExecutionLink'
@@ -37,21 +38,60 @@ const SEARCH_FIELDS: Record<ExecutionSearchBy, LockSearchField[]> = {
     { name: 'personSub', label: 'fields.lock_person_subject', required: true },
   ],
   executionId: [
-    { name: 'executionId', label: 'fields.lock_execution_id', required: true },
+    {
+      name: 'executionId',
+      label: 'fields.lock_execution_id',
+      maxLength: TRACE_ID_MAX_LENGTH,
+      required: true,
+    },
     {
       name: 'executionAuthority',
       label: 'fields.lock_execution_authority',
       placeholder: 'placeholders.lock_only_if_id_not_unique',
+      maxLength: TRACE_ID_MAX_LENGTH,
     },
   ],
 }
 
-const WORKLOAD_COLUMN_MIN_WIDTH = 200
+const COLUMNS: TraceColumn<TraceExecutionRow>[] = [
+  {
+    key: 'date',
+    label: 'fields.lock_started_at',
+    width: TRACE_COLUMN_MIN_WIDTH,
+    render: (_value, { date, time }) => <DateTimeCell date={date} time={time} />,
+  },
+  {
+    key: 'executionId',
+    label: 'fields.lock_execution',
+    width: TRACE_COLUMN_MIN_WIDTH,
+    render: (_value, { executionId, authority, execution }) => (
+      <TraceExecutionLink executionId={executionId} authority={authority} execution={execution} />
+    ),
+  },
+  {
+    key: 'authority',
+    label: 'fields.lock_authority',
+    fromTableWidth: 975,
+    doc_entry: 'trace.executionAuthority',
+    render: (_value, { authority }) => <TextCell value={authority} />,
+  },
+  {
+    key: 'workload',
+    label: 'fields.lock_workload',
+    fromTableWidth: 750,
+    doc_entry: 'trace.workload',
+    render: (_value, { workload }) => <TextCell value={workload} />,
+  },
+  {
+    key: 'authentication',
+    label: 'fields.authentication',
+    fromTableWidth: 480,
+    render: (_value, { authentication }) => <CodeBadge code={authentication} />,
+  },
+]
 
 const TraceExecutionsTab = ({ canRead, search }: TraceExecutionsTabProps) => {
   const { t } = useTranslation()
-  const { classes } = useLockListStyles()
-  const { navigateToRoute } = useAppNavigation()
   const { form, params, searched, cursorPage, getPagination } = search
   const { searchBy } = form.values
   const getExecutionFields = useExecutionFields()
@@ -62,71 +102,15 @@ const TraceExecutionsTab = ({ canRead, search }: TraceExecutionsTabProps) => {
   )
   const rows = useMemo(() => toExecutionRows(data?.items), [data])
   const nextCursor = isPlaceholderData ? undefined : data?.next_cursor
-
-  const columns: ColumnDef<TraceExecutionRow>[] = useMemo(
-    () => [
-      {
-        key: 'date',
-        label: t('fields.lock_started_at'),
-        sortable: false,
-        width: 150,
-        render: (_value, { date, time }) => <DateTimeCell date={date} time={time} />,
-      },
-      {
-        key: 'executionId',
-        label: t('fields.lock_execution_id'),
-        sortable: false,
-        render: (_value, { execution }) => (
-          <TraceExecutionLink
-            executionId={execution.trace_execution_id}
-            authority={execution.execution_authority}
-            execution={execution}
-          />
-        ),
-      },
-      {
-        key: 'authority',
-        label: t('fields.lock_authority'),
-        sortable: false,
-        render: (_value, { authority }) => (
-          <span className={classes.breakableCell}>{authority}</span>
-        ),
-      },
-      {
-        key: 'workload',
-        label: t('fields.lock_workload'),
-        sortable: false,
-        minWidth: WORKLOAD_COLUMN_MIN_WIDTH,
-        render: (_value, { workload }) => <span className={classes.breakableCell}>{workload}</span>,
-      },
-      {
-        key: 'authentication',
-        label: t('fields.authentication'),
-        sortable: false,
-        width: 150,
-        render: (_value, { authentication }) => <StatusBadge value={authentication} />,
-      },
-    ],
-    [t, classes],
-  )
-
-  const actions: ActionDef<TraceExecutionRow>[] = useMemo(
-    () => [
-      {
-        kind: ROW_ACTION_KIND.VIEW,
-        icon: <VisibilityOutlined className={classes.actionIcon} />,
-        tooltip: t('actions.lock_open_execution'),
-        id: 'openExecution',
-        show: ({ executionId }) => Boolean(executionId),
-        onClick: ({ executionId, authority, execution }) =>
-          navigateToRoute(getExecutionRoute(executionId, authority), { state: { execution } }),
-      },
-    ],
-    [t, classes, navigateToRoute],
+  const pagination = useMemo(
+    () => getPagination(rows.length, Boolean(nextCursor), nextCursor),
+    [getPagination, rows.length, nextCursor],
   )
 
   const renderExpandedRow = useCallback(
-    ({ execution }: TraceExecutionRow) => <LockDetailGrid fields={getExecutionFields(execution)} />,
+    ({ execution }: TraceExecutionRow, hiddenFields: GluuDetailGridField[]) => (
+      <LockDetailGrid fields={[...hiddenFields, ...getExecutionFields(execution)]} />
+    ),
     [getExecutionFields],
   )
 
@@ -141,7 +125,7 @@ const TraceExecutionsTab = ({ canRead, search }: TraceExecutionsTabProps) => {
         }}
         fields={SEARCH_FIELDS[searchBy]}
         showDates={searchBy !== 'executionId'}
-        datesInPopup={false}
+        isDefaultRange={isLastDays}
         startDateLabel={t('fields.lock_from')}
         endDateLabel={t('fields.lock_to')}
         onRefresh={search.refresh}
@@ -149,17 +133,18 @@ const TraceExecutionsTab = ({ canRead, search }: TraceExecutionsTabProps) => {
         loading={isFetching}
       />
       <TraceResults<TraceExecutionRow>
-        columns={columns}
+        columns={COLUMNS}
         rows={rows}
-        actions={actions}
         renderExpandedRow={renderExpandedRow}
-        pagination={getPagination(rows.length, Boolean(nextCursor), nextCursor)}
+        pagination={pagination}
         onPagingSizeSync={search.onPagingSizeSync}
-        emptyMessage={t(searched ? 'messages.lock_trace_no_match' : 'messages.lock_trace_start')}
+        emptyMessage={
+          searched ? getNoMatchMessage(t, params.from, params.to) : t('messages.lock_trace_start')
+        }
         errorMessage={
           error ? getTraceErrorMessage(error, t, TRACE_ERROR_CONTEXTS.investigation) : undefined
         }
-        onRetry={() => void refetch()}
+        onRetry={refetch}
       />
     </GluuLoader>
   )

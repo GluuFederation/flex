@@ -43,7 +43,7 @@ export type LockSearchOptions<TValues extends LockSearchValues, TParams extends 
   toParams: (values: TValues) => TParams
   getQueryKey: (params: TParams) => QueryKey
   getRoute?: (values: TValues) => string | undefined
-  exact?: boolean
+  pagedByServer?: boolean
 }
 
 export type LockSearchField = {
@@ -53,6 +53,7 @@ export type LockSearchField = {
   maxLength?: number
   required?: boolean
   withIcon?: boolean
+  options?: LockSearchBy<string>['options']
 }
 
 type LockSearchBy<T extends string> = {
@@ -65,9 +66,11 @@ export type LockSearchCardProps<T extends string, V extends LockDateRange> = {
   form: LockSearchForm<V>
   searchBy?: LockSearchBy<T>
   fields?: LockSearchField[]
+  filters?: LockSearchField[]
   showDates?: boolean
   datesInPopup?: boolean
   datesOptional?: boolean
+  isDefaultRange?: (range: LockDateRange) => boolean
   startDateLabel?: string
   endDateLabel?: string
   onRefresh: () => void

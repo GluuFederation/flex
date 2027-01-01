@@ -1,9 +1,13 @@
 import React from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Provider } from 'react-redux'
+import { Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
+import { ROUTES } from '@/helpers/navigation'
+import { clearViewState } from '@/utils/viewStateCache'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
+import LockPolicySourcePage from 'Plugins/jans-lock/components/LockPolicySourcePage'
 import LockPolicyStoresPage from 'Plugins/jans-lock/components/LockPolicyStoresPage'
 
 const mockPost = jest.fn()
@@ -89,16 +93,22 @@ const lastToast = () => store.getState().toastReducer.at(-1)
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 const invalidate = jest.spyOn(queryClient, 'invalidateQueries')
 
-const renderPage = () =>
-  render(
+const renderPage = (path: string = ROUTES.JANS_LOCK_POLICY_STORES) => {
+  window.history.replaceState(null, '', path)
+  return render(
     <QueryClientProvider client={queryClient}>
       <AppTestWrapper>
         <Provider store={store}>
-          <LockPolicyStoresPage />
+          <Routes>
+            <Route path={ROUTES.JANS_LOCK_POLICY_STORES} element={<LockPolicyStoresPage />} />
+            <Route path={ROUTES.JANS_LOCK_POLICY_STORES_ADD} element={<LockPolicySourcePage />} />
+            <Route path={ROUTES.JANS_LOCK_POLICY_STORES_EDIT} element={<LockPolicySourcePage />} />
+          </Routes>
         </Provider>
       </AppTestWrapper>
     </QueryClientProvider>,
   )
+}
 
 const rowOf = (uri: string) => screen.getByText(uri).closest('tr') as HTMLElement
 
@@ -112,18 +122,35 @@ const confirmWith = async (message: string) => {
   fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
 }
 
-const fillForm = (uri: string) =>
-  fireEvent.change(document.querySelector('input[name="policyStoreUri"]') as HTMLInputElement, {
-    target: { value: uri },
-  })
+const uriInput = () => document.querySelector('input[name="policyStoreUri"]') as HTMLInputElement
+const enabledSwitch = () => document.querySelector('input[name="enabled"]') as HTMLInputElement
 
-const submitForm = () =>
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^(add|save)$/i }))
+const openAddPage = () => {
+  renderPage()
+  fireEvent.click(screen.getByRole('button', { name: 'Add Policy Source' }))
+}
+
+const openEditPage = (uri: string) => {
+  renderPage()
+  fireEvent.click(within(rowOf(uri)).getByRole('button', { name: 'Edit' }))
+}
+
+const fillForm = (uri: string) => {
+  fireEvent.change(uriInput(), { target: { value: uri } })
+  fireEvent.blur(uriInput())
+}
+
+const applyForm = async () => {
+  const button = screen.getByRole('button', { name: 'Apply' })
+  await waitFor(() => expect(button).toBeEnabled())
+  fireEvent.click(button)
+}
 
 describe('LockPolicyStoresPage', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     queryClient.clear()
+    clearViewState()
     mockIsMobile = false
     mockPost.mockResolvedValue({})
     mockDelete.mockResolvedValue(undefined)
@@ -177,11 +204,12 @@ describe('LockPolicyStoresPage', () => {
     expect(within(rowOf(PLAIN_HTTP)).getByRole('button', { name: 'Delete' })).toBeInTheDocument()
   })
 
-  it('registers a new source after the commit message', async () => {
-    renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Add Policy Source' }))
+  it('registers a new source after the commit message and returns to the list', async () => {
+    openAddPage()
+    expect(enabledSwitch()).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled()
     fillForm(' https://example.org/stores/new.cjar ')
-    submitForm()
+    await applyForm()
     await confirmWith(COMMIT_MESSAGE)
 
     await waitFor(() =>
@@ -189,7 +217,9 @@ describe('LockPolicyStoresPage', () => {
         data: { policyStoreUri: 'https://example.org/stores/new.cjar', enabled: true },
       }),
     )
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(await screen.findByText(PAYMENTS)).toBeInTheDocument()
+    expect(window.location.pathname).toBe(ROUTES.JANS_LOCK_POLICY_STORES)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     await waitFor(() => expect(mockTriggerWebhook).toHaveBeenCalledTimes(1))
     expect(lastToast()).toMatchObject({ type: 'success' })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['/lock/policy-stores'] })
@@ -199,23 +229,23 @@ describe('LockPolicyStoresPage', () => {
     )
   })
 
-  it('does not register a URI twice', async () => {
-    renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Add Policy Source' }))
-    fillForm(HR)
-    submitForm()
-    expect(await screen.findByText('This policy store URI is already registered')).toBeVisible()
-    expect(document.querySelector('textarea')).not.toBeInTheDocument()
+  it.each([
+    [HR, 'This policy store URI is already registered'],
+    [PLAIN_HTTP, /https/],
+  ])('does not accept the URI %s', async (uri, message) => {
+    openAddPage()
+    fillForm(uri)
+    expect(await screen.findByText(message)).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled()
   })
 
   it('changes only the state of an existing source and hides its query in the audit log', async () => {
-    renderPage()
-    fireEvent.click(within(rowOf(PAYMENTS)).getByRole('button', { name: 'Edit' }))
-    expect(document.querySelector('input[name="policyStoreUri"]')).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
-    fireEvent.click(document.querySelector('input[name="enabled"]') as HTMLInputElement)
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled())
-    submitForm()
+    openEditPage(PAYMENTS)
+    expect(uriInput()).toBeDisabled()
+    expect(uriInput()).toHaveValue(PAYMENTS)
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled()
+    fireEvent.click(enabledSwitch())
+    await applyForm()
     await confirmWith(COMMIT_MESSAGE)
 
     await waitFor(() =>
@@ -229,19 +259,53 @@ describe('LockPolicyStoresPage', () => {
     )
   })
 
-  it('returns to the filled form when the commit dialog is closed', async () => {
-    renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Add Policy Source' }))
+  it('puts the saved values back on Cancel', async () => {
+    openEditPage(PAYMENTS)
+    fireEvent.click(enabledSwitch())
+    const cancel = screen.getByRole('button', { name: 'Cancel' })
+    await waitFor(() => expect(cancel).toBeEnabled())
+    fireEvent.click(cancel)
+    await waitFor(() => expect(enabledSwitch()).toBeChecked())
+    expect(cancel).toBeDisabled()
+  })
+
+  it('keeps the filled form when the commit dialog is closed', async () => {
+    openAddPage()
     fillForm('https://example.org/stores/new.cjar')
-    submitForm()
-    await waitFor(() => expect(document.querySelector('textarea')).toBeInTheDocument())
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
-    await waitFor(() =>
-      expect(document.querySelector('input[name="policyStoreUri"]')).toHaveValue(
-        'https://example.org/stores/new.cjar',
-      ),
-    )
+    await applyForm()
+    fireEvent.keyDown(await screen.findByRole('dialog'), { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(uriInput()).toHaveValue('https://example.org/stores/new.cjar')
     expect(mockPost).not.toHaveBeenCalled()
+  })
+
+  it('stays on the form with the commit dialog open when saving fails', async () => {
+    mockPost.mockRejectedValue({ response: { data: { message: 'URI is not valid' } } })
+    openAddPage()
+    fillForm('https://example.org/stores/new.cjar')
+    await applyForm()
+    await confirmWith(COMMIT_MESSAGE)
+    await waitFor(() =>
+      expect(lastToast()).toMatchObject({ type: 'error', message: 'URI is not valid' }),
+    )
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(uriInput()).toHaveValue('https://example.org/stores/new.cjar')
+    expect(mockAudit).not.toHaveBeenCalled()
+  })
+
+  it('goes to the list when the edit page is opened without a source', async () => {
+    renderPage(ROUTES.JANS_LOCK_POLICY_STORES_EDIT)
+    expect(await screen.findByText(PAYMENTS)).toBeInTheDocument()
+    expect(window.location.pathname).toBe(ROUTES.JANS_LOCK_POLICY_STORES)
+  })
+
+  it('has a view only form on a phone', () => {
+    mockIsMobile = true
+    renderPage(ROUTES.JANS_LOCK_POLICY_STORES_ADD)
+    expect(uriInput()).toBeDisabled()
+    expect(enabledSwitch()).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument()
   })
 
   it('removes a source', async () => {
