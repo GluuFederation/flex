@@ -29,6 +29,7 @@ const TraceInvocationDetail = ({ invocation, links, hiddenFields }: TraceInvocat
         label: 'fields.lock_initiator_issuer',
         value: invocation.initiator?.issuer,
         doc_entry: 'trace.initiatorIssuer',
+        grow: true,
       },
       {
         label: 'fields.lock_invocation_record',

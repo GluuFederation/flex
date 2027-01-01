@@ -11,7 +11,6 @@ import { ICON_SIZE, INPUT, MOBILE_MEDIA_QUERY } from '@/constants'
 import { DATE_FORMATS } from '@/utils/dayjsUtils'
 import { useDebounce } from '@/utils/hooks/useDebounce'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
-import { isLastMonth } from '../helper'
 import { useLockListStyles, useLockToolbarStyles } from '../hooks/useLockListStyles'
 import type { LockDateRange, LockSearchCardProps, LockSearchField } from '../types'
 
@@ -27,7 +26,7 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
   showDates = true,
   datesInPopup = showDates && fields.length > 0,
   datesOptional = false,
-  isDefaultRange = isLastMonth,
+  isDefaultRange,
   startDateLabel,
   endDateLabel,
   onRefresh,
@@ -57,8 +56,8 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
   })
   const settledValues = useDebounce(values, SEARCH_DELAY_MS)
   const searchesOnType = fields.every(({ required }) => !required)
-  const hasThreeButtons = datesInPopup && !searchesOnType
-  const shouldSearch = searchesOnType && hasNewText && !isOpen && settledValues === values
+  const hasDateRow = showDates && !datesInPopup && fields.length > 1
+  const shouldSearch = searchesOnType && hasNewText && settledValues === values
 
   useEffect(() => {
     if (shouldSearch) void submitForm()
@@ -74,7 +73,7 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
     Object.entries(source).filter(([key]) => filters.some(({ name }) => name === key))
 
   const countFilters = (source: V) =>
-    getFilters(source).filter(([, value]) => value).length + (isDefaultRange(source) ? 0 : 1)
+    getFilters(source).filter(([, value]) => value).length + (isDefaultRange?.(source) ? 0 : 1)
 
   const cancelFilters = () => {
     setSavedValues(null)
@@ -93,7 +92,7 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
     const isMissingText = fields.some(
       ({ name, required }) => required && !getFieldMeta<string>(name).value.trim(),
     )
-    if (!isMissingText && !(searchesOnType && hasNewText)) void submitForm()
+    if (!isMissingText) void submitForm()
   }
 
   const datePicker = (
@@ -211,37 +210,35 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
           {fields.map((field) =>
             renderField(
               field,
-              cx(classes.searchField, hasThreeButtons && classes.searchFieldNarrow),
+              cx(classes.searchField, (datesInPopup || hasDateRow) && classes.searchFieldNarrow),
             ),
           )}
-          {showDates && !datesInPopup && (
-            <div className={toolbarClasses.dateRangeSlot}>{datePicker}</div>
-          )}
-          <div className={cx(toolbarClasses.actionsGroup, !showDates && classes.fixedActions)}>
-            <div
-              className={cx(toolbarClasses.buttonGroup, hasThreeButtons && classes.threeButtons)}
-            >
-              {datesInPopup && (
-                <GluuButton
-                  type="button"
-                  className={toolbarClasses.toolbarButton}
-                  aria-expanded={isOpen}
-                  onClick={isOpen ? cancelFilters : () => setSavedValues(values)}
-                  onMouseDown={(event) => event.stopPropagation()}
-                  size="md"
-                  outlined
-                  minHeight={INPUT.HEIGHT}
-                  textColor={themeColors.fontColor}
-                  borderColor={themeColors.fontColor}
-                  useOpacityOnHover
-                >
-                  <FilterListIcon className={toolbarClasses.searchIconSvg} />
-                  {filterCount > 0
-                    ? `${t('titles.filters')} (${filterCount})`
-                    : t('titles.filters')}
-                </GluuButton>
-              )}
-              {(!datesInPopup || hasThreeButtons) && (
+          <div className={cx(classes.datesAndActions, hasDateRow && classes.dateRow)}>
+            {showDates && !datesInPopup && (
+              <div className={toolbarClasses.dateRangeSlot}>{datePicker}</div>
+            )}
+            <div className={cx(toolbarClasses.actionsGroup, !showDates && classes.fixedActions)}>
+              <div className={cx(toolbarClasses.buttonGroup, datesInPopup && classes.threeButtons)}>
+                {datesInPopup && (
+                  <GluuButton
+                    type="button"
+                    className={toolbarClasses.toolbarButton}
+                    aria-expanded={isOpen}
+                    onClick={isOpen ? cancelFilters : () => setSavedValues(values)}
+                    onMouseDown={(event) => event.stopPropagation()}
+                    size="md"
+                    outlined
+                    minHeight={INPUT.HEIGHT}
+                    textColor={themeColors.fontColor}
+                    borderColor={themeColors.fontColor}
+                    useOpacityOnHover
+                  >
+                    <FilterListIcon className={toolbarClasses.searchIconSvg} />
+                    {filterCount > 0
+                      ? `${t('titles.filters')} (${filterCount})`
+                      : t('titles.filters')}
+                  </GluuButton>
+                )}
                 <GluuButton
                   type="submit"
                   className={toolbarClasses.toolbarButton}
@@ -256,15 +253,15 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
                   <SearchIcon className={toolbarClasses.searchIconSvg} />
                   {t('actions.search')}
                 </GluuButton>
-              )}
-              <GluuRefreshButton
-                className={toolbarClasses.toolbarButton}
-                onClick={onRefresh}
-                disabled={refreshDisabled}
-                loading={loading}
-                variant="outlined"
-                minHeight={INPUT.HEIGHT}
-              />
+                <GluuRefreshButton
+                  className={toolbarClasses.toolbarButton}
+                  onClick={onRefresh}
+                  disabled={refreshDisabled}
+                  loading={loading}
+                  variant="outlined"
+                  minHeight={INPUT.HEIGHT}
+                />
+              </div>
             </div>
           </div>
           {renderErrors(cardErrors, ERRORS_ID)}

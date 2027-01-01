@@ -40,6 +40,41 @@ describe('GluuToggleRow', () => {
     expect(toggle.checked).toBe(false)
   })
 
+  it('names the toggle after its label and turns it when the label is clicked', () => {
+    const onToggle = jest.fn()
+    render(
+      <AppTestWrapper>
+        <ControlledRow onToggle={onToggle} />
+      </AppTestWrapper>,
+    )
+
+    expect(screen.getByRole('checkbox', { name: LABEL })).toBe(screen.getByTestId(NAME))
+    fireEvent.click(screen.getByText(/Enable Feature/i))
+    expect(onToggle).toHaveBeenCalledTimes(1)
+    expect(onToggle).toHaveBeenCalledWith(false)
+  })
+
+  it('keeps the toggle as it is when the help icon is clicked', () => {
+    const onToggle = jest.fn()
+    const { container } = render(
+      <AppTestWrapper>
+        <GluuToggleRow
+          label={LABEL}
+          name="enabled"
+          value
+          handler={onToggle}
+          doc_category="jans_lock"
+          doc_entry="policyStores.enabled"
+        />
+      </AppTestWrapper>,
+    )
+
+    const helpIcon = container.querySelector('[data-tooltip-id="policyStores.enabled"]')
+    expect(helpIcon).toBeInTheDocument()
+    fireEvent.click(helpIcon as Element)
+    expect(onToggle).not.toHaveBeenCalled()
+  })
+
   it('hides the label when isLabelVisible is false', () => {
     render(
       <AppTestWrapper>

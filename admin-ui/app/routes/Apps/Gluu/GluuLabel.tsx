@@ -46,7 +46,13 @@ const GluuLabel: React.FC<GluuLabelProps> = ({
   const { classes } = useStyles({ labelColor })
 
   return (
-    <Label for={htmlFor ?? labelText} sm={getSize(size)} data-for={doc_entry} style={labelStyle}>
+    <Label
+      for={htmlFor ?? labelText}
+      sm={getSize(size)}
+      data-for={doc_entry}
+      className={classes.label}
+      style={labelStyle}
+    >
       <h5 className={classes.titleRow} aria-label={labelText}>
         <span className={classes.titleContent}>
           {labelText}
@@ -68,6 +74,7 @@ const GluuLabel: React.FC<GluuLabelProps> = ({
                   style={{ color: labelColor }}
                   data-tooltip-id={doc_entry}
                   data-for={doc_entry}
+                  onClick={(event) => event.preventDefault()}
                 />
               </>
             )}

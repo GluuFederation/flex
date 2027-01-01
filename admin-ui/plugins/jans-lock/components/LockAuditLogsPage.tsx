@@ -69,7 +69,6 @@ const LockAuditLogsPage: React.FC = () => {
         key: 'decision',
         label: t('fields.lock_decision'),
         sortable: false,
-        align: 'left',
         width: 120,
         render: (_value, { decision }) =>
           decision ? <StatusBadge value={decision} /> : EMPTY_CELL_PLACEHOLDER,

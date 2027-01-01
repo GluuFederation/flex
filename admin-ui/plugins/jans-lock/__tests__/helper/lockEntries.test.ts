@@ -8,7 +8,6 @@ import {
   getSeverityTone,
   getMetricGroup,
   getStatusTone,
-  isLastMonth,
   sumValues,
   toKeyValueRows,
   toLogRows,
@@ -32,15 +31,6 @@ describe('audit search defaults and parameters', () => {
     expect(startDate?.isSame(createDate().subtract(1, 'month'), 'day')).toBe(true)
     expect(endDate?.isSame(createDate().endOf('day').millisecond(0))).toBe(true)
     expect(requestId).toBe('')
-  })
-
-  it('knows whether the range is still the last month', () => {
-    const { startDate, endDate } = getEntrySearchDefaults()
-    expect(isLastMonth({ startDate, endDate })).toBe(true)
-    expect(isLastMonth({ startDate: createDate().startOf('day'), endDate })).toBe(false)
-    expect(isLastMonth({ startDate, endDate: createDate().startOf('day').add(1, 'hour') })).toBe(
-      false,
-    )
   })
 
   it('sends the range in UTC and includes the last minute', () => {

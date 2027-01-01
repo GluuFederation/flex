@@ -8,7 +8,7 @@ import { useTheme } from '@/context/theme/themeContext'
 import type { GluuTabsProps, NavigationTab, TabItem, TabPanelProps } from './types'
 import { useStyles } from './styles/GluuTabs.style'
 import getThemeColor from '@/context/theme/config'
-import { DEFAULT_THEME, THEME_DARK } from '@/context/theme/constants'
+import { DEFAULT_THEME } from '@/context/theme/constants'
 import { getViewState, setViewState } from '@/utils/viewStateCache'
 const a11yProps = (idPrefix: string, index: number) => {
   return {
@@ -85,7 +85,6 @@ const GluuTabs = ({
   const styleParams = useMemo(
     () => ({
       themeColors: getThemeColor(themeState?.theme || DEFAULT_THEME),
-      isDark: themeState?.theme === THEME_DARK,
     }),
     [themeState?.theme],
   )

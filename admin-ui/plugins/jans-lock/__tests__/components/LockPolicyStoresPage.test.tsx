@@ -360,6 +360,15 @@ describe('LockPolicyStoresPage', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['/lock/policy-stores'] })
   })
 
+  it('replaces the old rows with the error when a refresh fails', () => {
+    setSources([{ policyStoreUri: 'https://example.org/old.cjar', enabled: true }], {
+      isError: true,
+    })
+    renderPage()
+    expect(screen.getByRole('button', { name: /retry|try again/i })).toBeInTheDocument()
+    expect(screen.queryByText(/old\.cjar/)).not.toBeInTheDocument()
+  })
+
   it('offers a retry when loading fails', () => {
     setSources([], { data: undefined, isError: true })
     renderPage()

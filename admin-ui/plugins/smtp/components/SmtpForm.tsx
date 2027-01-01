@@ -427,6 +427,7 @@ const SmtpForm = (props: Readonly<SmtpFormProps>) => {
             <FormGroup>
               <GluuLabel
                 label="fields.trust_host"
+                htmlFor="trust_host"
                 size={12}
                 isDark={isDark}
                 doc_category={smtpConstants.DOC_CATEGORY}
@@ -446,6 +447,7 @@ const SmtpForm = (props: Readonly<SmtpFormProps>) => {
             <FormGroup>
               <GluuLabel
                 label="fields.allow_keystore_edit"
+                htmlFor="allowKeystoreEdit"
                 size={12}
                 isDark={isDark}
                 doc_category={smtpConstants.DOC_CATEGORY}
@@ -481,6 +483,7 @@ const SmtpForm = (props: Readonly<SmtpFormProps>) => {
             <FormGroup>
               <GluuLabel
                 label="fields.requires_authentication"
+                htmlFor="requires_authentication"
                 size={12}
                 isDark={isDark}
                 doc_category={smtpConstants.DOC_CATEGORY}

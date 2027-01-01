@@ -1,20 +1,32 @@
 import React from 'react'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
+import { createDate } from '@/utils/dayjsUtils'
 import { clearViewState } from '@/utils/viewStateCache'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import LockTracePage from 'Plugins/jans-lock/components/LockTracePage'
 
 const mockWriteText = jest.fn()
 const mockRefetch = jest.fn()
+const mockDatePicker = jest.fn()
 
 jest.mock('@/cedarling', () => ({
   useCedarling: jest.fn(),
   ADMIN_UI_RESOURCES: { Lock: 'Lock' },
   CEDAR_RESOURCE_SCOPES: { Lock: ['read', 'write'] },
 }))
+
+jest.mock('@/components/GluuDatePicker', () => {
+  const { GluuDatePicker } = jest.requireActual('@/components/GluuDatePicker')
+  return {
+    GluuDatePicker: (props: object) => {
+      mockDatePicker(props)
+      return <GluuDatePicker {...props} />
+    },
+  }
+})
 
 jest.mock('JansConfigApi', () => ({
   useSearchRecords: jest.fn(),
@@ -133,6 +145,14 @@ const searchBy = (label: string) => {
 }
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
 const openFilters = () => press('Filters')
+const datePicker = () => mockDatePicker.mock.calls.at(-1)?.[0]
+const pickDay = async (daysAgo: number, dates: ('Start' | 'End')[]) => {
+  const day = createDate().subtract(daysAgo, 'day')
+  const range = { Start: day.startOf('day'), End: day.endOf('day') }
+  for (const name of dates) {
+    await act(async () => datePicker()[`on${name}DateChange`](range[name]))
+  }
+}
 const openTab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }))
 const expand = () => fireEvent.click(screen.getAllByRole('button', { name: /expand/i })[0])
 const lastArgs = (hook: string) => api[hook].mock.calls.at(-1)
@@ -300,6 +320,34 @@ describe('LockTracePage records', () => {
     press('Search')
     await screen.findByText('rec-1')
     expect(lastArgs('useSearchRecords')[0]).not.toHaveProperty('policy_store_version')
+  })
+
+  it('restores a valid range when other dates are cancelled', async () => {
+    renderPage()
+    openFilters()
+    await pickDay(4, ['Start', 'End'])
+    press('Apply Filter')
+    const { startDate, endDate } = datePicker()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Filters (1)' }))
+    await pickDay(2, ['End', 'Start'])
+    await act(async () => fireEvent.keyDown(document, { key: 'Escape' }))
+    press('Filters (1)')
+
+    expect(datePicker()).toMatchObject({ startDate, endDate })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Apply Filter' })).toBeEnabled()
+  })
+
+  it('explains a wrong date range in the popup and does not apply it', async () => {
+    renderPage()
+    openFilters()
+    await pickDay(40, ['End'])
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Start date cannot be after end date',
+    )
+    expect(screen.getByRole('button', { name: 'Apply Filter' })).toBeDisabled()
+    expect(isEnabled('useSearchRecords')).toBe(false)
   })
 
   it('names the searched period when nothing matches', async () => {

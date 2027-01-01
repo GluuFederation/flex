@@ -1,11 +1,9 @@
 import { makeStyles } from 'tss-react/mui'
 import type { ThemeConfig } from '@/context/theme/config'
-import customColors from '@/customColors'
 import { fontFamily, fontWeights, fontSizes, lineHeights, letterSpacing } from '@/styles/fonts'
 import { BORDER_RADIUS, OPACITY } from '@/constants'
 
 interface GluuTabsStyleParams {
-  isDark: boolean
   themeColors: ThemeConfig
 }
 
@@ -13,8 +11,8 @@ const TAB_INDICATOR_HEIGHT = 3
 const SCROLL_ARROW_WIDTH = 28
 const SCROLL_MASK = `linear-gradient(to right, transparent var(--arrow-start, 0px), black var(--arrow-start, 0px), black calc(100% - var(--arrow-end, 0px)), transparent calc(100% - var(--arrow-end, 0px)))`
 
-export const useStyles = makeStyles<GluuTabsStyleParams>()((_theme, { isDark, themeColors }) => {
-  const inactiveTabColor = isDark ? customColors.lightBlue : themeColors.textMuted
+export const useStyles = makeStyles<GluuTabsStyleParams>()((_theme, { themeColors }) => {
+  const { inactiveTabColor } = themeColors
   const activeTabColor = themeColors.badges.statusActive
 
   return {

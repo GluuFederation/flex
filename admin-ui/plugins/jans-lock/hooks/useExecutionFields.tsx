@@ -12,11 +12,17 @@ export const useExecutionFields = () => {
     (execution?: TraceExecutionItemResponse): GluuDetailGridField[] => {
       const { status, reason, record } = execution?.authentication ?? {}
       return [
-        { label: 'fields.s_id', value: execution?.session_id, doc_entry: 'trace.sessionId' },
+        {
+          label: 'fields.s_id',
+          value: execution?.session_id,
+          doc_entry: 'trace.sessionId',
+          grow: true,
+        },
         {
           label: 'fields.lock_session_issuer',
           value: execution?.session_issuer,
           doc_entry: 'trace.sessionIssuer',
+          grow: true,
         },
         {
           label: 'fields.lock_bootstrap_record',

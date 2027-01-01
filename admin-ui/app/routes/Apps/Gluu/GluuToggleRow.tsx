@@ -31,6 +31,7 @@ const GluuToggleRow = <T extends object = Record<string, JsonValue>>({
         <GluuLabel
           required={required}
           label={label}
+          htmlFor={name}
           size={lsize}
           doc_category={doc_category}
           doc_entry={doc_entry ?? name}

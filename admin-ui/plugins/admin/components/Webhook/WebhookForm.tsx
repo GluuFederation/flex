@@ -568,6 +568,7 @@ const WebhookForm: React.FC<WebhookFormProps> = ({ viewOnly = false }) => {
                 <FormGroup>
                   <GluuLabel
                     label="options.enabled"
+                    htmlFor="jansEnabled"
                     size={12}
                     doc_category={WEBHOOK}
                     doc_entry="enabled"

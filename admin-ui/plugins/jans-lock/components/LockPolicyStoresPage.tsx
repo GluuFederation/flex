@@ -48,8 +48,8 @@ const LockPolicyStoresPage: React.FC = () => {
   }, [canEdit])
 
   const filteredSources = useMemo(
-    () => filterPolicySources(sources, pattern, status),
-    [sources, pattern, status],
+    () => (isError ? [] : filterPolicySources(sources, pattern, status)),
+    [isError, sources, pattern, status],
   )
   const { pageRows, pagination } = usePagedRows(filteredSources, paging)
 

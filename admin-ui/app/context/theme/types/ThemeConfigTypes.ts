@@ -11,6 +11,7 @@ export type ThemeConfig = {
   lightBackground: string
   fontColor: string
   textMuted: string
+  inactiveTabColor: string
   personalInfoValueColor: string
   personalInfoLabelColor: string
   sectionTitleColor: string

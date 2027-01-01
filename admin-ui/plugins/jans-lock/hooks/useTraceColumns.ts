@@ -45,6 +45,7 @@ export const useTraceColumns = <T>(columns: TraceColumn<T>[]) => {
         label,
         doc_entry,
         valueNode: render?.(row[key], row, 0) ?? String(row[key] ?? ''),
+        grow: true,
       })),
     [hiddenColumns],
   )

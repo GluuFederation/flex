@@ -283,6 +283,7 @@ const AssetForm: React.FC<AssetFormProps> = ({ viewOnly = false }) => {
               <FormGroup>
                 <GluuLabel
                   label={T_KEYS.OPTION_ENABLED}
+                  htmlFor="enabled"
                   size={12}
                   doc_category={ASSET}
                   doc_entry="enabled"

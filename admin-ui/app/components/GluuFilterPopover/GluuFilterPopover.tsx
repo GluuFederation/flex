@@ -121,6 +121,14 @@ const GluuFilterPopover: React.FC<GluuFilterPopoverProps> = ({
   )
 
   useEffect(() => {
+    if (!open) return
+    const opener = document.activeElement
+    return () => {
+      if (opener instanceof HTMLElement) opener.focus()
+    }
+  }, [open])
+
+  useEffect(() => {
     if (!open || isMobile) return
 
     const handleOutsideClick = (event: MouseEvent) => {

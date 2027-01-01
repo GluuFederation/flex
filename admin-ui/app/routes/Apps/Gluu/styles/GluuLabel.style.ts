@@ -6,6 +6,9 @@ const HELP_ICON_GAP = 6
 import { MOBILE_MEDIA_QUERY } from '@/constants'
 
 export const useStyles = makeStyles<{ labelColor: string }>()((_, { labelColor }) => ({
+  label: {
+    pointerEvents: 'none',
+  },
   helpIcon: {
     width: HELP_ICON_SIZE,
     height: HELP_ICON_SIZE,
@@ -20,6 +23,7 @@ export const useStyles = makeStyles<{ labelColor: string }>()((_, { labelColor }
   },
   titleContent: {
     display: 'flex',
+    pointerEvents: 'auto',
     alignItems: 'center',
     [`@media ${MOBILE_MEDIA_QUERY}`]: {
       'display': 'inline',

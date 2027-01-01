@@ -28,6 +28,23 @@ describe('GluuFilterPopover', () => {
     expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument()
   })
 
+  it('gives the focus back to the button that opened it', () => {
+    const props = makeProps({ cancelLabel: 'Cancel' })
+    const view = (open: boolean) => (
+      <>
+        <button type="button">Filters</button>
+        <GluuFilterPopover {...props} open={open} />
+      </>
+    )
+    const { rerender } = render(view(false), { wrapper: Wrapper })
+    const opener = screen.getByRole('button', { name: 'Filters' })
+    opener.focus()
+    rerender(view(true))
+    screen.getByRole('button', { name: 'Cancel' }).focus()
+    rerender(view(false))
+    expect(opener).toHaveFocus()
+  })
+
   it('renders cancel and then apply when open', () => {
     renderPopover({ applyLabel: 'Apply', cancelLabel: 'Cancel' })
     expect(screen.getByRole('button', { name: 'Apply' })).toBeInTheDocument()

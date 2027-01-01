@@ -163,7 +163,6 @@ export type LockEntriesPageProps<T extends { id: string }> = {
   form: LockSearchForm<EntrySearchValues>
   fields?: LockSearchField[]
   showDates?: boolean
-  datesInPopup?: boolean
   onRefresh: () => void
   rows: T[]
   loadedCount?: number

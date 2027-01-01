@@ -63,19 +63,13 @@ const QUIET_VALUES = ['removed', 'not_assessed']
 const QUIET_SEVERITIES = ['trace', 'debug', 'info']
 const STATUS_ORDER: ServiceStatusValue[] = ['down', 'degraded', UNKNOWN_STATUS, 'up']
 
-const getLastMonth = () => ({
-  startDate: subtractDate(createDate(), 1, 'month').startOf('day'),
-  endDate: createDate().endOf('day').millisecond(0),
-})
-
 export const isSameRange = (first: LockDateRange, second: LockDateRange): boolean =>
   first.startDate?.startOf('minute').valueOf() === second.startDate?.startOf('minute').valueOf() &&
   first.endDate?.startOf('minute').valueOf() === second.endDate?.startOf('minute').valueOf()
 
-export const isLastMonth = (range: LockDateRange): boolean => isSameRange(getLastMonth(), range)
-
 export const getEntrySearchDefaults = (): EntrySearchValues => ({
-  ...getLastMonth(),
+  startDate: subtractDate(createDate(), 1, 'month').startOf('day'),
+  endDate: createDate().endOf('day').millisecond(0),
   requestId: '',
   policyStoreId: '',
   policyStoreVersion: '',

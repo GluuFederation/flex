@@ -17,6 +17,8 @@ import { SEARCH_CARD_PADDING_HORIZONTAL, createSearchCardStyle } from '@/styles/
 const EMPTY_CELL_PADDING = 16
 const SHARE_BAR_WIDTH = 260
 const SHARE_BAR_HEIGHT = 10
+const TOOLBAR_GAP = 10
+const DATE_ROW_WIDTH = 680
 
 type LockListPageStylesParams = {
   isDark: boolean
@@ -151,6 +153,28 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
     },
     searchFieldNarrow: {
       flexBasis: TOOLBAR.CONTROL_WIDTH,
+    },
+    datesAndActions: {
+      display: 'contents',
+    },
+    dateRow: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      gap: TOOLBAR_GAP,
+      flex: '1 1 100%',
+      minWidth: 0,
+      [`@media ${NON_MOBILE_MIN_MEDIA_QUERY}`]: {
+        'display': 'grid',
+        'gridTemplateColumns': `minmax(0, calc((200% - ${TOOLBAR_GAP}px) / 3)) minmax(min-content, 1fr)`,
+        'alignItems': 'flex-end',
+        'flex': `3 1 ${DATE_ROW_WIDTH}px`,
+        '& > :first-of-type': {
+          maxWidth: 'none',
+        },
+        '& > :first-of-type > *': {
+          gap: TOOLBAR_GAP,
+        },
+      },
     },
     threeButtons: {
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
