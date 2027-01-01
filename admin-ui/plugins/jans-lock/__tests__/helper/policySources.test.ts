@@ -1,13 +1,9 @@
-import type { TFunction } from 'i18next'
 import {
   filterPolicySources,
   getPolicySourceValidationSchema,
   isHttpsUri,
-  redactUri,
   toLockPolicySources,
 } from 'Plugins/jans-lock/helper'
-
-const t = ((key: string) => key) as TFunction
 
 const PAYMENTS = { policyStoreUri: 'https://example.org/stores/payments.cjar', enabled: true }
 const HR = { policyStoreUri: 'https://example.org/stores/hr.json', enabled: false }
@@ -70,20 +66,8 @@ describe('isHttpsUri', () => {
   })
 })
 
-describe('redactUri', () => {
-  it('drops credentials, query and fragment', () => {
-    expect(redactUri('https://user:pass@example.org:8443/a.cjar?token=abc#top')).toBe(
-      'https://example.org:8443/a.cjar',
-    )
-  })
-
-  it('returns nothing readable for an invalid URI', () => {
-    expect(redactUri('token=abc')).toBe('')
-  })
-})
-
 describe('getPolicySourceValidationSchema', () => {
-  const schema = getPolicySourceValidationSchema(t, [HR.policyStoreUri])
+  const schema = getPolicySourceValidationSchema([HR.policyStoreUri])
 
   const errorFor = async (policyStoreUri: string) => {
     try {

@@ -35,12 +35,12 @@ const PolicySourceDialog = ({
 
   const formik = useFormik<LockPolicySource>({
     initialValues: source,
-    validationSchema: original ? undefined : getPolicySourceValidationSchema(t, registeredUris),
+    validationSchema: original ? undefined : getPolicySourceValidationSchema(registeredUris),
     onSubmit: ({ policyStoreUri, enabled }) =>
       onSubmit({ policyStoreUri: original?.policyStoreUri ?? policyStoreUri.trim(), enabled }),
   })
   const { values, errors, touched, handleSubmit } = formik
-  const uriError = touched.policyStoreUri ? errors.policyStoreUri : undefined
+  const uriError = touched.policyStoreUri && errors.policyStoreUri
 
   return (
     <GluuModalShell
@@ -67,7 +67,7 @@ const PolicySourceDialog = ({
             required={!original}
             disabled={Boolean(original)}
             showError={Boolean(uriError)}
-            errorMessage={uriError}
+            errorMessage={uriError ? t(uriError) : undefined}
             placeholder={t('placeholders.enter_lock_policy_store_uri')}
             doc_category={jansLockConstants.DOC_CATEGORY}
             doc_entry="policyStores.policyStoreUri"

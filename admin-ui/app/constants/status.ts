@@ -24,13 +24,6 @@ export const STATUS_LABEL_KEYS: Record<ServiceStatusValue, string> = {
   [UNKNOWN_STATUS]: 'messages.status_unknown',
 } as const
 
-export const STATUS_MESSAGE_KEYS: Record<ServiceStatusValue, string> = {
-  up: 'messages.service_status_up',
-  down: 'messages.service_status_down',
-  degraded: 'messages.service_status_degraded',
-  [UNKNOWN_STATUS]: 'messages.service_status_unknown',
-} as const
-
 export const STATUS_DETAILS = [
   { label: 'menus.oauthserver', key: JANS_SERVICES.AUTH },
   { label: 'dashboard.config_api', key: JANS_SERVICES.CONFIG_API },

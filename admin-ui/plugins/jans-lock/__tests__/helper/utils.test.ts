@@ -2,8 +2,10 @@ import type { TFunction } from 'i18next'
 import {
   buildLockChangedFieldOperations,
   createPatchOperations,
+  getLockAuditFields,
   getLockSections,
   getUnsupportedLockFields,
+  redactUri,
   transformToFormValues,
 } from 'Plugins/jans-lock/helper/utils'
 import { JANS_LOCK_LISTS as LISTS } from 'Plugins/jans-lock/components/constants'
@@ -46,11 +48,15 @@ const liveConfig: LockConfig = {
     maxBulkRequestBytes: 4194304,
     policyMismatchGraceSeconds: 300,
     policyReleaseRetentionDays: 30,
+    investigationSearchRetentionDays: 90,
+    evidenceRetentionDays: 0,
+    investigationMaxPageSize: 1000,
     maxFutureSkewSeconds: 300,
     rangeAllocationRetryLimit: 32,
     rangeAllocationBackoffMs: 5,
     rangeAllocationMaxBackoffMs: 250,
     batchIngestEnabled: false,
+    restrictHumanIdentityForReadonly: true,
     batchVerifyThreads: 0,
     postCommitCorrelationThreads: 0,
     correlationRetryLimit: 3,
@@ -271,6 +277,8 @@ describe('createPatchOperations', () => {
       v.traceConfiguration.defaultAllowedProducerIds = 'gateway-1, gateway-2'
       v.traceConfiguration.batchVerifyThreads = 4
       v.traceConfiguration.batchIngestEnabled = true
+      v.traceConfiguration.evidenceRetentionDays = 365
+      v.traceConfiguration.restrictHumanIdentityForReadonly = false
       v.traceConfiguration.chainRegistrationMode = 'FIRST_OBSERVED'
       v.metricAggregationConfiguration.keepHourlyDays = 30
       v.metricAggregationConfiguration.enabled = false
@@ -280,6 +288,12 @@ describe('createPatchOperations', () => {
         op: 'add',
         path: '/traceConfiguration/defaultAllowedProducerIds',
         value: ['gateway-1', 'gateway-2'],
+      },
+      { op: 'replace', path: '/traceConfiguration/evidenceRetentionDays', value: 365 },
+      {
+        op: 'replace',
+        path: '/traceConfiguration/restrictHumanIdentityForReadonly',
+        value: false,
       },
       { op: 'replace', path: '/traceConfiguration/batchIngestEnabled', value: true },
       { op: 'replace', path: '/traceConfiguration/batchVerifyThreads', value: 4 },
@@ -492,5 +506,65 @@ describe('buildLockChangedFieldOperations', () => {
     expect(
       buildLockChangedFieldOperations([{ op: 'add', path: '/unknown', value: 'x' }], t, LISTS),
     ).toEqual([{ path: '/unknown', value: 'x' }])
+  })
+})
+
+describe('getLockAuditFields', () => {
+  it('names every changed setting with its new value and leaves out empty new sections', () => {
+    expect(
+      getLockAuditFields([
+        { op: 'add', path: '/grpcConfiguration', value: {} },
+        { op: 'add', path: '/grpcConfiguration/grpcPort', value: 50052 },
+        { op: 'replace', path: '/tokenChannels', value: ['jans_token'] },
+        { op: 'replace', path: '/disableJdkLogger', value: false },
+      ]),
+    ).toEqual({
+      'grpcConfiguration.grpcPort': 50052,
+      'tokenChannels': ['jans_token'],
+      'disableJdkLogger': false,
+    })
+  })
+
+  it('never contains a policy source token or credentials in a policy store URI', () => {
+    const fields = getLockAuditFields([
+      {
+        op: 'replace',
+        path: '/cedarlingConfiguration/policySources',
+        value: [
+          {
+            enabled: true,
+            policyStoreUri: 'https://user:s3cret@a.example.org/store?sig=s3cret',
+            authorizationToken: 's3cret',
+          },
+          { enabled: false, policyStoreUri: 'https://b.example.org/store', authorizationToken: '' },
+        ],
+      },
+      {
+        op: 'add',
+        path: '/cedarlingConfiguration/externalPolicyStoreUri',
+        value: 'https://c.example.org/store?token=s3cret',
+      },
+    ])
+    expect(JSON.stringify(fields)).not.toContain('s3cret')
+    expect(fields).toEqual({
+      'cedarlingConfiguration.policySources': [
+        {
+          enabled: true,
+          policyStoreUri: 'https://a.example.org/store',
+          authorizationToken: '[REDACTED]',
+        },
+        { enabled: false, policyStoreUri: 'https://b.example.org/store', authorizationToken: '' },
+      ],
+      'cedarlingConfiguration.externalPolicyStoreUri': 'https://c.example.org/store',
+    })
+  })
+})
+
+describe('redactUri', () => {
+  it.each([
+    ['https://user:pass@example.org:8443/a.cjar?token=abc#top', 'https://example.org:8443/a.cjar'],
+    ['token=abc', ''],
+  ])('reads %s as "%s"', (uri, expected) => {
+    expect(redactUri(uri)).toBe(expected)
   })
 })

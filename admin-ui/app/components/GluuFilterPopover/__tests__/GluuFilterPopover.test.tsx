@@ -28,10 +28,12 @@ describe('GluuFilterPopover', () => {
     expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument()
   })
 
-  it('renders apply and cancel buttons when open', () => {
+  it('renders cancel and then apply when open', () => {
     renderPopover({ applyLabel: 'Apply', cancelLabel: 'Cancel' })
     expect(screen.getByRole('button', { name: 'Apply' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cancel' }).nextElementSibling).toBe(
+      screen.getByRole('button', { name: 'Apply' }),
+    )
   })
 
   it('renders a text field and fires onChange while typing', () => {

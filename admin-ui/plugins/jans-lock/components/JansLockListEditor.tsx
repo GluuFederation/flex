@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef } from 'react'
 import { getIn } from 'formik'
 import { useTranslation } from 'react-i18next'
 import GluuNoDataText from 'Routes/Apps/Gluu/GluuNoDataText'
@@ -39,7 +39,17 @@ const JansLockListEditor: React.FC<JansLockListEditorProps> = ({
     [fields, name, items.length],
   )
 
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const wasAdded = useRef(false)
+
+  useEffect(() => {
+    if (!wasAdded.current) return
+    wasAdded.current = false
+    bodyRef.current?.lastElementChild?.querySelector('input')?.focus()
+  }, [items.length])
+
   const handleAdd = useCallback(() => {
+    wasAdded.current = true
     setFieldValue(name, [...items, { ...newItem }])
   }, [setFieldValue, name, items, newItem])
 
@@ -81,7 +91,7 @@ const JansLockListEditor: React.FC<JansLockListEditorProps> = ({
           </GluuButton>
         )}
       </div>
-      <div className={classes.listBody}>
+      <div ref={bodyRef} className={classes.listBody}>
         {isEmpty &&
           !isLoading &&
           (viewOnly ? (

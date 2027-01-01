@@ -1,11 +1,11 @@
 import { makeStyles } from 'tss-react/mui'
-import customColors from '@/customColors'
 import type { ThemeConfig } from '@/context/theme/config'
 import {
   BORDER_RADIUS,
   ICON_SIZE,
   INPUT,
   MOBILE_MEDIA_QUERY,
+  NON_MOBILE_MIN_MEDIA_QUERY,
   SPACING,
   TOOLBAR,
   createMobilePageTitleStyle,
@@ -14,8 +14,9 @@ import { getCardBorderStyle } from '@/styles/cardBorderStyles'
 import { fontFamily, fontSizes, fontWeights, lineHeights } from '@/styles/fonts'
 import { SEARCH_CARD_PADDING_HORIZONTAL, createSearchCardStyle } from '@/styles/searchCardStyle'
 
-const ONE_ROW_BOARD_HEIGHT = 340.5
-const MOBILE_ONE_CARD_BOARD_HEIGHT = 279
+const EMPTY_CELL_PADDING = 16
+const SHARE_BAR_WIDTH = 260
+const SHARE_BAR_HEIGHT = 10
 
 type LockListPageStylesParams = {
   isDark: boolean
@@ -34,7 +35,7 @@ export const useDateBadgeStyles = makeStyles()({
 })
 
 export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, themeColors }) => {
-  const cardBg = themeColors.settings?.cardBackground ?? themeColors.card.background
+  const cardBg = themeColors.settings.cardBackground
 
   return {
     page: {
@@ -61,6 +62,15 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
         verticalAlign: 'middle',
         lineHeight: lineHeights.relaxed,
       },
+      '& td[colspan] > span': {
+        display: 'block',
+        position: 'sticky',
+        left: EMPTY_CELL_PADDING,
+        width: `calc(100cqi - ${EMPTY_CELL_PADDING * 2}px)`,
+      },
+      '& td td[colspan] > span': {
+        width: 'auto',
+      },
     },
     tableTitle: {
       fontSize: fontSizes.xl,
@@ -85,7 +95,7 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       },
     },
     requiredMark: {
-      color: customColors.accentRed,
+      color: themeColors.requiredColor,
     },
     auditTable: {
       '& > tbody > tr > td:not([colspan])': {
@@ -94,6 +104,12 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       },
       '& > thead > tr > th:nth-of-type(1), & > tbody > tr > td:not([colspan]):nth-of-type(1)': {
         padding: `12px ${SPACING.CARD_CONTENT_GAP}px`,
+      },
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        '& > thead > tr > th:is(:nth-of-type(2), :nth-of-type(3)), & > tbody > tr > td:not([colspan]):is(:nth-of-type(2), :nth-of-type(3))':
+          {
+            paddingInline: SPACING.CARD_CONTENT_GAP / 2,
+          },
       },
       '& > thead > tr > th:nth-of-type(4), & > tbody > tr > td:not([colspan]):nth-of-type(4)': {
         paddingInline: SPACING.SECTION_GAP,
@@ -121,14 +137,17 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
         flexBasis: '100%',
       },
     },
-    logTextCollapsed: {
+    oneLine: {
       whiteSpace: 'nowrap',
       overflow: 'hidden',
       textOverflow: 'ellipsis',
     },
     searchField: {
-      flex: '1 1 160px',
-      minWidth: 0,
+      'flex': `1 1 ${TOOLBAR.SEARCH_MIN_WIDTH}px`,
+      'minWidth': 0,
+      '& input': {
+        textOverflow: 'ellipsis',
+      },
     },
     filterDates: {
       marginBottom: SPACING.CARD_CONTENT_GAP * 2,
@@ -151,7 +170,7 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       paddingRight: INPUT.PADDING_HORIZONTAL,
     },
     limitNotice: {
-      color: themeColors.warningColor,
+      color: themeColors.fontColor,
       fontSize: fontSizes.base,
       margin: `0 0 ${SPACING.CARD_CONTENT_GAP}px`,
     },
@@ -161,60 +180,41 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       justifyContent: 'center',
       gap: SPACING.CARD_CONTENT_GAP / 2,
     },
-    healthBoard: {
-      minHeight: ONE_ROW_BOARD_HEIGHT,
-      [`@media ${MOBILE_MEDIA_QUERY}`]: {
-        minHeight: MOBILE_ONE_CARD_BOARD_HEIGHT,
+    fixedActions: {
+      [`@media ${NON_MOBILE_MIN_MEDIA_QUERY}`]: {
+        flex: '0 0 auto',
       },
     },
-    nodeReport: {
+    componentCounts: {
       display: 'flex',
-      flexWrap: 'wrap',
-      columnGap: SPACING.CARD_CONTENT_GAP * 2,
-      fontFamily,
-      fontSize: fontSizes.base,
-      color: themeColors.fontColor,
-      overflowWrap: 'anywhere',
+      justifyContent: 'center',
+      gap: SPACING.CARD_CONTENT_GAP,
     },
-    nodeComponents: {
-      display: 'flex',
-      marginTop: SPACING.CARD_CONTENT_GAP / 2,
-      flexWrap: 'wrap',
-      gap: SPACING.CARD_CONTENT_GAP / 2,
+    componentName: {
+      textTransform: 'capitalize',
+    },
+    expandedArea: {
+      margin: -SPACING.CARD_PADDING,
+      padding: SPACING.CARD_PADDING,
+      backgroundColor: themeColors.background,
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        padding: SPACING.CARD_CONTENT_GAP,
+      },
     },
     expandedContent: {
+      ...getCardBorderStyle({ isDark, borderRadius: BORDER_RADIUS.DEFAULT }),
       position: 'sticky',
       left: SPACING.CARD_PADDING,
       width: `calc(100cqi - ${SPACING.CARD_PADDING * 2}px)`,
-    },
-    dialogTabs: {
-      '& .MuiTabs-list': {
-        justifyContent: 'safe center',
+      padding: SPACING.CARD_PADDING,
+      boxSizing: 'border-box',
+      borderRadius: BORDER_RADIUS.DEFAULT,
+      backgroundColor: cardBg,
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        left: SPACING.CARD_CONTENT_GAP,
+        width: '100cqi',
+        padding: SPACING.CARD_CONTENT_GAP * 2,
       },
-      '& .MuiTab-root + .MuiTab-root::before': {
-        content: '""',
-        position: 'absolute',
-        left: 0,
-        top: '30%',
-        bottom: '30%',
-        width: 2,
-        borderRadius: BORDER_RADIUS.THIN,
-        backgroundColor: themeColors.borderColor,
-      },
-    },
-    count: {
-      color: themeColors.badges.filledBadgeBg,
-      fontSize: fontSizes.base,
-      fontWeight: fontWeights.regular,
-      textDecoration: 'underline',
-    },
-    countLink: {
-      cursor: 'pointer',
-    },
-    dialogSubtitle: {
-      color: themeColors.textMuted,
-      fontSize: fontSizes.base,
-      margin: `0 0 ${SPACING.CARD_CONTENT_GAP}px`,
     },
     emptyPanel: {
       color: themeColors.textMuted,
@@ -298,6 +298,47 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       fontSize: fontSizes.sm,
       whiteSpace: 'pre-wrap',
       overflowWrap: 'anywhere',
+    },
+    filterIcon: {
+      left: 'auto',
+      right: INPUT.ICON_INSET,
+    },
+    filterInput: {
+      paddingLeft: INPUT.PADDING_HORIZONTAL,
+      paddingRight: INPUT.PADDING_WITH_ICON,
+    },
+    halfCell: {
+      display: 'inline-block',
+      width: '33cqi',
+    },
+    thirdCell: {
+      display: 'inline-block',
+      [`@media ${NON_MOBILE_MIN_MEDIA_QUERY}`]: {
+        width: '22cqi',
+      },
+    },
+    totalCell: {
+      fontWeight: fontWeights.bold,
+    },
+    share: {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      whiteSpace: 'nowrap',
+      gap: SPACING.CARD_CONTENT_GAP,
+    },
+    shareTrack: {
+      flexShrink: 1,
+      width: SHARE_BAR_WIDTH,
+      height: SHARE_BAR_HEIGHT,
+      borderRadius: SHARE_BAR_HEIGHT,
+      overflow: 'hidden',
+      backgroundColor: themeColors.chart.donutEmptyColor,
+    },
+    shareFill: {
+      height: '100%',
+      borderRadius: 'inherit',
+      backgroundColor: themeColors.badges.statusInactive,
     },
     contextList: {
       margin: 0,

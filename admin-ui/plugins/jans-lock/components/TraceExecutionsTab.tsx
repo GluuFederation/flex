@@ -141,6 +141,7 @@ const TraceExecutionsTab = ({ canRead, search }: TraceExecutionsTabProps) => {
         }}
         fields={SEARCH_FIELDS[searchBy]}
         showDates={searchBy !== 'executionId'}
+        datesInPopup={false}
         startDateLabel={t('fields.lock_from')}
         endDateLabel={t('fields.lock_to')}
         onRefresh={search.refresh}

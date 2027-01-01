@@ -1,19 +1,27 @@
 import { makeStyles } from 'tss-react/mui'
 import { createMobilePageTitleStyle } from '@/constants'
 import type { Theme } from '@mui/material/styles'
-import type { ThemeConfig } from '@/context/theme/config'
 import { SPACING, BORDER_RADIUS } from '@/constants'
 import { fontFamily, fontWeights, fontSizes, lineHeights } from '@/styles/fonts'
 import { getCardBorderStyle } from '@/styles/cardBorderStyles'
 
 const MOBILE_MEDIA_QUERY = '(max-width:767px)'
 const NARROW_MEDIA_QUERY = '(max-width:350px)'
-const CARD_ROW_HEIGHT = 146.5
 
-const useStyles = makeStyles<{ themeColors: ThemeConfig; isDark: boolean }>()((
+interface HealthPageThemeColors {
+  cardBg: string
+  navbarBorder: string
+  text: string
+  errorColor: string
+  infoMessageColor: string
+}
+
+const useStyles = makeStyles<{ themeColors: HealthPageThemeColors; isDark: boolean }>()((
   theme: Theme,
-  { themeColors, isDark },
+  params,
 ) => {
+  const { themeColors, isDark } = params
+
   const cardBorderStyle = getCardBorderStyle({
     isDark,
   })
@@ -25,9 +33,9 @@ const useStyles = makeStyles<{ themeColors: ThemeConfig; isDark: boolean }>()((
         boxSizing: 'border-box',
       },
     },
-    mobilePageTitle: createMobilePageTitleStyle(themeColors.fontColor),
+    mobilePageTitle: createMobilePageTitleStyle(themeColors.text),
     healthCard: {
-      backgroundColor: themeColors.settings?.cardBackground ?? themeColors.card.background,
+      backgroundColor: themeColors.cardBg,
       ...cardBorderStyle,
       borderRadius: BORDER_RADIUS.DEFAULT,
       padding: 0,
@@ -43,15 +51,21 @@ const useStyles = makeStyles<{ themeColors: ThemeConfig; isDark: boolean }>()((
       },
     },
     header: {
-      padding: `0 ${SPACING.CONTENT_PADDING}px`,
+      paddingTop: `${SPACING.CONTENT_PADDING}px`,
+      paddingLeft: `${SPACING.CONTENT_PADDING}px`,
+      paddingRight: `${SPACING.CONTENT_PADDING}px`,
+      paddingBottom: 0,
       display: 'flex',
       justifyContent: 'space-between',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       position: 'relative',
       height: '84.5px',
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
         height: '58.5px',
-        padding: '0 28px',
+        alignItems: 'flex-start',
+        paddingTop: '20px',
+        paddingLeft: '28px',
+        paddingRight: '28px',
       },
     },
     headerTitle: {
@@ -59,7 +73,7 @@ const useStyles = makeStyles<{ themeColors: ThemeConfig; isDark: boolean }>()((
       fontWeight: fontWeights.medium,
       fontSize: fontSizes.md,
       lineHeight: lineHeights.tight,
-      color: themeColors.fontColor,
+      color: themeColors.text,
       margin: 0,
       minWidth: 0,
       overflow: 'hidden',
@@ -74,7 +88,7 @@ const useStyles = makeStyles<{ themeColors: ThemeConfig; isDark: boolean }>()((
       left: 0,
       bottom: 0,
       width: '100%',
-      borderBottom: `1px solid ${themeColors.navbar?.border ?? themeColors.borderColor}`,
+      borderBottom: `1px solid ${themeColors.navbarBorder}`,
       zIndex: 0,
     },
     refreshButtonWrapper: {
@@ -88,6 +102,7 @@ const useStyles = makeStyles<{ themeColors: ThemeConfig; isDark: boolean }>()((
         transform: 'none',
         flexShrink: 0,
         marginLeft: 'auto',
+        marginTop: `${-(32 - 22) / 2}px`,
       },
     },
     refreshButton: {
@@ -130,7 +145,7 @@ const useStyles = makeStyles<{ themeColors: ThemeConfig; isDark: boolean }>()((
       color: themeColors.errorColor,
     },
     infoMessage: {
-      color: themeColors.textMuted,
+      color: themeColors.infoMessageColor,
     },
     errorIcon: {
       color: 'inherit',
@@ -140,7 +155,7 @@ const useStyles = makeStyles<{ themeColors: ThemeConfig; isDark: boolean }>()((
       color: 'inherit',
       flexShrink: 0,
     },
-    grid: {
+    servicesGrid: {
       paddingTop: `${SPACING.SECTION_GAP}px`,
       paddingLeft: `${SPACING.CONTENT_PADDING}px`,
       paddingRight: `${SPACING.CONTENT_PADDING}px`,
@@ -152,21 +167,22 @@ const useStyles = makeStyles<{ themeColors: ThemeConfig; isDark: boolean }>()((
       boxSizing: 'border-box',
       display: 'grid',
       gridTemplateColumns: 'repeat(2, 1fr)',
-      gridAutoRows: `minmax(${CARD_ROW_HEIGHT}px, auto)`,
-      alignContent: 'start',
       gap: SPACING.CARD_GAP,
       [theme.breakpoints.down('sm')]: {
         gridTemplateColumns: '1fr',
       },
       [`@media ${MOBILE_MEDIA_QUERY}`]: {
         gridTemplateColumns: '1fr',
-        gridAutoRows: 'auto',
         gap: 12,
         paddingTop: '20.5px',
         paddingLeft: '28.5px',
         paddingRight: '28.5px',
         paddingBottom: '26px',
       },
+    },
+    serviceCardWrapper: {
+      minWidth: 0,
+      display: 'flex',
     },
     refreshIcon: {
       fontSize: 16,

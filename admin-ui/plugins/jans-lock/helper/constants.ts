@@ -174,6 +174,35 @@ export const LOCK_FIELD_SPECS: readonly LockFieldSpec[] = [
     supportedBy: 'traceConfiguration.policyReleaseRetentionDays',
   },
   {
+    path: 'traceConfiguration.investigationSearchRetentionDays',
+    kind: 'number',
+    label: 'fields.lock_trace_investigation_search_retention_days',
+    section: TRACE,
+    supportedBy: 'traceConfiguration.investigationSearchRetentionDays',
+  },
+  {
+    path: 'traceConfiguration.evidenceRetentionDays',
+    kind: 'number',
+    label: 'fields.lock_trace_evidence_retention_days',
+    section: TRACE,
+    supportedBy: 'traceConfiguration.evidenceRetentionDays',
+  },
+  {
+    path: 'traceConfiguration.investigationMaxPageSize',
+    kind: 'number',
+    label: 'fields.lock_trace_investigation_max_page_size',
+    section: TRACE,
+    supportedBy: 'traceConfiguration.investigationMaxPageSize',
+  },
+  {
+    path: 'traceConfiguration.restrictHumanIdentityForReadonly',
+    kind: 'boolean',
+    label: 'fields.lock_trace_restrict_human_identity_for_readonly',
+    defaultValue: true,
+    section: TRACE,
+    supportedBy: 'traceConfiguration.restrictHumanIdentityForReadonly',
+  },
+  {
     path: 'traceConfiguration.maxFutureSkewSeconds',
     kind: 'number',
     label: 'fields.lock_trace_max_future_skew_seconds',
@@ -465,4 +494,6 @@ export const jansLockConstants = {
   MAX_PORT: 65535,
   MAX_INTEGER: 2147483647,
   MAX_TRACE_THREADS: 64,
+  MAX_INVESTIGATION_PAGE_SIZE: 1000,
+  MAX_BULK_REQUEST_BYTES: 16777216,
 } as const

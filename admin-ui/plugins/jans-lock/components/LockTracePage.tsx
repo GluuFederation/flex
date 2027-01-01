@@ -18,11 +18,11 @@ import {
   TRACE_URL_PARAMS,
   getExecutionSearchDefaults,
   getExecutionSearchRoute,
-  getExecutionSearchSchema,
   getInvocationSearchDefaults,
-  getInvocationSearchSchema,
   getRecordSearchDefaults,
-  getRecordSearchSchema,
+  recordSearchSchema,
+  executionSearchSchema,
+  invocationSearchSchema,
   isRecordLookup,
   toExecutionSearchParams,
   toInvocationSearchParams,
@@ -60,20 +60,20 @@ const LockTracePage: React.FC = () => {
 
   const records = useTraceSearch({
     getDefaults: getRecordSearchDefaults,
-    getSchema: getRecordSearchSchema,
+    schema: recordSearchSchema,
     toParams: toRecordSearchParams,
     getQueryKey: getRecordsQueryKey,
   })
   const executions = useTraceSearch({
     getDefaults: getExecutionSearchDefaults,
-    getSchema: getExecutionSearchSchema,
+    schema: executionSearchSchema,
     toParams: toExecutionSearchParams,
     getQueryKey: getInvestigateExecutionsQueryKey,
     getRoute: getExecutionSearchRoute,
   })
   const invocations = useTraceSearch({
     getDefaults: getInvocationSearchDefaults,
-    getSchema: getInvocationSearchSchema,
+    schema: invocationSearchSchema,
     toParams: toInvocationSearchParams,
     getQueryKey: getInvestigateInvocationsQueryKey,
   })

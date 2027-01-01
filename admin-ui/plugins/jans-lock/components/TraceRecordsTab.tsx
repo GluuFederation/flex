@@ -94,6 +94,7 @@ const TraceRecordsTab = ({ canRead, search }: TraceRecordsTabProps) => {
         fields={SEARCH_FIELDS[searchBy]}
         showDates={searchBy !== 'recordId'}
         datesOptional
+        datesInPopup={false}
         startDateLabel={t('fields.lock_received_from')}
         endDateLabel={t('fields.lock_received_to')}
         onRefresh={search.refresh}

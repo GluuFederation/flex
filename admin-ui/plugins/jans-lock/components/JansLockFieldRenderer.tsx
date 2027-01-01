@@ -6,7 +6,7 @@ import GluuSelectRow from 'Routes/Apps/Gluu/GluuSelectRow'
 import GluuToggleRow from 'Routes/Apps/Gluu/GluuToggleRow'
 import { hasSameFieldState, jansLockConstants } from '../helper'
 import type { JsonValue } from 'Routes/Apps/Gluu/types/common'
-import type { JansLockFieldRendererProps } from '../types'
+import type { JansLockFieldRendererProps, LockFieldError } from '../types'
 
 const LABEL_SIZE = 12
 const INPUT_SIZE = 12
@@ -33,11 +33,12 @@ const JansLockFieldRenderer: React.FC<JansLockFieldRendererProps> = ({
   } = config
 
   const value: JsonValue | undefined = getIn(formik.values, name)
-  const error: JsonValue | undefined = getIn(formik.errors, name)
+  const error: LockFieldError | undefined = getIn(formik.errors, name)
 
   const itemClass = colSize === 12 ? fieldItemFullWidthClass : fieldItemClass
   const isDisabled = readOnly || viewOnly
-  const errorMessage = !isDisabled && typeof error === 'string' ? error : ''
+  const errorText = typeof error === 'string' ? t(error) : error && t(error.key, error.values)
+  const errorMessage = isDisabled ? '' : (errorText ?? '')
   const resolvedPlaceholder = placeholder ? t(placeholder) : undefined
 
   switch (type) {

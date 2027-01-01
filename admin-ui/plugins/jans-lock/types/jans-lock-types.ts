@@ -4,6 +4,8 @@ import type { FormikProps } from 'formik'
 
 export type LockConfig = AppConfiguration4
 
+export type LockFieldError = string | { key: string; values: Record<string, number> }
+
 export type PatchOperation = {
   op: 'add' | 'replace'
   path: string
@@ -49,6 +51,10 @@ type TraceFormValues = {
   latenessThresholdSeconds: NumberInput
   policyMismatchGraceSeconds: NumberInput
   policyReleaseRetentionDays: NumberInput
+  investigationSearchRetentionDays: NumberInput
+  evidenceRetentionDays: NumberInput
+  investigationMaxPageSize: NumberInput
+  restrictHumanIdentityForReadonly: boolean
   maxFutureSkewSeconds: NumberInput
   maxRequestBytes: NumberInput
   maxJsonDepth: NumberInput
@@ -196,7 +202,7 @@ export type JansLockFormClasses = {
 
 export type JansLockConfigurationProps = {
   lockConfig?: LockConfig
-  onUpdate: (patches: PatchOperation[]) => void
+  onUpdate: (patches: PatchOperation[], userMessage: string) => void
   isLoading?: boolean
   isSubmitting?: boolean
   canWriteLock?: boolean

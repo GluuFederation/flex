@@ -1,5 +1,4 @@
-import React, { memo } from 'react'
-import customColors from '@/customColors'
+import { memo } from 'react'
 import { GluuBadge } from '@/components/GluuBadge'
 import { AccessTimeIcon } from '@/components/icons'
 import { BORDER_RADIUS } from '@/constants'
@@ -9,24 +8,33 @@ import { getSeverityTone, getStatusTone } from '../helper'
 import type { LockBadgeProps, LockTone } from '../types'
 import { useDateBadgeStyles } from './styles/LockListPage.style'
 
-const getToneColors = (tone: LockTone, { badges, warningColor, formFooter }: ThemeConfig) => {
+const getToneColors = (
+  tone: LockTone,
+  { badges, warningColor, formFooter, settings, fontColor }: ThemeConfig,
+) => {
   switch (tone) {
     case 'ok':
       return { backgroundColor: badges.filledBadgeBg, textColor: badges.filledBadgeText }
     case 'warning':
-      return { backgroundColor: warningColor, textColor: customColors.primaryDark }
+      return { backgroundColor: warningColor, textColor: badges.filledWarningText }
     case 'error':
       return { backgroundColor: badges.statusInactive, textColor: badges.filledBadgeText }
+    case 'plain':
+      return {
+        backgroundColor: settings.formInputBackground,
+        textColor: fontColor,
+        borderColor: settings.inputBorder,
+      }
     default:
       return formFooter.apply
   }
 }
 
-export const LockBadge = ({ tone = 'neutral', children }: LockBadgeProps) => {
+export const LockBadge = ({ tone = 'neutral', wrap = true, children }: LockBadgeProps) => {
   const { state } = useTheme()
   return (
     <GluuBadge
-      wrap
+      wrap={wrap}
       borderRadius={BORDER_RADIUS.SMALL}
       borderColor="transparent"
       {...getToneColors(tone, getThemeColor(state.theme))}
@@ -36,8 +44,8 @@ export const LockBadge = ({ tone = 'neutral', children }: LockBadgeProps) => {
   )
 }
 
-export const StatusBadge = memo(({ value, label = value }: { value: string; label?: string }) =>
-  value ? <LockBadge tone={getStatusTone(value)}>{label}</LockBadge> : null,
+export const StatusBadge = memo(({ value }: { value: string }) =>
+  value ? <LockBadge tone={getStatusTone(value)}>{value}</LockBadge> : null,
 )
 
 StatusBadge.displayName = 'StatusBadge'

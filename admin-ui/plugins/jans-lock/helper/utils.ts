@@ -19,6 +19,7 @@ import { LOCK_FIELD_SPECS, LOCK_LIST_SPECS } from './constants'
 
 const SECRET_MASK = '••••••••'
 const EMPTY_VALUE = '""'
+const REDACTED = '[REDACTED]'
 
 type JsonRecord = Record<string, JsonValue | undefined>
 type LockValue = JsonValue | object | undefined
@@ -237,6 +238,43 @@ export const buildLockChangedFieldOperations = (
         value: describeListItem(item, list.fields, t),
       }))
     })
+
+const parseUri = (value: string): URL | null => {
+  try {
+    return new URL(value)
+  } catch {
+    return null
+  }
+}
+
+export const redactUri = (value: string): string => {
+  const uri = parseUri(value)
+  return uri ? `${uri.protocol}//${uri.host}${uri.pathname}` : ''
+}
+
+const redactPolicySource = (source: LockValue): JsonValue => {
+  const { enabled, policyStoreUri, authorizationToken } = toPolicySourceForm(source)
+  return {
+    enabled,
+    policyStoreUri: redactUri(policyStoreUri),
+    authorizationToken: authorizationToken && REDACTED,
+  }
+}
+
+const AUDIT_REDACTORS: Record<string, (value: JsonValue) => JsonValue> = {
+  '/cedarlingConfiguration/policySources': (value) => toArray(value).map(redactPolicySource),
+  '/cedarlingConfiguration/externalPolicyStoreUri': (value) => redactUri(asString(value)),
+}
+
+export const getLockAuditFields = (patches: PatchOperation[]): Record<string, JsonValue> =>
+  Object.fromEntries(
+    patches
+      .filter(({ value }) => !isRecord(value))
+      .map(({ path, value }) => [
+        path.slice(1).split('/').join('.'),
+        AUDIT_REDACTORS[path]?.(value) ?? value,
+      ]),
+  )
 
 export const hasSameFieldState = (
   prev: FormikProps<JansLockConfigFormValues>,

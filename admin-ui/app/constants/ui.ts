@@ -100,7 +100,7 @@ export const MOBILE_PAGE_PADDING_X = {
 
 export const NAVBAR_DESKTOP_PADDING_X = 60
 
-export const DESKTOP_MIN_MEDIA_QUERY = '(min-width:992px)'
+export const DESKTOP_MIN_MEDIA_QUERY = '(min-width:1024px)'
 
 export const getScrollbarStyles = (themeColors: ThemeConfig) => ({
   '&::-webkit-scrollbar': {

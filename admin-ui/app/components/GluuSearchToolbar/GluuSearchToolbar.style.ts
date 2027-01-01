@@ -295,6 +295,10 @@ export const useStyles = makeStyles<GluuSearchToolbarStyleParams>()((
       maxWidth: 520,
       position: 'relative',
       zIndex: 0,
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        minWidth: 0,
+        maxWidth: 'none',
+      },
     },
     actionsGroup: {
       display: 'flex',

@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { GluuButton } from '@/components/GluuButton'
@@ -16,6 +16,7 @@ import { useLockListStyles, useLockToolbarStyles } from '../hooks/useLockListSty
 import type { LockDateRange, LockSearchCardProps, LockSearchField } from '../types'
 
 const SEARCH_DELAY_MS = 800
+const ERRORS_ID = 'lock-search-errors'
 const NO_FIELDS: LockSearchField[] = []
 
 const LockSearchCard = <T extends string, V extends LockDateRange>({
@@ -23,6 +24,7 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
   searchBy,
   fields = NO_FIELDS,
   showDates = true,
+  datesInPopup = showDates && fields.length > 0,
   datesOptional = false,
   startDateLabel,
   endDateLabel,
@@ -36,25 +38,23 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
   const toolbarClasses = useLockToolbarStyles()
   const { values, initialValues, getFieldProps, getFieldMeta, setFieldValue, setValues } = form
   const { handleSubmit, submitForm, submitCount } = form
-  const errorsId = useId()
   const { backgroundColor, textColor, borderColor } = themeColors.formFooter.apply
   const [isOpen, setIsOpen] = useState(false)
-  const needsSubmit = fields.length === 0 || fields.some(({ required }) => required)
-  const datesInPopup = showDates && !needsSubmit
   const dateError = getFieldMeta('startDate').error ?? getFieldMeta('endDate').error
   const getFieldError = (name: string) => (submitCount > 0 ? getFieldMeta(name).error : undefined)
   const fieldErrors = fields.flatMap(({ name, label }) => {
     const error = getFieldError(name)
-    return error ? [`${t(label)}: ${error}`] : []
+    return error ? [`${t(label)}: ${t(error)}`] : []
   })
-  const cardErrors = dateError && !datesInPopup ? [dateError, ...fieldErrors] : fieldErrors
+  const cardErrors = dateError && !datesInPopup ? [t(dateError), ...fieldErrors] : fieldErrors
 
   const hasNewText = fields.some(({ name }) => {
     const { value, initialValue = '' } = getFieldMeta<string>(name)
     return value.trim() !== initialValue.trim()
   })
   const settledValues = useDebounce(values, SEARCH_DELAY_MS)
-  const shouldSearch = !needsSubmit && hasNewText && !isOpen && settledValues === values
+  const searchesOnType = fields.every(({ required }) => !required)
+  const shouldSearch = searchesOnType && hasNewText && !isOpen && settledValues === values
 
   useEffect(() => {
     if (shouldSearch) void submitForm()
@@ -145,33 +145,40 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
               </div>
             </div>
           )}
-          {fields.map(({ name, label, placeholder, maxLength, required }) => {
+          {fields.map(({ name, label, placeholder, maxLength, withIcon, required }) => {
             const hasError = Boolean(getFieldError(name))
             return (
               <div key={name} className={cx(toolbarClasses.fieldGroup, classes.searchField)}>
                 <label htmlFor={name} className={toolbarClasses.fieldLabel}>
                   {t(label)}:{required && <span className={classes.requiredMark}> *</span>}
                 </label>
-                <input
-                  {...getFieldProps(name)}
-                  onKeyDown={searchOnEnter}
-                  id={name}
-                  type="text"
-                  maxLength={maxLength}
-                  placeholder={placeholder ? t(placeholder) : undefined}
-                  className={cx(toolbarClasses.searchInput, classes.searchInput)}
-                  autoComplete="off"
-                  aria-required={required}
-                  aria-invalid={hasError}
-                  aria-describedby={hasError ? errorsId : undefined}
-                />
+                <div className={toolbarClasses.searchWrapper}>
+                  {withIcon && (
+                    <span className={toolbarClasses.searchIcon}>
+                      <SearchIcon className={toolbarClasses.searchIconSvg} />
+                    </span>
+                  )}
+                  <input
+                    {...getFieldProps(name)}
+                    onKeyDown={searchOnEnter}
+                    id={name}
+                    type="text"
+                    maxLength={maxLength}
+                    placeholder={placeholder ? t(placeholder) : undefined}
+                    className={cx(toolbarClasses.searchInput, !withIcon && classes.searchInput)}
+                    autoComplete="off"
+                    aria-required={required}
+                    aria-invalid={hasError}
+                    aria-describedby={hasError ? ERRORS_ID : undefined}
+                  />
+                </div>
               </div>
             )
           })}
           {showDates && !datesInPopup && (
             <div className={toolbarClasses.dateRangeSlot}>{datePicker}</div>
           )}
-          <div className={toolbarClasses.actionsGroup}>
+          <div className={cx(toolbarClasses.actionsGroup, !showDates && classes.fixedActions)}>
             <div className={toolbarClasses.buttonGroup}>
               {datesInPopup && (
                 <GluuButton
@@ -199,7 +206,7 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
                 variant="outlined"
                 minHeight={INPUT.HEIGHT}
               />
-              {needsSubmit && (
+              {!datesInPopup && (
                 <GluuButton
                   type="submit"
                   className={toolbarClasses.toolbarButton}
@@ -217,7 +224,7 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
               )}
             </div>
           </div>
-          {renderErrors(cardErrors, errorsId)}
+          {renderErrors(cardErrors, ERRORS_ID)}
         </div>
       </form>
       {datesInPopup && (
@@ -231,7 +238,7 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
         >
           <div className={classes.filterDates}>
             {datePicker}
-            {renderErrors(dateError ? [dateError] : [])}
+            {renderErrors(dateError ? [t(dateError)] : [])}
           </div>
         </GluuFilterPopover>
       )}

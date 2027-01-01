@@ -5,13 +5,13 @@ import {
   useRequestLockLogRecordsEventRange,
 } from 'JansConfigApi'
 import type { GluuDetailGridField } from '@/components/GluuDetailGrid'
-import type { ColumnDef } from '@/components/GluuTable'
+import { EMPTY_CELL_PLACEHOLDER, type ColumnDef } from '@/components/GluuTable'
 import { usePermission } from '@/cedarling/hooks/usePermission'
 import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
 import {
+  entrySearchSchema,
   formatDateTime,
   getEntrySearchDefaults,
-  getEntrySearchSchema,
   getLogSearchParams,
   toLogRows,
 } from '../helper'
@@ -53,7 +53,7 @@ const LockAuditLogsPage: React.FC = () => {
   const { classes, cx } = useLockListStyles()
   const { form, params, refresh, paging } = useLockSearch({
     getDefaults: getEntrySearchDefaults,
-    getSchema: getEntrySearchSchema,
+    schema: entrySearchSchema,
     toParams: getLogSearchParams,
     getQueryKey: getRequestLockLogRecordsEventRangeQueryKey,
   })
@@ -71,7 +71,8 @@ const LockAuditLogsPage: React.FC = () => {
         sortable: false,
         align: 'left',
         width: 120,
-        render: (_value, { decision }) => <StatusBadge value={decision} />,
+        render: (_value, { decision }) =>
+          decision ? <StatusBadge value={decision} /> : EMPTY_CELL_PLACEHOLDER,
       },
       {
         key: 'logEntry',
@@ -83,8 +84,8 @@ const LockAuditLogsPage: React.FC = () => {
           <div className={classes.logEntry}>
             <DateBadge date={date} />
             {time && <span>{time}</span>}
-            <span className={cx(classes.logText, !context?.isExpanded && classes.logTextCollapsed)}>
-              {logEntry}
+            <span className={cx(classes.logText, !context?.isExpanded && classes.oneLine)}>
+              {logEntry || EMPTY_CELL_PLACEHOLDER}
             </span>
           </div>
         ),

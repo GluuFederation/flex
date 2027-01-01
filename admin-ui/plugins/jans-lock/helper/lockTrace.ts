@@ -31,7 +31,7 @@ import type {
 } from '../types'
 import {
   TIME_FORMAT,
-  getDateRangeFields,
+  dateRangeFields,
   getFilledFields,
   isDateRangeInOrder,
   toDateAndTime,
@@ -150,13 +150,12 @@ export const toInvocationSearchParams = ({
   to: toUtcEnd(endDate),
 })
 
-const getRequiredText = (t: TFunction) =>
-  Yup.string().trim().required(t('messages.lock_field_required'))
+const requiredText = Yup.string().trim().required('messages.lock_field_required')
 
-const getRequiredTextFor = (t: TFunction, searchBy: RecordSearchBy | ExecutionSearchBy) =>
-  Yup.string().when('searchBy', { is: searchBy, then: () => getRequiredText(t) })
+const requiredTextFor = (searchBy: RecordSearchBy | ExecutionSearchBy) =>
+  Yup.string().when('searchBy', { is: searchBy, then: () => requiredText })
 
-const getDateUnless = (
+const dateUnless = (
   searchBy: RecordSearchBy | ExecutionSearchBy,
   date: Yup.MixedSchema<Dayjs | null | undefined>,
 ) =>
@@ -164,39 +163,34 @@ const getDateUnless = (
     .nullable()
     .when('searchBy', { is: searchBy, otherwise: () => date })
 
-export const getRecordSearchSchema = (t: TFunction) => {
-  const optionalDate = Yup.mixed<Dayjs>()
-    .nullable()
-    .test('date', t('messages.date_invalid'), (date) => !date || isCompleteDate(date))
-  return Yup.object({
-    startDate: getDateUnless('recordId', optionalDate),
-    endDate: getDateUnless(
-      'recordId',
-      optionalDate.test('order', t('messages.start_date_after_end'), isDateRangeInOrder),
-    ),
-    policyStoreId: getRequiredTextFor(t, 'policyStoreId'),
-    bundleHash: getRequiredTextFor(t, 'bundleHash'),
-    recordId: getRequiredTextFor(t, 'recordId'),
-  })
-}
+const optionalDate = Yup.mixed<Dayjs>()
+  .nullable()
+  .test('date', 'messages.date_invalid', (date) => !date || isCompleteDate(date))
 
-export const getExecutionSearchSchema = (t: TFunction) => {
-  const { startDate, endDate } = getDateRangeFields(t)
-  return Yup.object({
-    startDate: getDateUnless('executionId', startDate),
-    endDate: getDateUnless('executionId', endDate),
-    personIssuer: getRequiredTextFor(t, 'person'),
-    personSub: getRequiredTextFor(t, 'person'),
-    executionId: getRequiredTextFor(t, 'executionId'),
-  })
-}
+export const recordSearchSchema = Yup.object({
+  startDate: dateUnless('recordId', optionalDate),
+  endDate: dateUnless(
+    'recordId',
+    optionalDate.test('order', 'messages.start_date_after_end', isDateRangeInOrder),
+  ),
+  policyStoreId: requiredTextFor('policyStoreId'),
+  bundleHash: requiredTextFor('bundleHash'),
+  recordId: requiredTextFor('recordId'),
+})
 
-export const getInvocationSearchSchema = (t: TFunction) =>
-  Yup.object({
-    ...getDateRangeFields(t),
-    resourceType: getRequiredText(t),
-    resourceId: getRequiredText(t),
-  })
+export const executionSearchSchema = Yup.object({
+  startDate: dateUnless('executionId', dateRangeFields.startDate),
+  endDate: dateUnless('executionId', dateRangeFields.endDate),
+  personIssuer: requiredTextFor('person'),
+  personSub: requiredTextFor('person'),
+  executionId: requiredTextFor('executionId'),
+})
+
+export const invocationSearchSchema = Yup.object({
+  ...dateRangeFields,
+  resourceType: requiredText,
+  resourceId: requiredText,
+})
 
 const getRefId = (ref: TraceRecordRef | undefined, index: number): string =>
   ref?.record_id ? `${ref.producer_id ?? ''}/${ref.record_id}` : `row-${index}`

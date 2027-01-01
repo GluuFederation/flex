@@ -1,5 +1,4 @@
 import * as Yup from 'yup'
-import type { TFunction } from 'i18next'
 import type { JsonNode } from 'JansConfigApi'
 import { REGEX_HTTPS_URI } from '@/utils/regex'
 import type { LockPolicySource } from '../types'
@@ -28,27 +27,14 @@ export const filterPolicySources = (
   )
 }
 
-const parseUri = (value: string): URL | null => {
-  try {
-    return new URL(value)
-  } catch {
-    return null
-  }
-}
-
 export const isHttpsUri = (value: string): boolean => REGEX_HTTPS_URI.test(value)
 
-export const redactUri = (value: string): string => {
-  const uri = parseUri(value)
-  return uri ? `${uri.protocol}//${uri.host}${uri.pathname}` : ''
-}
-
-export const getPolicySourceValidationSchema = (t: TFunction, registeredUris: string[]) =>
+export const getPolicySourceValidationSchema = (registeredUris: string[]) =>
   Yup.object({
     policyStoreUri: Yup.string()
       .trim()
-      .required(t('messages.lock_field_required'))
-      .test('https-uri', t('messages.lock_https_uri_invalid'), isHttpsUri)
-      .notOneOf(registeredUris, t('messages.lock_policy_source_exists')),
+      .required('messages.lock_field_required')
+      .test('https-uri', 'messages.lock_https_uri_invalid', isHttpsUri)
+      .notOneOf(registeredUris, 'messages.lock_policy_source_exists'),
     enabled: Yup.boolean(),
   })

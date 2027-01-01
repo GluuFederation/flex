@@ -1,6 +1,5 @@
 import * as Yup from 'yup'
 import type { ObjectShape } from 'yup'
-import type { TFunction } from 'i18next'
 import { REGEX_LOCK_EVIDENCE_DOMAIN_ID } from '@/utils/regex'
 import type { LockSectionKey, LockSections } from '../types'
 import { jansLockConstants } from './constants'
@@ -28,7 +27,6 @@ const ALL_SECTIONS: LockSections = {
 const NO_UNSUPPORTED_FIELDS: ReadonlySet<string> = new Set()
 
 export const getLockValidationSchema = (
-  t: TFunction,
   sections: LockSections = ALL_SECTIONS,
   unsupportedFields: ReadonlySet<string> = NO_UNSUPPORTED_FIELDS,
 ) => {
@@ -42,27 +40,27 @@ export const getLockValidationSchema = (
     const schema = Yup.number()
       .transform(emptyStringToNull)
       .nullable()
-      .required(t('messages.lock_field_required'))
-      .typeError(t('messages.lock_field_integer'))
-      .integer(t('messages.lock_field_integer'))
-      .max(max, t('messages.lock_field_max', { max }))
-    return min === undefined ? schema : schema.min(min, t('messages.lock_field_min', { min }))
+      .required('messages.lock_field_required')
+      .typeError('messages.lock_field_integer')
+      .integer('messages.lock_field_integer')
+      .max(max, { key: 'messages.lock_field_max', values: { max } })
+    return min === undefined
+      ? schema
+      : schema.min(min, { key: 'messages.lock_field_min', values: { min } })
   }
-  const url = () => Yup.string().test('valid-url', t('messages.lock_url_invalid'), isValidUrl)
-  const required = () => Yup.string().trim().required(t('messages.lock_field_required'))
-  const requiredUrl = () => required().test('valid-url', t('messages.lock_url_invalid'), isValidUrl)
+  const url = () => Yup.string().test('valid-url', 'messages.lock_url_invalid', isValidUrl)
+  const required = () => Yup.string().trim().required('messages.lock_field_required')
+  const requiredUrl = () => required().test('valid-url', 'messages.lock_url_invalid', isValidUrl)
   const requiredWhen = (key: string, is: string | boolean) =>
     Yup.string().when(key, {
       is,
-      then: (schema) => schema.trim().required(t('messages.lock_field_required')),
+      then: (schema) => schema.trim().required('messages.lock_field_required'),
     })
   const domainId = () =>
-    Yup.string()
-      .trim()
-      .matches(REGEX_LOCK_EVIDENCE_DOMAIN_ID, {
-        message: t('messages.lock_trace_domain_id_invalid'),
-        excludeEmptyString: true,
-      })
+    Yup.string().trim().matches(REGEX_LOCK_EVIDENCE_DOMAIN_ID, {
+      message: 'messages.lock_trace_domain_id_invalid',
+      excludeEmptyString: true,
+    })
 
   const cedarling = Yup.object({
     externalPolicyStoreUri: url(),
@@ -72,7 +70,7 @@ export const getLockValidationSchema = (
         enabled: Yup.boolean(),
         policyStoreUri: requiredWhen('enabled', true).test(
           'valid-url',
-          t('messages.lock_url_invalid'),
+          'messages.lock_url_invalid',
           isValidUrl,
         ),
       }),
@@ -91,6 +89,9 @@ export const getLockValidationSchema = (
     latenessThresholdSeconds: integer(1),
     policyMismatchGraceSeconds: integer(0),
     policyReleaseRetentionDays: integer(1),
+    investigationSearchRetentionDays: integer(1),
+    evidenceRetentionDays: integer(),
+    investigationMaxPageSize: integer(1, jansLockConstants.MAX_INVESTIGATION_PAGE_SIZE),
     maxFutureSkewSeconds: integer(1),
     maxRequestBytes: integer(1),
     maxJsonDepth: integer(1),
@@ -107,11 +108,11 @@ export const getLockValidationSchema = (
     receiptRepairIntervalSeconds: integer(1),
     pendingReceiptTimeoutSeconds: integer(1),
     maxBulkRecords: integer(1),
-    maxBulkRequestBytes: integer(1),
+    maxBulkRequestBytes: integer(1, jansLockConstants.MAX_BULK_REQUEST_BYTES),
     clientDomainBindings: Yup.array().of(
       Yup.object({
         clientId: required(),
-        evidenceDomainId: domainId().required(t('messages.lock_field_required')),
+        evidenceDomainId: domainId().required('messages.lock_field_required'),
       }),
     ),
   })

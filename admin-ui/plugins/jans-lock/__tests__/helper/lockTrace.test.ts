@@ -2,17 +2,17 @@ import type { TFunction } from 'i18next'
 import { createDate } from '@/utils/dayjsUtils'
 import {
   TRACE_ERROR_CONTEXTS,
+  executionSearchSchema,
   formatRecordRef,
   getExecutionRoute,
   getExecutionSearchDefaults,
   getExecutionSearchRoute,
-  getExecutionSearchSchema,
   getInvocationSearchDefaults,
-  getInvocationSearchSchema,
   getRecordSearchDefaults,
-  getRecordSearchSchema,
   getTraceErrorMessage,
+  invocationSearchSchema,
   isTraceNotFound,
+  recordSearchSchema,
   toExecutionRows,
   toExecutionSearchParams,
   toFindingRows,
@@ -140,7 +140,7 @@ describe('TRACE search parameters', () => {
 
 describe('TRACE search validation', () => {
   const recordError = (changes: object) =>
-    errorOf(getRecordSearchSchema(t).validate({ ...getRecordSearchDefaults(), ...changes }))
+    errorOf(recordSearchSchema.validate({ ...getRecordSearchDefaults(), ...changes }))
 
   it.each(['policyStoreId', 'bundleHash', 'recordId'])(
     'needs only the %s when a record search is by it',
@@ -162,7 +162,7 @@ describe('TRACE search validation', () => {
     expect(await recordError({ searchBy: 'recordId', recordId: 'a', ...wrongDates })).toBeNull()
     expect(
       await errorOf(
-        getExecutionSearchSchema(t).validate({
+        executionSearchSchema.validate({
           ...getExecutionSearchDefaults(),
           searchBy: 'executionId',
           executionId: 'a',
@@ -181,14 +181,18 @@ describe('TRACE search validation', () => {
   })
 
   it('needs both parts of a person and of a resource', async () => {
-    const execution = getExecutionSearchSchema(t)
-    const invocation = getInvocationSearchSchema(t)
     const person = { ...getExecutionSearchDefaults(), personIssuer: 'https://idp.example.org' }
     const resource = { ...getInvocationSearchDefaults(), resourceType: 'Report' }
-    expect(await errorOf(execution.validate(person))).toBe('messages.lock_field_required')
-    expect(await errorOf(execution.validate({ ...person, personSub: 'a' }))).toBeNull()
-    expect(await errorOf(invocation.validate(resource))).toBe('messages.lock_field_required')
-    expect(await errorOf(invocation.validate({ ...resource, resourceId: 'r-3' }))).toBeNull()
+    expect(await errorOf(executionSearchSchema.validate(person))).toBe(
+      'messages.lock_field_required',
+    )
+    expect(await errorOf(executionSearchSchema.validate({ ...person, personSub: 'a' }))).toBeNull()
+    expect(await errorOf(invocationSearchSchema.validate(resource))).toBe(
+      'messages.lock_field_required',
+    )
+    expect(
+      await errorOf(invocationSearchSchema.validate({ ...resource, resourceId: 'r-3' })),
+    ).toBeNull()
   })
 })
 

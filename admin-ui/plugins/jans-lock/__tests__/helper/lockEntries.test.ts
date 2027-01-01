@@ -1,23 +1,24 @@
-import type { TFunction } from 'i18next'
 import { createDate } from '@/utils/dayjsUtils'
 import {
+  entrySearchSchema,
+  filterTelemetryRows,
   getEntryRangeParams,
   getEntrySearchDefaults,
-  getEntrySearchSchema,
   getLogSearchParams,
+  getSeverityTone,
+  getMetricGroup,
   getStatusTone,
   isToday,
+  sumValues,
   toKeyValueRows,
   toLogRows,
   toNodeHealth,
   toTelemetryRows,
 } from 'Plugins/jans-lock/helper'
 
-const t = ((key: string) => key) as TFunction
-
 const errorOf = async (changes: object) => {
   try {
-    await getEntrySearchSchema(t).validate({ ...getEntrySearchDefaults(), ...changes })
+    await entrySearchSchema.validate({ ...getEntrySearchDefaults(), ...changes })
     return null
   } catch (error) {
     return error instanceof Error ? error.message : String(error)
@@ -65,7 +66,7 @@ describe('audit search defaults and parameters', () => {
   })
 })
 
-describe('getEntrySearchSchema', () => {
+describe('entrySearchSchema', () => {
   it('accepts the defaults', async () => {
     expect(await errorOf({})).toBeNull()
   })
@@ -98,6 +99,19 @@ describe('getStatusTone', () => {
     ['unknown', 'warning'],
   ])('shows %s as %s', (value, tone) => {
     expect(getStatusTone(value)).toBe(tone)
+  })
+})
+
+describe('getSeverityTone', () => {
+  it.each([
+    ['TRACE', 'neutral'],
+    ['DEBUG', 'neutral'],
+    ['INFO', 'neutral'],
+    ['WARN', 'warning'],
+    ['ERROR', 'error'],
+    ['FATAL', 'error'],
+  ])('shows %s as %s', (value, tone) => {
+    expect(getSeverityTone(value)).toBe(tone)
   })
 })
 
@@ -170,18 +184,20 @@ describe('toNodeHealth', () => {
       { ...report, eventTime: '2026-12-02T09:55:00Z', status: 'unknown' },
       { ...report, service: 'Lock Server' },
     ])
-    expect(nodes.map(({ name, status }) => [name, status])).toEqual([
+    expect(nodes.map(({ service, status }) => [service, status])).toEqual([
       ['Cedarling', 'up'],
       ['Lock Server', 'up'],
     ])
-    expect(nodes[0].lastReport).toBe(
-      createDate('2026-12-02T10:05:00Z').format('DD-MM-YYYY HH:mm:ss'),
-    )
+    const local = createDate('2026-12-02T10:05:00Z')
+    expect(nodes[0]).toMatchObject({
+      date: local.format('DD-MM-YYYY'),
+      time: local.format('HH:mm:ss'),
+    })
   })
 
   it('reads a report time without a time zone as UTC', () => {
-    expect(toNodeHealth([{ ...report, eventTime: '2026-12-02T22:00:00' }])[0].lastReport).toBe(
-      createDate('2026-12-02T22:00:00Z').format('DD-MM-YYYY HH:mm:ss'),
+    expect(toNodeHealth([{ ...report, eventTime: '2026-12-02T22:00:00' }])[0].time).toBe(
+      createDate('2026-12-02T22:00:00Z').format('HH:mm:ss'),
     )
   })
 
@@ -197,17 +213,46 @@ describe('toNodeHealth', () => {
     expect(toNodeHealth([{ ...report, ...changes }])[0].status).toBe(status)
   })
 
-  it('lists nodes with a problem first, then by name', () => {
+  it('lists stopped nodes first, then degraded, unknown and running ones, each by name', () => {
     const nodes = toNodeHealth([
       report,
       { ...report, nodeName: 'a' },
-      { ...report, nodeName: 'c', status: 'degraded' },
+      { ...report, nodeName: 'c', status: 'starting' },
+      { ...report, nodeName: 'd', status: 'degraded' },
+      { ...report, nodeName: 'e', status: 'stopped' },
     ])
-    expect(nodes.map(({ nodeName }) => nodeName)).toEqual(['c', 'a', 'b'])
+    expect(nodes.map(({ nodeName }) => nodeName)).toEqual(['e', 'd', 'c', 'a', 'b'])
   })
 
-  it('uses the node ID as name when the service has none', () => {
-    expect(toNodeHealth([{ ...report, service: '' }])[0]).toMatchObject({ name: 'b', nodeName: '' })
+  it('counts the components that are not fine and lists them first', () => {
+    const [node] = toNodeHealth([
+      { ...report, engineStatus: { core: 'ok', data: 'stale', log: 'ok', jwt: 'error' } },
+    ])
+    expect(node).toMatchObject({ status: 'degraded', notOkCount: 2 })
+    expect(node.components).toEqual([
+      { component: 'data', state: 'stale' },
+      { component: 'jwt', state: 'error' },
+      { component: 'core', state: 'ok' },
+      { component: 'log', state: 'ok' },
+    ])
+  })
+
+  it('keeps a node without a service name', () => {
+    expect(toNodeHealth([{ ...report, service: undefined }])[0]).toMatchObject({
+      service: '',
+      nodeName: 'b',
+    })
+  })
+
+  it('reads an empty value from the server like a missing one', () => {
+    const answer = '[{"service":null,"nodeName":null,"status":null,"engineStatus":{"core":null}}]'
+    expect(toNodeHealth(JSON.parse(answer))[0]).toMatchObject({
+      service: '',
+      nodeName: '',
+      status: 'unknown',
+      components: [{ component: 'core', state: '' }],
+      notOkCount: 1,
+    })
   })
 
   it('handles a missing response', () => {
@@ -242,16 +287,28 @@ describe('toTelemetryRows', () => {
   })
 })
 
+describe('filterTelemetryRows', () => {
+  const rows = toTelemetryRows([
+    { inum: 'a', service: 'Lock Server', nodeName: 'node-1', status: 'running' },
+    { inum: 'b', service: 'Cedarling', nodeName: 'edge', status: 'degraded' },
+    { inum: 'c' },
+  ])
+  const idsFor = (pattern: string) => filterTelemetryRows(rows, pattern).map(({ id }) => id)
+
+  it.each([
+    ['', ['a', 'b', 'c']],
+    ['  ', ['a', 'b', 'c']],
+    [' lock server ', ['a']],
+    ['EDGE', ['b']],
+    ['degraded', ['b']],
+    ['server node', []],
+  ])('finds "%s"', (pattern, ids) => {
+    expect(idsFor(pattern)).toEqual(ids)
+  })
+})
+
 describe('toKeyValueRows', () => {
   const counters = { beta: 57, alpha: 412, gamma: 57 }
-
-  it('keeps the order the server sent when no sort is chosen', () => {
-    expect(toKeyValueRows(counters, '', '').map(({ key }) => key)).toEqual([
-      'beta',
-      'alpha',
-      'gamma',
-    ])
-  })
 
   it('sorts numbers from high to low, equal ones by key', () => {
     expect(toKeyValueRows(counters, '', 'highest').map(({ key }) => key)).toEqual([
@@ -265,10 +322,29 @@ describe('toKeyValueRows', () => {
     expect(toKeyValueRows({ b: 2, a: 1 }, '', 'key').map(({ key }) => key)).toEqual(['a', 'b'])
   })
 
-  it('filters by key or value in any case', () => {
-    expect(toKeyValueRows({ Core: 12, data: 34 }, 'core', 'key')).toHaveLength(1)
-    expect(toKeyValueRows({ Core: 12, data: 34 }, '34', 'key')).toEqual([
-      { key: 'data', value: 34 },
+  it('filters by the name in any case and leaves the numbers out', () => {
+    expect(toKeyValueRows({ Core: 12, data: 34 }, ' core ', 'key')).toEqual([
+      { key: 'Core', value: 12 },
     ])
+    expect(toKeyValueRows({ Core: 12, data: 34 }, '34', 'key')).toEqual([])
+  })
+})
+
+describe('getMetricGroup', () => {
+  it.each([
+    ['authz.requests_total', 'authz'],
+    ['policy_store_refresh.last.outcome', 'policy_store_refresh'],
+    ['requests', ''],
+    ['.hidden', ''],
+    ['', ''],
+  ])('takes the group of "%s" from the start of the name', (key, group) => {
+    expect(getMetricGroup(key)).toBe(group)
+  })
+})
+
+describe('sumValues', () => {
+  it('adds the numbers and gives zero for none', () => {
+    expect(sumValues([14, 3])).toBe(17)
+    expect(sumValues([])).toBe(0)
   })
 })

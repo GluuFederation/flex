@@ -49,8 +49,8 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
     [sections, unsupportedFields],
   )
   const validationSchema = useMemo(
-    () => lockConfig && getLockValidationSchema(t, sections, unsupportedFields),
-    [t, lockConfig, sections, unsupportedFields],
+    () => lockConfig && getLockValidationSchema(sections, unsupportedFields),
+    [lockConfig, sections, unsupportedFields],
   )
 
   useEffect(() => {
@@ -116,7 +116,7 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
               <OpenInNew fontSize="small" />
             </span>
             <span className={classes.docsLinkText}>
-              <span className={classes.docsLinkTitle}>{t('titles.admin_ui_documentation')}</span>{' '}
+              <span className={classes.docsLinkTitle}>{t('titles.lock_documentation')}</span>{' '}
               <span className={classes.docsLinkUrl}>{section.docsUrl}</span>
             </span>
           </a>
@@ -148,9 +148,9 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
   }
 
   const submitForm = useCallback(
-    (_userMessage: string) => {
+    (userMessage: string) => {
       if (isReadOnly || patches.length === 0) return
-      onUpdate(patches)
+      onUpdate(patches, userMessage)
     },
     [patches, onUpdate, isReadOnly],
   )

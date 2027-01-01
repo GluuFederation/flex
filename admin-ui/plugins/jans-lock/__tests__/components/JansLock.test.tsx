@@ -1,5 +1,5 @@
 import React from 'react'
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
@@ -9,7 +9,12 @@ import { JANS_LOCK_SECTIONS } from 'Plugins/jans-lock/components/constants'
 
 const mockMutate = jest.fn()
 const mockTriggerWebhook = jest.fn()
-let mockOnUpdate: ((operations: object[]) => void) | undefined
+const mockLogAudit = jest.fn()
+let mockOnUpdate: ((operations: object[], userMessage: string) => Promise<void>) | undefined
+
+jest.mock('@/utils/AuditLogger', () => ({
+  logAuditUserAction: (entry: object) => mockLogAudit(entry),
+}))
 
 jest.mock('@/utils/triggerWebhookForFeature', () => ({
   triggerWebhookForFeature: (data: object, feature: string) => mockTriggerWebhook(data, feature),
@@ -22,7 +27,7 @@ jest.mock('Plugins/jans-lock/components/JansLockConfiguration', () => {
   )
   return {
     __esModule: true,
-    default: (props: { onUpdate: (operations: object[]) => void }) => {
+    default: (props: { onUpdate: NonNullable<typeof mockOnUpdate> }) => {
       mockOnUpdate = props.onUpdate
       return createElement(JansLockConfiguration, props)
     },
@@ -56,7 +61,7 @@ jest.mock('JansConfigApi', () => ({
     isLoading: false,
   })),
   usePatchLockProperties: jest.fn(() => ({
-    mutate: mockMutate,
+    mutateAsync: mockMutate,
     isPending: false,
   })),
   getGetLockPropertiesQueryKey: jest.fn(() => ['lockProperties']),
@@ -65,7 +70,13 @@ jest.mock('JansConfigApi', () => ({
 
 const store = configureStore({
   reducer: combineReducers({
-    authReducer: (state = { permissions: [] }) => state,
+    authReducer: (
+      state = {
+        permissions: [],
+        config: { clientId: 'admin-ui-client' },
+        userinfo: { name: 'Admin User', inum: 'user-inum' },
+      },
+    ) => state,
     webhookReducer: (
       state = {
         featureWebhooks: [],
@@ -90,8 +101,9 @@ const Wrapper = ({ children }: { children: React.ReactNode }) => (
 
 describe('JansLock', () => {
   beforeEach(() => {
-    mockMutate.mockClear()
+    mockMutate.mockReset()
     mockTriggerWebhook.mockClear()
+    mockLogAudit.mockReset().mockResolvedValue(undefined)
     queryClient.clear()
     jest.requireMock('@/cedarling').useCedarling.mockImplementation(() => ({
       hasCedarReadPermission: jest.fn(() => true),
@@ -141,6 +153,27 @@ describe('JansLock', () => {
 
     expect(document.querySelector('[data-testid="MISSING"]')).toBeInTheDocument()
     expect(document.querySelector('input[name="baseDN"]')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['asks the server for the configuration with read permission', true],
+    ['asks the server for nothing without read permission', false],
+  ])('%s', (_, canRead) => {
+    jest.requireMock('@/cedarling').useCedarling.mockImplementation(() => ({
+      hasCedarReadPermission: jest.fn(() => canRead),
+      hasCedarWritePermission: jest.fn(() => canRead),
+      authorizeHelper: jest.fn(),
+    }))
+
+    render(
+      <Wrapper>
+        <JansLock />
+      </Wrapper>,
+    )
+
+    expect(jest.requireMock('JansConfigApi').useGetLockProperties).toHaveBeenLastCalledWith({
+      query: { enabled: canRead },
+    })
   })
 
   it('shows the loader over the form with every tab, so no tab is added after the load', () => {
@@ -215,20 +248,87 @@ describe('JansLock', () => {
     expect(document.querySelector('form')).toBeInTheDocument()
   })
 
-  it('fires the Lock webhook with the saved config, not the one loaded before the save', () => {
+  const PATCHES = [{ op: 'replace', path: '/messageConsumerType', value: 'DISABLED' }]
+  const REASON = 'Stop the message consumer'
+
+  it('fires the Lock webhook with the saved config, not the one loaded before the save', async () => {
+    const savedConfig = { ...mockLockConfig, messageConsumerType: 'DISABLED' }
+    mockMutate.mockResolvedValue(savedConfig)
     render(
       <Wrapper>
         <JansLock />
       </Wrapper>,
     )
 
-    mockOnUpdate?.([{ op: 'replace', path: '/messageConsumerType', value: 'DISABLED' }])
+    await act(async () => mockOnUpdate?.(PATCHES, REASON))
     expect(mockMutate).toHaveBeenCalledTimes(1)
-    const [, callbacks] = mockMutate.mock.calls[0]
-    const savedConfig = { ...mockLockConfig, messageConsumerType: 'DISABLED' }
-    callbacks.onSuccess(savedConfig)
-
+    expect(mockMutate).toHaveBeenCalledWith({ data: PATCHES })
     expect(mockTriggerWebhook).toHaveBeenCalledWith(savedConfig, 'jans_link_write')
+  })
+
+  it('writes one audit entry with the typed reason, the user and the changed settings', async () => {
+    mockMutate.mockResolvedValue(mockLockConfig)
+    render(
+      <Wrapper>
+        <JansLock />
+      </Wrapper>,
+    )
+
+    await act(async () => mockOnUpdate?.(PATCHES, REASON))
+    expect(mockLogAudit).toHaveBeenCalledTimes(1)
+    expect(mockLogAudit).toHaveBeenCalledWith({
+      userinfo: { name: 'Admin User', inum: 'user-inum' },
+      action: 'UPDATE',
+      resource: 'api-lock-configuration',
+      message: REASON,
+      modifiedFields: { messageConsumerType: 'DISABLED' },
+      performedOn: 'jans-lock',
+      client_id: 'admin-ui-client',
+    })
+  })
+
+  it('writes the audit entry even when the page is left while the save is running', async () => {
+    let finishSave: (config: object) => void = () => undefined
+    mockMutate.mockImplementation(() => new Promise((resolve) => (finishSave = resolve)))
+    const { unmount } = render(
+      <Wrapper>
+        <JansLock />
+      </Wrapper>,
+    )
+
+    void mockOnUpdate?.(PATCHES, REASON)
+    unmount()
+    expect(mockLogAudit).not.toHaveBeenCalled()
+    finishSave(mockLockConfig)
+    await waitFor(() => expect(mockLogAudit).toHaveBeenCalledTimes(1))
+    expect(mockTriggerWebhook).toHaveBeenCalledTimes(1)
+  })
+
+  it('writes no audit entry and fires no webhook when the save fails', async () => {
+    mockMutate.mockRejectedValue(new Error('save failed'))
+    render(
+      <Wrapper>
+        <JansLock />
+      </Wrapper>,
+    )
+
+    await act(async () => mockOnUpdate?.(PATCHES, REASON))
+    expect(mockLogAudit).not.toHaveBeenCalled()
+    expect(mockTriggerWebhook).not.toHaveBeenCalled()
+  })
+
+  it('takes over the saved config the server returns', () => {
+    render(
+      <Wrapper>
+        <JansLock />
+      </Wrapper>,
+    )
+
+    const [{ mutation }] = jest.requireMock('JansConfigApi').usePatchLockProperties.mock.lastCall
+    const savedConfig = { ...mockLockConfig, loggingLevel: 'DEBUG' }
+    act(() => mutation.onSuccess(savedConfig))
+
+    expect(queryClient.getQueryData(['lockProperties'])).toEqual(savedConfig)
   })
 
   it.each([

@@ -1,12 +1,13 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import JansLockConfiguration from 'Plugins/jans-lock/components/JansLockConfiguration'
 import type { JansLockFormClasses, LockConfig } from 'Plugins/jans-lock/types'
-import { EXTERNAL_LINKS } from '@/constants'
+import i18n from '@/i18n'
+import { EXTERNAL_LINKS, LANG_CODES } from '@/constants'
 import { clearViewState } from '@/utils/viewStateCache'
 
 jest.mock('@/cedarling', () => ({
@@ -113,11 +114,15 @@ const lockConfig: LockConfig = {
     ...OLDER_TRACE_LIMITS,
     policyMismatchGraceSeconds: 300,
     policyReleaseRetentionDays: 30,
+    investigationSearchRetentionDays: 90,
+    evidenceRetentionDays: 0,
+    investigationMaxPageSize: 1000,
     maxFutureSkewSeconds: 300,
     rangeAllocationRetryLimit: 32,
     rangeAllocationBackoffMs: 5,
     rangeAllocationMaxBackoffMs: 250,
     batchIngestEnabled: false,
+    restrictHumanIdentityForReadonly: true,
     batchVerifyThreads: 0,
     postCommitCorrelationThreads: 0,
     correlationRetryLimit: 3,
@@ -197,8 +202,8 @@ describe('JansLockConfiguration', () => {
     renderForm()
     const [general, ...others] = screen.getAllByRole('tab')
     fireEvent.click(general)
-    const link = screen.getByRole('link', { name: /admin ui documentation/i })
-    expect(link).toHaveAttribute('href', EXTERNAL_LINKS.ADMIN_UI_DOCS)
+    const link = screen.getByRole('link', { name: /lock configuration documentation/i })
+    expect(link).toHaveAttribute('href', EXTERNAL_LINKS.LOCK_CONFIG_DOCS)
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     others.forEach((item) => {
@@ -232,6 +237,33 @@ describe('JansLockConfiguration', () => {
     expect(screen.queryByText('Must be at most 65535')).not.toBeInTheDocument()
   })
 
+  it.each([
+    [
+      /general/i,
+      'baseEndpoint',
+      'lock',
+      'Enter a valid http(s) URL',
+      'Saisissez une URL http(s) valide',
+    ],
+    [/clean/i, 'cleanServiceInterval', '0', 'Must be at least 1', 'Doit être au moins 1'],
+  ])(
+    'shows an open message of %s in the language the user picks',
+    async (title, name, value, en, fr) => {
+      renderForm()
+      openTab(title)
+      fireEvent.change(field(name), { target: { value } })
+      expect(await screen.findByText(en)).toBeInTheDocument()
+      try {
+        await act(() => i18n.changeLanguage(LANG_CODES.FR))
+
+        expect(screen.getByText(fr)).toBeInTheDocument()
+        expect(field(name)).toHaveDisplayValue(value)
+      } finally {
+        await act(() => i18n.changeLanguage(LANG_CODES.EN))
+      }
+    },
+  )
+
   it('comes back to the tab that was open once the settings are loaded', () => {
     const { unmount } = renderForm()
     openTab(/trace/i)
@@ -254,8 +286,12 @@ describe('JansLockConfiguration', () => {
     openTab(/trace/i)
     expect(field('traceConfiguration.defaultAllowedProducerIds')).toBeVisible()
     expect(field('traceConfiguration.policyMismatchGraceSeconds')).toHaveValue(300)
+    expect(field('traceConfiguration.investigationSearchRetentionDays')).toHaveValue(90)
+    expect(field('traceConfiguration.evidenceRetentionDays')).toHaveValue(0)
+    expect(field('traceConfiguration.investigationMaxPageSize')).toHaveValue(1000)
     expect(field('traceConfiguration.chainRegistrationMode')).toHaveValue('PRE_REGISTERED')
     expect(field('traceConfiguration.batchIngestEnabled')).not.toBeChecked()
+    expect(field('traceConfiguration.restrictHumanIdentityForReadonly')).toBeChecked()
     openTab(/metric aggregation/i)
     expect(field('metricAggregationConfiguration.keepMonthlyDays')).toHaveValue(3650)
     expect(field('metricAggregationConfiguration.enabled')).toBeChecked()
@@ -293,6 +329,10 @@ describe('JansLockConfiguration', () => {
     expect(field('traceConfiguration.maxJsonDepth')).toBeVisible()
     expect(field('traceConfiguration.defaultAllowedProducerIds')).toBeNull()
     expect(field('traceConfiguration.maxFutureSkewSeconds')).toBeNull()
+    expect(field('traceConfiguration.investigationSearchRetentionDays')).toBeNull()
+    expect(field('traceConfiguration.evidenceRetentionDays')).toBeNull()
+    expect(field('traceConfiguration.restrictHumanIdentityForReadonly')).toBeNull()
+    expect(field('traceConfiguration.investigationMaxPageSize')).toBeNull()
     expect(field('traceConfiguration.cryptoProvider')).toBeNull()
     expect(screen.queryByRole('tab', { name: /metric aggregation/i })).toBeNull()
 
@@ -478,6 +518,22 @@ describe('JansLockConfiguration', () => {
     await waitFor(() => expect(addButton()).toBeEnabled())
   })
 
+  it.each([
+    [/cedarling/i, /add policy source/i, 'cedarlingConfiguration.policySources.1.policyStoreUri'],
+    [/trace/i, /add client binding/i, 'traceConfiguration.clientDomainBindings.1.clientId'],
+  ])('puts the cursor in the first field of a new row on %s', async (title, name, firstField) => {
+    renderForm()
+    const panel = openTab(title)
+    expect(document.body).toHaveFocus()
+    fireEvent.click(within(panel).getByRole('button', { name }))
+    await waitFor(() => expect(field(firstField)).toHaveFocus())
+
+    field(firstField).blur()
+    fireEvent.click(within(panel).getAllByRole('button', { name: /remove/i })[1])
+    await waitFor(() => expect(field(firstField)).toBeNull())
+    expect(document.body).toHaveFocus()
+  })
+
   it('does not add a policy source below an empty one that is turned off', () => {
     renderForm({
       lockConfig: {
@@ -536,20 +592,27 @@ describe('JansLockConfiguration', () => {
     fireEvent.click(screen.getByRole('button', { name: /^yes$/i }))
 
     await waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(1))
-    expect(onUpdate).toHaveBeenCalledWith([
-      {
-        op: 'replace',
-        path: '/grpcConfiguration/grpcPort',
-        value: 50052,
-      },
-      {
-        op: 'replace',
-        path: '/cedarlingConfiguration/policySources',
-        value: [
-          { enabled: true, policyStoreUri: 'https://a.example.org/store', authorizationToken: '' },
-        ],
-      },
-    ])
+    expect(onUpdate).toHaveBeenCalledWith(
+      [
+        {
+          op: 'replace',
+          path: '/grpcConfiguration/grpcPort',
+          value: 50052,
+        },
+        {
+          op: 'replace',
+          path: '/cedarlingConfiguration/policySources',
+          value: [
+            {
+              enabled: true,
+              policyStoreUri: 'https://a.example.org/store',
+              authorizationToken: '',
+            },
+          ],
+        },
+      ],
+      'Update Lock gRPC port and policy source',
+    )
   })
 
   it('lists changed policy sources and client bindings in words, without the token', async () => {

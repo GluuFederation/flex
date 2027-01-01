@@ -44,10 +44,14 @@ const buildPickerThemeColors = (
     hoverBg,
     placeholderColor: themeConfig.textMuted,
     iconColor: themeConfig.fontColor,
+    requiredColor: themeConfig.errorColor,
   }
 }
 
-const useLayoutStyles = makeStyles<{ labelColor: string }>()((_, { labelColor }) => {
+const useLayoutStyles = makeStyles<Pick<PickerThemeColors, 'labelColor' | 'requiredColor'>>()((
+  _,
+  { labelColor, requiredColor },
+) => {
   const titleLabelBase = {
     fontFamily,
     fontSize: fontSizes.base,
@@ -76,7 +80,7 @@ const useLayoutStyles = makeStyles<{ labelColor: string }>()((_, { labelColor })
     },
     titleLabel: { ...titleLabelBase, marginBottom: 0 },
     titleLabelGrid: { ...titleLabelBase, marginBottom: '6px' },
-    requiredMark: { color: customColors.accentRed },
+    requiredMark: { color: requiredColor },
   }
 })
 
@@ -159,6 +163,10 @@ const FORCED_POPPER_Z_INDEX = 10010
 
 const DOCKED_CLOCK_MAX_HEIGHT = 336
 
+const DOCKED_CALENDAR_WIDTH = '238px'
+
+const DOCKED_DAY_WIDTH = 'min(28px, calc(100% / 7 - 2px))'
+
 const FORCED_POPPER_MODIFIERS = [
   { name: 'flip', enabled: false },
   { name: 'preventOverflow', enabled: false },
@@ -232,9 +240,13 @@ const buildForcedDockMobileSx = (): SystemStyleObject<Theme> => ({
     display: 'flex',
     justifyContent: 'center',
   },
+  '& .MuiPickersLayout-contentWrapper': {
+    gridTemplateColumns: `minmax(0, ${DOCKED_CALENDAR_WIDTH})`,
+    maxWidth: 'calc(100vw - 2px)',
+  },
   '& .MuiDateCalendar-root': {
-    width: '238px',
-    maxWidth: '238px',
+    width: DOCKED_CALENDAR_WIDTH,
+    maxWidth: '100%',
   },
   '& .MuiDayCalendar-monthContainer': {
     height: '100%',
@@ -249,13 +261,14 @@ const buildForcedDockMobileSx = (): SystemStyleObject<Theme> => ({
     justifyContent: 'space-around',
   },
   '& .MuiPickersDay-root, & .MuiPickerDay-root': {
-    width: '28px',
-    height: '28px',
+    width: DOCKED_DAY_WIDTH,
+    height: 'auto',
+    aspectRatio: '1',
     margin: '1px',
     fontSize: '12px',
   },
   '& .MuiDayCalendar-weekDayLabel': {
-    width: '28px',
+    width: DOCKED_DAY_WIDTH,
     margin: '1px',
     fontSize: '12px',
   },
@@ -400,8 +413,9 @@ const buildPopperSx = (tc: PickerThemeColors, forceIcon?: boolean): SxProps<Them
     '& .MuiDigitalClock-item': {
       'color': tc.inputTextColor,
       '&.Mui-selected': {
-        backgroundColor: tc.selectedBg,
-        color: tc.selectedText,
+        'backgroundColor': tc.selectedBg,
+        'color': tc.selectedText,
+        '&:hover': { backgroundColor: tc.selectedBg },
       },
       '&:hover': { backgroundColor: tc.hoverBg },
     },
@@ -424,8 +438,9 @@ const buildPopperSx = (tc: PickerThemeColors, forceIcon?: boolean): SxProps<Them
     '& .MuiMultiSectionDigitalClockSection-item': {
       'color': tc.inputTextColor,
       '&.Mui-selected': {
-        backgroundColor: tc.selectedBg,
-        color: tc.selectedText,
+        'backgroundColor': tc.selectedBg,
+        'color': tc.selectedText,
+        '&:hover': { backgroundColor: tc.selectedBg },
       },
       '&:hover': { backgroundColor: tc.hoverBg },
     },
@@ -479,7 +494,10 @@ export const useDatePickerStyles = (params: GluuDatePickerStyleParams) => {
       buildPickerThemeColors(themeColors, isDark, textColor, backgroundColor, inputBackgroundColor),
     [themeColors, isDark, textColor, backgroundColor, inputBackgroundColor],
   )
-  const { classes } = useLayoutStyles({ labelColor: pickerTheme.labelColor })
+  const { classes } = useLayoutStyles({
+    labelColor: pickerTheme.labelColor,
+    requiredColor: pickerTheme.requiredColor,
+  })
 
   const sx = useMemo(() => {
     const common = buildCommonInputStyles(pickerTheme)

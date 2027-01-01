@@ -1,5 +1,4 @@
 import * as Yup from 'yup'
-import type { TFunction } from 'i18next'
 import type {
   HealthEntry,
   LogEntry,
@@ -62,6 +61,7 @@ const ERROR_VALUES = [
 ]
 const NEUTRAL_VALUES = ['removed', 'not_assessed']
 const QUIET_SEVERITIES = ['trace', 'debug', 'info']
+const STATUS_ORDER: ServiceStatusValue[] = ['down', 'degraded', UNKNOWN_STATUS, 'up']
 
 const getToday = () => ({
   startDate: createDate().startOf('day'),
@@ -78,6 +78,7 @@ export const getEntrySearchDefaults = (): EntrySearchValues => ({
   requestId: '',
   policyStoreId: '',
   policyStoreVersion: '',
+  pattern: '',
 })
 
 const formatServerTime = (value: string | undefined, format: string): string =>
@@ -135,17 +136,16 @@ export const isDateRangeInOrder = (
   !isUsableDate(parent.startDate) ||
   !isAfterDate(parent.startDate, endDate)
 
-export const getDateRangeFields = (t: TFunction) => {
-  const requiredDate = Yup.mixed<Dayjs>()
-    .nullable()
-    .test('date', t('messages.both_dates_required'), isUsableDate)
-  return {
-    startDate: requiredDate,
-    endDate: requiredDate.test('order', t('messages.start_date_after_end'), isDateRangeInOrder),
-  }
+const requiredDate = Yup.mixed<Dayjs>()
+  .nullable()
+  .test('date', 'messages.both_dates_required', isUsableDate)
+
+export const dateRangeFields = {
+  startDate: requiredDate,
+  endDate: requiredDate.test('order', 'messages.start_date_after_end', isDateRangeInOrder),
 }
 
-export const getEntrySearchSchema = (t: TFunction) => Yup.object(getDateRangeFields(t))
+export const entrySearchSchema = Yup.object(dateRangeFields)
 
 export const getStatusTone = (value: string): LockTone => {
   const status = value.toLowerCase()
@@ -190,6 +190,16 @@ export const toTelemetryRows = (entries: TelemetryEntry[] | undefined): LockTele
     operationalStats: entry.operationalStats ?? {},
   }))
 
+export const filterTelemetryRows = (
+  rows: LockTelemetryRow[],
+  pattern: string,
+): LockTelemetryRow[] => {
+  const needle = pattern.trim().toLowerCase()
+  return rows.filter(({ service, nodeName, status }) =>
+    [service, nodeName, status].some((value) => value.toLowerCase().includes(needle)),
+  )
+}
+
 export const getRecentReportParams = (): RequestLockHealthRecordsEventRangeParams => ({
   ...getEntryRangeParams({
     startDate: subtractDate(createDate(), HEALTH_REPORT_HOURS, 'hour'),
@@ -198,40 +208,62 @@ export const getRecentReportParams = (): RequestLockHealthRecordsEventRangeParam
   limit: HEALTH_REPORT_LIMIT,
 })
 
-const isOk = (value: string): boolean => getStatusTone(value) === 'ok'
+const isOk = (state: string): boolean => getStatusTone(state) === 'ok'
 
-const getNodeStatus = (status: string, components: string[]): ServiceStatusValue => {
+const getNodeStatus = (status: string, notOkCount: number): ServiceStatusValue => {
   const tone = getStatusTone(status)
   if (tone === 'error') return 'down'
-  if (tone === 'ok') return components.every(isOk) ? 'up' : 'degraded'
+  if (tone === 'ok') return notOkCount === 0 ? 'up' : 'degraded'
   return status.toLowerCase() === 'degraded' ? 'degraded' : UNKNOWN_STATUS
 }
 
 export const toNodeHealth = (reports: HealthEntry[] | undefined): LockNodeHealth[] => {
   const nodes = new Map<string, LockNodeHealth>()
   sortByNewest(reports ?? [], ({ eventTime }) => eventTime).forEach((report) => {
-    const { service = '', nodeName = '', status = '' } = report
+    const service = report.service ?? ''
+    const nodeName = report.nodeName ?? ''
     const id = `${service}/${nodeName}`
     if (nodes.has(id)) return
-    const engineStatus = Object.entries(report.engineStatus ?? {})
+    const components = Object.entries(report.engineStatus ?? {})
+      .map(([component, state]) => ({ component, state: state ?? '' }))
+      .sort((first, second) => Number(isOk(first.state)) - Number(isOk(second.state)))
+    const notOkCount = components.filter(({ state }) => !isOk(state)).length
     nodes.set(id, {
       id,
-      name: service || nodeName,
-      nodeName: service ? nodeName : '',
-      status: getNodeStatus(
-        status,
-        engineStatus.map(([, state]) => state),
-      ),
-      lastReport: formatDateTime(report.eventTime),
-      engineStatus,
+      date: formatServerTime(report.eventTime, DATE_FORMATS.DATE_PICKER_DISPLAY),
+      time: formatServerTime(report.eventTime, TIME_FORMAT),
+      service,
+      nodeName,
+      status: getNodeStatus(report.status ?? '', notOkCount),
+      components,
+      notOkCount,
     })
   })
   return [...nodes.values()].sort(
     (first, second) =>
-      Number(first.status === 'up') - Number(second.status === 'up') ||
+      STATUS_ORDER.indexOf(first.status) - STATUS_ORDER.indexOf(second.status) ||
       first.id.localeCompare(second.id),
   )
 }
+
+export const filterNodeHealth = (
+  nodes: LockNodeHealth[],
+  pattern: string,
+  getStatusLabel: (status: ServiceStatusValue) => string,
+): LockNodeHealth[] => {
+  const needle = pattern.trim().toLowerCase()
+  return nodes.filter(
+    ({ service, nodeName, status }) =>
+      service.toLowerCase().includes(needle) ||
+      nodeName.toLowerCase().includes(needle) ||
+      getStatusLabel(status).toLowerCase().startsWith(needle),
+  )
+}
+
+export const sumValues = (values: number[]): number =>
+  values.reduce((total, value) => total + value, 0)
+
+export const getMetricGroup = (key: string): string => key.slice(0, Math.max(0, key.indexOf('.')))
 
 export const toKeyValueRows = (
   entries: CounterMap,
@@ -241,8 +273,7 @@ export const toKeyValueRows = (
   const needle = pattern.trim().toLowerCase()
   const rows = Object.entries(entries)
     .map(([key, value]) => ({ key, value }))
-    .filter(({ key, value }) => `${key}\n${value}`.toLowerCase().includes(needle))
-  if (!view) return rows
+    .filter(({ key }) => key.toLowerCase().includes(needle))
   return rows.sort(
     (first, second) =>
       (view === 'highest' ? second.value - first.value : 0) || first.key.localeCompare(second.key),

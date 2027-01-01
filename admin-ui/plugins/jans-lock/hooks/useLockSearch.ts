@@ -1,20 +1,18 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useFormik } from 'formik'
-import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAppNavigation } from '@/helpers/navigation'
 import { usePaginationState } from '@/utils/pagingUtils'
-import type { LockDateRange, LockSearchOptions } from '../types'
+import type { LockSearchOptions, LockSearchValues } from '../types'
 
-export const useLockSearch = <TValues extends LockDateRange, TParams extends object>({
+export const useLockSearch = <TValues extends LockSearchValues, TParams extends object>({
   getDefaults,
-  getSchema,
+  schema,
   toParams,
   getQueryKey,
   getRoute,
   exact = true,
 }: LockSearchOptions<TValues, TParams>) => {
-  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const { navigateToRoute } = useAppNavigation()
   const paging = usePaginationState()
@@ -22,7 +20,6 @@ export const useLockSearch = <TValues extends LockDateRange, TParams extends obj
   const [initialValues] = useState(getDefaults)
   const [initialParams] = useState(() => toParams(initialValues))
   const [params, setParams] = useState(initialParams)
-  const validationSchema = useMemo(() => getSchema(t), [getSchema, t])
 
   const search = useCallback(
     (values: TValues) => {
@@ -32,28 +29,34 @@ export const useLockSearch = <TValues extends LockDateRange, TParams extends obj
         return
       }
       const next = toParams(values)
-      setPageNumber(0)
       setParams(next)
       void queryClient.invalidateQueries({ queryKey: getQueryKey(next), exact })
     },
-    [getRoute, navigateToRoute, toParams, setPageNumber, queryClient, getQueryKey, exact],
+    [getRoute, navigateToRoute, toParams, queryClient, getQueryKey, exact],
   )
 
   const form = useFormik<TValues>({
     initialValues,
-    validationSchema,
-    onSubmit: (values, { resetForm }) => {
+    validationSchema: schema,
+    onSubmit: (values) => {
+      const { pattern, startDate, endDate } = appliedValues
+      const onlyFilters =
+        values.pattern !== pattern &&
+        values.startDate?.valueOf() === startDate?.valueOf() &&
+        values.endDate?.valueOf() === endDate?.valueOf()
       resetForm({ values })
-      search(values)
+      setPageNumber(0)
+      if (!onlyFilters) search(values)
     },
   })
-  const { resetForm } = form
+  const { resetForm, initialValues: appliedValues } = form
 
   const refresh = useCallback(() => {
     const values = getDefaults()
     resetForm({ values })
+    setPageNumber(0)
     search(values)
-  }, [getDefaults, resetForm, search])
+  }, [getDefaults, resetForm, setPageNumber, search])
 
   return { form, params, searched: params !== initialParams, refresh, paging }
 }

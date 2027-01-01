@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import type { FormikProps } from 'formik'
-import type { TFunction } from 'i18next'
 import type { QueryKey } from '@tanstack/react-query'
 import type { ObjectSchema } from 'yup'
 import type { LogEntry } from 'JansConfigApi'
@@ -18,6 +17,7 @@ export type EntrySearchValues = LockDateRange & {
   requestId: string
   policyStoreId: string
   policyStoreVersion: string
+  pattern: string
 }
 
 type LockSearchForm<V extends LockDateRange> = Pick<
@@ -35,9 +35,11 @@ type LockSearchForm<V extends LockDateRange> = Pick<
 
 export type PagingState = Omit<ReturnType<typeof usePaginationState>, 'onPagingSizeSync'>
 
-export type LockSearchOptions<TValues extends LockDateRange, TParams extends object> = {
+export type LockSearchValues = LockDateRange & { pattern?: string }
+
+export type LockSearchOptions<TValues extends LockSearchValues, TParams extends object> = {
   getDefaults: () => TValues
-  getSchema: (t: TFunction) => ObjectSchema<Partial<LockDateRange>>
+  schema: ObjectSchema<Partial<LockDateRange>>
   toParams: (values: TValues) => TParams
   getQueryKey: (params: TParams) => QueryKey
   getRoute?: (values: TValues) => string | undefined
@@ -50,6 +52,7 @@ export type LockSearchField = {
   placeholder?: string
   maxLength?: number
   required?: boolean
+  withIcon?: boolean
 }
 
 type LockSearchBy<T extends string> = {
@@ -63,6 +66,7 @@ export type LockSearchCardProps<T extends string, V extends LockDateRange> = {
   searchBy?: LockSearchBy<T>
   fields?: LockSearchField[]
   showDates?: boolean
+  datesInPopup?: boolean
   datesOptional?: boolean
   startDateLabel?: string
   endDateLabel?: string
@@ -71,10 +75,11 @@ export type LockSearchCardProps<T extends string, V extends LockDateRange> = {
   loading: boolean
 }
 
-export type LockTone = 'ok' | 'warning' | 'error' | 'neutral'
+export type LockTone = 'ok' | 'warning' | 'error' | 'neutral' | 'plain'
 
 export type LockBadgeProps = {
   tone?: LockTone
+  wrap?: boolean
   children: ReactNode
 }
 
@@ -90,21 +95,27 @@ export type LockLogRow = {
 
 export type CounterMap = Record<string, number>
 
-export type LockNodeHealth = {
-  id: string
-  name: string
-  nodeName: string
-  status: ServiceStatusValue
-  lastReport: string
-  engineStatus: [string, string][]
+export type LockComponentStatus = {
+  component: string
+  state: string
 }
 
-export type LockTelemetryRow = {
-  id: string
+type LockNodeRow = {
   date: string
   time: string
   service: string
   nodeName: string
+}
+
+export type LockNodeHealth = LockNodeRow & {
+  id: string
+  status: ServiceStatusValue
+  components: LockComponentStatus[]
+  notOkCount: number
+}
+
+export type LockTelemetryRow = LockNodeRow & {
+  id: string
   status: string
   intervalSecs?: number
   policyStats: CounterMap
@@ -112,23 +123,35 @@ export type LockTelemetryRow = {
   operationalStats: CounterMap
 }
 
+export type LockNodeColumn = Omit<ColumnDef<LockNodeRow>, 'render'> & {
+  render?: (
+    value: LockNodeHealth[keyof LockNodeHealth] | LockTelemetryRow[keyof LockTelemetryRow],
+    row: LockNodeRow,
+    rowIndex: number,
+    context?: { isExpanded: boolean },
+  ) => ReactNode
+}
+
 export type KeyValueRow = {
   key: string
   value: number
+  isTotal?: boolean
 }
 
-export type LockTelemetryView = {
-  row: LockTelemetryRow
-  panelId: 'policyStats' | 'errorCounters' | 'operationalStats'
-  openedAt: number
-}
+export type KeyValueView = 'highest' | 'key'
 
-export type KeyValueView = '' | 'highest' | 'key'
-
-export type LockKeyValuePanelProps = {
-  entries: CounterMap
+export type LockCounterPanel = {
+  id: 'policyStats' | 'errorCounters' | 'operationalStats'
+  label: string
+  keyLabel: string
   valueLabel: string
+  filterPlaceholder: string
   emptyMessage: string
+  detail?: 'share' | 'category'
+}
+
+export type LockKeyValuePanelProps = Omit<LockCounterPanel, 'id' | 'label'> & {
+  entries: CounterMap
 }
 
 export type LockEntriesPageProps<T extends { id: string }> = {
@@ -136,8 +159,14 @@ export type LockEntriesPageProps<T extends { id: string }> = {
   canRead: boolean
   form: LockSearchForm<EntrySearchValues>
   fields?: LockSearchField[]
+  showDates?: boolean
+  datesInPopup?: boolean
   onRefresh: () => void
   rows: T[]
+  loadedCount?: number
+  limit?: number
+  limitMessage?: string
+  emptyMessage?: string
   columns: ColumnDef<T>[]
   renderExpandedRow?: (row: T) => ReactNode
   expandColumnWidth?: number

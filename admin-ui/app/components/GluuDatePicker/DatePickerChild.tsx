@@ -175,8 +175,7 @@ const GluuDatePickerRange = memo(
     classes,
   }: GluuDatePickerRangeInternalProps) => {
     const { t } = useTranslation()
-    const endOfToday = useMemo(() => createDate().endOf('day').millisecond(0), [])
-    const lastDate = maxDate ?? endOfToday
+    const lastDate = maxDate ?? createDate().endOf('day').millisecond(0)
 
     const pickerCommon = useMemo(
       () => ({
