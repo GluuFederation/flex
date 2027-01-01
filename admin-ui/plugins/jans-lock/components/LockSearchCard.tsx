@@ -11,7 +11,7 @@ import { ICON_SIZE, INPUT, MOBILE_MEDIA_QUERY } from '@/constants'
 import { DATE_FORMATS } from '@/utils/dayjsUtils'
 import { useDebounce } from '@/utils/hooks/useDebounce'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
-import { isToday } from '../helper'
+import { isLastMonth } from '../helper'
 import { useLockListStyles, useLockToolbarStyles } from '../hooks/useLockListStyles'
 import type { LockDateRange, LockSearchCardProps, LockSearchField } from '../types'
 
@@ -27,7 +27,7 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
   showDates = true,
   datesInPopup = showDates && fields.length > 0,
   datesOptional = false,
-  isDefaultRange = isToday,
+  isDefaultRange = isLastMonth,
   startDateLabel,
   endDateLabel,
   onRefresh,
@@ -241,14 +241,6 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
                     : t('titles.filters')}
                 </GluuButton>
               )}
-              <GluuRefreshButton
-                className={toolbarClasses.toolbarButton}
-                onClick={onRefresh}
-                disabled={refreshDisabled}
-                loading={loading}
-                variant="outlined"
-                minHeight={INPUT.HEIGHT}
-              />
               {(!datesInPopup || hasThreeButtons) && (
                 <GluuButton
                   type="submit"
@@ -265,6 +257,14 @@ const LockSearchCard = <T extends string, V extends LockDateRange>({
                   {t('actions.search')}
                 </GluuButton>
               )}
+              <GluuRefreshButton
+                className={toolbarClasses.toolbarButton}
+                onClick={onRefresh}
+                disabled={refreshDisabled}
+                loading={loading}
+                variant="outlined"
+                minHeight={INPUT.HEIGHT}
+              />
             </div>
           </div>
           {renderErrors(cardErrors, ERRORS_ID)}

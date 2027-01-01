@@ -154,7 +154,7 @@ beforeEach(() => {
 })
 
 describe('LockAuditLogsPage', () => {
-  it('lists the entries of today with the newest first', () => {
+  it('lists the entries of the last month with the newest first', () => {
     setEntries('log', [
       { ...LOG, inum: 'old', eventTime: '2026-12-02T08:00:00Z', decisionResult: 'DENY' },
       LOG,
@@ -166,7 +166,7 @@ describe('LockAuditLogsPage', () => {
     expect(within(first).getByText('ALLOW')).toBeInTheDocument()
     expect(within(second).getByText('DENY')).toBeInTheDocument()
     expect(searchedWith('log')).toEqual({
-      eventStartDate: expect.stringMatching(/Z$/),
+      eventStartDate: createDate().subtract(1, 'month').startOf('day').toISOString(),
       eventEndDate: expect.stringMatching(/:59\.999Z$/),
       limit: 1000,
     })
@@ -348,7 +348,7 @@ describe('LockAuditLogsPage', () => {
   it('explains a wrong date range in the popup and does not apply it', async () => {
     renderPage(LockAuditLogsPage)
     openFilters()
-    await pickDay(2, ['End'])
+    await pickDay(40, ['End'])
     expect(await screen.findByRole('alert')).toHaveTextContent(DATE_ORDER_ERROR)
     expect(screen.getByRole('button', { name: 'Apply Filter' })).toBeDisabled()
     expect(invalidate).not.toHaveBeenCalled()
@@ -513,13 +513,13 @@ describe('LockHealthPage', () => {
     ])
   })
 
-  it('has one search field, then Refresh and Search, and no dates', async () => {
+  it('has one search field, then Search and Refresh, and no dates', async () => {
     await showNodes([REPORT])
     expect(screen.getAllByRole('textbox')).toEqual([field(/^nodes/i)])
     expect(screen.queryByText('Start Date:')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Refresh' }).nextElementSibling).toBe(
-      screen.getByRole('button', { name: 'Search' }),
+    expect(screen.getByRole('button', { name: 'Search' }).nextElementSibling).toBe(
+      screen.getByRole('button', { name: 'Refresh' }),
     )
   })
 
@@ -719,14 +719,14 @@ describe('LockHealthPage', () => {
 })
 
 describe('LockTelemetryPage', () => {
-  it('keeps the dates on the card, followed by Refresh and then Search', async () => {
+  it('keeps the dates on the card, followed by Search and then Refresh', async () => {
     renderPage(LockTelemetryPage)
     const endDate = await screen.findByText('End Date:')
     const searchButton = screen.getByRole('button', { name: 'Search' })
     const refreshButton = screen.getByRole('button', { name: 'Refresh' })
     expect(screen.getByText('Start Date:')).toBeInTheDocument()
     expect(endDate.compareDocumentPosition(searchButton)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(refreshButton.nextElementSibling).toBe(searchButton)
+    expect(searchButton.nextElementSibling).toBe(refreshButton)
     expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument()
   })
 
@@ -1067,10 +1067,10 @@ describe('LockTelemetryPage', () => {
     })
   })
 
-  it('asks for the reports of today', () => {
+  it('asks for the reports of the last month', () => {
     renderPage(LockTelemetryPage)
     expect(searchedWith('telemetry')).toEqual({
-      eventStartDate: expect.stringMatching(/Z$/),
+      eventStartDate: createDate().subtract(1, 'month').startOf('day').toISOString(),
       eventEndDate: expect.stringMatching(/:59\.999Z$/),
       limit: 1000,
     })
@@ -1078,7 +1078,7 @@ describe('LockTelemetryPage', () => {
 
   it('explains a wrong date range and does not search with it', async () => {
     renderPage(LockTelemetryPage)
-    await pickDay(2, ['End'])
+    await pickDay(40, ['End'])
     expect(await screen.findByRole('alert')).toHaveTextContent(DATE_ORDER_ERROR)
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Search' })))
     expect(invalidate).not.toHaveBeenCalled()
@@ -1086,7 +1086,7 @@ describe('LockTelemetryPage', () => {
 
   it('explains a wrong date range in the language the user picks', async () => {
     renderPage(LockTelemetryPage)
-    await pickDay(2, ['End'])
+    await pickDay(40, ['End'])
     expect(await screen.findByRole('alert')).toHaveTextContent(DATE_ORDER_ERROR)
     try {
       await act(() => i18n.changeLanguage(LANG_CODES.FR))

@@ -1,7 +1,6 @@
 export const EXTERNAL_LINKS = {
   SUPPORT: 'https://gluu.org/',
-  LOCK_CONFIG_DOCS:
-    'https://docs.jans.io/stable/janssen-server/reference/json/properties/lock-properties/',
+  LOCK_CONFIG_DOCS: 'https://docs.gluu.org/stable/admin/admin-ui/jans-lock-menu/',
 } as const
 
 export const GLUU_CONTACT = {
