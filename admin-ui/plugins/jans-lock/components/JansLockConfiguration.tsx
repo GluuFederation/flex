@@ -49,8 +49,8 @@ const JansLockConfiguration: React.FC<JansLockConfigurationProps> = ({
     [sections, unsupportedFields],
   )
   const validationSchema = useMemo(
-    () => lockConfig && getLockValidationSchema(t, sections, unsupportedFields),
-    [t, lockConfig, sections, unsupportedFields],
+    () => lockConfig && getLockValidationSchema(sections, unsupportedFields),
+    [lockConfig, sections, unsupportedFields],
   )
 
   useEffect(() => {

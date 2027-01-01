@@ -1,12 +1,13 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import JansLockConfiguration from 'Plugins/jans-lock/components/JansLockConfiguration'
 import type { JansLockFormClasses, LockConfig } from 'Plugins/jans-lock/types'
-import { EXTERNAL_LINKS } from '@/constants'
+import i18n from '@/i18n'
+import { EXTERNAL_LINKS, LANG_CODES } from '@/constants'
 import { clearViewState } from '@/utils/viewStateCache'
 
 jest.mock('@/cedarling', () => ({
@@ -235,6 +236,33 @@ describe('JansLockConfiguration', () => {
     await waitFor(() => expect(applyButton()).toBeEnabled())
     expect(screen.queryByText('Must be at most 65535')).not.toBeInTheDocument()
   })
+
+  it.each([
+    [
+      /general/i,
+      'baseEndpoint',
+      'lock',
+      'Enter a valid http(s) URL',
+      'Saisissez une URL http(s) valide',
+    ],
+    [/clean/i, 'cleanServiceInterval', '0', 'Must be at least 1', 'Doit être au moins 1'],
+  ])(
+    'shows an open message of %s in the language the user picks',
+    async (title, name, value, en, fr) => {
+      renderForm()
+      openTab(title)
+      fireEvent.change(field(name), { target: { value } })
+      expect(await screen.findByText(en)).toBeInTheDocument()
+      try {
+        await act(() => i18n.changeLanguage(LANG_CODES.FR))
+
+        expect(screen.getByText(fr)).toBeInTheDocument()
+        expect(field(name)).toHaveDisplayValue(value)
+      } finally {
+        await act(() => i18n.changeLanguage(LANG_CODES.EN))
+      }
+    },
+  )
 
   it('comes back to the tab that was open once the settings are loaded', () => {
     const { unmount } = renderForm()

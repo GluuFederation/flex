@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import type { FormikProps } from 'formik'
-import type { TFunction } from 'i18next'
 import type { QueryKey } from '@tanstack/react-query'
 import type { ObjectSchema } from 'yup'
 import type { LogEntry } from 'JansConfigApi'
@@ -37,7 +36,7 @@ export type LockSearchValues = LockDateRange & { pattern?: string }
 
 export type LockSearchOptions<TValues extends LockSearchValues, TParams extends object> = {
   getDefaults: () => TValues
-  getSchema: (t: TFunction) => ObjectSchema<Partial<LockDateRange>>
+  schema: ObjectSchema<Partial<LockDateRange>>
   toParams: (values: TValues) => TParams
   getQueryKey: (params: TParams) => QueryKey
 }

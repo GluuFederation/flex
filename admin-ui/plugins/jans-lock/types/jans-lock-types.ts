@@ -4,6 +4,8 @@ import type { FormikProps } from 'formik'
 
 export type LockConfig = AppConfiguration4
 
+export type LockFieldError = string | { key: string; values: Record<string, number> }
+
 export type PatchOperation = {
   op: 'add' | 'replace'
   path: string

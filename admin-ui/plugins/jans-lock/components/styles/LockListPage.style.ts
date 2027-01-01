@@ -7,6 +7,7 @@ import {
   MOBILE_MEDIA_QUERY,
   NON_MOBILE_MIN_MEDIA_QUERY,
   SPACING,
+  TOOLBAR,
   createMobilePageTitleStyle,
 } from '@/constants'
 import { getCardBorderStyle } from '@/styles/cardBorderStyles'
@@ -83,6 +84,12 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       '& > thead > tr > th:nth-of-type(1), & > tbody > tr > td:not([colspan]):nth-of-type(1)': {
         padding: `12px ${SPACING.CARD_CONTENT_GAP}px`,
       },
+      [`@media ${MOBILE_MEDIA_QUERY}`]: {
+        '& > thead > tr > th:is(:nth-of-type(2), :nth-of-type(3)), & > tbody > tr > td:not([colspan]):is(:nth-of-type(2), :nth-of-type(3))':
+          {
+            paddingInline: SPACING.CARD_CONTENT_GAP / 2,
+          },
+      },
       '& > thead > tr > th:nth-of-type(4), & > tbody > tr > td:not([colspan]):nth-of-type(4)': {
         paddingInline: SPACING.SECTION_GAP,
         [`@media ${MOBILE_MEDIA_QUERY}`]: {
@@ -115,8 +122,11 @@ export const useStyles = makeStyles<LockListPageStylesParams>()((_, { isDark, th
       textOverflow: 'ellipsis',
     },
     searchField: {
-      flex: '1 1 160px',
-      minWidth: 0,
+      'flex': `1 1 ${TOOLBAR.SEARCH_MIN_WIDTH}px`,
+      'minWidth': 0,
+      '& input': {
+        textOverflow: 'ellipsis',
+      },
     },
     filterDates: {
       marginBottom: SPACING.CARD_CONTENT_GAP * 2,

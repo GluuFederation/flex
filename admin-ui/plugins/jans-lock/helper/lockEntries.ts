@@ -1,5 +1,4 @@
 import * as Yup from 'yup'
-import type { TFunction } from 'i18next'
 import type {
   HealthEntry,
   LogEntry,
@@ -99,26 +98,17 @@ export const getLogSearchParams = (
 
 const isUsableDate = (date?: Dayjs | null): date is Dayjs => date != null && isCompleteDate(date)
 
-const getDateRangeFields = (t: TFunction) => {
-  const requiredDate = Yup.mixed<Dayjs>()
-    .nullable()
-    .test('date', t('messages.both_dates_required'), isUsableDate)
-  return {
-    startDate: requiredDate,
-    endDate: requiredDate.test(
-      'order',
-      t('messages.start_date_after_end'),
-      (endDate, { parent }) => {
-        const { startDate } = parent as LockDateRange
-        return (
-          !isUsableDate(endDate) || !isUsableDate(startDate) || !isAfterDate(startDate, endDate)
-        )
-      },
-    ),
-  }
-}
+const requiredDate = Yup.mixed<Dayjs>()
+  .nullable()
+  .test('date', 'messages.both_dates_required', isUsableDate)
 
-export const getEntrySearchSchema = (t: TFunction) => Yup.object(getDateRangeFields(t))
+export const entrySearchSchema = Yup.object({
+  startDate: requiredDate,
+  endDate: requiredDate.test('order', 'messages.start_date_after_end', (endDate, { parent }) => {
+    const { startDate } = parent as LockDateRange
+    return !isUsableDate(endDate) || !isUsableDate(startDate) || !isAfterDate(startDate, endDate)
+  }),
+})
 
 export const getStatusTone = (value: string): LockTone => {
   const status = value.toLowerCase()

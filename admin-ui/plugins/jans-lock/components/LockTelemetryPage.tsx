@@ -9,10 +9,10 @@ import { usePermission } from '@/cedarling/hooks/usePermission'
 import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
 import GluuTabs from 'Routes/Apps/Gluu/GluuTabs'
 import {
+  entrySearchSchema,
   filterTelemetryRows,
   getEntryRangeParams,
   getEntrySearchDefaults,
-  getEntrySearchSchema,
   sumValues,
   toTelemetryRows,
 } from '../helper'
@@ -71,7 +71,7 @@ const LockTelemetryPage: React.FC = () => {
   const { classes } = useLockListStyles()
   const { form, params, refresh, paging } = useLockSearch({
     getDefaults: getEntrySearchDefaults,
-    getSchema: getEntrySearchSchema,
+    schema: entrySearchSchema,
     toParams: getEntryRangeParams,
     getQueryKey: getRequestLockTelemetryRecordsEventRangeQueryKey,
   })

@@ -1,4 +1,3 @@
-import i18next from 'i18next'
 import { getLockValidationSchema } from 'Plugins/jans-lock/helper/validations'
 import {
   getLockSections,
@@ -6,8 +5,6 @@ import {
   transformToFormValues,
 } from 'Plugins/jans-lock/helper/utils'
 import type { JansLockConfigFormValues, LockConfig } from 'Plugins/jans-lock/types'
-
-const t = i18next.t.bind(i18next)
 
 const freshInstallConfig: LockConfig = {
   baseEndpoint: 'https://lock.example.org/jans-lock/api/v1',
@@ -117,7 +114,7 @@ const validValues = (): JansLockConfigFormValues => {
 }
 
 describe('getLockValidationSchema', () => {
-  const schema = getLockValidationSchema(t)
+  const schema = getLockValidationSchema()
 
   it('accepts a valid configuration', () => {
     expect(schema.isValidSync(validValues())).toBe(true)
@@ -125,7 +122,6 @@ describe('getLockValidationSchema', () => {
 
   it('accepts the configuration a fresh 2.5.0 install returns', () => {
     const olderServerSchema = getLockValidationSchema(
-      t,
       getLockSections(freshInstallConfig),
       getUnsupportedLockFields(freshInstallConfig),
     )
@@ -307,7 +303,7 @@ describe('getLockValidationSchema', () => {
     values.grpcConfiguration.grpcPort = ''
     values.traceConfiguration.maxJsonDepth = ''
     values.metricAggregationConfiguration.leaseSeconds = ''
-    const partial = getLockValidationSchema(t, {
+    const partial = getLockValidationSchema({
       cedarlingConfiguration: true,
       grpcConfiguration: false,
       traceConfiguration: false,

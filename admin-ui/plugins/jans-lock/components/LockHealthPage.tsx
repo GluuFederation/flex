@@ -13,9 +13,9 @@ import { REGEX_SEPARATOR_CHARS } from '@/utils/regex'
 import GluuText from 'Routes/Apps/Gluu/GluuText'
 import {
   HEALTH_REPORT_LIMIT,
+  entrySearchSchema,
   filterNodeHealth,
   getEntrySearchDefaults,
-  getEntrySearchSchema,
   getRecentReportParams,
   toNodeHealth,
 } from '../helper'
@@ -56,7 +56,7 @@ const LockHealthPage: React.FC = () => {
   const { classes, cx } = useLockListStyles()
   const { form, refresh, paging } = useLockSearch({
     getDefaults: getEntrySearchDefaults,
-    getSchema: getEntrySearchSchema,
+    schema: entrySearchSchema,
     toParams: getRecentReportParams,
     getQueryKey,
   })

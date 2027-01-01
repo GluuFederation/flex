@@ -1,10 +1,9 @@
-import type { TFunction } from 'i18next'
 import { createDate } from '@/utils/dayjsUtils'
 import {
+  entrySearchSchema,
   filterTelemetryRows,
   getEntryRangeParams,
   getEntrySearchDefaults,
-  getEntrySearchSchema,
   getLogSearchParams,
   getSeverityTone,
   getMetricGroup,
@@ -17,11 +16,9 @@ import {
   toTelemetryRows,
 } from 'Plugins/jans-lock/helper'
 
-const t = ((key: string) => key) as TFunction
-
 const errorOf = async (changes: object) => {
   try {
-    await getEntrySearchSchema(t).validate({ ...getEntrySearchDefaults(), ...changes })
+    await entrySearchSchema.validate({ ...getEntrySearchDefaults(), ...changes })
     return null
   } catch (error) {
     return error instanceof Error ? error.message : String(error)
@@ -69,7 +66,7 @@ describe('audit search defaults and parameters', () => {
   })
 })
 
-describe('getEntrySearchSchema', () => {
+describe('entrySearchSchema', () => {
   it('accepts the defaults', async () => {
     expect(await errorOf({})).toBeNull()
   })

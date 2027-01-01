@@ -6,7 +6,8 @@ import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import AppTestWrapper from 'Routes/Apps/Gluu/Tests/Components/AppTestWrapper'
 import getThemeColor from '@/context/theme/config'
 import { DEFAULT_THEME, THEME_DARK, THEME_LIGHT } from '@/context/theme/constants'
-import { STORAGE_KEYS } from '@/constants'
+import i18n from '@/i18n'
+import { LANG_CODES, STORAGE_KEYS } from '@/constants'
 import { storage } from '@/utils/storage'
 import { createDate } from '@/utils/dayjsUtils'
 import LockAuditLogsPage from 'Plugins/jans-lock/components/LockAuditLogsPage'
@@ -1081,6 +1082,21 @@ describe('LockTelemetryPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(DATE_ORDER_ERROR)
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Search' })))
     expect(invalidate).not.toHaveBeenCalled()
+  })
+
+  it('explains a wrong date range in the language the user picks', async () => {
+    renderPage(LockTelemetryPage)
+    await pickDay(2, ['End'])
+    expect(await screen.findByRole('alert')).toHaveTextContent(DATE_ORDER_ERROR)
+    try {
+      await act(() => i18n.changeLanguage(LANG_CODES.FR))
+
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'La date de début ne peut pas être postérieure à la date de fin',
+      )
+    } finally {
+      await act(() => i18n.changeLanguage(LANG_CODES.EN))
+    }
   })
 
   it('searches with the chosen dates', async () => {

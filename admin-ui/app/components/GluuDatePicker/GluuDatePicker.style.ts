@@ -163,6 +163,10 @@ const FORCED_POPPER_Z_INDEX = 10010
 
 const DOCKED_CLOCK_MAX_HEIGHT = 336
 
+const DOCKED_CALENDAR_WIDTH = '238px'
+
+const DOCKED_DAY_WIDTH = 'min(28px, calc(100% / 7 - 2px))'
+
 const FORCED_POPPER_MODIFIERS = [
   { name: 'flip', enabled: false },
   { name: 'preventOverflow', enabled: false },
@@ -236,9 +240,13 @@ const buildForcedDockMobileSx = (): SystemStyleObject<Theme> => ({
     display: 'flex',
     justifyContent: 'center',
   },
+  '& .MuiPickersLayout-contentWrapper': {
+    gridTemplateColumns: `minmax(0, ${DOCKED_CALENDAR_WIDTH})`,
+    maxWidth: 'calc(100vw - 2px)',
+  },
   '& .MuiDateCalendar-root': {
-    width: '238px',
-    maxWidth: '238px',
+    width: DOCKED_CALENDAR_WIDTH,
+    maxWidth: '100%',
   },
   '& .MuiDayCalendar-monthContainer': {
     height: '100%',
@@ -253,13 +261,14 @@ const buildForcedDockMobileSx = (): SystemStyleObject<Theme> => ({
     justifyContent: 'space-around',
   },
   '& .MuiPickersDay-root, & .MuiPickerDay-root': {
-    width: '28px',
-    height: '28px',
+    width: DOCKED_DAY_WIDTH,
+    height: 'auto',
+    aspectRatio: '1',
     margin: '1px',
     fontSize: '12px',
   },
   '& .MuiDayCalendar-weekDayLabel': {
-    width: '28px',
+    width: DOCKED_DAY_WIDTH,
     margin: '1px',
     fontSize: '12px',
   },

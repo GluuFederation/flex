@@ -9,9 +9,9 @@ import { EMPTY_CELL_PLACEHOLDER, type ColumnDef } from '@/components/GluuTable'
 import { usePermission } from '@/cedarling/hooks/usePermission'
 import { ADMIN_UI_RESOURCES } from '@/cedarling/utility'
 import {
+  entrySearchSchema,
   formatDateTime,
   getEntrySearchDefaults,
-  getEntrySearchSchema,
   getLogSearchParams,
   jansLockConstants,
   toLogRows,
@@ -53,7 +53,7 @@ const LockAuditLogsPage: React.FC = () => {
   const { classes, cx } = useLockListStyles()
   const { form, params, refresh, paging } = useLockSearch({
     getDefaults: getEntrySearchDefaults,
-    getSchema: getEntrySearchSchema,
+    schema: entrySearchSchema,
     toParams: getLogSearchParams,
     getQueryKey: getRequestLockLogRecordsEventRangeQueryKey,
   })

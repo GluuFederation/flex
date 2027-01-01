@@ -37,9 +37,9 @@ const LockSearchCard = ({
   const dateError = getFieldMeta('startDate').error ?? getFieldMeta('endDate').error
   const fieldErrors = fields.flatMap(({ name, label }) => {
     const { error } = getFieldMeta(name)
-    return error ? [`${t(label)}: ${error}`] : []
+    return error ? [`${t(label)}: ${t(error)}`] : []
   })
-  const cardErrors = dateError && !datesInPopup ? [dateError, ...fieldErrors] : fieldErrors
+  const cardErrors = dateError && !datesInPopup ? [t(dateError), ...fieldErrors] : fieldErrors
 
   const hasNewText = fields.some(({ name }) => {
     const { value, initialValue = '' } = getFieldMeta<string>(name)
@@ -199,7 +199,7 @@ const LockSearchCard = ({
         >
           <div className={classes.filterDates}>
             {datePicker}
-            {renderErrors(dateError ? [dateError] : [])}
+            {renderErrors(dateError ? [t(dateError)] : [])}
           </div>
         </GluuFilterPopover>
       )}
